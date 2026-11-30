@@ -103,8 +103,9 @@ inside the spread of real units, not a null against one.
 Every source is downloaded and kept in the private folder.
 
 - `machines/<id>/docs/sources.md`: every file with its URL and SHA1. ROMs are the exception: say
-  whose dump it is (or which MAME set) and give its SHA1, never where to download it. Nothing in
-  the repo, code included, says where to get a ROM.
+  whose dump it is (or which MAME set) and give its SHA1, never where to download it nor an
+  upload's own name (an archive's collection, item or zip name). Nothing in the repo, code
+  included, says where to get a ROM.
 - `machines/<id>/docs/research.md`: a section per block (facts, models found, disagreements,
   recommendation), a table of constants, the open questions.
 

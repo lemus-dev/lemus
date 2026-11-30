@@ -168,6 +168,12 @@ at 48 kHz** for p00-busy16-48k (was 5 % at 4.1 %).
 
 ## Done
 
+- 2026-11-30, released as ko-digital-1 0.1.0 beta (tag ko-digital-1-v0.1.0): macOS universal
+  (AU, VST3, standalone; auval on arm64 and x86_64) and Windows x64 (VST3, standalone; the public
+  tag's clang-cl build and host test passed). Before it: the README's status, NOTICES for MAME's
+  NEC core and the V50's peripherals, `korgm1mdegain` without M_PI (MSVC), and
+  `korgm1plugintest --snapshot ... --clean` for the website's shots.
+
 - 2026-11-30, UX round 2 (bit-exact against the golden renders): CONTRIBUTING.md's UX list and
   RULES.md, item by item. Fixed:
   - System exclusive that isn't Korg's (0x42) no longer reaches MIDI IN. Logic and GarageBand

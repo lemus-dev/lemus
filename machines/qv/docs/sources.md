@@ -9,8 +9,8 @@ research, `machines/qvgt/docs/sources.md`, and the earlier QuadraVerb work of 20
 
 | File | Whose dump | SHA1 |
 |---|---|---|
-| `roms/qv/qvv203.bin` | QuadraVerb Plus firmware v2.03, the archive.org "vintage-synth-firmware-collection" (`Alesis_QuadraVerb+_Firmware_v2.03.zip`, zip SHA1 61a342b5423df4d1de5f7e2dd7b1ac1cb6d7570a). 27C512 image as read, A0-A7 reversed | 5f97c5cb6b209643bed6ec4046662c87c317a9ee |
-| `roms/qv/qvv107.bin` | QuadraVerb firmware v1.07, the same collection (`Alesis_QuadraVerb_Firmware_v1.07.zip`) | 224b6a308552921e0fc6a916f900f57f6d5fa623 |
+| `roms/qv/qvv203.bin` | QuadraVerb Plus firmware v2.03, dumper unknown. 27C512 image as read, A0-A7 reversed | 5f97c5cb6b209643bed6ec4046662c87c317a9ee |
+| `roms/qv/qvv107.bin` | QuadraVerb firmware v1.07, dumper unknown | 224b6a308552921e0fc6a916f900f57f6d5fa623 |
 | `roms/qv/hd44780_a00.bin` | HD44780 A00 character ROM, MAME's | 65cf075a988cdcbb316b9afdd0529b374a1a65ec |
 
 Descrambled, v1.07 starts `02 00 AB` and v2.03 `02 00 E0`. The same collection holds QuadraVerb

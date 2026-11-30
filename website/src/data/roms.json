@@ -176,6 +176,139 @@
         }
       ]
     },
+    "ko-digital-1": {
+      "machine": "korgm1",
+      "roms": [
+        {
+          "name": "rev19-ic32-880319.bin",
+          "size": 65536,
+          "sha1": "2b96e054a08bf1091310d9367e35fbcf52003a80",
+          "crc32": "4e33fc09",
+          "what": "OS (low)",
+          "optional": false
+        },
+        {
+          "name": "rev19-ic23-880219.bin",
+          "size": 65536,
+          "sha1": "8df016ae172904eb94bc782a054bd783878c6f75",
+          "crc32": "397bce2d",
+          "what": "OS (high)",
+          "optional": false
+        },
+        {
+          "name": "ic36.bin",
+          "size": 524288,
+          "sha1": "964fd245e46b4adf63b9b03b0490117b6df5e272",
+          "crc32": "5a3adc4c",
+          "what": "PCM 1",
+          "optional": false
+        },
+        {
+          "name": "ic37.bin",
+          "size": 524288,
+          "sha1": "aa339c0972662d38773cdb533ceb0feb30b62eda",
+          "crc32": "fe15f7ca",
+          "what": "PCM 2",
+          "optional": false
+        },
+        {
+          "name": "ic38.bin",
+          "size": 524288,
+          "sha1": "d2ecd6e7a8fdf6b52fc083628b92233a13db8198",
+          "crc32": "14554a91",
+          "what": "PCM 3",
+          "optional": false
+        },
+        {
+          "name": "ic39.bin",
+          "size": 524288,
+          "sha1": "6cbbd8421f777f3d39644474daac2b15f9636810",
+          "crc32": "ef8324c4",
+          "what": "PCM 4",
+          "optional": false
+        },
+        {
+          "name": "ic40.bin",
+          "size": 524288,
+          "sha1": "aa5a99ac697d673cf758eae323cbaeca0bb6f243",
+          "crc32": "77ac122b",
+          "what": "PCM 5",
+          "optional": false
+        },
+        {
+          "name": "ic41.bin",
+          "size": 524288,
+          "sha1": "6952b5b8c2a72c3a515444f1d1841dc27fadd62a",
+          "crc32": "e0dce6ad",
+          "what": "PCM 6",
+          "optional": false
+        },
+        {
+          "name": "ic42.bin",
+          "size": 524288,
+          "sha1": "9bda08cf5bddb733f203ed2f6622f18d9635d575",
+          "crc32": "bf404899",
+          "what": "PCM 7",
+          "optional": false
+        },
+        {
+          "name": "ic43.bin",
+          "size": 524288,
+          "sha1": "bf87f16fa6af1a3076c19c12901b02cbefac3fce",
+          "crc32": "77c39278",
+          "what": "PCM 8",
+          "optional": false
+        },
+        {
+          "name": "ic30.bin",
+          "size": 65536,
+          "sha1": "4759e8918961f080f2607d8213a789c7a81228d0",
+          "crc32": "8b23ba0f",
+          "what": "TG/VDF tables",
+          "optional": false
+        },
+        {
+          "name": "hd44780_a00.bin",
+          "size": 4096,
+          "sha1": "65cf075a988cdcbb316b9afdd0529b374a1a65ec",
+          "crc32": "e459877c",
+          "what": "LCD font ROM",
+          "optional": false
+        },
+        {
+          "name": "M1preld.syx",
+          "size": 49791,
+          "sha1": "e806bfdd9f4e6e29101414ef74a15172a32fd06c",
+          "crc32": "a0d79d18",
+          "what": "Factory programs",
+          "optional": true,
+          "without": "the programs as the OS initialises them"
+        }
+      ],
+      "artwork": "korgm1.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "KORG logo"
+        },
+        {
+          "id": "name",
+          "label": "M1 logo"
+        },
+        {
+          "id": "badge",
+          "label": "MUSIC WORKSTATION badge"
+        },
+        {
+          "id": "rear_name",
+          "label": "M1 (rear)"
+        },
+        {
+          "id": "rear_maker",
+          "label": "KORG logo (rear)"
+        }
+      ]
+    },
     "ko-mono-20": {
       "machine": "ms20",
       "roms": [],

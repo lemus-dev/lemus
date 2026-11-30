@@ -43,7 +43,7 @@ What runs with those rights trusts as little as it can:
   from System32 only (`/DEPENDENTLOADFLAG` and `SetDefaultDllDirectories`), never from the folder
   it was started in.
 
-Names can be copied, to search for them elsewhere. The details' text selects as in any details
+Names can be copied. The details' text selects as in any details
 pane: drag across it, double-click a name (`ro-mono-303`, `hd44780_a00.bin`, a SHA1), triple-click
 a line, then Cmd-C (Ctrl-C) or the right click's Copy. A right click on a row of the list copies
 its machine's or plugin's name, and Cmd-C there copies the plugin's.

@@ -3,7 +3,7 @@
 // give the same output, and random MIDI leaves it finite and bounded. Needs the ROMs from the
 // private folder.
 //
-//   korgm1plugintest [--snapshot out.png [--rear | --whole] [--scale S]]
+//   korgm1plugintest [--snapshot out.png [--rear | --whole] [--scale S] [--clean]]
 //   korgm1plugintest --save-state PROGRAM FILE   a new unit's state on factory program PROGRAM
 //                                                (for scenes: private, as it holds Korg's programs)
 #include "ArtworkPlaces.h"
@@ -154,7 +154,12 @@ int main(int argc, char **argv)
 		      "parameter text round-trips (\"5.00\" is MASTER VOLUME half way, \"2.50\" CONTRAST a quarter)");
 	}
 	if (argc > 2 && juce::String(argv[1]) == "--snapshot") {
-		auto shown = make(true, privateArtwork());
+		// --clean: the brand marks' places left blank, as the plugin draws them without artwork (the
+		// website's shots)
+		bool clean = false;
+		for (int i = 3; i < argc; ++i)
+			clean = clean || juce::String(argv[i]) == "--clean";
+		auto shown = make(true, clean ? lemus::Artwork{} : privateArtwork());
 		run(*shown, 0.5);
 		korgm1::HardwareView view(*shown);
 		view.setBounds(0, 0, korgm1::HardwareView::kWidth, korgm1::HardwareView::kHeight);

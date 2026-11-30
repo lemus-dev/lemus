@@ -594,6 +594,18 @@ export const machines: Machine[] = [
     release: { version: '0.1.0', tag: 'em-drums-d-v0.1.0', stage: 'beta', mac: 'em-drums-d-0.1.0-mac.pkg', windows: 'em-drums-d-0.1.0-windows.zip' },
     changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
   },
+  {
+    slug: 'ko-digital-1',
+    emulates: 'Korg M1',
+    year: 1988,
+    type: 'workstation',
+    status: 'working',
+    withoutRom: 'none',
+    keywords: 'm1 korg workstation digital rompler pcm ai synthesis v50 mde universe piano organ 2 house 1988',
+    nav: true,
+    release: { version: '0.1.0', tag: 'ko-digital-1-v0.1.0', stage: 'beta', mac: 'ko-digital-1-0.1.0-mac.pkg', windows: 'ko-digital-1-0.1.0-windows.zip' },
+    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
+  },
 ];
 
 // True if version a is newer than b, number by number (0.10.0 is newer than 0.9.1).

@@ -199,7 +199,7 @@ public:
 			m_owner.select(rows[size_t(i)]->plugin);
 		grabKeyboardFocus();
 		if (e.mods.isPopupMenu() && i >= 0 && i < int(rows.size())) {
-			// Its names, to search for elsewhere.
+			// Its names, to copy.
 			const auto &entry = *rows[size_t(i)];
 			juce::PopupMenu menu;
 			menu.setLookAndFeel(&m_menuLook);

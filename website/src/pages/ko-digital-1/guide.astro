@@ -1,0 +1,424 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shot from '../../components/Shot.astro';
+import Num from '../../components/Num.astro';
+import whole from '../../assets/ko-digital-1/whole.png';
+import closeup from '../../assets/ko-digital-1/closeup.png';
+import rear from '../../assets/ko-digital-1/rear.png';
+
+// The plugin's view at its default size, 1587 × 574: the panel y 0–534 (1.5 px a millimetre in
+// WHOLE UNIT and REAR), the bottom bar y 534–574. The top bar is the host's, above it, and isn't in
+// the shots.
+const base = { w: 1587, h: 574 };
+// A box by its top-left corner and size in panel millimetres (machines/korgm1/docs/panel.json) as view pixels.
+const mm = (x: number, y: number, w: number, h: number) => ({ x: x * 1.5, y: y * 1.5, w: w * 1.5, h: h * 1.5 });
+// The rear panel is drawn centred in the view, 193.65 px from the top.
+const rmm = (x: number, y: number, w: number, h: number) => ({ x: x * 1.5, y: 193.65 + y * 1.5, w: w * 1.5, h: h * 1.5 });
+const at = {
+  maker: mm(996.8, 33.7, 31.8, 11.1),
+  name: mm(979.2, 88.6, 49.8, 31.3),
+  badge: mm(949.1, 125.0, 79.9, 12.9),
+  rearName: rmm(259.9, 36.2, 105.3, 54.8),
+  rearMaker: rmm(491.0, 36.2, 189.0, 54.8),
+  volume: mm(133.5, 87.0, 12.2, 68.2),
+  modes: mm(284.0, 86.0, 30.0, 74.5),
+  lcd: mm(341.8, 87.5, 278.7, 73.0),
+  numeric: mm(647.5, 86.0, 49.5, 74.5),
+  joystick: mm(55.1, 234.7, 99.1, 69.8),
+  keyboard: mm(194.0, 201.4, 831.5, 146.6),
+  power: rmm(101.3, 48.3, 20.2, 13.6),
+  contrast: rmm(823.0, 39.0, 12.0, 11.5),
+  midi: rmm(713.4, 31.5, 61.4, 16.8),
+  outputs: rmm(931.6, 38.0, 72.4, 12.2),
+  whole: { x: 10, y: 541, w: 107, h: 26 },
+  rearButton: { x: 126, y: 541, w: 63, h: 26 },
+};
+const rearCrop = { x: 0, y: 180, w: 1587, h: 175 };
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'first-start', title: 'The first start' },
+    { id: 'roms', title: 'The ROMs' },
+    { id: 'artwork', title: 'Panel artwork' },
+    { id: 'first-sound', title: 'Your first sound' },
+  ] },
+  { id: 'panel', title: 'The panel', sub: [
+    { id: 'views', title: 'Close-up and whole unit' },
+    { id: 'memory', title: 'Programs and memory' },
+    { id: 'controllers', title: 'VALUE, the joystick and MASTER VOLUME' },
+  ] },
+  { id: 'rear', title: 'The rear', sub: [
+    { id: 'power', title: 'POWER' },
+    { id: 'contrast', title: 'CONTRAST' },
+    { id: 'outputs', title: 'The outputs' },
+  ] },
+  { id: 'bars', title: 'The bars', sub: [
+    { id: 'top-bar', title: 'The top bar' },
+    { id: 'state', title: 'State' },
+    { id: 'bottom-bar', title: 'The bottom bar' },
+  ] },
+  { id: 'midi', title: 'MIDI and your DAW', sub: [
+    { id: 'midi-in', title: 'MIDI IN' },
+    { id: 'midi-out', title: 'MIDI OUT' },
+    { id: 'automation', title: 'Automation and sessions' },
+  ] },
+  { id: 'keyboard', title: 'Keyboard and mouse', sub: [
+    { id: 'keys', title: 'Computer keys' },
+    { id: 'mouse', title: 'Mouse' },
+  ] },
+];
+---
+<Base title="ko-digital-1 user guide · Lemus" description="How to use ko-digital-1: the ROMs, panel artwork, the close-up and whole unit, programs and memory, POWER and CONTRAST on the rear, the outputs, MIDI IN and OUT, sessions and the computer keys." current="ko-digital-1">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/ko-digital-1">ko-digital-1</a> / User guide</nav>
+<h1><span class="nowrap">ko-digital-1</span> user guide</h1>
+<p class="lede">ko-digital-1 runs the M1's own operating system, so what you know from an M1 applies here, and its owner's manual covers the programs, the combinations, the sequencer and the effects. This guide covers what the plugin adds or leaves out. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+
+<h3 id="first-start">The first start</h3>
+<p>The operating system and the sounds belong to Korg, so we can't include them, and without its ROMs ko-digital-1 has nothing to run. The first time it starts without them it asks for them. <span class="k">Locate ROM…</span> takes a file, a zip holding it, or a folder. It checks a file and copies it into the ROM folder, and a folder becomes the ROM folder.</p>
+<p>A new instance is a unit that's been on a while, so there's no boot to wait for. It opens in Program mode on program 00, Universe. With Korg's factory reload in the ROM folder it holds the factory programs, and without it the programs the OS sets up on its own.</p>
+
+<h3 id="roms">The ROMs</h3>
+<p>It finds them by checksum anywhere in the <a href="/support#rom">ROM folder</a>, whatever they're called, and MAME's korgm1 and korgm1p1 sets work as they are. All of them are needed apart from the factory reload.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">SHA1</th><th scope="col">Holds</th></tr></thead>
+<tbody>
+<tr><td class="mono">rev19-ic32-880319.bin</td><td class="num">65,536 bytes</td><td class="mono">2b96e054a08bf1091310d9367e35fbcf52003a80</td><td>The operating system, Rev 19, low bytes (MAME's korgm1)</td></tr>
+<tr><td class="mono">rev19-ic23-880219.bin</td><td class="num">65,536 bytes</td><td class="mono">8df016ae172904eb94bc782a054bd783878c6f75</td><td>The operating system, Rev 19, high bytes (MAME's korgm1)</td></tr>
+<tr><td class="mono">ic36.bin</td><td class="num">524,288 bytes</td><td class="mono">964fd245e46b4adf63b9b03b0490117b6df5e272</td><td>PCM (MAME's korgm1p1)</td></tr>
+<tr><td class="mono">ic37.bin</td><td class="num">524,288 bytes</td><td class="mono">aa339c0972662d38773cdb533ceb0feb30b62eda</td><td>PCM</td></tr>
+<tr><td class="mono">ic38.bin</td><td class="num">524,288 bytes</td><td class="mono">d2ecd6e7a8fdf6b52fc083628b92233a13db8198</td><td>PCM</td></tr>
+<tr><td class="mono">ic39.bin</td><td class="num">524,288 bytes</td><td class="mono">6cbbd8421f777f3d39644474daac2b15f9636810</td><td>PCM</td></tr>
+<tr><td class="mono">ic40.bin</td><td class="num">524,288 bytes</td><td class="mono">aa5a99ac697d673cf758eae323cbaeca0bb6f243</td><td>PCM</td></tr>
+<tr><td class="mono">ic41.bin</td><td class="num">524,288 bytes</td><td class="mono">6952b5b8c2a72c3a515444f1d1841dc27fadd62a</td><td>PCM</td></tr>
+<tr><td class="mono">ic42.bin</td><td class="num">524,288 bytes</td><td class="mono">9bda08cf5bddb733f203ed2f6622f18d9635d575</td><td>PCM</td></tr>
+<tr><td class="mono">ic43.bin</td><td class="num">524,288 bytes</td><td class="mono">bf87f16fa6af1a3076c19c12901b02cbefac3fce</td><td>PCM</td></tr>
+<tr><td class="mono">ic30.bin</td><td class="num">65,536 bytes</td><td class="mono">4759e8918961f080f2607d8213a789c7a81228d0</td><td>TG II's interpolation kernel and the VDF's tables (MAME's korgm1p1)</td></tr>
+<tr><td class="mono">hd44780_a00.bin</td><td class="num">4,096 bytes</td><td class="mono">65cf075a988cdcbb316b9afdd0529b374a1a65ec</td><td>The LCD's character ROM (MAME's hd44780 device)</td></tr>
+<tr><td class="mono">M1preld.syx</td><td class="num">49,791 bytes</td><td class="mono">e806bfdd9f4e6e29101414ef74a15172a32fd06c</td><td>Korg's own factory reload for the M1: a new instance's programs (optional)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The five blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={whole} base={base} alt="The whole unit with its three blank artwork places on the front outlined at the right: maker, name and badge" crop={{ x: 1060, y: 10, w: 527, h: 250 }} marks={[{ ...at.maker, n: 'maker' }, { ...at.name, n: 'name' }, { ...at.badge, n: 'badge' }]} caption="The three places on the front, in WHOLE UNIT." />
+<Shot src={rear} base={base} alt="The rear panel with its two blank artwork places outlined: rear_name and rear_maker" crop={rearCrop} marks={[{ ...at.rearName, n: 'rear_name' }, { ...at.rearMaker, n: 'rear_maker' }]} caption="The two places on the rear." />
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">ko-digital-1-maker.svg or .png</td><td>The KORG logo on the front</td><td>31.8 × 11.1 mm</td></tr>
+<tr><td class="mono">ko-digital-1-name.svg or .png</td><td>The M1 logo</td><td>49.8 × 31.3 mm</td></tr>
+<tr><td class="mono">ko-digital-1-badge.svg or .png</td><td>The MUSIC WORKSTATION badge</td><td>79.9 × 12.9 mm</td></tr>
+<tr><td class="mono">ko-digital-1-rear_name.svg or .png</td><td>The M1 logo on the rear</td><td>105.3 × 54.8 mm</td></tr>
+<tr><td class="mono">ko-digital-1-rear_maker.svg or .png</td><td>The KORG logo on the rear</td><td>189.0 × 54.8 mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>The plain names (<span class="mono">maker.svg</span>…) in <span class="path">artwork/korgm1/</span> work too, and win over these.</p>
+
+<h3 id="first-sound">Your first sound</h3>
+<Shot src={whole} base={base} alt="The keyboard, the mode keys, the numeric keys and MASTER VOLUME outlined" marks={[{ ...at.keyboard, n: 1 }, { ...at.modes, n: 2 }, { ...at.numeric, n: 3 }, { ...at.volume, n: 4 }]} />
+<ul>
+<li>Play MIDI notes, or click the keys <Num n="1" />, and program 00, Universe, plays.</li>
+<li>PROG <Num n="2" /> is Program mode, and two numeric keys <Num n="3" /> pick a program, 00 to 99. COMBI does the same for the combinations.</li>
+<li>MASTER VOLUME <Num n="4" /> sets the level, as on the unit.</li>
+</ul>
+</section>
+
+<!-- ===================================================================== -->
+<section id="panel">
+<div class="eyebrow">2</div>
+<h2>The panel</h2>
+<p>It's the M1's, measured from photos. Every key goes through the operating system's own key scan, and the LCD and lamps show what it puts there.</p>
+
+<h3 id="views">Close-up and whole unit</h3>
+<Shot src={closeup} base={base} alt="The close-up: MASTER VOLUME, the mode keys, the LCD with VALUE and the cursor keys A to H, and the numeric keys, over the top of the keyboard" />
+<p>The panel opens on a close-up of the controls, big enough to read the LCD. <span class="k">WHOLE UNIT</span> in the bottom bar shows the whole M1 with the joystick and all 61 keys, and a second click goes back.</p>
+
+<h3 id="memory">Programs and memory</h3>
+<ul>
+<li>The programs, combinations, songs and global settings live in the unit's battery-backed memory, as the owner's manual describes, with Korg's factory programs in it at first if you have the reload.</li>
+<li>The session keeps all of it, the mode and the page on the LCD included (see <a href="#automation">Automation and sessions</a>).</li>
+<li>Korg's whole factory dump, its combinations and demo songs included, loads as on a real M1. Turn on EXCL ENA in GLOBAL and send the dump to the plugin from your DAW.</li>
+<li>State, Reset… in the top bar makes a new instance.</li>
+</ul>
+
+<h3 id="controllers">VALUE, the joystick and MASTER VOLUME</h3>
+<Shot src={whole} base={base} alt="MASTER VOLUME, the LCD with VALUE and the joystick outlined" marks={[{ ...at.volume, n: 1 }, { ...at.lcd, n: 2 }, { ...at.joystick, n: 3 }]} />
+<p>MASTER VOLUME <Num n="1" /> sets the level after the DAC board. VALUE, beside the LCD <Num n="2" />, changes what the cursor is on, as the M1's slider does. The joystick <Num n="3" /> springs back to the middle when you let go, and what each axis does is up to the program.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="rear">
+<div class="eyebrow">3</div>
+<h2>The rear</h2>
+<p><span class="k">REAR</span> in the bottom bar turns the unit round. Point at a jack to see what it's connected to.</p>
+<Shot src={rear} base={base} alt="The rear panel with POWER, the PCM DATA slot, the three MIDI jacks, CONTRAST, the pedal jacks, the four outputs and PHONES" crop={rearCrop} marks={[{ ...at.power, n: 1 }, { ...at.midi, n: 2 }, { ...at.contrast, n: 3 }, { ...at.outputs, n: 4 }]} />
+
+<h3 id="power">POWER</h3>
+<p>POWER <Num n="1" /> turns the unit off and on. Off, it's silent and dark and keeps its memory, and on, the operating system boots from that memory, as a real M1 does. A new instance or a session load doesn't need it, because the plugin starts on.</p>
+
+<h3 id="contrast">CONTRAST</h3>
+<p>CONTRAST <Num n="3" /> is the LCD's contrast, as on the unit: drag it up or down. The session keeps it.</p>
+
+<h3 id="outputs">The outputs</h3>
+<ul>
+<li><span class="k">OUTPUT 1/L and 2/R</span> <Num n="4" /> are the plugin's main output.</li>
+<li><span class="k">OUTPUT 3 and 4</span> are two mono outputs your DAW can turn on. What goes to them is set in the M1 itself, as the owner's manual describes.</li>
+<li><span class="k">MIDI IN and OUT</span> <Num n="2" /> are your DAW's (<a href="#midi">MIDI and your DAW</a>).</li>
+</ul>
+</section>
+
+<!-- ===================================================================== -->
+<section id="bars">
+<div class="eyebrow">4</div>
+<h2>The bars</h2>
+
+<h3 id="top-bar">The top bar</h3>
+<ul>
+<li><span class="k">BETA</span> after the name means this version is a beta. About shows the version.</li>
+<li><span class="k">ROMs</span> shows the ROM folder, the ROMs and the <a href="#artwork">artwork</a>, with their full paths, and Show, Change… and Rescan for the folder.</li>
+<li><span class="k">State</span> is below, in <a href="#state">State</a>.</li>
+<li><span class="k">About</span> shows the version, the ROM folder and artwork in use, the <a href="/support#updates">update check</a>, and links to this guide, the site and the forum. A newer version shows as a button in the bar.</li>
+</ul>
+
+<h3 id="state">State</h3>
+<ul>
+<li><span class="k">Save to file…</span> saves the instance: MASTER VOLUME, CONTRAST and the whole unit with its memory.</li>
+<li><span class="k">Load from file…</span> loads one. The standalone app's Options menu saves and loads the same files.</li>
+<li><span class="k">Reset…</span> makes it a new instance, with the factory programs again if you have the reload.</li>
+</ul>
+
+<h3 id="bottom-bar">The bottom bar</h3>
+<Shot src={whole} base={base} alt="The bottom bar with WHOLE UNIT and REAR outlined" crop={{ x: 0, y: 500, w: 560, h: 74 }} marks={[{ ...at.whole, n: 1 }, { ...at.rearButton, n: 2 }]} />
+<dl class="legend">
+<div><dt>WHOLE UNIT</dt><dd>The whole M1 with the joystick and all 61 keys, or the close-up (<a href="#views">Close-up and whole unit</a>).</dd></div>
+<div><dt>REAR</dt><dd>The rear panel (<a href="#rear">The rear</a>).</dd></div>
+<div><dt>OCT</dt><dd>The computer keys' octave (<a href="#keys">Computer keys</a>). Without the factory reload it also says the programs are the OS's own.</dd></div>
+<div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
+</dl>
+</section>
+
+<!-- ===================================================================== -->
+<section id="midi">
+<div class="eyebrow">5</div>
+<h2>MIDI and your DAW</h2>
+
+<h3 id="midi-in">MIDI IN</h3>
+<p>Your DAW's MIDI goes into the M1's MIDI IN, and the operating system plays it as a real M1 does, on channel 1 unless you change it in GLOBAL. Program changes, pitch bend and controllers go in too, and CC 64 works the damper. The 61 keys on the panel go in the same way.</p>
+<p>Of the SysEx, only Korg's own reaches MIDI IN, so Korg's dumps load (with EXCL ENA on in GLOBAL) and a DAW's tuning messages at Play don't hold up the first notes.</p>
+
+<h3 id="midi-out">MIDI OUT</h3>
+<p>The M1's MIDI OUT is the plugin's MIDI output, so whatever the M1 sends there, such as a SysEx dump of its memory, reaches your DAW.</p>
+
+<h3 id="automation">Automation and sessions</h3>
+<p>Master Volume is the one parameter that can be automated. LCD Contrast is a parameter too, so the session keeps it, but it isn't automatable. Everything else goes by the panel or MIDI.</p>
+<p>A session saves them and the whole unit, its memory, mode and LCD page included, as <a href="#state">State</a> does, and the unit carries on from there when the session opens.</p>
+<p>With nothing playing the voices and the effects chip sleep. The operating system keeps running, so the LCD and the sequencer carry on.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="keyboard">
+<div class="eyebrow">6</div>
+<h2>Keyboard and mouse</h2>
+
+<h3 id="keys">Computer keys</h3>
+<p>Click the panel first.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Keys</th><th scope="col">Panel</th></tr></thead>
+<tbody>
+<tr><td class="mono">A W S E D F T G Y H U J K O L P ; '</td><td>The keys from C4 to F5</td></tr>
+<tr><td class="mono">Z, X</td><td>An octave down or up, -2 to +2</td></tr>
+<tr><td class="mono">0-9</td><td>The numeric keys</td></tr>
+<tr><td class="mono">Up, Down</td><td>UP and DOWN</td></tr>
+<tr><td class="mono">Page Up, Page Down</td><td>PAGE + and PAGE −</td></tr>
+<tr><td class="mono">?</td><td>The key list</td></tr>
+<tr><td class="mono">Escape</td><td>Closes the key list, and lets go of held keys</td></tr>
+</tbody>
+</table>
+</div>
+<p>On keyboards with other layouts the keys go by place. Some DAWs keep letter keys for themselves.</p>
+
+<h3 id="mouse">Mouse</h3>
+<ul>
+<li><span class="k">The 61 keys</span> play harder the nearer the front you click.</li>
+<li><span class="k">Keys</span> stay held while the button is. A right-click holds a key until you click it again, and Escape lets go of them all.</li>
+<li><span class="k">VALUE and MASTER VOLUME:</span> drag up or down, or use the mouse wheel. Shift is finer, and a double-click puts MASTER VOLUME back to its default.</li>
+<li><span class="k">The joystick:</span> drag it, and it springs back when you let go.</li>
+<li><span class="k">Window:</span> drag the bottom-right corner to resize it.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.card { border: 2px solid var(--ink); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

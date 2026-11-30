@@ -22,4 +22,5 @@ export const shareImages: Record<string, ImageMetadata | string> = {
   'ob-poly-xp': '/media/ob-poly-xp/panel.png',
   'ko-mono-20': '/media/ko-mono-20/panel.png',
   'no-mono-bsr': '/media/no-mono-bsr/panel.png',
+  'ko-digital-1': '/media/ko-digital-1/panel.png',
 };
