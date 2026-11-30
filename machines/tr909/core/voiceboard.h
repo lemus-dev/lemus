@@ -70,15 +70,10 @@ void setBdPitch(Calibration &c, double hz);
 // (core/netlists/, docs/circuit.md), the hi-hat's and cymbals' ROM playback (counters, latches,
 // D/As) into theirs, and the jack board's mix to the master outputs. Runs at twice the host rate
 // (88.2 or 96 kHz), at the host rate from 88.2 kHz up, and decimates.
-class Parallel;
-
 class VoiceBoard {
 public:
 	VoiceBoard();
 	~VoiceBoard();
-	// Threads for the voices' jobs (core/parallel.h), or null to run them on the caller's thread.
-	// The result is the same either way. Not owned.
-	void setParallel(Parallel *p);
 	void setSampleRoms(const SampleRoms &roms); // copied
 	void setCalibration(const Calibration &c);
 	const Calibration &calibration() const { return m_cal; }
@@ -94,6 +89,11 @@ public:
 
 	void setControls(const Controls &c);
 	const Controls &controls() const { return m_controls; }
+	// Between blocks: up to `pieces` of what a control's move left the circuits to build again
+	// (circuit::Circuit::prebuild: the matrices, the substeps' systems), once the controls have
+	// stopped (nothing if they moved since the last call), so a trigger's edge doesn't build them in
+	// its own block. The output is the same to the bit.
+	void spare(int pieces);
 	// A cable in a voice's MULTI OUT jack: the jack's switching contact takes the voice out of the
 	// mix, and the cable's input loads it (mix.cir, plug_<voice>). Kept across prepare().
 	void setPlugged(Voice v, bool plugged);
@@ -150,6 +150,16 @@ public:
 		circuit::Circuit::Stats stats;
 	};
 	std::vector<SolverStats> solverStats() const;
+	// Tools (TR909_BLOCKLOG): instructions by job since the last take (the voices' jobs: toms, SD,
+	// BD, HH, cymbals, HC, RS; then the jack board), the voices that had an edge, and those awake.
+	struct Cost {
+		uint64_t job[8] = {};
+		uint32_t edges = 0, awake = 0;
+		int calls = 0;
+	};
+	static bool costing();
+	static uint64_t threadInstructions(); // the calling thread's (Apple Silicon; 0 elsewhere)
+	Cost takeCost();
 
 	struct Impl;
 

@@ -238,7 +238,7 @@ const toc: Entry[] = [
 <h3 id="first-sound">Your first sound</h3>
 <ul>
 <li><span class="k">From MIDI</span>, in both modes: see <a href="#midi-notes">MIDI notes</a>.</li>
-<li><span class="k">From the sequencer</span>, with the program ROM: with the factory patterns, START plays track 1. Without them the memory is empty, as on a new unit with version 4.0: <a href="#write">write a pattern</a> first. With SYNC: HOST, START does nothing: the DAW's transport runs it.</li>
+<li><span class="k">From the sequencer</span>, with the program ROM: with the factory patterns, START plays track 1. Without them the memory is empty, as on a new unit with version 4.0: <a href="#write">write a pattern</a> first. With SYNC: HOST the DAW's transport runs it, and START only sets the pattern back to step 1 for the DAW's next Play.</li>
 </ul>
 
 </section>
@@ -256,7 +256,7 @@ const toc: Entry[] = [
 <dl class="legend">
 <div><dt><Num n="1" /> TOTAL ACCENT</dt><dd>How much a step with TOTAL ACCENT raises every voice on it, read as the step plays.</dd></div>
 <div><dt><Num n="2" /> Voice knobs</dt><dd>BASS DRUM: TUNE, LEVEL, ATTACK, DECAY. SNARE DRUM: TUNE, LEVEL, TONE, SNAPPY. Each tom: TUNE, LEVEL, DECAY. RIM SHOT and HAND CLAP: LEVEL. HI HAT: LEVEL, CH DECAY, OH DECAY. CYMBAL: CRASH and RIDE, LEVEL and TUNE. All 0 to 10; the LEVELs start at 7.5, the others at 5.</dd></div>
-<div><dt><Num n="3" /> START, STOP/CONT</dt><dd>START plays from the top. STOP/CONT stops, and pressed again continues where it stopped. Neither works in MIDI sync.</dd></div>
+<div><dt><Num n="3" /> START, STOP/CONT</dt><dd>START plays from the top. STOP/CONT stops, and pressed again continues where it stopped. In MIDI sync neither runs the 909, though START still sets the pattern back to step 1.</dd></div>
 <div><dt><Num n="4" /> MEAS/TEMPO</dt><dd>The measure of a track; the tempo while TEMPO is held; the measures left while AVAILABLE MEAS is.</dd></div>
 <div><dt><Num n="5" /> TEMPO</dt><dd>36 to 290 BPM, about 120 by default. Ignored in MIDI sync, and while a track's <a href="#tempo-memory">stored tempo</a> is in use.</dd></div>
 <div><dt><Num n="6" /> TRACK PLAY 1–4</dt><dd>Selects a track of the bank. With SHIFT: TRACK WRITE.</dd></div>
@@ -558,8 +558,8 @@ const toc: Entry[] = [
 <h3 id="sync">Sync</h3>
 <ul>
 <li><span class="k">SYNC: OFF</span> (the default): START, STOP/CONT and TEMPO run the 909's own clock.</li>
-<li><span class="k">SYNC: HOST:</span> the 909 goes into its MIDI sync mode, as SHIFT with TEMPO MODE puts it, once the sequencer is stopped. The DAW's transport is sent to it as MIDI clock, start, stop and continue: play starts it at the DAW's tempo, stop stops it. START and STOP/CONT do nothing.</li>
-<li>Started from the top of the song, the DAW sends start; from anywhere else, the song position and continue. In track play the 909 goes to that sixteenth of the track, counting each measure at its pattern's length (last step and scale), and plays on from there. In pattern play it ignores the song position and goes on from where the pattern stopped.</li>
+<li><span class="k">SYNC: HOST:</span> the 909 goes into its MIDI sync mode, as SHIFT with TEMPO MODE puts it, once the sequencer is stopped. The DAW's transport is sent to it as MIDI clock, start, stop and continue: play starts it at the DAW's tempo, stop stops it. START and STOP/CONT don't run it.</li>
+<li>Started from the top of the song, the DAW sends start; from anywhere else, the song position and continue. In track play the 909 goes to that sixteenth of the track, counting each measure at its pattern's length (last step and scale), and plays on from there. In pattern play it ignores the song position and goes on from where the pattern stopped, as a real 909 does. To start the pattern from step 1 anywhere else, press START while it's stopped, and the DAW's next Play starts it there.</li>
 </ul>
 
 <h3 id="automation">Automation and sessions</h3>

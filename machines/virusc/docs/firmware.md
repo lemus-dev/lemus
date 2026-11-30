@@ -264,20 +264,58 @@ the board (Studio Repair's Virus C gallery; board "VIRUS MB 4.0"). The plugin pu
 ## The recompiler at run time
 
 The engine compiles DSP code the first time it runs, on the thread running the DSP: the audio thread,
-once booted. `tools/viruscbench` times every block over all 1024 factory programs (patch change, a
-four-note chord, release):
+once booted. A block of DSP code takes about 60 µs, and new code comes in bursts: the first note after
+boot (8.9 ms), A3's first patch change (8.6 ms), EFFECTS TYPE/MIX's first move past 87, where the
+firmware patches a jump in its own program at P:$2AE0F and $2AE44 and the routine it then reaches
+compiles (43 blocks, 3 ms). A 128-sample block at 48 kHz is 2.67 ms.
 
 - The deepest stack used is 54 KB during boot and 32 KB after it.
-- The first note after boot was the worst block (8.9 ms), so `Machine::warmUp` plays a chord at the end
-  of boot, unheard, and waits for its tail. This compiles through normal execution. Compiling blocks
-  ahead from a list of addresses was rejected: what a block compiles to depends on the DSP's state
-  when it first runs (interrupt mode, the loops known so far).
-- What's left is the first use of code no earlier program used. See `research.md`, "CPU". With the
-  warm-up, as the plugin boots (`viruscbench <rom> spikes 128 16 1`: 16 programs a bank, 2.67 ms
-  blocks): 3 blocks over the deadline on the first pass, worst 8.4 ms (A3's patch change), then 4.5
-  and 4.3 ms (A1); none on the second pass, worst 0.41 ms. Playing more programs unheard at boot would
-  cover more of it, but the firmware keeps what it plays (the edit buffer, UNDO, the program shown),
-  so the unit wouldn't start as it does; left as it is.
+- `Machine::warmUp` plays a chord at the end of the boot, unheard, and waits for its tail. It compiles
+  through normal execution, and its notes are part of how the unit starts. Compiling blocks ahead from
+  a list of addresses was rejected: what a block compiles to depends on the DSP's state when it first
+  runs (interrupt mode, the loops known so far).
+- **The rehearsal.** An instance's first boot happens twice. A board boots unheard, plays the warm-up
+  chord, sweeps every knob through its range while notes play and plays the first four programs of each
+  bank with a chord (`Machine::rehearse`: 33 s of the unit's time, 2 s on an M5 Max). Then the board
+  that plays boots with that board's DSP engine (`Machine::powerOn(Machine &)`): the DSP is put back to
+  a new one's registers, peripherals (constructed again in place) and memory, and the recompiler keeps
+  its code. The rehearsing board is thrown away, with everything it played. Later boots (a session or a
+  state loaded, POWER switched on) take the engine of the board before, rehearse nothing and take as
+  long as they always did.
+- **Keeping code across a reset** is a change to the engine (`Jit::keepCode`). P memory is set to a new
+  DSP's; where a kept block covers a word that differs, the word is marked so that the first write to it
+  is seen: writing the word the block was compiled from keeps the block, any other throws it away, as
+  always. Once the DSP's program is loaded (`Machine::keptCodeChecked`, when the firmware opens its UART),
+  what was never written gets a new DSP's word and the blocks that don't match go. Until then the
+  recompiler is as a new one: no address volatile, no single instruction kept by its opcode, and a write
+  over a kept block doesn't make its address volatile. With that rule, the boot's second loader at
+  $30030, written over blocks kept from the rehearsal, ran an instruction at a time: the boot took 1.4 s
+  longer and the DSP saw each host word at another instruction. A block thrown away takes the blocks that
+  jump to it along (the boot loader at $100 overwrites code that half the program calls); where their code
+  is back, they are compiled again.
+- Once the board is ready (`Machine::keptCodeSettled`), the words the firmware patches in its own program
+  are set apart in the compiled code again: those volatile before, and those the boot wrote other code to
+  than the rehearsal left (EFFECTS TYPE/MIX's two). Patching one then compiles that instruction, not the
+  routine around it.
+- Four spare chains (the recompiler's tables for a DSP mode: SR's and the address registers' modes) are
+  made at the end of the boot (`Jit::makeSpareChains`). A mode not met before allocated and filled 4.7 MB
+  on the audio thread, about 1 ms; two came up in 50 s of notes with every knob swept twice after the
+  rehearsal. The spares take about 19 MB an instance.
+- **It plays what a new engine plays.** After the boot the board is a new engine's, bit for bit: the DSP's
+  memories, registers, instruction and cycle counts, the battery RAM, the 80C515 (`viruscplugintest`).
+  Past the boot the two can end a frame at different instructions, as blocks compiled around the words
+  set apart run in other steps; what they put out is the same, frame for frame, through 12 s of notes,
+  chords, every knob swept, program changes and a SysEx parameter, and in every golden render (the knob
+  sweeps among them). `VIRUSC_COLD_BOOT=1` boots with a new engine every time, as before.
+- What it costs: an instance's first boot about 7 s instead of 2.6 s (2.4 s rehearsing board, 2 s
+  rehearsal, 2.4 s the board that plays; 2.2 s of each boot is the DSP's loader polling for the 80C515's
+  words at $30032). And 6-9 % more instructions a second of audio (one note 996 million to 1,059, cutoff
+  sweep 1,308 to 1,428): the blocks kept from the rehearsal were compiled around every word it saw
+  patched, so the audio path runs in shorter blocks; a new engine's get there as those programs and knobs
+  are used. Measured: the code set apart again once ready doesn't change it; keeping knobs only, 2-3 %.
+- What is left (`viruscbench <rom> spikes 125 16 2`, 16 programs a bank, 2.67 ms blocks): on the first
+  pass the worst block is 1.3 ms (E10's first note), A3's patch change 0.96 ms, none over the deadline;
+  on the second, 0.59 ms. A fifth DSP mode not met before costs its 1 ms.
 - Several instances share nothing: each has its own engine, recompiled code and board. Two on two
   threads at once render what one renders alone, sample for sample (`viruscplugintest`).
 

@@ -10,7 +10,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout RatProcessor::createLayout()
 	auto knob = [number](const String &id, const String &name, float def) {
 		return std::make_unique<AudioParameterFloat>(ParameterID{id, 1}, name, NormalisableRange<float>(0.0f, 10.0f, 0.01f), def,
 		                                             AudioParameterFloatAttributes()
-		                                                 .withStringFromValueFunction([](float v, int) { return String(v, 1); })
+		                                                 .withStringFromValueFunction([](float v, int) { return String(v, 2); })
 		                                                 .withValueFromStringFunction(number));
 	};
 	std::vector<std::unique_ptr<RangedAudioParameter>> p;

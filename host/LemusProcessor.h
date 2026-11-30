@@ -7,6 +7,8 @@
 
 #include <array>
 #include <atomic>
+#include <bitset>
+#include <cstdint>
 #include <memory>
 #include <vector>
 
@@ -29,6 +31,9 @@ public:
 	void releaseResources() override;
 	bool isBusesLayoutSupported(const BusesLayout &layouts) const override;
 	void processBlock(juce::AudioBuffer<float> &, juce::MidiBuffer &) override;
+	// The host's bypass: the machine doesn't run, so MIDI sent meanwhile never reaches it. An
+	// instrument lets go of the notes it still holds at the first block after (processBlock).
+	void processBlockBypassed(juce::AudioBuffer<float> &, juce::MidiBuffer &) override;
 	void setNonRealtime(bool isNonRealtime) noexcept override;
 	juce::VST3ClientExtensions *getVST3ClientExtensions() override;
 
@@ -128,6 +133,18 @@ private:
 	int m_block = 512;
 	bool m_prepared = false;
 	std::atomic<double> m_tail{0.0};
+
+	// The MIDI notes and sustain pedals the machine was sent and still holds (an instrument, audio
+	// thread). A note-off sent while the plugin is bypassed never reaches the machine, and one it
+	// misses can leave a note sounding (ko-mono-20 counted note-ons against note-offs), so when it
+	// runs again after a bypass every held note gets a note-off, and every held pedal a CC 64 of 0,
+	// ahead of that block's own MIDI.
+	void trackMidi(const juce::MidiBuffer &midi);
+	void releaseHeld(juce::MidiBuffer &midi);
+	std::array<std::bitset<128>, 16> m_heldNotes{};
+	uint16_t m_sustained = 0; // a bit per channel
+	bool m_bypassed = false;
+	juce::MidiBuffer m_releaseMidi;
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LemusProcessor)
 };

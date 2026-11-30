@@ -253,6 +253,9 @@ double Voice::audioTick(double noise, bool vca)
     const double pin15 = (cvOf(5) / 38.3e3 - 5.0 / 196e3) * kR15 + fmPin15;
     m_vcf.filter(pinA, pinB, cvOf(2), cvOf(4), pin15, cvOf(8));
 
+    if (!vca)
+        return 0; // waking: the oscillators and filter catch up, the pole mix, the VCA and the outputs wait
+
     // The pole mix: UX13's cell buffers, UX15B's inverted VCF OUT (after CX48), the 4051 (its R_on in
     // series with the channel's resistors into the virtual ground), UX15A.
     const double stage[4] = {101 * m_vcf.cell(0), -101 * m_vcf.cell(1), 101 * m_vcf.cell(2), -m_vcf.vcfOutCoupled()};
@@ -266,9 +269,6 @@ double Voice::audioTick(double noise, bool vca)
         }
     double mix = -kRMixFb * sum / (1 + kRonSh * g);
     mix = kRail * std::tanh(mix / kRail);
-
-    if (!vca)
-        return 0; // waking: the oscillators and filter catch up, the VCA and the outputs wait
 
     // The final VCA through CX47/RX62, out through UX16 (RX70) and CX49 into the pan network.
     m_vcaIn += (mix - m_vcaIn) * m_hpVcaIn;

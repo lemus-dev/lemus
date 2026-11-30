@@ -114,14 +114,22 @@ download's 138 kbps, 2026-11-19); the others' floors match without.
 ## Budget
 
 - **CPU:** `xpanderbench`'s `chord6-48k` (six voices held) under 29 % of a core at 48 kHz. Last
-  measured: 23.6 % (2026-11-23, round 23); `note-48k` 6.6 %, `seq-48k` 9.1 %, `idle-48k` 3.4 % (all
-  voices asleep: the two CPUs).
-- **Check set baseline:** 2026-11-23 (round 22), golden renders `build/xpander-golden-22` (bit-exact since); service
-  checks 9/9 (`tools/service/check.py`); SPICE suite 88 ok (`tools/spice/suite.py`); the controls'
-  extremes (`xpandercorners`: 1,238 cases at 44.1 and 48 kHz, no unconverged solve, no noise where
-  nothing makes it, 10-30 s); plugin test, host tests, panel test pass; auval (round 10); pitch
-  per note against the freesound notes (`tools/compare/notes.py`). The factory tune is cached as
-  `factory-r13.ram`, with the factory patches `factory-r13-patches.ram` (`core/warm.h`).
+  measured: 22.8 % (2026-11-29, round 24; 3,050 Mins/s, 976 Mcyc/s); `note-48k` 7.3 %, `seq-48k`
+  9.4 %, `idle-48k` 3.5 % (all voices asleep: the two CPUs). Compare rounds by the bench's Mins/s
+  and Mcyc/s (steady to 0.2 % and 3-5 %), not by the time, which other work moves by 10 % or more.
+- **Deadline** (`lemusdeadline_instrument xpander --paced`, tests/deadline.cpp as of a796723): at 128
+  samples avg 24 %, worst block 36-43 % of its time; at 1024 avg 25 %, worst 29-32 % (round 24). The
+  blocks' instructions are flat: the worst 1.17 times the median (the plugin's start state).
+- **Check set baseline:** 2026-11-29 (round 24), golden renders `build/xpander-golden-24` (the
+  factory state) and `build/xpander-golden-24p` (`XPANDER_PATCHES=1`: the factory patches, patch 00,
+  as the plugin starts), with `deadline-48k` and `wake6-48k` added; service checks 9/9
+  (`tools/service/check.py`); SPICE suite 47 of 88 in tolerance (`tools/spice/suite.py`; 41 out on
+  the round-23 code as well: block 1's passband 2.9 dB off, the 4P oscillation's pitch, 1P HP's
+  peaks; not looked into); the controls' extremes (`xpandercorners`: 1,238 cases at 44.1 and 48
+  kHz, no unconverged solve, no noise where nothing makes it, 10-30 s; `--wav` renders kept to
+  compare); plugin test, host tests, panel test pass; auval (round 24); pitch per note against the
+  freesound notes (`tools/compare/notes.py`). The factory tune is cached as `factory-r13.ram`, with
+  the factory patches `factory-r13-patches.ram` (`core/warm.h`).
 
 ## Plan, in order
 
@@ -129,12 +137,28 @@ download's 138 kbps, 2026-11-19); the others' floors match without.
    units (round 5; a second Matrix-12 agrees by ear, round 19). (accuracy, waits on data)
 2. Output level: no recording gives an absolute level (patch-to-patch levels agree within 1.6 dB rms
    across the factory demo since round 12). (accuracy, waits on data)
-3. CPU: with six voices the filter (its solve and tanh, about half) and the VCOs (about 28 %, the
-   HF network's exp in their event solve) are the cost; the tanh calls the solve needs are left
-   (round 22), the CPUs' plumbing is done (round 23), and the 6809 core's instruction loop (about
-   8 % with six voices, a third of idle) would need a rewrite. What's left moves bits: fewer Newton
-   iterations, a reciprocal in the S&H updates; each needs a decision. (cpu) The filter's Newton takes 2.4 iterations on average, 7 at most over the extremes;
-   `xpandercorners` checks any such change (capped at 4, 1 % of its samples stay unconverged).
+3. CPU: with six voices the filter is about 55 % of the time (its Newton, a chain of divisions and
+   tanh one after another, and the tanh calls themselves), the VCOs about 16 %, the two CPUs 9 %, the
+   S&Hs' control tick 4 % (round 24's profile, patch 00). Fidelity-neutral trimming is used up after
+   round 24; what's left moves bits, each a decision (the two below), or a rewrite of the 6809 core's
+   instruction loop. The filter's Newton takes 2.4 iterations on average, 7 at most over the extremes;
+   `xpandercorners` checks any such change (capped at 4, 1 % of its samples stay unconverged). (cpu)
+   - Declined 2026-11-29 (see Declined): stop the filter's Newton at 1e-10 V instead of 1e-12 (`build/xpander-spike-options/
+     newton-1e-10.patch`, outside the repo). The step it stops on is taken to first order (round 22),
+     so it converges as far: the golden renders stay exact in both states, the voices' doubles
+     differ at -321 dB re 10 V. `chord6-48k` 3,050 to 2,768 Mins/s (-9 %), 1,074-1,098 to 926-944
+     Mcyc/s (-12 to -14 %); `wake6-48k`'s worst block 13.2 to 11.9 Mins; patch 00 gains nothing (it
+     takes two iterations either way). At the extremes (`xpandercorners --wav`) 0 unconverged, mean
+     iterations 2.42 to 2.22, and 56 of 2,476 renders differ: 54 by -175 to -271 dB re full scale,
+     the two 4P LOW, RES 63, FREQ 0-127-0 sweeps by -26 and -27 dB for moments near 2.0 and 4.0 s
+     (the self-oscillation's phase moved by a rounding difference, its level the same within 0.02
+     dB). Bits move where an oscillation sits on an edge; no sound changes otherwise.
+   - Decision: a voice's wake catch-up of 2.5 ms instead of 5 (`wake-catch-up-2.5ms.patch`, the same
+     folder): the worst block of `wake6-48k` 13.2 to 11.6 Mins (-12 %), `deadline-48k` 12.9 to 11.6;
+     averages unchanged. Note starts differ (the golden renders by -19 to -33 dB at their peaks: the
+     VCOs start at other phases, and the buses' coupling capacitors, 680R into 2.2 uF, are 19 %
+     unsettled against 4 %). Not recommended: at 128 samples a wake adds at most a quarter of a
+     block; it weighs more at 32-64-sample buffers.
 4. **Drift** (accuracy): the oscillators' slow wander with temperature, always on with no setting
    (no machine has a drift or noise-off switch, decided 2026-11-24), as the Minimoog's
    (`machines/minimoog/docs/model.md`, "Oscillators' noise and drift"): cents per kelvin from this
@@ -147,6 +171,13 @@ Waits on data: the RES 62/63 pitch, the input taper, the comparator delay, the R
 4P LP, VCF OUT's gain on a second unit (above).
 
 ## Tried and dropped
+
+- 2026-11-29 (CPU round 24): the S&Hs' sharing step over arrays, every channel without a branch
+  (for the compiler to do two at a time): no fewer instructions, no fewer cycles. The Newton's stop at
+  1e-10 V only where the steps fall quadratically (this step under 1,000 times the last one's square):
+  no saving (most samples converge on their first step, where there is no last one); only for solves
+  that took under two iterations: the same saving and the same moment of phase difference in the
+  self-oscillation sweeps as the plain 1e-10 (Plan, the decision).
 
 - 2026-11-22 (round 19): the cut-off against a Matrix-12's displayed FREQ while its owner sweeps a
   strings patch at known FREQ and RES (`nZ_tj1aQsnU`, values read off the display twice a second).
@@ -211,8 +242,46 @@ Waits on data: the RES 62/63 pitch, the input taper, the comparator delay, the R
 
 - 2026-11-13: renaming the plugin ob-poly-x after the XPANDER trademark finding (research.md 11);
   decided to keep ob-poly-xp.
+- 2026-11-29: the filter's Newton stopped at 1e-10 V instead of 1e-12 (-9 % instructions on six-voice
+  chords; two self-oscillation sweeps' phase moves): not needed, the worst block is 45 % of 128
+  samples paced, and it stays bit-exact.
 
 ## Done
+
+- 2026-11-29, CPU round 24: **the worst blocks**, bit-exact (golden renders `build/xpander-golden-24`
+  and `-24p` exact, the round-23 code's `xpandercorners` output and all 2,476 of its `--wav` renders
+  identical).
+  - The 97 % "notes worst" of the paced deadline test was the test: its warm-up ran flat out on the
+    real-time thread, and the system left the thread on a slow core for the first 1.5 s of the timed
+    part (5 against 15 G instructions a second); those blocks carried no more instructions than the
+    median. Fixed in tests/deadline.cpp (a796723). The bench now counts instructions and cycles per
+    block (`xpanderbench blocks CASE`: the costliest blocks with the notes, wakes and solver
+    iterations in each). In the plugin's start state (the factory patches, patch 00, which keeps all
+    six voices awake through the deadline test's notes) the worst 128-sample block is 1.17 times the
+    median; in the factory state the spikes are a voice's wake, 5 ms of its oscillators and filter in
+    the sample it wakes (round 7): the firmware wakes at most two voices in a 128-sample block (a
+    chord's six over three), 15-25 % over the six voices' steady block.
+  - Changes: the resonance input coupling's tan once per rate, not each sample; cells with the same
+    capacitor share one warp (tan) when FREQ moves; an input VCA at 0 V skips its tanh (both open,
+    the sum stays one expression: the compiler fuses it, and splitting it moved the last bit of 7 of
+    the extremes' solves); the VCO event search takes exp(0) as 1 and keeps e^(-T/tau), the whole
+    sample's look ahead, and computes the HF network's exp once per Newton step (it was twice); the
+    event search's lambdas inlined; Blep::push inline; the VCO's pitch (hz) computed when asked, not
+    each sample; a waking voice's catch-up skips the pole mix it throws away; MIDI IN's queue a buffer
+    that only grows (a deque allocated and freed a block on the audio thread every 4 KB).
+  - Instructions (Mins/s, before -> after): `idle-48k` 617 -> 594, `note-48k` 1,102 -> 1,001,
+    `chord6-48k` 3,551 -> 3,050 (-14 %), `seq-48k` 1,518 -> 1,335, `deadline-48k` 2,484 -> 2,129, from
+    the patch-00 state 3,829 -> 3,282, `wake6-48k` 1,970 -> 1,709. Cycles: `chord6-48k` 1,067 -> 976
+    Mcyc/s (-9 %), `deadline-48k` 702 -> 656, `wake6-48k` 555 -> 520 (each 3-5 % from run to run;
+    `note-48k` within that). Worst block (128 samples): `deadline-48k` 15.6 -> 12.9 Mins, `wake6-48k`
+    15.7 -> 13.2, the deadline test's own blocks 12.9 -> 11.3 (median 11.1 -> 9.6).
+  - Deadline test (a796723), round-23 and round-24 builds alternating, two runs each, the thread's
+    CPU time against the block's: paced at 128 avg 25.7-25.9 -> 24.1-24.6 %, p99.9 34.6-42.8 ->
+    29.5-34.3 %, worst 38.1-50.1 -> 36.3-42.6 %; at 1024 avg 26.0-26.7 -> 24.5-25.2 %, worst
+    30.8-37.6 -> 29.2-31.5 %; free-running at 128 avg 25.2 -> 23.6 %, worst 44.9 -> 34.7 %; no block
+    over. The worst blocks' times scatter with the system's clocking, not with their work.
+  - Checks: service 9/9, SPICE as before (Budget), plugin and host tests pass, auval passes. Two
+    changes that move bits wait on a decision (Plan 3).
 
 - 2026-11-23, CPU round 23: **the CPUs' plumbing and the voices' control tick**, bit-exact (golden
   renders `build/xpander-golden-22` exact on all five workloads; `xpandercorners` the same solve

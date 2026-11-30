@@ -154,6 +154,8 @@ settings, or a measured RAT2 DIST pot).
 
 ## Done
 
+- 2026-11-29, UX (Chris's rule): DISTORTION, FILTER and VOLUME read to two decimals, their step
+  (a tenth was too coarse to tune by, ko-mono-20's VCO 2 PITCH); INPUT's dB keeps one.
 - 2026-11-20, windows: the first Windows build crashed in every test (0xC0000005): a Pedal sat at
   8 mod 16 and its constructor's 16-byte-aligned store faulted (cdb: movaps in rat::Pedal::Pedal).
   The SIMD pairs now ask for 8-byte alignment (unaligned loads and stores; bit-identical,

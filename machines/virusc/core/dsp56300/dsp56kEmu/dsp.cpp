@@ -104,6 +104,35 @@ namespace dsp56k
 		resetHW();
 	}
 
+	/*	Lemus (machines/virusc): the DSP as the constructor leaves it, for peripherals constructed again in place,
+		keeping the recompiled code (Jit::keepCode). The constructor runs in zeroed memory, so what it doesn't set
+		is zero; the same order: the peripherals' setDSP (the ESAI registers its interrupt again, first), the opcode
+		cache, resetHW.
+	*/
+	void DSP::resetKeepingCode()
+	{
+		pcCurrentInstruction = 0xffffff;
+		m_srCurrentInstruction = 0;
+		m_opWordB = 0;
+		m_currentOpLen = 0;
+		std::memset(static_cast<void*>(&reg), 0, sizeof(reg));
+		m_instructions = 0;
+		m_cycles = 0;
+		m_processingMode = Default;
+		m_interruptFunc = m_execPeripheralsFunc;
+		std::memset(static_cast<void*>(&ccrCache), 0, sizeof(ccrCache));
+		m_pendingInterrupts.clear();
+		m_pendingExternalInterrupts.clear();
+		m_customInterrupts.clear();
+
+		perif[0]->setDSP(this);
+		perif[1]->setDSP(this);
+
+		clearOpcodeCache();
+
+		resetHW();
+	}
+
 	// _____________________________________________________________________________
 	// resetHW
 	//
@@ -1156,7 +1185,9 @@ namespace dsp56k
 		if (_offset < m_opcodeCache.size() && oldValue != _value)
 		{
 			notifyProgramMemWrite(_offset);
-			m_jit.notifyProgramMemWrite(_offset);
+			// Lemus: the word its blocks were compiled from, written again after a reset (Jit::keepCode)
+			if(!m_jit.keepsWord(_offset, _value))
+				m_jit.notifyProgramMemWrite(_offset);
 		}
 
 		return res;

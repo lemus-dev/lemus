@@ -5,6 +5,7 @@
 #include "HardwareView.h"
 #include "PluginProcessor.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
 #include <cstring>
@@ -106,6 +107,172 @@ void testStress()
 	check(ok, "a 20 s note stays finite");
 }
 
+// The keys down after a run: the machine's keys and the KBD TRIG LED (IC13B low: a trigger held).
+bool anyKeyDown(Ms20Processor &p)
+{
+	const auto d = p.display();
+	bool any = d.leds.kbd;
+	for (bool k : d.keys)
+		any = any || k;
+	return any;
+}
+
+// Stuck notes (a user: "one note playing all the time, only reloading the plugin fixed it"). A note
+// is held while any note-on for it has had no note-off: a doubled note-on, or a note-on whose
+// note-off the host never delivered (bypassed or switched off meanwhile, the note-off sent to another
+// track), lets go at the next note-off for that note, as on any synth. Notes that fold onto one key
+// (36 and 48), the same note on two channels, and a key held on the panel each keep the key down
+// until the last lets go. Then random note streams (legato on one sample, notes one sample long,
+// chords, trills, blocks of any size) leave no key down and the trigger idle once they end.
+void testStuckNotes(int rounds)
+{
+	std::printf("Stuck notes\n");
+	auto on = [](int n, double t, int ch = 1) { return std::pair<int, juce::MidiMessage>{int(t * kRate), juce::MidiMessage::noteOn(ch, n, juce::uint8(100))}; };
+	auto off = [](int n, double t, int ch = 1) { return std::pair<int, juce::MidiMessage>{int(t * kRate), juce::MidiMessage::noteOff(ch, n)}; };
+	{
+		Ms20Processor p;
+		prepare(p);
+		run(p, int(1.0 * kRate), {on(60, 0.05), on(60, 0.5), off(60, 0.7)});
+		const auto tail = run(p, int(2.0 * kRate));
+		check(!anyKeyDown(p) && rmsDb(tail, int(1.5 * kRate), int(2.0 * kRate)) < -80,
+		      "a note whose note-off never came lets go when that note is played and released again");
+	}
+	{
+		Ms20Processor p;
+		prepare(p);
+		run(p, int(0.6 * kRate), {on(60, 0.05), on(60, 0.05), off(60, 0.4)});
+		run(p, int(2.0 * kRate));
+		check(!anyKeyDown(p), "a doubled note-on lets go at the note-off");
+	}
+	{
+		Ms20Processor p;
+		prepare(p);
+		run(p, int(0.5 * kRate), {on(36, 0.05), on(48, 0.1), off(36, 0.3)});
+		const bool held = p.display().keys[0];
+		run(p, int(0.5 * kRate), {off(48, 0.1)});
+		check(held && !p.display().keys[0], "two notes on one key (36 and 48): down until both let go");
+	}
+	{
+		Ms20Processor p;
+		prepare(p);
+		run(p, int(0.5 * kRate), {on(60, 0.05, 1), on(60, 0.1, 2), off(60, 0.3, 1)});
+		const bool held = p.display().keys[12];
+		run(p, int(0.5 * kRate), {off(60, 0.1, 2)});
+		check(held && !p.display().keys[12], "the same note on two channels: down until both let go");
+	}
+	{
+		Ms20Processor p;
+		prepare(p);
+		p.setKey(12, true);
+		run(p, int(0.5 * kRate), {on(60, 0.05), off(60, 0.3)});
+		const bool held = p.display().keys[12];
+		p.setKey(12, false);
+		run(p, int(0.2 * kRate));
+		check(held && !p.display().keys[12], "a key held on the panel stays down through MIDI's note on that key, and lets go with the panel");
+	}
+	{
+		Ms20Processor p;
+		prepare(p);
+		run(p, int(0.5 * kRate), {on(60, 0.05), on(64, 0.1)});
+		run(p, int(0.2 * kRate), {{0, juce::MidiMessage::allNotesOff(1)}});
+		run(p, int(0.5 * kRate), {on(60, 0.05), off(60, 0.2)});
+		check(!anyKeyDown(p), "All Notes Off lets go of every key, and the keys play as before after it");
+	}
+	// random note streams, balanced, in blocks of random sizes, on each filter board
+	for (const bool rev2 : {false, true}) {
+	Ms20Processor p;
+	prepare(p);
+	p.setRev2(rev2);
+	set(p, "eg2_release", 1.0f);
+	set(p, "eg1_release", 1.0f);
+	std::mt19937 rng(rev2 ? 456 : 123);
+	std::uniform_real_distribution<double> u(0, 1);
+	int stuck = 0, firstStuck = -1;
+	for (int round = 0; round < rounds; ++round) {
+		set(p, "portamento", u(rng) < 0.3 ? float(10 * u(rng)) : 0.0f);
+		Events ev;
+		double t = 0.01;
+		const int kind = int(u(rng) * 5);
+		auto note = [&] { return 30 + int(u(rng) * 70); };
+		if (kind == 0) { // legato: the next note on the sample the last lets go, either order
+			int last = note();
+			ev.push_back(on(last, t));
+			for (int i = 0; i < 8; ++i) {
+				t += 0.01 + 0.15 * u(rng);
+				const int next = note();
+				if (u(rng) < 0.5) {
+					ev.push_back(off(last, t));
+					ev.push_back(on(next, t));
+				} else {
+					ev.push_back(on(next, t));
+					ev.push_back(off(last, t));
+				}
+				last = next;
+			}
+			ev.push_back(off(last, t + 0.1));
+		} else if (kind == 1) { // notes 0-2 samples long
+			for (int i = 0; i < 12; ++i, t += 0.02 + 0.05 * u(rng)) {
+				const int n = note();
+				ev.push_back(on(n, t));
+				ev.push_back(off(n, t + int(u(rng) * 3) / kRate));
+			}
+		} else if (kind == 2) { // chords let go in any order
+			for (int c = 0; c < 3; ++c, t += 0.3) {
+				std::vector<int> ns;
+				for (int i = 0; i < 4; ++i)
+					ns.push_back(note());
+				for (int n : ns)
+					ev.push_back(on(n, t + 0.002 * u(rng)));
+				std::shuffle(ns.begin(), ns.end(), rng);
+				for (int n : ns)
+					ev.push_back(off(n, t + 0.1 + 0.15 * u(rng)));
+			}
+		} else if (kind == 3) { // a fast trill, overlapping
+			const int a = note(), b = note();
+			for (int i = 0; i < 16; ++i, t += 0.03) {
+				const int n = i % 2 ? b : a;
+				ev.push_back(on(n, t));
+				ev.push_back(off(n, t + 0.045));
+			}
+		} else { // the same note again and again, overlapping itself
+			const int n = note();
+			for (int i = 0; i < 6; ++i, t += 0.05) {
+				ev.push_back(on(n, t));
+				ev.push_back(off(n, t + 0.08));
+			}
+		}
+		std::stable_sort(ev.begin(), ev.end(), [](const auto &x, const auto &y) { return x.first < y.first; });
+		const int len = ev.back().first + int(0.05 * kRate);
+		juce::MidiBuffer midi;
+		for (int at = 0; at < len;) {
+			static constexpr int kSizes[] = {1, 7, 32, 64, 128, 256, 480, 512, 1024};
+			const int n = std::min(kSizes[int(u(rng) * 9)], len - at);
+			juce::AudioBuffer<float> block(2, n);
+			block.clear();
+			midi.clear();
+			for (const auto &[pos, m] : ev)
+				if (pos >= at && pos < at + n)
+					midi.addEvent(m, pos - at);
+			p.processBlock(block, midi);
+			at += n;
+		}
+		const auto tail = run(p, int(2.5 * kRate));
+		if (anyKeyDown(p) || rmsDb(tail, int(2.0 * kRate), int(2.5 * kRate)) > -80) {
+			if (firstStuck < 0)
+				firstStuck = round;
+			++stuck;
+			std::printf("    round %d (kind %d): keys down %d, KBD TRIG %d, tail %.1f dB\n", round, kind, int(anyKeyDown(p)), int(p.display().leds.kbd),
+			            rmsDb(tail, int(2.0 * kRate), int(2.5 * kRate)));
+			run(p, int(0.1 * kRate), {{0, juce::MidiMessage::allNotesOff(1)}});
+		}
+	}
+	char line[160];
+	std::snprintf(line, sizeof line, "%s: %d random note streams end with no key down, the trigger idle and silence (%d stuck)", rev2 ? "Rev 2" : "Rev 1",
+	              rounds, stuck);
+	check(stuck == 0, line);
+	}
+}
+
 void testSession()
 {
 	std::printf("Session\n");
@@ -143,14 +310,21 @@ void testSession()
 		auto *param = a.params().getParameter(id);
 		return param->getText(param->convertTo0to1(plain), 32);
 	};
-	check(text("vco2_pitch", -4.0f) == "-2.0" && text("master_tune", 3.0f) == "+1.5" && text("master_tune", 0.0f) == "0.0",
+	check(text("vco2_pitch", -4.0f) == "-2.00" && text("master_tune", 3.0f) == "+1.50" && text("master_tune", 0.0f) == "0.00",
 	      "VCO 2 PITCH and MASTER TUNE read -5 to +5, as printed");
+	auto *pitch = a.params().getParameter("vco2_pitch");
+	check(text("vco2_pitch", 0.06f) == "+0.03" && text("vco2_pitch", 0.0f) == "0.00" &&
+	          std::abs(pitch->convertFrom0to1(pitch->getValueForText("+0.03")) - 0.06f) < 1e-4f,
+	      "VCO 2 PITCH reads and types to 0.01 of its scale (about 3 cents)");
 	auto *tune = a.params().getParameter("master_tune");
 	check(std::abs(tune->convertFrom0to1(tune->getValueForText("+2.5")) - 5.0f) < 1e-4f &&
 	          std::abs(tune->convertFrom0to1(tune->getValueForText("-1")) + 2.0f) < 1e-4f,
 	      "and type in the same way");
+	auto *cutoff = a.params().getParameter("lpf_cutoff");
+	check(text("lpf_cutoff", 6.25f) == "6.25" && std::abs(cutoff->convertFrom0to1(cutoff->getValueForText("6.25")) - 6.25f) < 1e-4f,
+	      "the knobs read and type their 0-10 scale to 0.01");
 	auto *volume = a.params().getParameter("volume");
-	check(text("volume", 0.2f) == "POWER OFF" && text("volume", 4.0f) == "4.0" && volume->getValueForText("POWER OFF") == 0.0f,
+	check(text("volume", 0.2f) == "POWER OFF" && text("volume", 4.0f) == "4.00" && volume->getValueForText("POWER OFF") == 0.0f,
 	      "VOLUME's counter-clockwise click reads POWER OFF");
 }
 
@@ -372,7 +546,13 @@ int main(int argc, char **argv)
 	juce::ScopedJuceInitialiser_GUI gui;
 	Ms20Processor::fixedSeeds(true); // (renders repeat; testSeeds turns it off for its own)
 	const bool panel = argc > 1 && std::strcmp(argv[1], "--panel") == 0;
+	if (argc > 1 && std::strcmp(argv[1], "--stuck") == 0) { // tools: the stuck-note checks alone, N random rounds
+		testStuckNotes(argc > 2 ? std::atoi(argv[2]) : 200);
+		std::printf("\n%s\n", g_failures == 0 ? "All checks passed." : "Some checks FAILED.");
+		return g_failures == 0 ? 0 : 1;
+	}
 	testMidi();
+	testStuckNotes(15);
 	testStress();
 	testSession();
 	testSessionWarm();

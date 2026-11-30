@@ -91,6 +91,8 @@ private:
 	void resetInput();
 	void pushInput(float left, float right);
 	void startBoot(const std::vector<uint8_t> &ram, const std::vector<uint8_t> &flash = {});
+	std::unique_ptr<virusc::Machine> newBoard(const std::vector<uint8_t> &ram, const std::vector<uint8_t> &flash) const;
+	bool bootBoard(virusc::Machine &m, bool keptCode);
 	void stopBoot();
 	void publishDisplay();
 

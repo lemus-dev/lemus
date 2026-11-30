@@ -125,7 +125,7 @@ juce::String lcd(const QVGTProcessor &p, int line)
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI gui;
-	// --snapshot out.png [rear | --artwork FOLDER] [--hover X Y] [--help]: the panel (or the rear)
+	// --snapshot out.png [rear | --artwork FOLDER] [--hover X Y] [--help] [--scale S]: the panel (or the rear)
 	// after boot, drawn headless, with the brand marks the ROM folder FOLDER has for the places
 	// panel.json lists, and nothing else; with the mouse over X, Y (view pixels) for a tooltip, or
 	// the key list (?) open
@@ -170,9 +170,13 @@ int main(int argc, char **argv)
 		for (int i = 3; i < argc; ++i)
 			if (juce::String(argv[i]) == "--help")
 				view.showHelpForTests();
-		juce::Image img(juce::Image::ARGB, view.getWidth() * 2, view.getHeight() * 2, true);
+		float scale = 2.0f; // --scale S: drawn at S screen pixels a view pixel (2 by default)
+		for (int i = 3; i + 1 < argc; ++i)
+			if (juce::String(argv[i]) == "--scale")
+				scale = juce::String(argv[i + 1]).getFloatValue();
+		juce::Image img(juce::Image::ARGB, int(std::ceil(float(view.getWidth()) * scale)), int(std::ceil(float(view.getHeight()) * scale)), true);
 		juce::Graphics g(img);
-		g.addTransform(juce::AffineTransform::scale(2.0f));
+		g.addTransform(juce::AffineTransform::scale(scale));
 		view.paintEntireComponent(g, true);
 		juce::FileOutputStream os{juce::File(snapshot)};
 		os.setPosition(0);

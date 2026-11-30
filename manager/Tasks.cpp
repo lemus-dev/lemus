@@ -52,6 +52,7 @@ juce::String extensionOf(Format f)
 	case Format::AU: return ".component";
 	case Format::VST3: return ".vst3";
 	case Format::App: return ".app";
+	case Format::LV2: return ".lv2";
 	}
 	return {};
 }
@@ -62,6 +63,7 @@ juce::String componentOf(Format f)
 	case Format::AU: return "au";
 	case Format::VST3: return "vst3";
 	case Format::App: return "app";
+	case Format::LV2: return "lv2";
 	}
 	return {};
 }
@@ -90,6 +92,37 @@ int runElevated(const juce::File &plan)
 }
 #endif
 
+#if !JUCE_MAC
+// Unpacks a release archive into `folder`: a zip on Windows, a .tar.gz (through tar) on Linux.
+bool unpack(const juce::File &archive, const juce::File &folder)
+{
+	folder.deleteRecursively();
+#if JUCE_WINDOWS
+	juce::ZipFile zip(archive);
+	return zip.getNumEntries() > 0 && zip.uncompressTo(folder).wasOk();
+#else
+	if (!folder.createDirectory())
+		return false;
+	juce::ChildProcess tar;
+	return tar.start(juce::StringArray{"tar", "-xzf", archive.getFullPathName(), "-C", folder.getFullPathName()}, 0)
+	       && tar.waitForProcessToFinish(120000) && tar.getExitCode() == 0;
+#endif
+}
+#endif
+
+#if JUCE_LINUX
+// A .desktop file that puts the app in the menus. Exec takes the path quoted, so it may hold
+// spaces; quoting escapes ", `, $ and \, and the file's own string escaping doubles \ again.
+juce::String desktopEntry(const juce::File &app)
+{
+	juce::String path;
+	for (auto c : app.getFullPathName())
+		path << (juce::String("\"`$\\").containsChar(c) ? "\\" : "") << juce::String::charToString(c);
+	return "[Desktop Entry]\nType=Application\nName=" + app.getFileName() + "\nExec=\"" + path.replace("\\", "\\\\").replace("%", "%%")
+	       + "\"\nTerminal=false\nCategories=AudioVideo;Audio;\n";
+}
+#endif
+
 bool removeExisting(const juce::File &f)
 {
 	if (!f.exists())
@@ -106,27 +139,31 @@ bool removeExisting(const juce::File &f)
 // the plan's own folder. The elevated copy (--apply) checks every step against these, so a plan
 // can touch nothing else, whoever wrote it.
 struct Allowed {
-	juce::File from, vst3, app, appFolder, link, startMenu, apps;
+	juce::File from, vst3, lv2, app, appFolder, link, startMenu, apps;
 
 	Allowed(const juce::String &plugin, const juce::File &planFolder)
 	{
 		const auto p = places();
 		from = planFolder;
 		vst3 = bundleOf(p, Format::VST3, plugin);
+		if (p.lv2 != juce::File())
+			lv2 = bundleOf(p, Format::LV2, plugin);
 		app = bundleOf(p, Format::App, plugin);
 		apps = p.apps;
-		// Windows: Lemus\<plugin> holds the app and its licence; macOS: the .app is the bundle.
+		// Windows and Linux: Lemus/<plugin> holds the app and its licence; macOS: the .app is the bundle.
 		if (app.getParentDirectory() != p.apps && app.getParentDirectory().isAChildOf(p.apps))
 			appFolder = app.getParentDirectory();
-		if (p.startMenu != juce::File()) {
-			startMenu = p.startMenu;
-			link = p.startMenu.getChildFile(plugin + ".lnk");
-		}
+		link = linkOf(p, plugin);
+#if JUCE_WINDOWS
+		startMenu = p.startMenu; // Lemus's own folder, removed once empty (Linux's is everyone's)
+#endif
 	}
 
 	bool replaceable(const juce::File &f) const
 	{
-		if (f == vst3 || f == app)
+		if (f == juce::File())
+			return false;
+		if (f == vst3 || f == lv2 || f == app)
 			return true;
 		for (const auto *text : {"LICENSE.txt", "NOTICES.txt", "README.txt"})
 			if (appFolder != juce::File() && f == appFolder.getChildFile(text))
@@ -136,7 +173,7 @@ struct Allowed {
 
 	bool deletable(const juce::File &f) const
 	{
-		return f != juce::File() && (f == vst3 || f == app || f == appFolder || f == link);
+		return f != juce::File() && (f == vst3 || f == lv2 || f == app || f == appFolder || f == link);
 	}
 };
 
@@ -157,6 +194,14 @@ juce::String applyOp(const juce::var &op, const Allowed &allowed)
 			return "Couldn't replace " + to.getFileName() + ": it may be open in a DAW. Close it and try again.";
 		to.getParentDirectory().createDirectory();
 		const bool ok = from.isDirectory() ? from.copyDirectoryTo(to) : from.copyFileTo(to);
+#if JUCE_LINUX
+		// Copying drops the execute bit: the app needs it, and the plugins' libraries get it back too.
+		if (ok && to == allowed.app)
+			to.setExecutePermission(true);
+		if (ok && to.isDirectory())
+			for (const auto &so : to.findChildFiles(juce::File::findFiles, true, "*.so"))
+				so.setExecutePermission(true);
+#endif
 		return ok ? juce::String() : "Couldn't copy " + to.getFileName() + " to " + to.getParentDirectory().getFullPathName() + ".";
 	}
 	if (kind == "delete") {
@@ -175,6 +220,8 @@ juce::String applyOp(const juce::var &op, const Allowed &allowed)
 #if JUCE_WINDOWS
 		if (!sandbox())
 			return target.createShortcut(target.getFileNameWithoutExtension(), link) ? juce::String() : "Couldn't make the Start menu shortcut.";
+#elif JUCE_LINUX
+		return link.replaceWithText(desktopEntry(target)) ? juce::String() : "Couldn't add the app to the menus.";
 #endif
 		return link.replaceWithText(target.getFullPathName()) ? juce::String() : "Couldn't make the Start menu shortcut.";
 	}
@@ -189,7 +236,7 @@ juce::String applyOp(const juce::var &op, const Allowed &allowed)
 	return "Unknown step " + kind + ".";
 }
 
-#if !JUCE_WINDOWS
+#if JUCE_MAC
 // The first lines of a script that runs as root: a folder only it can write ("$d"), its log
 // ("$log") and sha() for a file's SHA-256. Everything installed is copied into "$d" and checked
 // there again first, so nothing in the user's temporary folder, which any program running as the
@@ -428,6 +475,8 @@ bool Batch::download(size_t index)
 	// Named for the plugin (a checked name), not from the URL.
 #if JUCE_WINDOWS
 	const auto target = m_work.getChildFile(job.entry.plugin + ".zip");
+#elif JUCE_LINUX
+	const auto target = m_work.getChildFile(job.entry.plugin + ".tar.gz");
 #else
 	const auto target = m_work.getChildFile(job.entry.plugin + ".pkg");
 #endif
@@ -477,7 +526,9 @@ void Batch::installReady()
 	bool refused = false;
 	const auto p = places();
 
-#if JUCE_WINDOWS
+#if JUCE_WINDOWS || JUCE_LINUX
+	// A plan of checked steps (applyPlan): Windows runs it elevated, Linux here (it all goes in the
+	// user's own folders).
 	juce::Array<juce::var> planJobs;
 	for (auto i : ready) {
 		const auto j = jobs()[i];
@@ -489,18 +540,24 @@ void Batch::installReady()
 			ops.add(juce::var(o.release()));
 		};
 		const auto vst3 = bundleOf(p, Format::VST3, j.entry.plugin), app = bundleOf(p, Format::App, j.entry.plugin);
-		const auto link = p.startMenu.getChildFile(j.entry.plugin + ".lnk");
+		const auto link = linkOf(p, j.entry.plugin);
+#if JUCE_LINUX
+		const auto lv2 = bundleOf(p, Format::LV2, j.entry.plugin);
+#endif
 		if (j.kind == Job::Kind::Remove) {
 			op({{"op", "delete"}, {"path", vst3.getFullPathName()}});
+#if JUCE_LINUX
+			op({{"op", "delete"}, {"path", lv2.getFullPathName()}});
+#endif
 			op({{"op", "delete"}, {"path", app.getParentDirectory().getFullPathName()}});
 			op({{"op", "delete"}, {"path", link.getFullPathName()}});
+#if JUCE_WINDOWS
 			op({{"op", "deleteIfEmpty"}, {"path", p.startMenu.getFullPathName()}});
+#endif
 			op({{"op", "deleteIfEmpty"}, {"path", p.apps.getFullPathName()}});
 		} else {
 			const auto unpacked = m_work.getChildFile(j.entry.plugin);
-			unpacked.deleteRecursively();
-			juce::ZipFile zip(j.file);
-			if (zip.getNumEntries() == 0 || zip.uncompressTo(unpacked).failed()) {
+			if (!unpack(j.file, unpacked)) {
 				outcome[j.entry.plugin] = "The download didn't unpack.";
 				continue;
 			}
@@ -513,7 +570,18 @@ void Batch::installReady()
 			const auto wants = [&j](Format f) { return std::find(j.formats.begin(), j.formats.end(), f) != j.formats.end(); };
 			if (wants(Format::VST3))
 				op({{"op", "replace"}, {"from", found[0].getFullPathName()}, {"to", vst3.getFullPathName()}});
+#if JUCE_LINUX
+			else
+				op({{"op", "delete"}, {"path", vst3.getFullPathName()}});
+			const auto lv2From = inner.getChildFile(j.entry.plugin + ".lv2");
+			if (wants(Format::LV2) && lv2From.isDirectory())
+				op({{"op", "replace"}, {"from", lv2From.getFullPathName()}, {"to", lv2.getFullPathName()}});
+			else if (!wants(Format::LV2))
+				op({{"op", "delete"}, {"path", lv2.getFullPathName()}});
+			const auto exe = inner.getChildFile(j.entry.plugin);
+#else
 			const auto exe = inner.getChildFile(j.entry.plugin + ".exe");
+#endif
 			if (wants(Format::App) && exe.existsAsFile()) {
 				op({{"op", "replace"}, {"from", exe.getFullPathName()}, {"to", app.getFullPathName()}});
 				for (const auto *text : {"LICENSE.txt", "NOTICES.txt", "README.txt"})
@@ -535,7 +603,11 @@ void Batch::installReady()
 	const auto plan = m_work.getChildFile("plan.json");
 	plan.replaceWithText(juce::JSON::toString(juce::var(planObject.release())));
 	if (!planJobs.isEmpty()) {
+#if JUCE_WINDOWS
 		const int code = sandbox() ? (applyPlan(plan) ? 0 : 1) : runElevated(plan);
+#else
+		const int code = applyPlan(plan) ? 0 : 1;
+#endif
 		refused = code == -2;
 		const auto result = juce::JSON::parse(plan.withFileExtension("result").loadFileAsString());
 		if (const auto *o = result.getDynamicObject())
@@ -651,10 +723,16 @@ namespace {
 const juce::String kAppName = "Lemus Plugin Manager";
 
 #if JUCE_WINDOWS
-// The exe an update replaces: this one, or under a test root <root>/Lemus Plugin Manager.exe.
+const juce::String kExeName = kAppName + ".exe";
+#else
+const juce::String kExeName = kAppName;
+#endif
+
+#if !JUCE_MAC
+// The program an update replaces: this one, or under a test root <root>/Lemus Plugin Manager(.exe).
 juce::File selfExe()
 {
-	return sandbox() ? root().getChildFile(kAppName + ".exe") : juce::File::getSpecialLocation(juce::File::currentExecutableFile);
+	return sandbox() ? root().getChildFile(kExeName) : juce::File::getSpecialLocation(juce::File::currentExecutableFile);
 }
 #endif
 
@@ -701,6 +779,8 @@ void SelfUpdate::run()
 	m_work.createDirectory();
 #if JUCE_WINDOWS
 	const auto download = m_work.getChildFile("lemus-plugin-manager.zip");
+#elif JUCE_LINUX
+	const auto download = m_work.getChildFile("lemus-plugin-manager.tar.gz");
 #else
 	const auto download = m_work.getChildFile("lemus-plugin-manager.pkg");
 #endif
@@ -733,16 +813,15 @@ void SelfUpdate::run()
 
 juce::String SelfUpdate::install(const juce::File &download)
 {
-#if JUCE_WINDOWS
+#if !JUCE_MAC
 	const auto unpacked = m_work.getChildFile("unpacked");
-	juce::ZipFile zip(download);
-	if (zip.getNumEntries() == 0 || zip.uncompressTo(unpacked).failed())
+	if (!unpack(download, unpacked))
 		return "The download didn't unpack.";
-	const auto found = unpacked.findChildFiles(juce::File::findFiles, true, kAppName + ".exe");
+	const auto found = unpacked.findChildFiles(juce::File::findFiles, true, kExeName);
 	if (found.isEmpty())
-		return "The download had no " + kAppName + ".exe.";
+		return "The download had no " + kExeName + ".";
 	// A running exe can be renamed but not overwritten: this one steps aside as <exe>.old (the next
-	// start removes it) and the new one takes its name.
+	// start removes it) and the new one takes its name. Linux does the same.
 	const auto exe = selfExe();
 	const auto old = exe.getSiblingFile(exe.getFileName() + ".old");
 	old.deleteFile();
@@ -752,6 +831,9 @@ juce::String SelfUpdate::install(const juce::File &download)
 		old.moveFileTo(exe);
 		return "Couldn't put the new version in " + exe.getParentDirectory().getFullPathName() + ". Get it from its page.";
 	}
+#if JUCE_LINUX
+	exe.setExecutePermission(true);
+#endif
 	return {};
 #else
 	// The release's pkg puts the app in /Applications; under a test root it is expanded there.
@@ -784,6 +866,8 @@ bool relaunch()
 		return false;
 #if JUCE_WINDOWS
 	return juce::File::getSpecialLocation(juce::File::currentExecutableFile).startAsProcess("--after " + juce::String(int(GetCurrentProcessId())));
+#elif JUCE_LINUX
+	return juce::File::getSpecialLocation(juce::File::currentExecutableFile).startAsProcess("--after " + juce::String(int(getpid())));
 #else
 	// -n: a new copy even though this one is still running; it waits for this one to quit.
 	juce::ChildProcess open;
@@ -810,7 +894,7 @@ void waitForQuit(int pid)
 
 void removeOldSelf()
 {
-#if JUCE_WINDOWS
+#if !JUCE_MAC
 	const auto exe = selfExe();
 	exe.getSiblingFile(exe.getFileName() + ".old").deleteFile();
 #endif

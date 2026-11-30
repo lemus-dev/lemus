@@ -11,7 +11,6 @@
 // MULTI OUT jack as a channel. Prints the CPU time per second of audio.
 #include "tr909/core/circuit.h"
 #include "tr909/core/voiceboard.h"
-#include "tr909/core/parallel.h"
 
 #include <array>
 #include <chrono>
@@ -21,7 +20,6 @@
 #include <cstring>
 #include <fstream>
 #include <iterator>
-#include <memory>
 #include <algorithm>
 #include <string>
 #include <vector>
@@ -97,7 +95,7 @@ int main(int argc, char **argv)
 	std::string jacksPath, romDir = TR909_ROM_DIR;
 	std::vector<std::string> probes;
 	double rate = 48000, seconds = 1, trigMs = 2.0;
-	int threads = 1, block = 1; // --threads N: the voices' jobs on N threads; --block N: host samples a render call
+	int block = 1; // --block N: host samples a render call
 	Controls ctl;
 	Calibration cal = unitCalibration();
 	struct Hit {
@@ -114,8 +112,6 @@ int main(int argc, char **argv)
 			rate = std::atof(next().c_str());
 		} else if (arg == "--seconds") {
 			seconds = std::atof(next().c_str());
-		} else if (arg == "--threads") {
-			threads = std::max(1, std::atoi(next().c_str()));
 		} else if (arg == "--block") {
 			block = std::max(1, std::atoi(next().c_str()));
 		} else if (arg == "--trig") {
@@ -198,11 +194,6 @@ int main(int argc, char **argv)
 	board.setControls(ctl);
 	board.setCalibration(cal); // prepares at the default rate
 	board.prepare(rate);
-	std::unique_ptr<Parallel> pool;
-	if (threads > 1) {
-		pool = std::make_unique<Parallel>(threads - 1);
-		board.setParallel(pool.get());
-	}
 	const long n = long(seconds * rate);
 	std::vector<float> out(size_t(2 * n));
 	std::vector<float> jacks;

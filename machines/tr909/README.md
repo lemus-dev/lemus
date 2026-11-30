@@ -294,9 +294,9 @@ Known differences and approximations (all of them, with the plan, in `docs/impro
   for the click's real cause) and the cymbal clocks' 4011UB gates (1.72 times their typical drive).
 - Rates: the noisy voices are 0.4-1.2 dB low at 10-16 kHz at their jacks against the board at
   384 kHz; the sample voices' 15-20 kHz is 0.5-0.7 dB low against ngspice.
-- CPU: the voices run on two worker threads beside the host's. A busy kit takes about 2.4 G cycles a
-  second at 48 kHz over all threads (about three quarters of one core of an Apple M1 Max), its
-  slowest block about 55 % of the block's time; every voice at once comes near a full block.
+- CPU: everything runs on the host's audio thread. A busy kit takes about 1.85 G cycles a second at
+  48 kHz (about 43 % of one core of an Apple M5 Max), its slowest 512-sample block about 74 % of
+  the block's time; every voice at once comes near a full block (95 %).
 - Not emulated: the tape interface (SAVE, LOAD, VERIFY, TAPE SYNC's input), the cartridge, TRIGGER
   OUT as a plugin output, the MIDI out's clock, start/stop and song select, the analog voices' own
   power-on transients (they start at their operating points) and the supply rails' ramp.

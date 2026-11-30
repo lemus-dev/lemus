@@ -517,6 +517,21 @@ void HardwareView::drawLcd(juce::Graphics &g, const Element &e)
 	const float dw = float(v["dot"][0]), dh = float(v["dot"][1]);
 	const auto offCol = colour("lcd_off"), onCol = colour("lcd_on");
 	const bool booted = m_proc.booted();
+	// The dots are whole screen pixels, so that none comes out wider or greyer than the rest at a
+	// fractional scale (125 %, 150 %, a resized window): drawn into an image at the screen's
+	// resolution and put down 1:1 (g is in millimetres here). Where same-sized dots fit with a pixel
+	// left between the characters and the lines, every dot is that size, centred in its cell, with
+	// the gap between dots rounded to whole pixels; otherwise the dots touch, each edge on the
+	// nearest pixel from its character's own corner, so a letter is the same in every cell (a gap
+	// of under a pixel would break the strokes). A clear margin round the image: the renderer
+	// softens an image's outer pixels when its corner isn't on a whole screen pixel.
+	const float k = g.getInternalContext().getPhysicalPixelScaleFactor(); // screen pixels a millimetre
+	const int ppx = juce::jmax(1, juce::roundToInt(px * k)), ppy = juce::jmax(1, juce::roundToInt(py * k));
+	const bool even = ppx >= 2 && ppy >= 2 && float(5 * ppx) <= cp * k - 1 && float(8 * ppy) <= lp * k - 1;
+	const int gx = juce::jlimit(0, ppx - 1, juce::roundToInt((px - dw) * k)), gy = juce::jlimit(0, ppy - 1, juce::roundToInt((py - dh) * k));
+	constexpr int pad = 4;
+	juce::Image img(juce::Image::ARGB, int(std::ceil((15 * cp + 5 * px) * k)) + 2 * pad + 2, int(std::ceil((lp + 8 * py) * k)) + 2 * pad + 2, true);
+	juce::RectangleList<int> on, off;
 	for (int line = 0; line < 2; ++line)
 		for (int col = 0; col < 16; ++col) {
 			const uint8_t code = uint8_t(m_lcd.text[line][col]);
@@ -528,13 +543,36 @@ void HardwareView::drawLcd(juce::Graphics &g, const Element &e)
 				else
 					rows = glyph(code);
 			}
+			const float x0 = float(col) * cp, y0 = float(line) * lp; // the cell, from the first's corner
+			const int cx = juce::roundToInt(x0 * k + (5 * px * k - float(5 * ppx)) / 2);
+			const int cy = juce::roundToInt(y0 * k + (8 * py * k - float(8 * ppy)) / 2);
 			for (int r = 0; r < 8; ++r)
 				for (int c = 0; c < 5; ++c) {
 					const bool lit = (rows[size_t(r)] >> (4 - c)) & 1;
-					g.setColour(lit ? onCol : offCol);
-					g.fillRect(ox + float(col) * cp + float(c) * px, oy + float(line) * lp + float(r) * py, dw, dh);
+					juce::Rectangle<int> d;
+					if (even) {
+						d = {cx + c * ppx, cy + r * ppy, ppx - gx, ppy - gy};
+					} else {
+						// the character's width capped to leave a pixel before the next
+						const int ccx = juce::roundToInt(x0 * k), ccy = juce::roundToInt(y0 * k);
+						const float w = float(juce::jmin(juce::roundToInt(5 * px * k), int(cp * k) - 1)) / 5;
+						const int l = ccx + juce::roundToInt(float(c) * w), t = ccy + juce::roundToInt(float(r) * py * k);
+						d = juce::Rectangle<int>::leftTopRightBottom(l, t, juce::jmax(l + 1, ccx + juce::roundToInt(float(c + 1) * w)),
+						                                             juce::jmax(t + 1, ccy + juce::roundToInt(float(r + 1) * py * k)));
+					}
+					(lit ? on : off).addWithoutMerging(d.translated(pad, pad));
 				}
 		}
+	{
+		juce::Graphics ig(img);
+		ig.setColour(offCol);
+		ig.fillRectList(off);
+		ig.setColour(onCol);
+		ig.fillRectList(on);
+	}
+	const juce::Graphics::ScopedSaveState state(g);
+	g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);
+	g.drawImageTransformed(img, juce::AffineTransform::translation(float(-pad), float(-pad)).scaled(1.0f / k).translated(ox, oy));
 }
 
 juce::String HardwareView::status() const

@@ -20,7 +20,7 @@ const MachineInfo &rat()
 		 {{"model", "rat", "RAT", kPlaceRat.w(), kPlaceRat.h()},
 		  {"maker", "proco", "Pro Co logo (top)", kPlaceProco.w(), kPlaceProco.h()},
 		  {"front", "proco_front", "Pro Co Sound Inc logo (front)", kPlaceFront.w(), kPlaceFront.h()}},
-		 4 * HardwareView::kPxPerMm},
+		 4 * rat::HardwareView::kPxPerMm},
 		[](const RomSet &roms) { return std::make_unique<RatProcessor>(Artwork::load(roms, rat().artwork)); }};
 	return info;
 }

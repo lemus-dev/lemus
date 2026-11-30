@@ -87,6 +87,7 @@ bool upd7810_device::load_state(const u8 *data, size_t n)
 	data += sizeof m_iram;
 	m_ram_view.on = *data++ != 0;
 	std::memcpy(&m_icount, data, sizeof m_icount);
+	m_rxb_unread = false;
 	return true;
 }
 

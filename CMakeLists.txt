@@ -383,6 +383,16 @@ if(LEMUS_TOOLS AND LEMUS_INSTRUMENT_MACHINES)
   lemus_add_test(lemustest_instrument instrument 1 "Lemus")
 endif()
 
+# Each machine against the host's deadline, block by block (tests/deadline.cpp):
+#   build/<dir>/lemusdeadline_instrument_artefacts/Release/lemusdeadline_instrument [ID...] [--block N] ...
+#   build/<dir>/lemusdeadline_fx_artefacts/Release/lemusdeadline_fx [ID...] [--block N] ...
+if(LEMUS_TOOLS AND LEMUS_INSTRUMENT_MACHINES)
+  lemus_add_check(lemusdeadline_instrument deadline instrument 1 "Lemus" ${PROJECT_VERSION} ${LEMUS_INSTRUMENT_MACHINES})
+endif()
+if(LEMUS_TOOLS AND LEMUS_FX_MACHINES)
+  lemus_add_check(lemusdeadline_fx deadline fx 0 "Lemus FX" ${PROJECT_VERSION} ${LEMUS_FX_MACHINES})
+endif()
+
 # Each machine's own plugin, checked as it ships (tests/plugin.cpp):
 #   build/<dir>/lemustest_<id>_artefacts/Release/lemustest_<id>
 if(LEMUS_TOOLS)

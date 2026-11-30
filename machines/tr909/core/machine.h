@@ -45,6 +45,12 @@ public:
 	// The receiver samples each bit in its middle (x16 clock) and loads RXB, raising INTSR, at
 	// the stop bit's sample: 9.5 bit times after the start bit's edge.
 	static constexpr int kStatesToRxByte = 19 * kStatesPerMidiBit / 2;
+	static constexpr int kStatesPerMidiByte = 10 * kStatesPerMidiBit;
+	// How long a byte waits for the firmware to read the last one before it goes in anyway: four
+	// bytes' time (the longest wait seen from a DAW's notes is 44 us, a seventh of a byte; the tape
+	// interface doesn't read MIDI at all)
+	static constexpr int kRxWaitMax = 4 * kStatesPerMidiByte;
+	static constexpr int kRxWaitSlice = 16; // the slices the CPU runs while a byte waits
 
 	// A write to the voice board: reg 1-8 = DAC1-8 (bits 1-6 used), 9 = trigger latch 1,
 	// 10 = trigger latch 2. `state` counts CPU states from the start of the current tick.
@@ -81,9 +87,13 @@ public:
 	int tapeSyncOut() const { return m_cpu.to_level() & 1; }
 
 	// MIDI in (bytes are sent on the serial line one after another at 31250 baud) and out, each
-	// byte out with the state its stop bit ended at (statesNow()).
+	// byte out with the state its stop bit ended at (statesNow()). A byte reaches the receiver
+	// only once the firmware has read the last one, as a sender that waits for it would send it:
+	// the firmware can take longer than a byte's 320 us to read one (run()), and the next would
+	// overrun it. midiOverruns: the bytes handed over all the same, after kRxWaitMax.
 	void midiIn(const uint8_t *data, size_t n);
 	bool midiInPending() const { return !m_rxQueue.empty(); }
+	uint64_t midiOverruns() const { return m_rxOverruns; }
 	struct MidiOutByte {
 		uint64_t state;
 		uint8_t data;
@@ -173,6 +183,8 @@ private:
 	struct RxByte { uint64_t start; uint8_t data; };
 	std::deque<RxByte> m_rxQueue;
 	uint64_t m_rxFree = 0; // first state the line is free for the next byte
+	uint64_t m_rxNext = 0; // first state the next byte can reach the receiver (a byte after the last)
+	uint64_t m_rxOverruns = 0;
 	int m_txBit = -1;      // -1 idle, else bits received so far in the frame
 	uint16_t m_txShift = 0;
 	std::vector<MidiOutByte> m_midiOut;

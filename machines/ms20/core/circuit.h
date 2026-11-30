@@ -225,6 +225,7 @@ public:
 	// sixteenths: C57 couples the snare's edge into IC14a as a 5 us spike, which the op-amp slews on.
 	void jump() { m_jump = true; }
 	void setTolerance(double volts) { m_tolerance = volts; }
+	double tolerance() const { return m_tolerance; }
 	// Linear mode's tolerance: the voltage error a junction's linearisation may make before Newton
 	// takes over (default 0.1 mV, or $MS20_LINTOL). A circuit whose behaviour hangs exponentially on
 	// a junction voltage (the KORG35's cutoff, 0.4 % a 0.1 mV) wants less (docs/circuit/filters.md).
@@ -615,6 +616,8 @@ private:
 	Saved m_trialFrom;
 	std::vector<double> m_trialVc, m_trialY;
 	bool holdTrial(const double *u1); // a full step from here, kept in m_trial*, then undone
+	long m_trialIts = 0;              // the last trial's Newton iterations (MS20_HOLDDEBUG)
+	long m_dbgQuarterIts = 0, m_dbgQuarterSamples = 0; // the held quarters' since the last trial (MS20_HOLDDEBUG)
 	static bool holdDisabled();       // MS20_NOHOLD
 	int m_maxIt = 40; // Newton's iterations for the next advance
 	// setDecimation: this sample's quarters (ny x 4) if the solver took them (m_quarters); the
@@ -696,6 +699,7 @@ private:
 		int mRow = 0;
 		std::vector<double> kvm, fused, Ic, ki;
 		std::vector<double> lu;     // I - F G factored
+		std::vector<double> X;      // linearMatrices' right sides and solutions, side by side (luSolveCols)
 		ColMat Zf;                  // (I - F G)^-1 F
 		std::vector<int> piv;
 		std::vector<double> lo, hi, v0, i0, G; // the ports' windows; the linearisation point

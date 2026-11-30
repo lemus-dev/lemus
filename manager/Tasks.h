@@ -1,12 +1,15 @@
 // Installing, updating and removing: a batch of jobs, one per plugin. Every installer is
 // downloaded first and checked against the SHA-256 the catalogue gives; one that doesn't match is
-// thrown away. Then one step with administrator rights does the batch, so the system asks once:
+// thrown away. Then one step with administrator rights does the batch, so the system asks once
+// (Linux needs none):
 //   macOS    a shell script run through osascript "with administrator privileges": the release's
 //            own .pkg through /usr/sbin/installer (receipts as a manual install leaves them), the
 //            formats not wanted switched off with -applyChoiceChangesXML; removing deletes the
 //            bundles and forgets their receipts.
 //   Windows  the app itself, started again elevated (--apply <plan>), copies the release zip's
 //            VST3 and app into place and makes a Start menu shortcut, or deletes them.
+//   Linux    the same plan, run in this process: the release .tar.gz unpacked (tar), its VST3,
+//            LV2 and app copied into the user's folders with a .desktop file, or deleted.
 // Under a test root (setRoot) nothing asks: the macOS script expands the .pkg and copies its
 // bundles, the Windows plan runs in this process.
 #pragma once
@@ -48,7 +51,7 @@ juce::StringArray unwantedChoices(const juce::StringArray &choiceIds, const std:
 // The choice ids in `installer -showChoiceChangesXML` output.
 juce::StringArray choiceIdsIn(const juce::String &showChoiceChangesXml);
 
-// Windows: the elevated side. Runs the plan file's operations and writes what happened beside it
+// Windows: the elevated side (Linux: run in-process). Runs the plan file's operations and writes what happened beside it
 // (<plan>.result: {"<plugin>": "" or why it failed}). Returns false if the plan didn't read.
 bool applyPlan(const juce::File &plan);
 
@@ -91,6 +94,7 @@ private:
 //            to /Applications, where the release's pkg puts it);
 //   Windows  the new exe in place of this one (this one renamed <exe>.old, removed on the next
 //            start), with no prompt; a folder it can't write fails, and the page offers the zip.
+//   Linux    the same, from the .tar.gz.
 // Under a test root the new app goes there instead (<root>/Applications, <root>/<exe>).
 class SelfUpdate final : private juce::Thread {
 public:
@@ -126,7 +130,7 @@ private:
 bool relaunch();
 // --after <pid>: waits (up to 15 s) for the manager the update came from to quit.
 void waitForQuit(int pid);
-// Windows: removes the exe an update left beside this one (<exe>.old). Nothing elsewhere.
+// Windows and Linux: removes the exe an update left beside this one (<exe>.old). Nothing on macOS.
 void removeOldSelf();
 
 } // namespace lemus::manager

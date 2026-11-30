@@ -8,8 +8,6 @@ namespace xpander {
 
 namespace {
 
-constexpr double kPi = 3.14159265358979323846; // kPi isn't standard (MSVC lacks it)
-
 // Trapezoidal gain for a pole at w (rad/s): prewarped (exact at the pole) while the pole is in the
 // band; above, the plain bilinear gain, which keeps the response right at low frequencies, joined
 // smoothly (the cell switched to 100 pF sits hundreds of times above the others, past Nyquist).
@@ -34,6 +32,7 @@ void Cem3372::prepare(double rate)
 {
     m_rate = rate;
     m_wFreq = std::numeric_limits<double>::quiet_NaN(); // the kept cell gains depend on the rate
+    m_gh = std::tan(kPi * m_resHpHz * (1.0 / m_rate));
     m_stats = {};
     reset();
 }
@@ -75,9 +74,16 @@ void Cem3372::filter(double inA, double inB, double levelA, double levelB, doubl
     m_rng ^= m_rng >> 17;
     m_rng ^= m_rng << 5;
     const double white = (double(m_rng >> 8) * (1.0 / 16777216.0) - 0.5) * 3.4641016151377546;
-    const double u = p.mixScale * p.mixGain *
-                         (m_tapValue[0] * v2t * std::tanh(inA / v2t) + m_tapValue[1] * v2t * std::tanh(inB / v2t)) +
-                     white * p.noiseOut / p.outGain * std::sqrt(m_rate / 2 / 20e3);
+    // An input whose VCA is shut (level 0 V or under) adds nothing: its tanh isn't needed. Both open,
+    // the sum is written as one expression, as the compiler fuses it (a multiply-add).
+    double in = 0;
+    if (m_tapValue[0] != 0 && m_tapValue[1] != 0)
+        in = m_tapValue[0] * v2t * std::tanh(inA / v2t) + m_tapValue[1] * v2t * std::tanh(inB / v2t);
+    else if (m_tapValue[0] != 0)
+        in = m_tapValue[0] * v2t * std::tanh(inA / v2t);
+    else if (m_tapValue[1] != 0)
+        in = m_tapValue[1] * v2t * std::tanh(inB / v2t);
+    const double u = p.mixScale * p.mixGain * in + white * p.noiseOut / p.outGain * std::sqrt(m_rate / 2 / 20e3);
 
     // Resonance loop gain k: pin 11 (VCF OUT x divider, AC-coupled) x 0-190 back into the input at
     // the cells' scale (1/100), so k = divider x gain x outGain / 100; oscillation near k = 4. G: the
@@ -95,11 +101,18 @@ void Cem3372::filter(double inA, double inB, double levelA, double levelB, doubl
         m_wc = m_c;
         m_w0 = 2 * kPi * p.hzAt0 * std::exp2(std::clamp(freq, -0.2, 0.16) / p.voltsPerOctave);
         m_h0 = m_r1 * m_w0 * p.cRef;
+        double lastC = 0, lastW = 0;
         for (int i = 0; i < 4; ++i)
         {
-            // Cell 4 runs at 1/100 of the current into 1/100 of the capacitance.
+            // Cell 4 runs at 1/100 of the current into 1/100 of the capacitance. Cells with the same
+            // capacitor share one gain (computed once: the same value).
             const double c = i == 3 ? m_c[3] * 100 : m_c[size_t(i)];
-            m_wv[size_t(i)] = warp(m_w0 * p.cRef / c, T);
+            if (i == 0 || !(c == lastC))
+            {
+                lastC = c;
+                lastW = warp(m_w0 * p.cRef / c, T);
+            }
+            m_wv[size_t(i)] = lastW;
         }
     }
     // One step for the sample. Over the controls' extremes (tools/corners: every mode, FREQ, RES and
@@ -109,7 +122,7 @@ void Cem3372::filter(double inA, double inB, double levelA, double levelB, doubl
     // that doesn't converge in 16 is done again from where it started in 2, then 4, 8, 16 shorter
     // steps with the inputs held, and counted (stats()).
     ++m_stats.solves;
-    if (step(u, k, G, m_wv.data(), std::tan(kPi * m_resHpHz * T), false) > 0)
+    if (step(u, k, G, m_wv.data(), m_gh, false) > 0)
         return;
     ++m_stats.retried;
     const std::array<double, 4> s0 = m_s, m0 = m_m;

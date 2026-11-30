@@ -63,9 +63,9 @@ commit.
 ## Budget
 
 - **CPU:** `tr808bench`'s `kit` (a kit from MIDI: BD, SD, CH, OH) under 22 % of a core at 48 kHz on
-  one thread (`TR808_WORKERS=0`): the last measurement plus about 10 %. Goal (2026-11-04): 20 %,
-  reached by the 2026-11-05 CPU round on instructions (3002 M a second against 3770, -20 %, the
-  output unchanged to the bit): 20.1-20.4 % of a core on one thread (CPU % moves 3 % from run to
+  one thread (the only way it runs since 2026-11-28): the last measurement plus about 10 %. Goal
+  (2026-11-04): 20 %, reached by the 2026-11-05 CPU round on instructions (3002 M a second against
+  3770, -20 %, the output unchanged to the bit): 20.1-20.4 % of a core on one thread (CPU % moves 3 % from run to
   run), 16.1 % on the audio thread with the voices on workers (`docs/model.md`, "CPU"); every voice
   48 / 24 %, knob automation 62 / 27 %. What is left to trim: the hats (the closed hat's VCA in
   Newton every sample at 192 kHz, about a quarter of a kit; the open hat's envelope, half the time
@@ -73,7 +73,8 @@ commit.
   mode would take 8-11 % more but moves the sound at tolerance level (Tried and dropped,
   2026-11-05). Measured again 2026-11-09 (the same 3005 M instructions a second): 12.4 % of a core
   on one thread, 10.1 % on the audio thread; the 20 % of 2026-11-05 was the same work under
-  other conditions, so compare instructions between runs.
+  other conditions, so compare instructions between runs. 2026-11-28, one thread, the workers
+  gone: 13.6 % at 48 kHz, 2995 M instructions a second.
 - **Check set:** there: `tr808corners` (2026-11-16: the controls' extremes, 159 cases at 44.1, 48
   and 88.2 kHz, about 30 s; fails on any circuit step that didn't converge, broadband noise on the
   BD, toms and congas, rim shot and claves or cowbell, or output that isn't finite or bounded;
@@ -131,6 +132,8 @@ commit.
 
 | When | What | Commit |
 |---|---|---|
+| 2026-11-29 | UX (Chris's rule): the knobs, TEMPO and FINE read their printed 0-10 to two decimals (a tenth was too coarse to set by). TEMPO and FINE had no inverse for typed text, so a host took typed "5" as the top: they now set the rotation they read as. `tr808plugintest`: "5.00" -> 0.5 -> "5.00" | |
+| 2026-11-28 | One thread: the voices' jobs run one after another on the host's audio thread, and the worker pool is gone (`core/parallel.*`, `VoiceBoard::setParallel`, the processor's workers, workgroup tokens and `audioWorkgroupContextChanged`, `TR808_WORKERS`). Chris's call: every Lemus machine renders on the host's audio thread alone (a plugin's own threads miss deadlines where the host doesn't schedule them as its audio work; the MS-20 crackled in Logic). Bit-exact: `tr808bench check` against goldens of the code before (`../build/tr808-golden-1t-pre`) identical on every workload. CPU % of a core at 44.1 / 48 kHz, before (audio thread, voices on workers) -> after (one thread): sequencer 10.5 / 10.8 -> 14.7 / 15.8, kit 10.5 / 11.0 -> 12.1 / 13.6, every voice 15.5 / 16.3 -> 29.5 / 31.3, long decays 16.8 / 17.8 -> 33.0 / 36.6, congas, claves, maracas 15.3 / 16.4 -> 27.6 / 29.5, automation 17.8 / 19.4 -> 38.5 / 41.7, idle 0.8 / 0.9 -> 0.8 / 0.9; summed 180 -> 325 % (the old code on one thread, `TR808_WORKERS=0`, 332 %). Instructions 71.8 -> 70.1 G a second summed (the workers' waking and waiting gone; a kit at 48 kHz 3029 -> 2995 M). The plugintest's threaded-faster check goes with the threads; `tr808plugintest`, `tr808corners` (0 failing, 0 unconverged), `lemustest_tr808`, auval pass | |
 | 2026-11-24 | CIRCUIT is EARLY or LATE (Chris, after an A/B of the real combinations: private/tr808/reference/scenes/circuits): EARLY the 000300-010599 board with the snare and clap as first drawn (the high snare, 249/497 Hz), LATE the measured unit (173/393 Hz). The three serial rows and SNARE + CLAP go; the first 300's board and the later board with the early snare stay in the model, and a session saved with one plays on as it was (a line under the rows says so) until EARLY or LATE is picked. `TR808Processor::setUnit` sets both in one rebuild; plugintest --state writes a unit's state for A/B scenes | |
 | 2026-11-24 | The PARTS row marks both values: a tick at the printed 500k, a caret at the measured unit's 585k; the caption is their legend (as the 909's and 303's) | |
 | 2026-11-24 | BD DECAY MAX off the bar and into SERVICE, as the 909's BD PITCH and the 303's CUT OFF MAX: a Parts row under the trimmers (VR6, BD DECAY pot, main; "500k  0.80 s"; the printed pot ticked, a round thumb, not a trimmer's), dragged across its row (shift: a tenth), double-click back to the printed pot, the wheel. Under the mouse VR6 is ringed on the board with a tag (the 303's picked-trimmer style; the ring follows the zoom, the tag keeps its size), the scope's caption says what the part does and what units have, the status line how to move it. A dot on SERVICE (the 303's) when a trimmer or VR6 is off the unit's. CIRCUIT's other revisions one line each to make room. The parameter, its default and the model version are unchanged. `tr808plugintest`: the row by the mouse; `--panel ... part`, `bddecaymax=V` | |

@@ -168,17 +168,19 @@ seven settings, all 40 flam files within 0.7 ms of the emulation (37 within 0.25
 
 ## CPU
 
-`tr909bench` (tools/bench) renders fixed workloads at 44.1 and 48 kHz through the processor, with
-the firmware and the voices' parallel jobs. It reports the rendering thread's CPU, the cycles a
-second over all threads, wall (the blocks' time against the audio's), worst (the slowest
+`tr909bench` (tools/bench) renders fixed workloads at 44.1 and 48 kHz through the processor, the
+firmware and the voices all on the rendering thread, as on a host's audio thread (since
+2026-11-28; two worker threads took the voices' jobs before). It reports that thread's CPU, the
+cycles a second, wall (the blocks' time against the audio's), worst (the slowest
 512-sample block against its length, what a host's meter shows) and the instructions retired a
 second (`Mins/s`: steady within 0.2 % from run to run, where cycles move 3 %, so the measure for
 small changes). Each render starts past the power-on (the firmware's delay, the master mute, C143's
 charging), once the board sleeps. `golden`/`check` keep renders and compare them.
 
-The busiest job decides the worst block: the toms (one job for all three and their noise, which
-couple sample by sample) and the snare. What it costs, wall % / worst %, Apple M1 Max, before and
-after the solver's speed work of 2026-10-17, its two passes (`docs/circuit/solver-mosfet.md` §8):
+The heaviest voices are the toms (one job for all three and their noise, which couple sample by
+sample) and the snare. What it cost, wall % / worst %, Apple M1 Max, before and after the solver's
+speed work of 2026-10-17, its two passes (`docs/circuit/solver-mosfet.md` §8), with the voices'
+jobs then on worker threads, so that the busiest job decided the worst block:
 
 | workload | wall before | wall after | worst before | worst after |
 |---|---|---|---|---|
@@ -191,8 +193,10 @@ after the solver's speed work of 2026-10-17, its two passes (`docs/circuit/solve
 | SD | 48 / 50 | 29 / 31 | 77 / 86 | 43 / 48 |
 | idle | 8 / 6 | 6 / 5 | 37 / 49 | 32 / 35 |
 
-Wall and worst are each "44.1 / 48 kHz". The toms' job also takes the worst block when all three
-are hit at once (every voice: 104-112 %).
+Wall and worst are each "44.1 / 48 kHz". The toms' job also took the worst block when all three
+were hit at once (every voice: 104-112 %). On one thread (2026-11-28, Apple M5 Max): the busy kit
+41 / 43 % wall, 73 / 74 % worst; every voice 50 / 53 % wall, 89 / 95 % worst; one voice as before
+(`docs/improvements.md`, Done).
 
 ## Open points
 

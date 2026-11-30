@@ -2,9 +2,11 @@
 #include "Fonts.h"
 #include "PanelData.h"
 
-#include <BinaryData.h>
+#include <RatFonts.h>
 
 #include <cmath>
+
+namespace rat {
 
 using namespace ratpanel;
 
@@ -37,7 +39,7 @@ const lemus::panel::Mono &barMono()
 // The legends' Helvetica Bold, stood in for by Nimbus Sans Bold (fonts/README.md).
 juce::Typeface::Ptr legendFace()
 {
-	static const auto face = juce::Typeface::createSystemTypefaceFor(BinaryData::NimbusSansBold_ttf, size_t(BinaryData::NimbusSansBold_ttfSize));
+	static const auto face = juce::Typeface::createSystemTypefaceFor(RatFonts::NimbusSansBold_ttf, size_t(RatFonts::NimbusSansBold_ttfSize));
 	return face;
 }
 
@@ -465,3 +467,5 @@ bool HardwareView::keyPressed(const juce::KeyPress &k)
 	}
 	return false;
 }
+
+} // namespace rat

@@ -382,12 +382,6 @@ Result run(const Case &k, double rate, const std::string &wavDir)
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI juce;
-	// each case on one thread: the cases run side by side, not the voices (the result is the same)
-#ifdef _WIN32
-	_putenv_s("TR909_WORKERS", "0");
-#else
-	setenv("TR909_WORKERS", "0", 1);
-#endif
 	std::vector<double> rates = {44100, 48000, 88200};
 	std::string only, wavDir;
 	bool list = false, each = false;

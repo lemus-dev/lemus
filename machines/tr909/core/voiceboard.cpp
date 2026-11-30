@@ -2,7 +2,6 @@
 #include "noise.h"
 #include "cymbals.h"
 #include "hihat.h"
-#include "parallel.h"
 
 #include "tr909/netlists.h"
 
@@ -18,11 +17,17 @@
 #include <stdexcept>
 #include <string>
 
+#if defined(__APPLE__)
+#include <dlfcn.h>
+#endif
+
 namespace tr909 {
 
 // Tools: per-block timing and sleep diagnostics (read once).
 const bool kProfile = std::getenv("TR909_PROFILE") != nullptr;
 const bool kSleepDebug = std::getenv("TR909_SLEEPDEBUG") != nullptr;
+// Tools: TR909_BLOCKLOG (TR909Processor) has each block's instructions by job (VoiceBoard::takeCost).
+const bool kCosting = std::getenv("TR909_BLOCKLOG") != nullptr;
 // tools: the sample voices' op-amp poles by backward Euler as before 2026-11-01 (with TR909_GROUP=2:
 // the old sample voices)
 const bool kGroupBackwardEuler = std::getenv("TR909_GROUP_BE") != nullptr;
@@ -168,14 +173,15 @@ struct Block {
 	int pendEdge = 0, pendSub = 0;
 	bool pendJump = false;
 
-	void load(const char *text, const std::string &owner, Signals &sig, const std::map<std::string, double> &params = {})
+	// net: `all` (the models, then the netlist's text) parsed with `params`
+	void load(const circuit::Netlist &net0, const std::string &all, const std::string &owner, Signals &sig,
+	          const std::map<std::string, double> &params)
 	{
-		const std::string all = std::string(netlistText("models")) + "\n" + text;
 		if (kRecordDir) {
 			recText = all;
 			recParams = params;
 		}
-		c.load(circuit::Netlist::parse(all, params));
+		c.load(net0);
 		c.setName(owner);
 		probeNodes.clear();
 		const auto &net = c.netlist();
@@ -462,13 +468,17 @@ struct Unit {
 			b.pendJump = true;
 		}
 	}
+	// VoiceBoard::spare: a control moved since its last call; something may be left to build
+	bool moved = false, pending = false;
 	void set(const char *name, double v)
 	{
 		bool changed = false;
 		for (auto &b : blocks)
 			changed = b.set(name, v) || changed;
-		if (changed)
+		if (changed) {
 			wake();
+			moved = true;
+		}
 	}
 	void quietFloor(double volts)
 	{
@@ -498,21 +508,45 @@ struct Unit {
 			return false;
 		}
 	}
+	// The netlist's partitions, each parsed, kept from the first load (the text never changes): a
+	// load with other parameters sets their values in the parsed netlists where it can rather than
+	// parsing again (Netlist::reparam; BD PITCH moves C14 and R27 every block it is dragged).
+	std::string parsedName;
+	std::vector<circuit::Netlist::Partition> split; // empty: the netlist whole
+	std::vector<std::string> parsedText;            // the models, then each partition's text
+	std::vector<circuit::Netlist> parsed;
 	bool loadOrThrow(const char *name, const std::string &owner, Signals &sig, const std::map<std::string, double> &params)
 	{
 		blocks.clear();
 		const char *text = netlistText(name);
 		if (text == nullptr)
 			return false;
-		static const bool full = std::getenv("TR909_FULL") != nullptr;
-		const auto split = full ? std::vector<circuit::Netlist::Partition>{} : circuit::Netlist::partitions(text);
+		if (parsedName != name) {
+			parsedName.clear();
+			parsed.clear();
+			parsedText.clear();
+			static const bool full = std::getenv("TR909_FULL") != nullptr;
+			split = full ? std::vector<circuit::Netlist::Partition>{} : circuit::Netlist::partitions(text);
+			const std::string models = netlistText("models");
+			if (split.empty())
+				parsedText.push_back(models + "\n" + text);
+			for (const auto &p : split)
+				parsedText.push_back(models + "\n" + p.text);
+			for (const auto &t : parsedText)
+				parsed.push_back(circuit::Netlist::parse(t, params));
+			parsedName = name;
+		} else {
+			for (size_t k = 0; k < parsed.size(); ++k)
+				if (!parsed[k].reparam(params))
+					parsed[k] = circuit::Netlist::parse(parsedText[k], params);
+		}
 		if (split.empty()) {
 			blocks.assign(1, Block{});
-			blocks[0].load(text, owner, sig, params);
+			blocks[0].load(parsed[0], parsedText[0], owner, sig, params);
 		} else {
 			blocks.assign(split.size(), Block{});
 			for (size_t k = 0; k < split.size(); ++k) {
-				blocks[k].load(split[k].text.c_str(), owner, sig, params);
+				blocks[k].load(parsed[k], parsedText[k], owner, sig, params);
 				blocks[k].c.setName(owner + ":" + split[k].name);
 				blocks[k].ownSleep = split[k].sleeps;
 				blocks[k].over = split[k].over;
@@ -776,33 +810,19 @@ struct VoiceBoard::Impl {
 	int over = 1;
 	std::array<Decimator, 3> groupDec;
 
-	// The block's jobs (render): the voices, each with its own copy of the noise signal, their jacks
-	// at the board's rate into jackBuf, then the jack board. They share nothing else within a block:
-	// the latches' lines only change between render calls.
-	enum Job { JobToms, JobSD, JobBD, JobHH, JobCymbals, JobHC, JobRS, JobCount }; // the heaviest first
+	// The block's jobs (render), one after another on the host's audio thread: the voices, each
+	// with its own copy of the noise signal, their jacks at the board's rate into jackBuf, then the
+	// jack board. They share nothing else within a block: the latches' lines only change between
+	// render calls.
+	enum Job { JobToms, JobSD, JobBD, JobHH, JobCymbals, JobHC, JobRS, JobCount };
 	std::array<int, kVoices> sNoiseOf{}; // each voice's copy of the noise (the toms': the tom noise's)
 	std::vector<double> noiseBuf;
 	std::vector<double> noiseSub; // the noise in kNoiseSub parts of each sample
 	std::array<std::vector<double>, kVoices> jackBuf;
 	int blockLength = 0;
-	Parallel *parallel = nullptr;
 	void stepVoice(int v, double *s, int j);
 	void stepGrouped(size_t g, double *s, float *buf, int j);
 	void runJob(int job);
-	static void runJob(void *self, int job) { static_cast<Impl *>(self)->runJob(job); }
-	// The jobs in order of what each took in the last block, the longest first: the caller starts
-	// on job 0 before the workers wake, so it takes the longest and finishes last rather than
-	// waiting on a worker (the order changes nothing else: the jobs share nothing).
-	std::array<int, JobCount> jobOrder{JobToms, JobSD, JobBD, JobHH, JobCymbals, JobHC, JobRS};
-	std::array<int64_t, JobCount> jobTime{};
-	static void runOrdered(void *self, int k)
-	{
-		auto &im = *static_cast<Impl *>(self);
-		const int job = im.jobOrder[size_t(k)];
-		const auto t0 = std::chrono::steady_clock::now();
-		im.runJob(job);
-		im.jobTime[size_t(job)] = (std::chrono::steady_clock::now() - t0).count();
-	}
 	std::array<std::vector<uint8_t>, 3> roms; // hh, crash, ride
 	int window = 9600;
 	long samples = 0;
@@ -824,6 +844,7 @@ struct VoiceBoard::Impl {
 	std::array<std::string, VoiceBoard::kProbes> probeNames; // set again after a prepare()
 	std::array<std::vector<float>, VoiceBoard::kProbes> probeBuf;
 	bool probing = false;
+	VoiceBoard::Cost cost;
 	Unit &unit(int u) { return u == kTomNoise ? tomnoise : u == kMix ? mix : units[size_t(u)]; }
 	void capture(int u, int j)
 	{
@@ -1161,6 +1182,29 @@ void VoiceBoard::powerOn()
 	im.mix.edge(kEdgeBackwardEuler);
 }
 
+void VoiceBoard::spare(int pieces)
+{
+	auto &im = *m_impl;
+	auto unit = [&pieces](Unit &u) {
+		if (u.moved) { // still moving: built again at its next move
+			u.moved = false;
+			u.pending = true;
+			return;
+		}
+		if (!u.pending)
+			return;
+		for (auto &b : u.blocks)
+			while (pieces > 0 && b.c.prebuild())
+				--pieces;
+		if (pieces > 0)
+			u.pending = false; // pieces to spare: nothing left
+	};
+	for (auto &u : im.units)
+		unit(u);
+	unit(im.tomnoise);
+	unit(im.mix);
+}
+
 void VoiceBoard::setControls(const Controls &c)
 {
 	m_controls = c;
@@ -1350,11 +1394,6 @@ void VoiceBoard::Impl::runJob(int job)
 	}
 }
 
-void VoiceBoard::setParallel(Parallel *p)
-{
-	m_impl->parallel = p;
-}
-
 void VoiceBoard::render(float *left, float *right, int n, float *const *jacks)
 {
 	auto &im = *m_impl;
@@ -1379,6 +1418,8 @@ void VoiceBoard::render(float *left, float *right, int n, float *const *jacks)
 		// a trigger edge: wake the voice and step it finely through it, the first quarter steps by
 		// backward Euler (Circuit::edge)
 		const int steps = Impl::grouped(v) ? im.over : 1; // the same time at the group's rate
+		if (kCosting)
+			im.cost.edges |= 1u << v;
 		u.wake();
 		u.substeps(kEdgeSubsteps * steps);
 		u.edge(kEdgeBackwardEuler * steps);
@@ -1386,7 +1427,7 @@ void VoiceBoard::render(float *left, float *right, int n, float *const *jacks)
 		if (k >= 0 && t && im.cymbalOk[size_t(k)]) // TRIG's rising edge into C50 / C40
 			im.cymbals[size_t(k)].start();
 	}
-	// the noise for the block, then the voices: their jobs at once where there are threads for them
+	// the noise for the block, then the voices' jobs
 	if (int(im.noiseBuf.size()) < N) {
 		im.noiseBuf.resize(size_t(N)); // a block larger than prepare's: grows once
 		for (auto &b : im.jackBuf)
@@ -1404,20 +1445,32 @@ void VoiceBoard::render(float *left, float *right, int n, float *const *jacks)
 	bool any = false;
 	for (const auto &u : im.units)
 		any = any || u.awake();
-	if (im.parallel) {
-		static const bool fixedOrder = std::getenv("TR909_JOBORDER_FIXED") != nullptr; // tools
-		void (*fn)(void *, int) = &Impl::runOrdered;
-		if (fixedOrder)
-			fn = &Impl::runJob;
-		im.parallel->run(Impl::JobCount, fn, &im);
-		if (!fixedOrder)
-			std::stable_sort(im.jobOrder.begin(), im.jobOrder.end(),
-			                 [&](int a, int b) { return im.jobTime[size_t(a)] > im.jobTime[size_t(b)]; });
-	} else
+	if (kCosting) {
+		++im.cost.calls;
+		for (int v = 0; v < kVoices; ++v)
+			if (im.units[size_t(v)].awake())
+				im.cost.awake |= 1u << v;
+		for (int job = 0; job < Impl::JobCount; ++job) {
+			const uint64_t i0 = VoiceBoard::threadInstructions();
+			im.runJob(job);
+			im.cost.job[job] += VoiceBoard::threadInstructions() - i0;
+		}
+	} else {
 		for (int job = 0; job < Impl::JobCount; ++job)
 			im.runJob(job);
+	}
 	for (const auto &u : im.units)
 		any = any || u.awake();
+	const uint64_t mix0 = kCosting ? VoiceBoard::threadInstructions() : 0;
+	struct MixCost {
+		uint64_t i0;
+		uint64_t &acc;
+		~MixCost()
+		{
+			if (kCosting)
+				acc += VoiceBoard::threadInstructions() - i0;
+		}
+	} mixCost{mix0, im.cost.job[7]};
 	// the jack board, and down to the host's rate
 	for (int i = 0, j = 0; i < n; ++i) {
 		for (int k = 0; k < m_factor; ++k, ++j) {
@@ -1452,6 +1505,31 @@ void VoiceBoard::render(float *left, float *right, int n, float *const *jacks)
 				if (jacks[v])
 					jacks[v][i] = m_factor == 1 ? m_jackWork[size_t(v)] : m_jackDecimators[size_t(v)].process(&m_jackWork[size_t(v * m_factor)]);
 	}
+}
+
+bool VoiceBoard::costing() { return kCosting; }
+
+uint64_t VoiceBoard::threadInstructions()
+{
+#if defined(__APPLE__)
+	// the calling thread's retired instructions (Apple Silicon), looked up when first wanted: a
+	// system call the SDK doesn't declare, so the plugin never links to it
+	using Counts = int (*)(int, void *, size_t);
+	static const auto counts = reinterpret_cast<Counts>(dlsym(RTLD_DEFAULT, "thread_selfcounts"));
+	uint64_t c[2] = {};
+	if (counts)
+		counts(1, c, sizeof c);
+	return c[0];
+#else
+	return 0;
+#endif
+}
+
+VoiceBoard::Cost VoiceBoard::takeCost()
+{
+	const Cost c = m_impl->cost;
+	m_impl->cost = {};
+	return c;
 }
 
 bool VoiceBoard::setProbe(int channel, const std::string &where)

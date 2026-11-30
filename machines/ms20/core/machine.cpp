@@ -64,6 +64,25 @@ constexpr double kSchmittStart = 1e-5;
 
 std::string withModels(const char *text) { return std::string(netlists::models) + "\n" + text; }
 
+// The panel controls as the netlists name them, in the order applyControls sets them (kC... index
+// Machine::m_ctlRef).
+enum : int {
+	kCPortamento, kCMasterTune, kCVco2Pitch, kCFmMg, kCFmEg1,
+	kCVco1Scale, // 4 positions: 32', 16', 8', 4'
+	kCVco2Scale = kCVco1Scale + 4, // 4: 16', 8', 4', 2'
+	kCVco1Level = kCVco2Scale + 4, kCVco2Level, kCHpfCutoff, kCHpfPeak, kCHpfMg, kCHpfEg2, kCLpfCutoff, kCLpfPeak,
+	kCLpfMg, kCLpfEg2, kCMgWave, kCMgFreq, kCEg1Delay, kCEg1Attack, kCEg1Release, kCEg2Hold, kCEg2Attack, kCEg2Decay,
+	kCEg2Sustain, kCEg2Release, kCVolume, kCEspLevel, kCEspLowCut, kCEspHighCut, kCEspCvAdj, kCEspThreshold, kCCount
+};
+const char *const kControlNames[kCCount] = {
+	"portamento", "master_tune", "vco2_pitch", "fm_mg", "fm_eg1",
+	"vco1_scale_32", "vco1_scale_16", "vco1_scale_8", "vco1_scale_4",
+	"vco2_scale_16", "vco2_scale_8", "vco2_scale_4", "vco2_scale_2",
+	"vco1_level", "vco2_level", "hpf_cutoff", "hpf_peak", "hpf_mg", "hpf_eg2", "lpf_cutoff", "lpf_peak",
+	"lpf_mg", "lpf_eg2", "mg_wave", "mg_freq", "eg1_delay", "eg1_attack", "eg1_release", "eg2_hold", "eg2_attack", "eg2_decay",
+	"eg2_sustain", "eg2_release", "volume", "esp_level", "esp_lowcut", "esp_highcut", "esp_cvadj", "esp_threshold",
+};
+
 double knob(double v) { return std::clamp(v, 0.0, 10.0) / 10; }
 double centred(double v) { return (std::clamp(v, -10.0, 10.0) + 10) / 20; }
 
@@ -103,6 +122,12 @@ void Machine::build()
 		{"vca", withModels(rev2 ? netlists::vca307 : netlists::vca), kAudio, 1},
 	};
 	m_board.load(blocks);
+	m_ctlRef.assign(kCCount, -1);
+	for (int c = 0; c < kCCount; ++c)
+		m_ctlRef[size_t(c)] = m_board.controlRef(kControlNames[c]);
+	for (int k = 0; k < kKeys; ++k)
+		m_keyRef[size_t(k)] = m_board.controlRef("key_" + std::to_string(k));
+	m_pc1Ref = m_board.controlRef("mvca", "pc1");
 	m_noiseWanted = true;
 	m_board.setWanted({"sigout", "ia1", "ia2", "white"});
 	m_ia1 = m_board.signalIndex("ia1");
@@ -121,6 +146,10 @@ void Machine::build()
 	m_xRamp2 = m_board.externalIndex("ramp2");
 	m_filterRate[0].cv = m_board.signalIndex("hcv");
 	m_filterRate[1].cv = m_board.signalIndex("lcv");
+	for (auto &f : m_filterRate) {
+		f.index = m_board.blockIndex(f.block);
+		f.hot = false;
+	}
 	m_b6 = m_board.signalIndex("b6");
 	m_b7 = m_board.signalIndex("b7");
 	m_vb = m_board.signalIndex("vblog");
@@ -128,25 +157,6 @@ void Machine::build()
 	m_mgRect = m_board.signalIndex("mgsq");
 	m_mgC22 = m_mgBlock >= 0 ? m_board.capIndex(m_mgBlock, "C22") : -1;
 	setCalibration(m_cal);
-	// two threads: the audio group on the caller's, with the VCOs' outputs it sets
-	m_board.setSide(kAudio, {m_xVco1, m_xVco2});
-	m_carry.reserve(kCarryMax);
-	m_ring.assign(size_t(kSplitMax) * kCarryMax, 0.0);
-	// MS20_THREADS=1 (tools): one thread; MS20_HIST's tables are shared between the circuits
-	if (const char *t = std::getenv("MS20_THREADS"); (t != nullptr && std::atoi(t) == 1) || std::getenv("MS20_HIST") != nullptr)
-		m_threaded = false;
-	if (std::thread::hardware_concurrency() < 2)
-		m_threaded = false;
-	m_timeWaits = std::getenv("MS20_THREADSTATS") != nullptr;
-}
-
-void Machine::setThreaded(bool on)
-{
-	m_threaded = on;
-	if (!on)
-		m_worker.reset();
-	else if (m_prepared && !m_worker)
-		m_worker = std::make_unique<Worker>(m_workerHooks);
 }
 
 void Machine::setCalibration(const Calibration &c)
@@ -189,8 +199,6 @@ void Machine::prepare(double sampleRate)
 	m_noiseSigma = kNoiseDensity * std::sqrt(m_rate / 2);
 	m_deadDecay = std::exp(-1 / (kDeadTau * m_rate));
 	m_prepared = true;
-	if (m_threaded && !m_worker)
-		m_worker = std::make_unique<Worker>(m_workerHooks);
 	start();
 }
 
@@ -226,6 +234,9 @@ void Machine::start()
 	for (auto &f : m_filterRate) {
 		f.over = 1;
 		f.hold = 0;
+		if (f.hot && f.index >= 0)
+			m_board.setTolerance(f.index, 0.0);
+		f.hot = false;
 		m_board.setOver(f.block, 1);
 	}
 	m_board.setControl("mvca", "pc1", m_cdsR / 100e6);
@@ -257,7 +268,20 @@ void Machine::pickFilterRates(const double *v)
 		const double cv = m_rev == FilterRev::Rev2 ? kRev2CvScale * (raw - kRev2CvZero) : raw;
 		// MS20_FILTER_OVER=N (tools): the KORG35s at N times the audio path's rate throughout (4: 16x)
 		static const int forced = std::getenv("MS20_FILTER_OVER") ? std::atoi(std::getenv("MS20_FILTER_OVER")) : 0;
-		const int want = forced > 0 ? forced : cv > kFastCv ? 2 : cv < kSlowCv ? 1 : f.over;
+		static const int hotOver = std::getenv("MS20_HOTOVER") ? std::atoi(std::getenv("MS20_HOTOVER")) : kHotOver;
+		static const double hotPeak = std::getenv("MS20_HOTPEAK") ? std::atof(std::getenv("MS20_HOTPEAK")) : kHotPeak;
+		static const double hotCv = std::getenv("MS20_HOTCV") ? std::atof(std::getenv("MS20_HOTCV")) : kHotCv;
+		int want = forced > 0 ? forced : cv > kFastCv ? 2 : cv < kSlowCv ? 1 : std::min(f.over, 2);
+		const double peak = &f == &m_filterRate[1] ? m_controls.lpfPeak : m_controls.hpfPeak;
+		if (forced == 0 && want == 2 && m_rev == FilterRev::Rev1 && peak >= hotPeak && hotOver > 2 &&
+		    (cv > hotCv || (f.over > 2 && cv > hotCv - (kHotCv - kHotCvLow))))
+			want = hotOver;
+		static const double hotTol = std::getenv("MS20_HOTTOL") ? std::atof(std::getenv("MS20_HOTTOL")) : kHotTolerance;
+		const bool hot = want > 2 && forced == 0;
+		if (hot != f.hot && f.index >= 0) {
+			f.hot = hot;
+			m_board.setTolerance(f.index, hot ? hotTol : 0.0);
+		}
 		if (want != f.over) {
 			f.over = want;
 			f.hold = int(kFilterDwell * m_rate);
@@ -292,7 +316,7 @@ void Machine::stepCds()
 	} else
 		m_cdsR = std::min(rss, m_cdsR + 2.55e6 * dt);
 	if (std::abs(m_cdsR - m_cdsSet) > 1e-3 * m_cdsSet) {
-		m_board.setControl("mvca", "pc1", m_cdsR / 100e6);
+		m_board.setControlAt(m_pc1Ref, m_cdsR / 100e6);
 		m_cdsSet = m_cdsR;
 	}
 }
@@ -324,7 +348,7 @@ void Machine::setKey(int key, bool down)
 	if (key < 0 || key >= kKeys || m_keys[size_t(key)] == down)
 		return;
 	m_keys[size_t(key)] = down;
-	m_board.setControl("key_" + std::to_string(key), down ? 1.0 : 0.0);
+	m_board.setControlAt(m_keyRef[size_t(key)], down ? 1.0 : 0.0);
 	wake();
 }
 
@@ -339,7 +363,7 @@ int Machine::soundingKey() const
 void Machine::applyControls()
 {
 	const auto &c = m_controls;
-	auto set = [&](const char *name, double v) { m_board.setControl(name, v); };
+	auto set = [&](int k, double v) { m_board.setControlAt(m_ctlRef[size_t(k)], v); };
 	// the noise board runs while VCO 1 takes its WHITE (a cable from WHITE or PINK makes it needed
 	// through the board's wiring); idle, it holds its state and the plugin skips its steps
 	const bool noiseWave = c.vco1Wave == Vco1Wave::Noise;
@@ -350,43 +374,41 @@ void Machine::applyControls()
 		else
 			m_board.setWanted({"sigout", "ia1", "ia2"});
 	}
-	set("portamento", knob(c.portamento));
-	set("master_tune", centred(c.masterTune));
-	set("vco2_pitch", centred(c.vco2Pitch));
-	set("fm_mg", knob(c.fmMg));
-	set("fm_eg1", knob(c.fmEg1));
-	static const char *s1[] = {"vco1_scale_32", "vco1_scale_16", "vco1_scale_8", "vco1_scale_4"};
-	static const char *s2[] = {"vco2_scale_16", "vco2_scale_8", "vco2_scale_4", "vco2_scale_2"};
+	set(kCPortamento, knob(c.portamento));
+	set(kCMasterTune, centred(c.masterTune));
+	set(kCVco2Pitch, centred(c.vco2Pitch));
+	set(kCFmMg, knob(c.fmMg));
+	set(kCFmEg1, knob(c.fmEg1));
 	for (int i = 0; i < 4; ++i) {
-		set(s1[i], c.vco1Scale == i ? 1.0 : 0.0);
-		set(s2[i], c.vco2Scale == i ? 1.0 : 0.0);
+		set(kCVco1Scale + i, c.vco1Scale == i ? 1.0 : 0.0);
+		set(kCVco2Scale + i, c.vco2Scale == i ? 1.0 : 0.0);
 	}
-	set("vco1_level", knob(c.vco1Level));
-	set("vco2_level", knob(c.vco2Level));
-	set("hpf_cutoff", knob(c.hpfCutoff));
-	set("hpf_peak", knob(c.hpfPeak));
-	set("hpf_mg", knob(c.hpfMg));
-	set("hpf_eg2", knob(c.hpfEg2));
-	set("lpf_cutoff", knob(c.lpfCutoff));
-	set("lpf_peak", knob(c.lpfPeak));
-	set("lpf_mg", knob(c.lpfMg));
-	set("lpf_eg2", knob(c.lpfEg2));
-	set("mg_wave", knob(c.mgWave));
-	set("mg_freq", knob(c.mgFreq));
-	set("eg1_delay", knob(c.eg1Delay));
-	set("eg1_attack", knob(c.eg1Attack));
-	set("eg1_release", knob(c.eg1Release));
-	set("eg2_hold", knob(c.eg2Hold));
-	set("eg2_attack", knob(c.eg2Attack));
-	set("eg2_decay", knob(c.eg2Decay));
-	set("eg2_sustain", knob(c.eg2Sustain));
-	set("eg2_release", knob(c.eg2Release));
-	set("volume", knob(c.volume));
-	set("esp_level", knob(c.espLevel));
-	set("esp_lowcut", knob(c.espLowCut));
-	set("esp_highcut", knob(c.espHighCut));
-	set("esp_cvadj", knob(c.espCvAdj));
-	set("esp_threshold", knob(c.espThreshold));
+	set(kCVco1Level, knob(c.vco1Level));
+	set(kCVco2Level, knob(c.vco2Level));
+	set(kCHpfCutoff, knob(c.hpfCutoff));
+	set(kCHpfPeak, knob(c.hpfPeak));
+	set(kCHpfMg, knob(c.hpfMg));
+	set(kCHpfEg2, knob(c.hpfEg2));
+	set(kCLpfCutoff, knob(c.lpfCutoff));
+	set(kCLpfPeak, knob(c.lpfPeak));
+	set(kCLpfMg, knob(c.lpfMg));
+	set(kCLpfEg2, knob(c.lpfEg2));
+	set(kCMgWave, knob(c.mgWave));
+	set(kCMgFreq, knob(c.mgFreq));
+	set(kCEg1Delay, knob(c.eg1Delay));
+	set(kCEg1Attack, knob(c.eg1Attack));
+	set(kCEg1Release, knob(c.eg1Release));
+	set(kCEg2Hold, knob(c.eg2Hold));
+	set(kCEg2Attack, knob(c.eg2Attack));
+	set(kCEg2Decay, knob(c.eg2Decay));
+	set(kCEg2Sustain, knob(c.eg2Sustain));
+	set(kCEg2Release, knob(c.eg2Release));
+	set(kCVolume, knob(c.volume));
+	set(kCEspLevel, knob(c.espLevel));
+	set(kCEspLowCut, knob(c.espLowCut));
+	set(kCEspHighCut, knob(c.espHighCut));
+	set(kCEspCvAdj, knob(c.espCvAdj));
+	set(kCEspThreshold, knob(c.espThreshold));
 	m_controlsDirty = false;
 }
 
@@ -431,6 +453,9 @@ void Machine::switchOn()
 		for (auto &f : m_filterRate) {
 			f.over = 1;
 			f.hold = 0;
+			if (f.hot && f.index >= 0)
+				m_board.setTolerance(f.index, 0.0);
+			f.hot = false;
 			m_board.setOver(f.block, 1);
 		}
 		m_board.setSupply(0);
@@ -757,18 +782,7 @@ void Machine::render(float *out, int n, const float *in)
 		return;
 	}
 	const bool noiseWave = m_controls.vco1Wave == Vco1Wave::Noise;
-	int splitFrom = 0; // where two threads may take the next stretch
 	for (int i = 0; i < n; ++i) {
-		if (i == splitFrom) {
-			const int len = std::min(n - i, kSplitMax);
-			splitFrom = i + len;
-			if (canSplit(len)) {
-				renderSplit(out + i, len, in != nullptr ? in + i : nullptr, noiseWave);
-				i += len - 1;
-				continue;
-			}
-			++m_threadStats.single;
-		}
 		// the rails rising or falling after the switch; what comes from them scales with them (at
 		// 1, settled, exactly as it is)
 		if (m_railsMoving)
@@ -786,7 +800,7 @@ void Machine::render(float *out, int n, const float *in)
 			continue;
 		}
 		controlSample(in, i);
-		const float y = audioSample(m_board.values(), false, noiseWave);
+		const float y = audioSample(m_board.values(), noiseWave);
 		out[i] = y;
 		if (m_power == Power::Down) {
 			m_lastOut = y;
@@ -828,7 +842,7 @@ void Machine::controlSample(const float *in, int i)
 		stepCds();
 }
 
-float Machine::audioSample(double *v, bool side, bool noiseWave)
+float Machine::audioSample(double *v, bool noiseWave)
 {
 	const double rail = m_rail;
 	pickFilterRates(v);
@@ -838,155 +852,10 @@ float Machine::audioSample(double *v, bool side, bool noiseWave)
 		m_vcos.step(ia1, ia2, white, m_controls);
 		v[m_xVco1] = rail * m_vcos.common1();
 		v[m_xVco2] = rail * m_vcos.common2();
-		if (side)
-			m_board.stepSide();
-		else
-			m_board.step(kAudio);
+		m_board.step(kAudio);
 		m_up[size_t(k)] = float(v[m_sigout]);
 	}
 	return float(m_decimator.process(m_up.data()) / kFullScale);
-}
-
-// Two threads. The control group (keyboard, trigger, the EGs, MG, MVCA, S&H, ESP, the VCOs'
-// converters: everything at the host's rate) feeds the audio path (the VCO cores, mixer, KORG35s,
-// VCA at 4x) and, unpatched, takes nothing from it. So for a stretch of samples whose keys,
-// controls and input are known before it starts (a render call, up to kSplitMax), the worker runs
-// the control side through the stretch as fast as it goes, publishing each sample's signals that
-// the audio path reads (Board::sideInputs, the VCOs' charge currents and WHITE) into a ring, and the
-// caller runs the audio path for each sample as soon as it is published, on its own copy of the
-// board's signals (Board::beginSide). Each side does exactly what one thread does in the same
-// order, so the output is the same bit for bit; a note event's EG and keyboard spikes overlap the
-// filters' work instead of adding to it. One thread runs everything when the stretch is short, a
-// cable takes an audio signal into the control side (Board::splittable: the control side would
-// need it a sample earlier than the audio side has it), the rails move (POWER's boot and run-down
-// reach every block each sample), or sleep could start within the stretch (it stops the board
-// mid-stretch, where the worker would have run on).
-bool Machine::canSplit(int n)
-{
-	if (!m_threaded || !m_worker || n < kSplitMin || m_power != Power::On || m_railsMoving)
-		return false;
-	if (soundingKey() < 0 && m_quiet + n >= int(0.1 * m_rate))
-		return false;
-	if (!m_board.splittable())
-		return false;
-	if (m_carryWiring != m_board.wiring()) {
-		m_carryWiring = m_board.wiring();
-		m_carry.clear();
-		bool fits = true;
-		auto carry = [&](int sig) {
-			if (sig < 0 || std::find(m_carry.begin(), m_carry.end(), sig) != m_carry.end())
-				return;
-			if (m_carry.size() < size_t(kCarryMax))
-				m_carry.push_back(sig);
-			else
-				fits = false;
-		};
-		for (const int sig : m_board.sideInputs())
-			carry(sig);
-		carry(m_ia1);
-		carry(m_ia2);
-		carry(m_white);
-		carry(m_b6); // (the drift's exponential part: driftFactor)
-		carry(m_b7);
-		carry(m_vb);
-		if (!fits)
-			m_carry.clear(); // (more than the ring holds: one thread)
-	}
-	return !m_carry.empty();
-}
-
-// The control side of samples [from, to) of the stretch, each published to the ring as it is done.
-void Machine::controlSamples(int from, int to)
-{
-	const size_t c = m_carry.size();
-	const double *values = m_board.values();
-	for (int i = from; i < to; ++i) {
-		controlSample(m_jobIn, i);
-		double *slot = m_ring.data() + size_t(i) * kCarryMax;
-		for (size_t k = 0; k < c; ++k)
-			slot[k] = values[m_carry[k]];
-		m_made.store(i + 1, std::memory_order_release);
-	}
-}
-
-// The thread's job: the control side from where the caller hands it over to the stretch's end.
-void Machine::controlJob()
-{
-	int from = m_handoff.load(std::memory_order_acquire);
-	for (long spins = 0; from < 0; from = m_handoff.load(std::memory_order_acquire))
-		if (++spins > (1 << 16))
-			std::this_thread::yield();
-		else
-			Worker::pause();
-	controlSamples(from, m_jobN);
-}
-
-// The caller runs the control side itself, sample by sample beside the audio path, until it sees
-// the thread has woken and claimed the job (a few microseconds, longer on a busy computer), then
-// hands it over at the next sample: no time spent waiting for the wake, and a thread that doesn't
-// come in time costs nothing.
-void Machine::renderSplit(float *out, int n, const float *in, bool noiseWave)
-{
-	++m_threadStats.split;
-	m_board.beginSide();
-	m_jobN = n;
-	m_jobIn = in;
-	m_made.store(0, std::memory_order_relaxed);
-	m_handoff.store(-1, std::memory_order_relaxed);
-	m_worker->post(&Machine::controlJobOf, this);
-	double *v = m_board.sideValues();
-	const size_t c = m_carry.size();
-	bool handed = false;
-	for (int i = 0; i < n; ++i) {
-		if (!handed) {
-			if (m_worker->claimed()) {
-				m_handoff.store(i, std::memory_order_release);
-				handed = true;
-			} else {
-				controlSamples(i, i + 1);
-				++m_threadStats.early;
-			}
-		}
-		// the thread's next sample: a note event's spike is a few hundred microseconds
-		if (m_made.load(std::memory_order_acquire) <= i) {
-			const auto t0 = m_timeWaits ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
-			for (long spins = 0; m_made.load(std::memory_order_acquire) <= i; ++spins)
-				if (spins > (1 << 16))
-					std::this_thread::yield(); // (preempted: let it run)
-				else
-					Worker::pause();
-			if (m_timeWaits)
-				m_threadStats.waited += std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
-		}
-		const double *slot = m_ring.data() + size_t(i) * kCarryMax;
-		for (size_t k = 0; k < c; ++k)
-			v[m_carry[k]] = slot[k];
-		const float y = audioSample(v, true, noiseWave);
-		out[i] = y;
-		// as one thread does it (canSplit: sleep can't start within the stretch)
-		if (m_awakeFor > 0) {
-			--m_awakeFor;
-			m_quiet = 0;
-			continue;
-		}
-		if (soundingKey() < 0 && std::abs(y) < 1e-6f)
-			++m_quiet;
-		else
-			m_quiet = 0;
-	}
-	if (!handed) {
-		// the thread never came: the job back, or (claimed since the last look) nothing left for it
-		++m_threadStats.takenBack;
-		if (!m_worker->cancel())
-			m_handoff.store(n, std::memory_order_release);
-	}
-	// it returns from the job
-	for (long spins = 0; !m_worker->idle(); ++spins)
-		if (spins > (1 << 16))
-			std::this_thread::yield();
-		else
-			Worker::pause();
-	m_board.endSide();
 }
 
 } // namespace ms20

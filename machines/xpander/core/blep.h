@@ -12,7 +12,14 @@ public:
 	// Adds a change of slope of `dSlope` (per sample) at `frac`: a corner (BLAMP, first order).
 	void corner(double dSlope, double frac);
 	// Pushes the naive value of the current sample; returns the band-limited one, two samples late.
-	double push(double naive);
+	double push(double naive)
+	{
+		m_buf[(m_pos + 2) & 3] += naive;
+		const double out = m_buf[m_pos];
+		m_buf[m_pos] = 0;
+		m_pos = (m_pos + 1) & 3;
+		return out;
+	}
 	static double residual(double x); // B(x) - H(x) for the B-spline kernel, x in samples
 	static double residualRamp(double x); // its integral: the ramp's residual
 

@@ -31,6 +31,7 @@ Entry entryOf(const juce::String &name, const juce::var &v)
 	e.withoutRom = v["withoutRom"].toString();
 	e.mac = downloadOf(v["downloads"]["mac"]);
 	e.windows = downloadOf(v["downloads"]["windows"]);
+	e.linuxX64 = downloadOf(v["downloads"]["linux"]);
 	if (e.emulates.isEmpty())
 		e.emulates = name;
 	return e;
@@ -42,6 +43,8 @@ const Download &Entry::here() const
 {
 #if JUCE_WINDOWS
 	return windows;
+#elif JUCE_LINUX
+	return linuxX64;
 #else
 	return mac;
 #endif

@@ -30,6 +30,7 @@ namespace dsp56k
 		void destroyToRecreate(TWord _pc);
 
 		JitBlockRuntimeData* getChildBlock(JitBlockRuntimeData* _parent, TWord _pc, bool _allowCreate = true);
+		void releaseSingleOpCaches();	// Lemus, see Jit::keepCode
 		JitBlockRuntimeData* emit(TWord _pc);
 
 		JitBlockRuntimeData* getBlock(const TWord _pc) const
@@ -85,6 +86,11 @@ namespace dsp56k
 			ensureFuncSize(_maxUsedPAddress);
 		}
 
+		// Lemus: a chain made ahead, before any code is compiled in it, takes its mode when it is first used (see
+		// Jit::makeSpareChains); reserve() grows its tables to cover _maxAddress
+		void setMode(const JitDspMode& _mode) { m_mode = _mode; }
+		void reserve(const size_t _maxAddress) { ensureSize(0, _maxAddress); }
+
 		Jit& getJit() const
 		{
 			return m_jit;
@@ -111,7 +117,7 @@ namespace dsp56k
 		void onFuncsResized() const;
 
 		Jit& m_jit;
-		const JitDspMode m_mode;
+		JitDspMode m_mode;
 
 		MmuArray<JitCacheEntry> m_jitCache;
 		MmuArray<TJitFunc> m_jitFuncs;

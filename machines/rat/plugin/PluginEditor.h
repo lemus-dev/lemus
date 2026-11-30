@@ -18,7 +18,7 @@ private:
 	void runSnapshotIfAsked();
 
 	RatProcessor &m_proc;
-	HardwareView m_view;
+	rat::HardwareView m_view;
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(RatEditor)
 };

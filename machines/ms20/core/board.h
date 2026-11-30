@@ -38,13 +38,41 @@ public:
 	// as for a control change). Above 1 the block's outputs come one sample late from the first of
 	// the steps, so with the circuit's decimation (kDecimDelay steps) a block at 2 is exactly as
 	// late as at 1: 2 x kDecimDelay steps of its own.
+	// A block taken to 4 or more steps a sample by setOver publishes, each sample, the outputs its
+	// third step had two samples before, so it comes as late as at 1 and 2 (a block loaded at more,
+	// the ESP's F-V converter, publishes its last step's). The rate moves one halving or doubling a
+	// sample towards what was asked: from 2 to 4 mid-sample (half a sample at the old rate, then the
+	// new), each other change at a sample's start (Circuit::retime keeps the decimation's history in
+	// time across a halving or a doubling).
 	void setOver(const std::string &block, int over);
+	// A block's Newton tolerance (Circuit::setTolerance), by index (blockIndex); 0 puts back the one it
+	// was loaded with.
+	void setTolerance(int block, double volts)
+	{
+		auto &b = *m_blocks[size_t(block)];
+		if (b.loadedTolerance == 0)
+			b.loadedTolerance = b.circuit.tolerance();
+		b.circuit.setTolerance(volts > 0 ? volts : b.loadedTolerance);
+	}
 
 	// A control by name in every block that has it (the panel's parameter ids, `<id>_<position>`
 	// for a switch position, `trim_<VR>` for a trim, `key_<n>` for a key contact), 0-1.
 	void setControl(const std::string &name, double value);
 	// In one block only (a trim's name, trim_vr2, is used on three boards).
 	void setControl(const std::string &block, const std::string &name, double value);
+	// A control's places, looked up by name once (as setControl, in every block or in one): then
+	// setControlAt sets it with no lookup by name, for the audio thread (a knob, a key, the MVCA's
+	// cell). -1 if no block has it. Valid until the next load().
+	int controlRef(const std::string &name);
+	int controlRef(const std::string &block, const std::string &name);
+	void setControlAt(int ref, double value)
+	{
+		if (ref < 0)
+			return;
+		for (const auto &[b, c] : m_controlRefs[size_t(ref)])
+			if (b->circuit.controlValue(c) != value)
+				b->circuit.setControl(c, value);
+	}
 	// A capacitor's voltage in one block (a power-on state the operating point doesn't give).
 	void setCapacitor(const std::string &block, const std::string &cap, double volts);
 	// A signal from outside the rack (the plugin's audio input, the noise source), by name.
@@ -89,24 +117,6 @@ public:
 	void stateOf(int block, circuit::Circuit::State &into) const;
 	void setStateOf(int block, const circuit::Circuit::State &s);
 
-	// Two threads (Machine::render, "Two threads"): the `side` group's blocks step on a copy of the
-	// signals (sideValues()), a sample behind the other groups, which step on the board's. The
-	// externals the side's thread sets itself (the VCOs' outputs) count as made by the side.
-	void setSide(int group, std::vector<int> externals);
-	// Whether the side can run apart, as the board is wired now (it wires first): no block outside
-	// it reads a signal the side makes, and no signal a block reads is made on both. Then
-	// sideInputs() lists the signals the side's blocks read that the others make or the caller sets
-	// (copied into the side's signals each sample).
-	bool splittable();
-	// Counts the board's wirings (a patch, the wanted signals): what splittable() says holds until it changes.
-	long wiring() const { return m_wiring; }
-	const std::vector<int> &sideInputs() const { return m_sideIn; }
-	// beginSide copies the board's signals to the side's; stepSide is step(side) on the side's
-	// signals; endSide copies what the side makes back to the board's.
-	void beginSide();
-	void stepSide() { stepOn(m_sideGroup, m_side.data()); }
-	double *sideValues() { return m_side.data(); }
-	void endSide();
 
 	double signal(const std::string &name) const;
 	int signalIndex(const std::string &name) const;
@@ -131,6 +141,12 @@ private:
 		std::vector<double> last;       // each input's last value
 		std::vector<double> held;       // over 2: the outputs after the first step, published next sample
 		bool heldValid = false;
+		int target = 0;                 // the rate setOver asked for (0: none pending)
+		bool lateOn = false;            // at 4 or more by setOver: published from late[] (see setOver)
+		std::vector<double> late[2];    // the third step's outputs of the last two samples (late[latePos] the older)
+		int latePos = 0;
+		bool stepped = false;           // moveRate took this sample's steps
+		double loadedTolerance = 0;     // setTolerance: the circuit's own (0: not changed yet)
 		std::vector<std::pair<int, int>> inputs;  // circuit input, wire (index into m_wires)
 		std::vector<std::pair<int, int>> outputs; // circuit output, signal
 	};
@@ -141,9 +157,14 @@ private:
 	int signalFor(const std::string &name);
 	void wire();
 	void stepOn(int group, double *values);
-	void splitPlan(); // wire()'s last part: whether the side can run apart, its inputs and outputs
+	void moveRate(Block &b, double *values); // one halving or doubling towards b.target (setOver)
 
 	std::vector<std::unique_ptr<Block>> m_blocks;
+	// each control name's places, made at load: setControl runs on the audio thread at every
+	// control change (Machine::applyControls sets them all), and looking the names up block by
+	// block cost more than the change itself
+	std::map<std::string, std::vector<std::pair<Block *, int>>> m_controlIndex;
+	std::vector<std::vector<std::pair<Block *, int>>> m_controlRefs; // controlRef's
 	std::map<std::string, int> m_signalIndex;
 	std::vector<double> m_values;
 	std::vector<Wire> m_wires; // one per distinct input name
@@ -153,14 +174,6 @@ private:
 	std::map<int, double> m_rates;
 	std::vector<std::string> m_wanted;
 	double m_supply = 1;
-	// two threads: the side group, the externals its thread sets, its copy of the signals, the
-	// signals copied in each sample and out at the end, whether it can run apart
-	int m_sideGroup = -1;
-	std::vector<int> m_sideExternals, m_sideIn, m_sideOut;
-	std::vector<double> m_side;
-	std::vector<char> m_planFlags; // splitPlan's scratch: four flags a signal
-	bool m_splittable = false;
-	long m_wiring = 0;
 };
 
 } // namespace ms20

@@ -196,7 +196,6 @@ than suspend it: suspended, the 808 can't run its own sequencer.
 | `core/circuit.*` | The circuit solver (nodal DK method, linear mode, partitions, ngspice export) |
 | `core/voiceboard.*` | The voicing board: its blocks, partitions, sleep, the calibration, the scope's probes, the parts list |
 | `core/revisions.h`, `core/trimmers.*` | The production changes by serial number; the six service trimmers' circuits |
-| `core/parallel.*` | The voices' jobs on worker threads (the TR-909's pool) |
 | `core/netlists/` | Every circuit as a netlist (`docs/circuit.md`) |
 | `core/oversampler.*` | The half-band decimator |
 | `plugin/` | JUCE processor, editor, `HardwareView` (the panel, drawn from `docs/panel.json`), `HardwareService.cpp` (SERVICE, drawn from `docs/boards.json`) |
@@ -277,10 +276,10 @@ All of them, with the plan, are in `docs/improvements.md`.
 - POWER: off is silent and dark; on restarts the firmware with the patterns kept and the voicing
   board from discharged capacitors behind Q13's 1.5 s mute, as the unit does; the rails' own rise
   and fall aren't modelled.
-- CPU, on an Apple M5 Max at 48 kHz (`tr808bench`, the audio thread with the voices on workers /
-  everything on one thread): a kit 10 / 12 % of a core, every voice 15 / 29 %, knob automation on
-  seven knobs 16 / 37 %, idle under 1 %. The snare, clap, maracas, cymbal, hats, cowbell and mixer
-  run at twice the board's rate, which is most of that.
+- CPU, on an Apple M5 Max at 48 kHz (`tr808bench`, everything on the host's audio thread): a kit
+  14 % of a core, every voice 31 %, knob automation on seven knobs 42 %, idle under 1 %. The snare,
+  clap, maracas, cymbal, hats, cowbell and mixer run at twice the board's rate, which is most of
+  that.
 - Not modelled: hum, temperature drift, the rails' sag (about 0.15 dB on a cymbal hit).
 - Not emulated: TRIGGER OUT, the footswitch jacks, SYNC OUT. The factory rhythm tracks 1 and 2
   aren't loaded: no document we have lists their bars.

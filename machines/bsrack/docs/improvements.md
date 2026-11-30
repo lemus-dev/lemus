@@ -203,6 +203,10 @@ Waits on data:
 
 ## Done
 
+- 2026-11-29, UX (Chris's rule): the pots read their printed scales (0-10, -5..+5, SEMI-TONE 0 to
+  +12) to two decimals, as DETUNE did (a tenth was too coarse to tune by, ko-mono-20's VCO 2 PITCH).
+  Typed text now sets the pot it reads as: the parameters are positions 0..1 and had no inverse, so
+  a host took typed "5" as the position 5, the top (MIX types its legends).
 - 2026-11-27, 0.1.0 beta released (tag no-mono-bsr-v0.1.0):
   - A standalone app, like the other instruments.
   - Windows (clang-cl, the public tag build): the netlist names now go to netlists.cmake with

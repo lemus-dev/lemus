@@ -83,7 +83,7 @@ units found it (`docs/circuit.md`, `docs/firmware.md`, `docs/research.md`), and 
 
 ## Plan, in order
 
-1. Release blockers: the Windows build (decided 2026-11-27: not yet; at release)
+1. No release blockers left (0.1.0 beta, 2026-11-27).
 
 Waits on data: the 20 kHz module and the sample-and-hold window (a flat program with its dry
 source); the DSP's number formats (a unit's output at known settings near clipping and at low
@@ -102,6 +102,23 @@ login to download).
 
 ## Done
 
+- 2026-11-29, UX (Chris's rule): INPUT and OUTPUT read their 0-10 scale to two decimals (a tenth
+  was too coarse to tune by, ko-mono-20's VCO 2 PITCH).
+- 2026-11-28, UX (a user's report, "no sound seems to pass", Chris's go): **INPUT's default 7.5**
+  (was 5.5, unity). At unity a DAW's level barely reached the converters (no headroom LED lit at
+  -20 dBFS) and the factory programs came out 7-17 dB under the input (program 00 -17 dB, the
+  reverbs -7 dB); the circuit itself is flat (`qvresponse`: wet +0.5 dB, dry +4.5 dB at 1 kHz). At
+  7.5 the reverbs come out at the level they went in, program 00 10 dB under, and a full-scale sine
+  lights the -6 dB LED, never the overflow. OUTPUT stays 7.1. Saved sessions keep their knobs.
+- 2026-11-28, UX (a user's report, Chris's go): **the LCD's dots in whole screen pixels.** Each dot
+  was a rectangle at a fractional position, so at 100 % and 125 % (and any resized window) they came
+  out as uneven greys, some columns darker than others. They are now drawn into an image at the
+  screen's resolution and put down 1:1: same-sized dots where they fit with a pixel between the
+  characters (150 % and up), touching dots with each edge on the nearest pixel below that.
+  `plugintest --snapshot out.png --scale S` draws the panel at any scale to check it.
+- 2026-11-27, 0.1.0 beta, the Windows build: the public tag build of `al-fx-quad-v0.1.0` passed
+  first time (clang-cl, VST3 and standalone, `lemustest_qv` and `lemustest_fx`). The README's status
+  in the site's voice; the single preset named "Default" (Steinberg's VST3 validator).
 - 2026-11-27, play test in Simple DAW (the owner's): passed.
 - 2026-11-27, A/B listen: the 7 scenes in `private/qv/reference/scenes/stevie177` (programs 10,
   12, 16, 17, 18, 19, 27, the recording's dry pass through al-fx-quad against the unit): approved

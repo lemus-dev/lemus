@@ -1,6 +1,8 @@
 // The check set's bench (plugin.cpp): viruscbench time | golden DIR | check DIR.
 // And the board's timing, core only: every audio block timed while stepping through the factory programs.
-//   viruscbench <rom> spikes [block frames, default 125 = 128 samples at 48 kHz] [programs per bank] [warm up: 0 or 1]
+//   viruscbench <rom> spikes [block frames, default 125 = 128 samples at 48 kHz] [programs per bank] [warm up: 0, 1 or 2]
+// Warm up 1: the chord at the end of boot (Machine::warmUp); 2: as the plugin boots, the DSP engine of a board that
+// has rehearsed (Machine::rehearse), then the chord.
 // Two passes over the same programs: on the first the recompiler meets code it hasn't compiled, on
 // the second it has. Runs on a thread with a painted stack, to report the deepest stack used.
 #include "virusc/core/machine.h"
@@ -27,7 +29,7 @@ constexpr uint8_t kPaint = 0xa5;
 struct Job {
 	std::vector<char> rom;
 	int blockFrames = 125, perBank = 128;
-	bool warmUp = false;
+	int warmUp = 0;
 };
 
 #if defined(__APPLE__)
@@ -74,14 +76,32 @@ void *run(void *arg)
 		return nullptr;
 	}
 	paint();
-	m.powerOn();
 	auto t0 = Clock::now();
-	while (m.frames() < uint64_t(60 * virusc::kSampleRate) && !(m.mcu().scon() & 0x10))
-		m.runFrame();
-	for (int i = 0; i < int(virusc::kSampleRate / 2); ++i)
-		m.runFrame();
+	const auto boot = [](virusc::Machine &b, bool kept) {
+		while (b.frames() < uint64_t(60 * virusc::kSampleRate) && !(b.mcu().scon() & 0x10))
+			b.runFrame();
+		if (kept)
+			b.keptCodeChecked();
+		for (int i = 0; i < int(virusc::kSampleRate / 2); ++i)
+			b.runFrame();
+	};
+	if (job.warmUp == 2) {
+		static virusc::Machine rehearsal;
+		rehearsal.setRom(reinterpret_cast<const uint8_t *>(job.rom.data()), job.rom.size());
+		rehearsal.powerOn();
+		boot(rehearsal, false);
+		rehearsal.warmUp();
+		rehearsal.rehearse();
+		std::printf("rehearsal: %.2f s\n", std::chrono::duration<double>(Clock::now() - t0).count());
+		t0 = Clock::now();
+		m.powerOn(rehearsal);
+	} else
+		m.powerOn();
+	boot(m, job.warmUp == 2);
 	if (job.warmUp)
 		m.warmUp();
+	if (job.warmUp == 2)
+		m.keptCodeSettled();
 	std::printf("boot: %.2f s of machine in %.2f s, deepest stack %zu KB\n", double(m.frames()) / virusc::kSampleRate,
 	            std::chrono::duration<double>(Clock::now() - t0).count(), deepest() / 1024);
 
@@ -156,7 +176,7 @@ int main(int argc, char **argv)
 	if (argc > 4)
 		job.perBank = std::atoi(argv[4]);
 
-	job.warmUp = argc > 5 && std::atoi(argv[5]) != 0;
+	job.warmUp = argc > 5 ? std::atoi(argv[5]) : 0;
 
 #if defined(__APPLE__)
 	pthread_attr_t attr;

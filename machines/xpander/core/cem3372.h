@@ -23,6 +23,7 @@
 #include "solver_stats.h"
 
 #include <array>
+#include <cmath>
 #include <cstdint>
 #include <limits>
 
@@ -86,7 +87,12 @@ public:
     void setCell1Series(double ohms) { m_r1 = ohms; }
     // The res input's divider (pin 11 from VCF OUT through RX64 and RX63) and its coupling capacitor
     // with the load it sees.
-    void setResInput(double divider, double couplingHz) { m_resDiv = divider; m_resHpHz = couplingHz; }
+    void setResInput(double divider, double couplingHz)
+    {
+        m_resDiv = divider;
+        m_resHpHz = couplingHz;
+        m_gh = std::tan(kPi * m_resHpHz * (1.0 / m_rate));
+    }
 
     // One sample of the mixer and filter. inA/inB: pins 6 and 7 (volts); levelA/levelB: pins 5 and 8;
     // freq: pin 15; res: pin 10.
@@ -108,6 +114,7 @@ public:
 private:
     // Newton's iterations for one step, and the most steps a retry splits a sample into.
     static constexpr int kIterations = 16, kMaxParts = 16;
+    static constexpr double kPi = 3.14159265358979323846; // kPi isn't standard (MSVC lacks it)
     // One trapezoidal step with the inputs held: wv are the cells' gains and gh the coupling's for
     // the step's length. 1: converged, the state moved on; 0: not converged in kIterations, the
     // state moved on only if `accept`; -1: not finite, the state left as it was.
@@ -125,6 +132,7 @@ private:
     std::array<double, 4> m_y {};
     std::array<double, 4> m_m { 1, 1, 1, 1 }; // tanh secant gains
     double m_resDiv = 1.2 / 21.2, m_resHpHz = 4.0;
+    double m_gh = std::tan(kPi * m_resHpHz * (1.0 / m_rate)); // the res input coupling's gain, tan(pi f T): kept per rate
     double m_hpS = 0;  // the res input's coupling capacitor (one-pole low-pass state of VCF OUT)
     double m_out = 0;
     double m_coupled = 0;

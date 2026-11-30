@@ -48,9 +48,12 @@ as an oracle only.
 The display's dot font (`plugin/LcdFont.h`) is drawn for Lemus, not taken from the controller's ROM;
 its eight characters of the controller's own RAM (arrows, the MIDI mark) are the firmware's.
 
-The engine is unchanged except for the files left out of the build and one guard: the recompiler
-doesn't compile past the end of P memory (`JitBlockChain::create`), where the chip's bootstrap ROM
-would be; the board stands in for it (`docs/firmware.md`, "Store to flash"). The flash programming
+The engine is unchanged except for the files left out of the build and these, each marked "Lemus" in
+the source: the recompiler doesn't compile past the end of P memory (`JitBlockChain::create`), where the
+chip's bootstrap ROM would be, and the board stands in for it (`docs/firmware.md`, "Store to flash"); its
+tables take the plain path on every platform, not the MMU one (`dsp56kBase/mmuarray.h`); and it keeps its
+code across a reset of the DSP, with spare tables for DSP modes made ahead (`DSP::resetKeepingCode`,
+`Jit::keepCode`, `Jit::makeSpareChains`; `docs/firmware.md`, "The recompiler at run time"). The flash programming
 routine's place in bank 7 came from the dsp563c-tools notes on the Virus firmware
 ([github.com/dsp563c/dsp563c-tools](https://github.com/dsp563c/dsp563c-tools)); the rest was traced in
 the firmware here. The DACs' part number came from Studio Repair's photos of a Virus C's board

@@ -33,7 +33,7 @@ int midiLength(uint8_t status)
 juce::AudioProcessorValueTreeState::ParameterLayout XpanderProcessor::layout()
 {
 	juce::AudioProcessorValueTreeState::ParameterLayout l;
-	const auto attrs = juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return juce::String(v, 1); });
+	const auto attrs = juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return juce::String(v, 2); });
 	l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("volume", 1), "Volume", juce::NormalisableRange<float>(0.0f, 10.0f),
 	                                                  8.0f, attrs));
 	return l;

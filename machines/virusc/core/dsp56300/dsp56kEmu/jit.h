@@ -105,7 +105,59 @@ namespace dsp56k
 
 		JitTrampoline& getTrampoline() { return m_trampoline; }
 
+		/*	Lemus (machines/virusc): the recompiled code kept across a reset of the DSP (DSP::resetKeepingCode), so code
+			met before isn't compiled again on the audio thread, while the DSP runs as a new one would.
+
+			keepCode() takes P memory as the blocks were compiled from it and sets it to what a new DSP's holds (0, but
+			for the words in _fresh, address and word). Where a block covers a word that differs from that, it holds
+			the word with kKeptMark set, which no write can equal, so every first write to it is seen: a write of the
+			word the block was compiled from keeps the block, any other throws it away, as always. Meanwhile:
+			- a write over a kept block doesn't make its address volatile, and no address is volatile, as on a new DSP
+			  (the boot writes its second loader over kept blocks at $30030; with those addresses volatile its loop ran
+			  an instruction at a time, and the DSP saw each host word at another instruction);
+			- no single instructions are kept for reuse by their opcode, which a new DSP hasn't either;
+			- a block thrown away takes every block that jumps to it along (the boot loader at $100 overwrites code that
+			  half the program calls).
+			endKeepCode(), once the DSP's program is loaded: the words never written get a new DSP's, and the blocks of
+			every word that differs go, so P memory is a new DSP's and every block matches it; the blocks thrown away
+			meanwhile are compiled again where their code is back; then writes are as they always are.
+			volatileAgain(), once the board is ready to play: the addresses volatile before keepCode are again, and so
+			are those the boot wrote other code to than a kept block had (a word the firmware patches when a knob first
+			moves: with no block across it, the patch replaces one instruction instead of compiling the routine around
+			it again); the blocks that go are compiled again.
+		*/
+		static constexpr TWord kKeptMark = 0x01000000;
+		void keepCode(const std::vector<std::pair<TWord, TWord>>& _fresh = {});
+		bool keepsWord(const TWord _addr, const TWord _value) const
+		{
+			return _addr < m_keptP.size() && m_keptP[_addr] == (_value & 0xffffff);
+		}
+		void endKeepCode();
+		void volatileAgain();
+		/*	Lemus: chains for DSP modes not met yet, made ahead with their tables grown, so that meeting one on the
+			audio thread doesn't allocate and fill them there (about 1 ms, a third of a 128-sample block). Up to _count;
+			used in the order met.
+		*/
+		void makeSpareChains(size_t _count);
+
+		void onBlockDestroyed(JitBlockChain& _chain, const TWord _pc)
+		{
+			if(m_recordLost)
+				m_keptLost.push_back({&_chain, _pc});
+		}
+
 	private:
+		static constexpr TWord kNotKept = 0xffffffff;
+		std::vector<TWord> m_keptP;		// per P address: the word its blocks were compiled from, or kNotKept
+		std::vector<TWord> m_keptWords;	// the same as keepCode() found them
+		std::set<TWord> m_keptVolatileP;	// m_volatileP as keepCode() found it
+		std::map<TWord, TWord> m_keptChanged;	// addresses written over a kept block with another word, and that word
+		bool m_recordLost = false;			// blocks thrown away go to m_keptLost
+		std::vector<std::pair<TWord, TWord>> m_keptFresh;	// keepCode()'s _fresh, by address
+		std::vector<std::unique_ptr<JitBlockChain>> m_spareChains;	// makeSpareChains()
+		struct LostBlock { JitBlockChain* chain; TWord pc; };
+		std::vector<LostBlock> m_keptLost;	// blocks thrown away since keepCode()
+
 		void checkPMemWrite() noexcept;
 		void moveLoopEnd(TWord _begin, TWord _end);
 

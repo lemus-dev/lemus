@@ -477,7 +477,7 @@ void service(const juce::File &dir)
 		check(p.probeFound(0) && p.probeFound(1) && peak > 0.5 && worst < 1e-4 && trig, what);
 	}
 	// 5. Each unit's board runs its voices as jobs (the probes and the revisions leave the jobs'
-	// grouping alone), and a probe in a voice keeps it so; threaded faster than on one thread
+	// grouping alone)
 	{
 		bool jobs = true;
 		for (int serial : {1, 300, tr808::kFittedSerial})
@@ -489,25 +489,6 @@ void service(const juce::File &dir)
 				jobs = jobs && p.boardRunsJobs();
 			}
 		check(jobs, "service: every serial number's board, either portion, runs its voices as jobs");
-		auto busy = [&](const char *workers) {
-			setenv("TR808_WORKERS", workers, 1);
-			TR808Processor p(&rom);
-			unsetenv("TR808_WORKERS");
-			p.setSerial(300);
-			p.prepareToPlay(rate, 512);
-			p.setProbe(0, "cy.out");
-			p.setProbe(1, "tp2");
-			juce::MidiBuffer m;
-			for (double s = 0.1; s < 3; s += 0.125)
-				for (int note : {36, 38, 39, 42, 49, 56, 47})
-					m.addEvent(juce::MidiMessage::noteOn(10, note, juce::uint8(100)), int(s * rate));
-			const double t0 = juce::Time::getMillisecondCounterHiRes();
-			runFor(p, 3.0, &m);
-			return juce::Time::getMillisecondCounterHiRes() - t0;
-		};
-		const double one = busy("0"), threaded = busy("4");
-		std::printf("      service: a busy 3 s on SN 000300 with two probes on: %.0f ms on one thread, %.0f ms threaded\n", one, threaded);
-		check(threaded < 0.85 * one, "service: probed, the voices' jobs still run on the worker threads");
 	}
 }
 
@@ -1070,6 +1051,20 @@ int main(int argc, char **argv)
 	check(q.ram() == p.ram(), "the RAM restores");
 	const auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize()));
 	check(xml != nullptr && xml->getIntAttribute("model") == TR808Processor::kModelVersion, "the session records the model version");
+
+	// The knobs read their printed 0-10 to two decimals, and typed text sets the rotation it reads
+	// as (the parameters are 0..1: typed "5" must not be taken as the top). TEMPO and FINE had no
+	// inverse.
+	{
+		auto roundTrip = [&](const char *id, const char *text, float rotation) {
+			auto *param = q.params().getParameter(id);
+			const float v = param->getValueForText(text);
+			return std::abs(v - rotation) < 1e-4f && param->getText(v, 32) == text;
+		};
+		check(q.params().getParameter("bd_decay")->getText(0.625f, 32) == "6.25" && roundTrip("bd_decay", "5.00", 0.5f) &&
+		          roundTrip("tempo", "5.00", 0.5f) && roundTrip("fine", "2.50", 0.25f),
+		      "knobs read and type 0-10 to 0.01, TEMPO and FINE too");
+	}
 
 	// 9. POWER: off is silent and dark (a MIDI note does nothing, the LEDs are out); on again, the
 	// note plays and the patterns are still there.

@@ -417,10 +417,18 @@ flag-clearing rules, the serial modes, the key matrix and the LEDs. Fixed:
 - **MIDI in** (`Machine`): a byte is handed to the serial port at the stop bit's sample (9.5 bit
   times after its start) rather than at its end. (MAME's receiver samples RxD once per bit, at
   an arbitrary phase; driving RxD bit by bit drops bits, so `Machine` passes whole bytes.)
+- **MIDI in, paced** (`Machine`, forum t/94): the next byte goes in only once the firmware has
+  read the last (MOV A,RXB). The receive interrupt (162F) comes after the A/D's and the tempo
+  tick's, and the scan holds all three off (012B-01A9, 140 us): a byte that lands as a transmit
+  interrupt starts, with the scan and a tempo tick due, is read about 340 us later, and the next
+  byte, 320 us after it, would replace it. Back to back, as a DAW sends a step's notes, that lost
+  about one note in 1,200 (`tr909plugintest --notes`, before the fix); now such a byte waits up
+  to 44 us. Whether a real 909 loses them is not known.
 
-Not modelled: the INT1/INT2 input filter (an edge counts after 12 states high/low), a serial
-receive overrun (the firmware reads each byte well within its 320 us), the tape input (LOAD,
-VERIFY and TAPE SYNC wait forever, key 1 cancels a LOAD or VERIFY), the cartridge slot itself.
+Not modelled: the INT1/INT2 input filter (an edge counts after 12 states high/low), the serial
+receive overrun's error flag ER (MIDI in is paced, so the firmware reads every byte: above), the
+tape input (LOAD, VERIFY and TAPE SYNC wait forever, key 1 cancels a LOAD or VERIFY), the
+cartridge slot itself.
 Whether ECNT's match clears it on the matching count (MAME) or one count later is not known: 1 us
 in 4-35 ms, below what the recordings show (their tempo agrees to 0.09 %).
 

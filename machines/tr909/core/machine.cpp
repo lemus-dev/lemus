@@ -38,7 +38,7 @@ void Machine::powerOn()
 {
 	m_cpu.reset();
 	m_rxQueue.clear();
-	m_rxFree = m_states;
+	m_rxFree = m_rxNext = m_states;
 	m_txBit = -1;
 	m_dac.fill(0);
 	m_trig1 = m_trig2 = 0;
@@ -132,7 +132,7 @@ void Machine::midiIn(const uint8_t *data, size_t n)
 	uint64_t start = std::max(m_rxFree, t);
 	for (size_t i = 0; i < n; i++) {
 		m_rxQueue.push_back({start, data[i]});
-		start += 10 * kStatesPerMidiBit;
+		start += kStatesPerMidiByte;
 	}
 	m_rxFree = start;
 }
@@ -181,19 +181,27 @@ void Machine::run(int states)
 	m_writes.clear();
 	if (m_rom.empty() || states <= 0)
 		return;
-	// Run up to each queued MIDI byte's stop bit, hand the byte over, and go on.
+	// Run up to each queued MIDI byte's stop bit, hand the byte over, and go on. A byte waits for
+	// the firmware to read the one before (MOV A,RXB), in short slices: the receive interrupt
+	// comes after the A/D's and the tempo tick's, and the panel scan holds all three off for
+	// 140 us, so a byte that lands as a transmit interrupt starts and a tempo tick falls due is
+	// read up to 340 us later, after the next one would have replaced it (a DAW's drum part lost
+	// about one note in 1,200, forum t/94). Otherwise the bytes keep their times.
 	int done = 0;
 	while (done < states) {
 		int slice = states - done;
 		if (!m_rxQueue.empty()) {
-			const uint64_t due = m_rxQueue.front().start + kStatesToRxByte;
+			const uint64_t due = std::max(m_rxQueue.front().start + kStatesToRxByte, m_rxNext);
 			const uint64_t at = m_states + uint64_t(done);
-			if (due <= at) {
+			if (due <= at && (!m_cpu.rx_unread() || at >= due + kRxWaitMax)) {
+				if (m_cpu.rx_unread())
+					++m_rxOverruns;
 				m_cpu.sio_rx_byte(m_rxQueue.front().data);
 				m_rxQueue.pop_front();
+				m_rxNext = at + kStatesPerMidiByte;
 				continue;
 			}
-			slice = int(std::min<uint64_t>(uint64_t(slice), due - at));
+			slice = int(std::min<uint64_t>(uint64_t(slice), due <= at ? uint64_t(kRxWaitSlice) : due - at));
 		}
 		// The CPU may start the slice a few states in, finishing an instruction that overran the
 		// last one (its icount is then negative): states from the slice's start are slice - icount.
@@ -319,7 +327,7 @@ bool Machine::loadState(const std::vector<uint8_t> &v)
 	m_bcd = bcd;
 	// the serial lines idle: no byte on its way in or out
 	m_rxQueue.clear();
-	m_rxFree = m_states;
+	m_rxFree = m_rxNext = m_states;
 	m_txBit = -1;
 	m_midiOut.clear();
 	m_writes.clear();

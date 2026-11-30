@@ -1,5 +1,7 @@
 #include "jit.h"
 
+#include <algorithm>
+
 #include "dsp.h"
 #include "jitblock.h"
 #include "jitdspmode.h"
@@ -259,6 +261,10 @@ namespace dsp56k
 	{
 		m_dsp.memory().forEachAlias(_offset, [this](const TWord _addr)
 		{
+			// Lemus: its blocks are thrown away, so none is kept from the word before (keepCode)
+			if(_addr < m_keptP.size())
+				m_keptP[_addr] = kNotKept;
+
 			for (auto& it : m_chains)
 				it.second->notifyPMemWrite(_addr, it.second.get() == m_currentChain);
 
@@ -361,8 +367,21 @@ namespace dsp56k
 		if (pMemWriteAddr == g_pcInvalid)
 			return;
 
-		// see JitConfig::trackVolatilePMemory
-		if (m_config.trackVolatilePMemory)
+		// Lemus: the word its blocks were compiled from, written again after a reset (keepCode)
+		if (keepsWord(pMemWriteAddr, m_runtimeData.m_pMemWriteValue))
+		{
+			m_dsp.notifyProgramMemWrite(pMemWriteAddr);
+			return;
+		}
+
+		// see JitConfig::trackVolatilePMemory. Lemus: not for a block kept from before a reset (keepCode), which a new
+		// DSP wouldn't have: the boot writes its second loader over such blocks at $30030
+		const bool keptBlock = pMemWriteAddr < m_keptP.size() && m_keptP[pMemWriteAddr] != kNotKept;
+
+		if (keptBlock)
+			m_keptChanged[pMemWriteAddr] = m_runtimeData.m_pMemWriteValue & 0xffffff;
+
+		if (m_config.trackVolatilePMemory && !keptBlock)
 		{
 			for (const auto& it : m_chains)
 			{
@@ -457,7 +476,17 @@ namespace dsp56k
 
 		const auto itExisting = m_chains.find(mode);
 
-		if(itExisting == m_chains.end())
+		if(itExisting == m_chains.end() && !m_spareChains.empty())
+		{
+			// Lemus: one made ahead (makeSpareChains)
+			auto chain = std::move(m_spareChains.back());
+			m_spareChains.pop_back();
+			chain->setMode(mode);
+			m_currentChain = chain.get();
+			m_currentChain->setMaxUsedPAddress(m_maxUsedPAddress);
+			m_chains.insert(std::make_pair(mode, std::move(chain)));
+		}
+		else if(itExisting == m_chains.end())
 		{
 			m_currentChain = new JitBlockChain(*this, mode, m_maxUsedPAddress);
 			m_chains.insert(std::make_pair(mode, m_currentChain));
@@ -469,6 +498,151 @@ namespace dsp56k
 		}
 
 		m_dsp.setJitEntries(m_currentChain->getFuncs().data());
+	}
+
+	void Jit::keepCode(const std::vector<std::pair<TWord, TWord>>& _fresh)
+	{
+		auto& mem = m_dsp.memory();
+		auto* p = mem.getMemAreaPtr(MemArea_P);
+		const TWord size = mem.sizeP();
+
+		m_keptFresh = _fresh;
+		std::sort(m_keptFresh.begin(), m_keptFresh.end());
+
+		m_keptP.assign(size, kNotKept);
+		m_keptLost.clear();
+		m_keptChanged.clear();
+		m_recordLost = true;
+		m_keptVolatileP.swap(m_volatileP);
+		m_volatileP.clear();
+
+		// single instructions kept for reuse by their opcode: a new DSP has none, and with one a block that a new DSP
+		// compiles whole would start as that instruction alone
+		for (const auto& it : m_chains)
+			it.second->releaseSingleOpCaches();
+
+		auto fresh = m_keptFresh.begin();
+
+		for (TWord a = 0; a < size; ++a)
+		{
+			while (fresh != m_keptFresh.end() && fresh->first < a)
+				++fresh;
+
+			const TWord word = p[a];
+			p[a] = fresh != m_keptFresh.end() && fresh->first == a ? fresh->second : 0;
+
+			for (const auto& it : m_chains)
+			{
+				if (it.second->getBlock(a))
+				{
+					// kept; marked where a new DSP's word differs, so that the first write is seen
+					m_keptP[a] = word;
+					if (word != p[a])
+						p[a] = word | kKeptMark;
+					break;
+				}
+			}
+		}
+		m_keptWords = m_keptP;
+	}
+
+	void Jit::endKeepCode()
+	{
+		if (m_keptP.empty())
+			return;
+
+		auto& mem = m_dsp.memory();
+		auto* p = mem.getMemAreaPtr(MemArea_P);
+		const TWord size = std::min(mem.sizeP(), static_cast<TWord>(m_keptP.size()));
+
+		for (TWord a = 0; a < size; ++a)
+		{
+			if (m_keptP[a] == kNotKept)
+				continue;
+
+			// never written since keepCode: what a new DSP holds there
+			if (p[a] & kKeptMark)
+			{
+				const auto it = std::lower_bound(m_keptFresh.begin(), m_keptFresh.end(), std::make_pair(a, TWord(0)));
+				p[a] = it != m_keptFresh.end() && it->first == a ? it->second : 0;
+			}
+
+			// a write that wasn't seen as one to P memory (X or Y above the bridge) changed it
+			if (p[a] != m_keptP[a])
+			{
+				notifyProgramMemWrite(a);
+				m_dsp.notifyProgramMemWrite(a);
+			}
+		}
+
+		// the blocks thrown away meanwhile, where their code is back, compiled again as they were
+		std::vector<LostBlock> lost;
+		lost.swap(m_keptLost);
+		m_recordLost = false;
+		m_keptP.clear();
+		m_keptP.shrink_to_fit();
+
+		for (const auto& l : lost)
+		{
+			if (l.pc < size && m_keptWords[l.pc] != kNotKept && p[l.pc] == m_keptWords[l.pc] && !l.chain->getBlock(l.pc))
+				l.chain->create(l.pc, false);
+		}
+
+		m_keptWords.clear();
+		m_keptWords.shrink_to_fit();
+		m_keptFresh.clear();
+	}
+
+	void Jit::volatileAgain()
+	{
+		// the addresses volatile before keepCode, and those the boot wrote other code to than a kept block had where
+		// that code is still there (a word the firmware patches when a knob first moves)
+		auto* p = m_dsp.memory().getMemAreaPtr(MemArea_P);
+		std::set<TWord> addresses;
+		addresses.swap(m_keptVolatileP);
+		for (const auto& [a, word] : m_keptChanged)
+		{
+			if (p[a] == word)
+				addresses.insert(a);
+		}
+		m_keptChanged.clear();
+
+		// volatile, and no block across them (the single instruction block at one can stay)
+		m_recordLost = true;
+		for (const auto a : addresses)
+		{
+			m_volatileP.insert(a);
+
+			for (const auto& it : m_chains)
+			{
+				auto* block = it.second->getBlock(a);
+				if (block && (block->getPCFirst() != a || block->getEncodedInstructionCount() > 1))
+					it.second->destroy(a);
+			}
+		}
+		m_recordLost = false;
+
+		// what went with them (the blocks that jump to them), compiled again
+		std::vector<LostBlock> lost;
+		lost.swap(m_keptLost);
+		for (const auto& l : lost)
+		{
+			if (!l.chain->getBlock(l.pc))
+				l.chain->create(l.pc, false);
+		}
+	}
+
+	void Jit::makeSpareChains(const size_t _count)
+	{
+		// code is only where P memory has been written
+		const auto size = m_maxUsedPAddress;
+
+		while (m_spareChains.size() < _count)
+		{
+			m_spareChains.emplace_back(new JitBlockChain(*this, JitDspMode(), size));
+			m_spareChains.back()->reserve(size);
+		}
+		m_chains.reserve(m_chains.size() + m_spareChains.size());
 	}
 
 	void Jit::onDebuggerAttached(DebuggerInterface& _debugger) const

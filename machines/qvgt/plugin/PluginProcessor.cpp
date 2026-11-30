@@ -20,7 +20,7 @@ constexpr int64_t kAudioRunningNs = 250'000'000;
 juce::AudioProcessorValueTreeState::ParameterLayout QVGTProcessor::layout()
 {
 	juce::AudioProcessorValueTreeState::ParameterLayout l;
-	const auto attrs = juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return juce::String(v, 1); });
+	const auto attrs = juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return juce::String(v, 2); });
 	l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("input", 1), "Input", juce::NormalisableRange<float>(0.0f, 10.0f), 6.0f, attrs));
 	l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("output", 1), "Output", juce::NormalisableRange<float>(0.0f, 10.0f), 5.0f, attrs));
 	return l;

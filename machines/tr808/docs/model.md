@@ -277,11 +277,10 @@ it where the partition steps: after the trigger circuits and the noise, after th
 the metal source, in its voice's job, after the mixer; a board signal is read where it is
 written. Each board sample records the probe's value after the sample's last step (a voice at
 twice the board's rate, its second), and the voices' gates (the common trig's 1 ms with each
-voice's data line). The voices' jobs and their grouping are unchanged (threaded a busy 3 s with
-two probes takes 1.0 s against 2.4 s on one thread). TP2 and TP3 are the CPU board's, recorded at
-the host rate. The reload nudges the solver's path once (linear mode and the predictor start
-again), so a probed hit isn't bit for bit the unprobed one; with the probes off nothing is
-reloaded and the board runs as before, to the bit. The board doesn't sleep while a probe is on.
+voice's data line). The voices' jobs and their grouping are unchanged. TP2 and TP3 are the CPU
+board's, recorded at the host rate. The reload nudges the solver's path once (linear mode and the
+predictor start again), so a probed hit isn't bit for bit the unprobed one; with the probes off
+nothing is reloaded and the board runs as before, to the bit. The board doesn't sleep while a probe is on.
 
 ## Validation
 
@@ -632,14 +631,16 @@ capacitors' warping at 96 kHz: the snare, clap and maracas 0.7-1.4 dB low at 16-
 
 ### CPU
 
-`tr808bench` (best of several runs, Apple Silicon), in % of a core: the host's audio thread
-with the voices on worker threads (Threads, below), then everything on one thread
-(`TR808_WORKERS=0`). The metal group at twice the board's rate (Rates) costs about 45 % of the
-one-thread figure; the slewing op-amps and the edges' sixteenths 2 %. Summed over the bench: 726 %
-on one thread before the 2026-10-24 pass, 606 % after it (instructions retired 101.9 to 80.6 G a
-second of audio), 543 % with the voices in blocks, and 303 % on the audio thread with the workers;
-after P14 613 % on one thread (88.7 G) and 336 % on the audio thread, after the 2026-11-05 round
-494 % (70.2 G) and 259 %. A kit at 48 kHz: 3002 M instructions a second on one thread.
+`tr808bench` (best of several runs, Apple Silicon), in % of a core. The table is from when the
+voices could run on worker threads (Threads, below): the host's audio thread with the workers,
+then everything on one thread, the plugin's only way since 2026-11-28. The metal group at twice
+the board's rate (Rates) costs about 45 % of the one-thread figure; the slewing op-amps and the
+edges' sixteenths 2 %. Summed over the bench: 726 % on one thread before the 2026-10-24 pass,
+606 % after it (instructions retired 101.9 to 80.6 G a second of audio), 543 % with the voices in
+blocks, and 303 % on the audio thread with the workers; after P14 613 % on one thread (88.7 G) and
+336 % on the audio thread, after the 2026-11-05 round 494 % (70.2 G) and 259 %. A kit at 48 kHz:
+3002 M instructions a second on one thread. On 2026-11-28, the workers gone: 325 % (70.1 G), a kit
+at 48 kHz 13.6 % (2995 M), every voice 31 %, knob automation 42 %.
 
 | Workload | 44.1 kHz | 48 kHz |
 |---|---|---|
@@ -651,19 +652,21 @@ after P14 613 % on one thread (88.7 G) and 336 % on the audio thread, after the 
 | Knob automation on seven knobs, every block | 25 / 58 | 27 / 62 |
 | Idle (a kick, then asleep) | 1.4 / 1.4 | 1.4 / 1.4 |
 
-**Threads.** A block runs in three parts (`VoiceBoard::render`): the trigger circuits, the noise,
-the squares and the metal source through the whole block, keeping what they give the voices at
-each sample; then the voices, each a job through the block on its own copy of the board's signals
-(`core/parallel.h`, the TR-909's: up to four worker threads besides the audio thread, in the
-host's audio workgroup on macOS); then the mixer. No voice takes anything from another or from the
-mixer within a sample, which `Impl::checkJobs` confirms from the netlists at prepare (else the
-board steps everything sample by sample, as short blocks do: a trigger pulse is rendered a sample
-at a time), so the output is the same to the bit with threads, without them, or interleaved
-(`TR808_INTERLEAVED`); ThreadSanitizer finds nothing. A block takes about as long as its heaviest
-voice, the cymbal or the hats, plus the shared circuits and the mixer (about 6 % of a core). Even on
-one thread the voices in blocks run up to 15 % faster than interleaved (each circuit's data stays
-in the cache). (The mixer's LO output had the board signal `lo`, the metal source's low band the
-cymbal reads; harmless in the old order, it is `mix.lo` now.)
+**Threads.** Everything runs on the host's audio thread. A block runs in three parts
+(`VoiceBoard::render`): the trigger circuits, the noise, the squares and the metal source through
+the whole block, keeping what they give the voices at each sample; then the voices, each a job
+through the block on its own copy of the board's signals, one after another; then the mixer. No
+voice takes anything from another or from the mixer within a sample, which `Impl::checkJobs`
+confirms from the netlists at prepare (else the board steps everything sample by sample, as short
+blocks do: a trigger pulse is rendered a sample at a time), so the output is the same to the bit
+in blocks or interleaved (`TR808_INTERLEAVED`). The voices in blocks run up to 15 % faster than
+interleaved (each circuit's data stays in the cache). From 2026-10-26 to 2026-11-28 the jobs ran on
+up to four worker threads besides the audio thread (`core/parallel.h`, the TR-909's pool, in the
+host's audio workgroup on macOS), the same output to the bit; removed by Chris's call that every
+Lemus machine renders on the host's audio thread alone (a plugin's own threads miss deadlines where
+the host doesn't schedule them as its audio work: the MS-20 crackled in Logic). (The mixer's LO
+output had the board signal `lo`, the metal source's low band the cymbal reads; harmless in the old
+order, it is `mix.lo` now.)
 
 The voices' cost is their switching VCAs (the cymbal's three bands, the cowbell's, the hats', the
 snappy, the clap's), which need Newton every sample, then the BD's and rim shot's resonators

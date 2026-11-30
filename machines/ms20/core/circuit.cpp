@@ -76,12 +76,15 @@ constexpr int kMaxIterations = 40;
 // capacitor and output), or when the full step fails to converge and no trial of this hold has
 // converged elsewhere (stiff, not wrong: as without the hold, the full steps go on and the failing
 // ones are redone in quarters); else it goes on for twice as long, up to kHoldMax samples.
-// MS20_NOHOLD=1 turns it off (the solver as before 2026-11-16); MS20_HOLDDEBUG=1 prints each trial.
+// MS20_NOHOLD=1 turns it off (the solver as before 2026-11-16); MS20_HOLDDEBUG=1 prints each trial
+// (converged or not, its Newton iterations, where it differs most from the quarters and by how much,
+// the quarters' iterations a sample since the last trial); MS20_HOLDDEBUG=2 also tries a full step
+// in every held sample, for the record only (each trial is undone: the result is the same).
 constexpr long kHoldWindow = 256;
 constexpr int kHoldMin = 32, kHoldMax = 512;
 constexpr double kHoldAgree = 1e-3;
 const bool kNoHold = std::getenv("MS20_NOHOLD") != nullptr;
-const bool kHoldDebug = std::getenv("MS20_HOLDDEBUG") != nullptr;
+const int kHoldDebug = std::getenv("MS20_HOLDDEBUG") ? std::atoi(std::getenv("MS20_HOLDDEBUG")) : 0;
 const int kTrialIterations = std::getenv("MS20_TRIALIT") ? std::atoi(std::getenv("MS20_TRIALIT")) : 8;
 constexpr double kComparatorBeta = -0.01;
 constexpr double kSlewSat = 10; // linear ranges: an op-amp's input stage counts as saturated past this
@@ -238,6 +241,8 @@ using Pair = float64x2_t;
 [[gnu::always_inline]] inline Pair pairDup(double x) { return vdupq_n_f64(x); }
 [[gnu::always_inline]] inline Pair pairMadd(Pair s, Pair a, Pair x) { return vfmaq_f64(s, a, x); }
 [[gnu::always_inline]] inline Pair pairMsub(Pair s, Pair a, Pair x) { return vfmsq_f64(s, a, x); }
+[[gnu::always_inline]] inline Pair pairDiv(Pair s, Pair d) { return vdivq_f64(s, d); }
+[[gnu::always_inline]] inline Pair pairSubMul(Pair s, Pair a, Pair x) { return vsubq_f64(s, vmulq_f64(a, x)); } // the product rounded
 [[gnu::always_inline]] inline double madd(double s, double a, double x) { return __builtin_fma(a, x, s); }
 [[gnu::always_inline]] inline double msub(double s, double a, double x) { return __builtin_fma(-a, x, s); }
 #else
@@ -247,6 +252,8 @@ using Pair = __m128d;
 [[gnu::always_inline]] inline Pair pairDup(double x) { return _mm_set1_pd(x); }
 [[gnu::always_inline]] inline Pair pairMadd(Pair s, Pair a, Pair x) { return _mm_add_pd(s, _mm_mul_pd(a, x)); }
 [[gnu::always_inline]] inline Pair pairMsub(Pair s, Pair a, Pair x) { return _mm_sub_pd(s, _mm_mul_pd(a, x)); }
+[[gnu::always_inline]] inline Pair pairDiv(Pair s, Pair d) { return _mm_div_pd(s, d); }
+[[gnu::always_inline]] inline Pair pairSubMul(Pair s, Pair a, Pair x) { return _mm_sub_pd(s, _mm_mul_pd(a, x)); }
 [[gnu::always_inline]] inline double madd(double s, double a, double x) { return s + a * x; }
 [[gnu::always_inline]] inline double msub(double s, double a, double x) { return s - a * x; }
 #endif
@@ -450,6 +457,95 @@ void luSolveAny(const double *lu, int n, const int *piv, double *b)
 		for (int c = r + 1; c < n; ++c)
 			s -= lu[r * n + c] * b[c];
 		b[r] = s / lu[r * n + r];
+	}
+}
+
+// luSolve for many right sides at once, in place: X is n rows `ld` apart (ld even), row r holding
+// entry r of every right side, side by side. Each column gets exactly luSolve's arithmetic, but the
+// columns' chains run side by side, up to 16 columns in registers, rather than one dot product after
+// another: linearMatrices' 15-70 solves a linearisation were latency-bound (a fifth of EG 2's
+// re-entry into linear mode, a tenth of all the plugin's time). luSolve's arithmetic, as the
+// compiler makes it for a size over 16 (luSolveAny): each dot product's terms in order, the first
+// 8 floor(m / 8) of its m terms with their products rounded (a vectorised product, then an ordered
+// sum: clang for arm64) and the rest fused; on x86 every product is rounded. Sizes up to 16 (each
+// luSolveN compiled its own way) are solved column by column.
+template <int NA> [[gnu::always_inline]] inline void luSolveColsBlock(const double *__restrict lu, int n, double *__restrict X, int ld)
+{
+	Pair s[NA];
+	for (int r = 1; r < n; ++r) {
+		double *xr = X + size_t(r) * size_t(ld);
+		for (int j = 0; j < NA; ++j)
+			s[j] = pairLoad(xr + 2 * j);
+		const int v = r & ~7;
+		int c = 0;
+		for (; c < v; ++c) {
+			const Pair l = pairDup(lu[r * n + c]);
+			const double *xc = X + size_t(c) * size_t(ld);
+			for (int j = 0; j < NA; ++j)
+				s[j] = pairSubMul(s[j], pairLoad(xc + 2 * j), l);
+		}
+		for (; c < r; ++c) {
+			const Pair l = pairDup(lu[r * n + c]);
+			const double *xc = X + size_t(c) * size_t(ld);
+			for (int j = 0; j < NA; ++j)
+				s[j] = pairMsub(s[j], pairLoad(xc + 2 * j), l);
+		}
+		for (int j = 0; j < NA; ++j)
+			pairStore(xr + 2 * j, s[j]);
+	}
+	for (int r = n - 1; r >= 0; --r) {
+		double *xr = X + size_t(r) * size_t(ld);
+		for (int j = 0; j < NA; ++j)
+			s[j] = pairLoad(xr + 2 * j);
+		const int v = r + 1 + ((n - 1 - r) & ~7);
+		int c = r + 1;
+		for (; c < v; ++c) {
+			const Pair l = pairDup(lu[r * n + c]);
+			const double *xc = X + size_t(c) * size_t(ld);
+			for (int j = 0; j < NA; ++j)
+				s[j] = pairSubMul(s[j], pairLoad(xc + 2 * j), l);
+		}
+		for (; c < n; ++c) {
+			const Pair l = pairDup(lu[r * n + c]);
+			const double *xc = X + size_t(c) * size_t(ld);
+			for (int j = 0; j < NA; ++j)
+				s[j] = pairMsub(s[j], pairLoad(xc + 2 * j), l);
+		}
+		const Pair d = pairDup(lu[r * n + r]);
+		for (int j = 0; j < NA; ++j)
+			pairStore(xr + 2 * j, pairDiv(s[j], d));
+	}
+}
+
+void luSolveCols(const double *lu, int n, const int *piv, double *X, int ld)
+{
+	if (n <= 16) {
+		double b[16];
+		for (int j = 0; j < ld; ++j) {
+			for (int r = 0; r < n; ++r)
+				b[r] = X[size_t(r) * size_t(ld) + size_t(j)];
+			luSolve(lu, n, piv, b);
+			for (int r = 0; r < n; ++r)
+				X[size_t(r) * size_t(ld) + size_t(j)] = b[r];
+		}
+		return;
+	}
+	for (int k = 0; k < n; ++k)
+		if (piv[k] != k)
+			for (int j = 0; j < ld; ++j)
+				std::swap(X[size_t(k) * size_t(ld) + size_t(j)], X[size_t(piv[k]) * size_t(ld) + size_t(j)]);
+	int j0 = 0;
+	for (; j0 + 16 <= ld; j0 += 16)
+		luSolveColsBlock<8>(lu, n, X + j0, ld);
+	switch ((ld - j0) / 2) {
+	case 1: luSolveColsBlock<1>(lu, n, X + j0, ld); break;
+	case 2: luSolveColsBlock<2>(lu, n, X + j0, ld); break;
+	case 3: luSolveColsBlock<3>(lu, n, X + j0, ld); break;
+	case 4: luSolveColsBlock<4>(lu, n, X + j0, ld); break;
+	case 5: luSolveColsBlock<5>(lu, n, X + j0, ld); break;
+	case 6: luSolveColsBlock<6>(lu, n, X + j0, ld); break;
+	case 7: luSolveColsBlock<7>(lu, n, X + j0, ld); break;
+	default: break;
 	}
 }
 
@@ -842,24 +938,27 @@ int Netlist::node(const std::string &name) const
 
 int Netlist::input(const std::string &name) const
 {
+	const std::string n = lower(name);
 	for (size_t i = 0; i < inputs.size(); ++i)
-		if (inputs[i] == lower(name))
+		if (inputs[i] == n)
 			return int(i);
 	return -1;
 }
 
 int Netlist::control(const std::string &name) const
 {
+	const std::string n = lower(name);
 	for (size_t i = 0; i < controls.size(); ++i)
-		if (controls[i] == lower(name))
+		if (controls[i] == n)
 			return int(i);
 	return -1;
 }
 
 int Netlist::output(const std::string &name) const
 {
+	const std::string n = lower(name);
 	for (size_t i = 0; i < outputs.size(); ++i)
-		if (outputs[i].name == lower(name))
+		if (outputs[i].name == n)
 			return int(i);
 	return -1;
 }
@@ -3948,7 +4047,9 @@ bool Circuit::holdTrial(const double *u1)
 	saveStep(m_trialFrom);
 	const Predictor predict = m_predict;
 	m_maxIt = kMaxIterations;
+	const long it0 = m_stats.iterations;
 	const bool ok = advance(0, u1);
+	m_trialIts = m_stats.iterations - it0;
 	if (ok) {
 		syncCaps();
 		m_trialVc = m_vc;
@@ -4174,7 +4275,9 @@ void Circuit::stepSample()
 			leaveLinear();
 		// a hold's last sample: would a full step do now?
 		const bool trial = m_held && m_subLeft == 1 && m_edgeLeft == 0;
-		const bool trialOk = trial && holdTrial(u1);
+		// (MS20_HOLDDEBUG=2: every held sample's, for the record)
+		const bool record = kHoldDebug > 1 && m_held && m_edgeLeft == 0;
+		const bool trialOk = (trial || record) && holdTrial(u1);
 		m_subLeft = std::max(0, m_subLeft - 1);
 		++m_stats.substepped;
 		if (m_held)
@@ -4182,7 +4285,12 @@ void Circuit::stepSample()
 		const bool watch = m_comparators > 0 && m_edgeLeft == 0;
 		if (watch)
 			saveStep();
+		const long qIt0 = m_stats.iterations;
 		ok = advanceFour(1, u0, u1);
+		if (kHoldDebug && m_held) {
+			m_dbgQuarterIts += m_stats.iterations - qIt0;
+			++m_dbgQuarterSamples;
+		}
 		if (ok && watch && flipped()) {
 			restoreStep();
 			ok = advanceFine(u0, u1);
@@ -4191,18 +4299,47 @@ void Circuit::stepSample()
 				ok = advanceFour(1, u0, u1);
 			}
 		}
-		if (trial) {
-			double worst = trialOk ? 0 : 1e30;
+		if (record && !trial) {
+			double worst = 0;
+			int at = -1;
 			if (trialOk && ok) {
 				syncCaps();
 				for (int k = 0; k < m_nx; ++k)
-					worst = std::max(worst, std::abs(m_trialVc[size_t(k)] - m_vc[size_t(k)]));
-				for (int k = 0; k < m_ny; ++k)
-					worst = std::max(worst, std::abs(m_trialY[size_t(k)] - m_y[size_t(k)]));
+					if (std::abs(m_trialVc[size_t(k)] - m_vc[size_t(k)]) > worst) {
+						worst = std::abs(m_trialVc[size_t(k)] - m_vc[size_t(k)]);
+						at = k;
+					}
 			}
-			if (kHoldDebug)
-				std::fprintf(stderr, "%s step %ld: hold trial %s, differs by %.3g V, hold %d\n", m_name.c_str(), m_stats.steps,
-				             trialOk ? "converged" : "failed", worst, m_holdLen);
+			std::fprintf(stderr, "%s step %ld: record %s its %ld differs %.4g V at %s (quarters %.6g)\n", m_name.c_str(), m_stats.steps,
+			             trialOk ? "converged" : "failed", m_trialIts, worst,
+			             at >= 0 ? m_net.elements[size_t(m_caps[size_t(at)])].name.c_str() : "-", at >= 0 ? m_vc[size_t(at)] : 0.0);
+		}
+		if (trial) {
+			double worst = trialOk ? 0 : 1e30;
+			int at = -1; // the capacitor (or nx + the output) it differs most at
+			if (trialOk && ok) {
+				syncCaps();
+				for (int k = 0; k < m_nx; ++k)
+					if (std::abs(m_trialVc[size_t(k)] - m_vc[size_t(k)]) > worst) {
+						worst = std::abs(m_trialVc[size_t(k)] - m_vc[size_t(k)]);
+						at = k;
+					}
+				for (int k = 0; k < m_ny; ++k)
+					if (std::abs(m_trialY[size_t(k)] - m_y[size_t(k)]) > worst) {
+						worst = std::abs(m_trialY[size_t(k)] - m_y[size_t(k)]);
+						at = m_nx + k;
+					}
+			}
+			if (kHoldDebug) {
+				std::fprintf(stderr, "%s step %ld: hold trial %s its %ld, differs by %.3g V at %s (quarters %.6g, trial %.6g), "
+				             "quarters %.2f its a sample over %ld, hold %d\n",
+				             m_name.c_str(), m_stats.steps, trialOk ? "converged" : "failed", m_trialIts, worst,
+				             at < 0 ? "-" : at < m_nx ? m_net.elements[size_t(m_caps[size_t(at)])].name.c_str() : "output",
+				             at < 0 ? 0.0 : at < m_nx ? m_vc[size_t(at)] : m_y[size_t(at - m_nx)],
+				             at < 0 ? 0.0 : at < m_nx ? m_trialVc[size_t(at)] : m_trialY[size_t(at - m_nx)],
+				             m_dbgQuarterSamples ? double(m_dbgQuarterIts) / double(m_dbgQuarterSamples) : 0.0, m_dbgQuarterSamples, m_holdLen);
+				m_dbgQuarterIts = m_dbgQuarterSamples = 0;
+			}
 			if (trialOk && ok && worst >= kHoldAgree)
 				m_holdWrong = true;
 			if (ok && (worst < kHoldAgree || !m_holdWrong)) {
@@ -4603,6 +4740,22 @@ bool Circuit::linearize()
 	if (kHist)
 		histOf(m_name).relins["(linearize)"]++;
 	auto &lin = m_lin;
+	// a comparator slewing (below) ends it before anything is worked out: out of linear mode the
+	// point it would have set is never read (it tries every second sample through a flip; the
+	// keyboard's comparator slews for tens of milliseconds after a key). In linear mode (a refresh,
+	// linearStep) a failure leaves through the new point, so it is worked out first there.
+	if (!lin.on)
+		for (const auto &c : m_comps) {
+			if (!c.comparator)
+				continue;
+			const double range = c.imax / c.gm, x = std::abs(m_v[size_t(c.slew)]);
+			if (x < kSlewSat * range && x >= range * std::cbrt(3 * m_linTol / (1000 * range))) {
+				if (kHist)
+					histOf(m_name).fails["comparator slewing"]++;
+				lin.wait = 2;
+				return false;
+			}
+		}
 	lin.v0 = m_v;
 	lin.i0.assign(size_t(np), 0.0);
 	lin.G.assign(size_t(np * np), 0.0);
@@ -4681,16 +4834,9 @@ bool Circuit::linearMatrices()
 	if (!luDecompose(lin.lu.data(), np, lin.piv.data()))
 		return false;
 	// Zf = M^-1 F (a current at each port to the ports' voltages, the devices as linearised), and
-	// each port's zeff (deviceWindow): the largest weighted entry of its column
-	lin.Zf.assign(np, np);
-	lin.col.assign(size_t(np), 0.0);
-	for (int q = 0; q < np; ++q) {
-		for (int a = 0; a < np; ++a)
-			lin.col[size_t(a)] = L.F[size_t(a * np + q)];
-		luSolve(lin.lu.data(), np, lin.piv.data(), lin.col.data());
-		for (int a = 0; a < np; ++a)
-			lin.Zf(a, q) = lin.col[size_t(a)];
-	}
+	// each port's zeff (deviceWindow): the largest weighted entry of its column; K = M^-1 [D E] and
+	// kv: the three solved together, F's columns, P's, then kv's right side, side by side in X
+	// (luSolveCols: each column as luSolve gives it)
 	std::vector<double> &c = lin.c, &col = lin.col;
 	c.assign(size_t(np), 0.0);
 	for (const auto &d : m_devices)
@@ -4700,25 +4846,34 @@ bool Circuit::linearMatrices()
 				s -= lin.G[size_t(a * np + b)] * v0[b];
 			c[size_t(a)] = s;
 		}
+	const int xc = np + w1 + 1, ldx = xc + (xc & 1);
+	std::vector<double> &X = lin.X;
+	X.assign(size_t(np * ldx), 0.0);
+	for (int a = 0; a < np; ++a) {
+		double *xa = &X[size_t(a * ldx)];
+		const double *fa = &L.F[size_t(a * np)];
+		copyN(fa, np, xa);
+		copyN(&L.P[size_t(a * w1)], w1, xa + np);
+		double s = L.pConst[size_t(a)];
+		for (int q = 0; q < np; ++q)
+			s += fa[q] * c[size_t(q)];
+		xa[np + w1] = s;
+	}
+	luSolveCols(lin.lu.data(), np, lin.piv.data(), X.data(), ldx);
+	lin.Zf.assign(np, np);
 	lin.mRow = np + (np & 1);
 	lin.KM.assign(lin.mRow + nr, w1);
 	lin.kvm.assign(size_t(lin.KM.ld), 0.0);
 	lin.fused.assign(size_t(lin.KM.ld), 0.0);
-	for (int k = 0; k < w1; ++k) {
-		for (int a = 0; a < np; ++a)
-			col[size_t(a)] = L.P[size_t(a * w1 + k)];
-		luSolve(lin.lu.data(), np, lin.piv.data(), col.data());
-		for (int a = 0; a < np; ++a)
-			lin.KM(a, k) = col[size_t(a)];
-	}
 	for (int a = 0; a < np; ++a) {
-		double s = L.pConst[size_t(a)];
+		const double *xa = &X[size_t(a * ldx)];
 		for (int q = 0; q < np; ++q)
-			s += L.F[size_t(a * np + q)] * c[size_t(q)];
-		col[size_t(a)] = s;
+			lin.Zf(a, q) = xa[q];
+		for (int k = 0; k < w1; ++k)
+			lin.KM(a, k) = xa[np + k];
+		lin.kvm[size_t(a)] = xa[np + w1];
 	}
-	luSolve(lin.lu.data(), np, lin.piv.data(), col.data());
-	copyN(col.data(), np, lin.kvm.data());
+	col.assign(size_t(np), 0.0);
 	stepRows();
 	lin.rowsStale = false;
 	// over this many updates a step, keeping M costs more than the rows from the currents (the

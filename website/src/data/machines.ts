@@ -486,6 +486,18 @@ export const machines: Machine[] = [
     release: { version: '0.1.0', tag: 'ko-mono-20-v0.1.0', stage: 'beta', mac: 'ko-mono-20-0.1.0-mac.pkg', windows: 'ko-mono-20-0.1.0-windows.zip' },
     changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
   },
+  {
+    slug: 'al-fx-quad',
+    emulates: 'Alesis QuadraVerb',
+    year: 1989,
+    type: 'multi-effects',
+    status: 'working',
+    withoutRom: 'none',
+    keywords: 'quadraverb quadraverb plus quad qv alesis reverb delay chorus flange leslie eq ring modulator resonator sampler multi effects',
+    nav: true,
+    release: { version: '0.1.0', tag: 'al-fx-quad-v0.1.0', stage: 'beta', mac: 'al-fx-quad-0.1.0-mac.pkg', windows: 'al-fx-quad-0.1.0-windows.zip' },
+    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
+  },
 ];
 
 // True if version a is newer than b, number by number (0.10.0 is newer than 0.9.1).

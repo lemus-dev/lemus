@@ -1,7 +1,6 @@
 #pragma once
 
 #include "tr909/core/machine.h"
-#include "tr909/core/parallel.h"
 #include "tr909/core/revisions.h"
 #include "tr909/core/voiceboard.h"
 
@@ -32,10 +31,6 @@ public:
 	void releaseResources() override {}
 	bool isBusesLayoutSupported(const BusesLayout &layouts) const override;
 	void processBlock(juce::AudioBuffer<float> &, juce::MidiBuffer &) override;
-
-	// The host's audio workgroup (macOS): the voices' worker threads join it, so the system schedules
-	// them as it does the host's own audio threads.
-	void audioWorkgroupContextChanged(const juce::AudioWorkgroup &workgroup) override;
 
 	juce::AudioProcessorEditor *createEditor() override;
 	bool hasEditor() const override { return true; }
@@ -141,6 +136,8 @@ public:
 		int tempo = -1;       // the firmware's tempo value (VV:30) in INT sync, which it runs at; -1 none
 	};
 	Snapshot snapshot() const;
+	// The CPU board (tools: its RAM and a trace while the audio thread is idle).
+	tr909::Machine &machineForTools() { return m_machine; }
 	// What the board's circuit solvers did since prepare(), per partition (VoiceBoard::solverStats):
 	// tools (tools/corners), between blocks.
 	std::vector<tr909::VoiceBoard::SolverStats> solverStats() const { return m_board.solverStats(); }
@@ -171,6 +168,9 @@ private:
 	};
 	void runSync(const Transport &t, int n, std::vector<std::pair<int, std::vector<uint8_t>>> &events);
 	void planStart(double clock);
+	// Track play: how long the firmware takes to find song position `s` (16ths) in the track,
+	// counting its measures from the battery RAM. 0 in pattern play (it ignores the song position).
+	double locateSeconds(int s) const;
 	void renderBoard(float *l, float *r, int n, int offset);
 	void midiOutByte(uint8_t b, int at, juce::MidiBuffer &out);
 	void boot(); // switched on: the CPU from reset (the battery RAM as it is), the board's power-on
@@ -240,6 +240,21 @@ private:
 	int m_syncMacro = 0;    // samples to the macro's next step
 	int m_syncMacroStep = 0;
 	bool m_startSent = false; // a start went out since the last stop (a stop goes out only then)
+	// The firmware finishes a stop on its next clock tick: with no clock after the stop (the host
+	// stopped) it stays running and ignores the next song position. So the clock runs on for
+	// kTailClocks clocks after a stop the host makes, on its grid.
+	int64_t m_lastF8At = -1;      // the sample of the last clock sent
+	double m_samplesPerClock = 0; // at the host's tempo when it last played
+	int m_tailClocks = 0;         // clocks still to send after the host's stop
+	int64_t m_tailNext = 0;       // the sample of the next of them
+	static constexpr int kTailClocks = 2;
+	// A song position is taken by the firmware's main loop, a pass after it comes; a continue that
+	// comes before that pass is over starts the sequencer where it stopped and the position is lost.
+	// So the continue goes kSppGap after the song position (planStart).
+	int64_t m_sppAt = -1; // the sample the song position of the start under way went at, -1 none
+	double m_sppGap = 0;  // that start's gap (s): kSppGap and kLocatePerMeasure for each measure before it
+	static constexpr double kSppGap = 0.006;            // the bytes, the main loop's pass, the locate's own start
+	static constexpr double kLocatePerMeasure = 0.0003; // the locate steps through the track a measure at a time (0.27 ms each)
 
 	struct KeyEvent {
 		Key key;
@@ -259,13 +274,6 @@ private:
 
 	mutable juce::SpinLock m_snapLock;
 	Snapshot m_snap;
-
-	// The voices' jobs on worker threads (core/parallel.h): a block takes about as long as its
-	// heaviest voice. Last, so it stops before the rest goes.
-	juce::SpinLock m_workgroupLock;
-	juce::AudioWorkgroup m_workgroup;
-	std::vector<juce::WorkgroupToken> m_tokens;
-	std::unique_ptr<tr909::Parallel> m_parallel;
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TR909Processor)
 };

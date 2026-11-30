@@ -440,28 +440,64 @@ void HardwareView::drawLcd(juce::Graphics &g)
 	if (!on)
 		return;
 	// 16 x 2 cells of 5 x 8 dots: codes 0-15 the firmware's own characters (CGRAM), the rest the
-	// HD44780's character ROM
+	// HD44780's character ROM. The dots are whole screen pixels, so that none comes out wider or
+	// greyer than the rest at a fractional scale (125 %, 150 %, a resized window): drawn into an
+	// image at the screen's resolution and put down 1:1. Where same-sized dots fit with a pixel
+	// left between the characters, every dot is that size, centred in its cell, with a pixel
+	// between dots once they are 3 apart both ways; otherwise the dots touch, each edge on the
+	// nearest pixel from its character's own corner, so a letter is the same in every cell (a gap
+	// of under a pixel would break the strokes). A clear margin round the image: the renderer
+	// softens an image's outer pixels when its corner isn't on a whole screen pixel.
 	const float cw = text.getWidth() / 16.0f, ch = 5.6f;
 	const float rowY[2] = {text.getY(), text.getBottom() - ch};
 	const auto unlit = lit.interpolatedWith(ink, 0.07f);
 	const auto &font = m_proc.lcdFont();
-	juce::RectangleList<float> dots, blanks;
+	const float s = g.getInternalContext().getPhysicalPixelScaleFactor();
+	const float k = kPxPerMm * s; // screen pixels a millimetre
+	const float dx = (cw - 0.4f) / 5.0f, dy = ch / 8.0f;
+	const int px = juce::jmax(1, juce::roundToInt(dx * k)), py = juce::jmax(1, juce::roundToInt(dy * k));
+	const float rowGap = text.getHeight() - 2 * ch;
+	const bool even = px >= 2 && py >= 2 && float(5 * px) <= cw * k - 1 && float(8 * py) <= (ch + rowGap / 2) * k - 1;
+	const int gap = juce::jmin(px, py) >= 3 ? 1 : 0;
+	constexpr int pad = 4;
+	juce::Image img(juce::Image::ARGB, int(std::ceil(text.getWidth() * k)) + 2 * pad + 2, int(std::ceil(text.getHeight() * k)) + 2 * pad + 2, true);
+	juce::RectangleList<int> dots, blanks;
+	auto at = [&](float mm, float from) { return juce::roundToInt((mm - from) * k); };
 	for (int line = 0; line < 2; ++line)
 		for (int i = 0; i < 16; ++i) {
 			const auto cell = juce::Rectangle<float>(text.getX() + cw * float(i) + 0.2f, rowY[line], cw - 0.4f, ch);
 			const uint8_t c = m_display.text[line][i];
 			const uint8_t *rows = c < 0x10 ? m_display.cgram + (c & 7) * 8 : font.size() == 4096 ? font.data() + c * 16 : nullptr;
-			const float dx = cell.getWidth() / 5.0f, dy = cell.getHeight() / 8.0f;
+			const int cx = juce::roundToInt((cell.getX() - text.getX()) * k + (cell.getWidth() * k - float(5 * px)) / 2);
+			const int cy = juce::roundToInt((cell.getY() - text.getY()) * k + (cell.getHeight() * k - float(8 * py)) / 2);
 			for (int y = 0; y < 8; ++y)
 				for (int x = 0; x < 5; ++x) {
 					const bool dot = rows != nullptr && ((rows[y] >> (4 - x)) & 1);
-					(dot ? dots : blanks).addWithoutMerging(toView({cell.getX() + dx * float(x) + 0.05f, cell.getY() + dy * float(y) + 0.05f, dx - 0.1f, dy - 0.1f}));
+					juce::Rectangle<int> r;
+					if (even) {
+						r = {cx + x * px, cy + y * py, px - gap, py - gap};
+					} else {
+						// the character's width capped to leave a pixel before the next
+						const int ccx = at(cell.getX(), text.getX()), ccy = at(cell.getY(), text.getY());
+						const float w = float(juce::jmin(juce::roundToInt(5 * dx * k), int(cw * k) - 1)) / 5;
+						const int x0 = ccx + juce::roundToInt(w * float(x)), y0 = ccy + juce::roundToInt(dy * float(y) * k);
+						r = juce::Rectangle<int>::leftTopRightBottom(x0, y0, juce::jmax(x0 + 1, ccx + juce::roundToInt(w * float(x + 1))),
+						                                             juce::jmax(y0 + 1, ccy + juce::roundToInt(dy * float(y + 1) * k)));
+					}
+					(dot ? dots : blanks).addWithoutMerging(r.translated(pad, pad));
 				}
 		}
-	g.setColour(unlit);
-	g.fillRectList(blanks);
-	g.setColour(ink);
-	g.fillRectList(dots);
+	{
+		juce::Graphics ig(img);
+		ig.setColour(unlit);
+		ig.fillRectList(blanks);
+		ig.setColour(ink);
+		ig.fillRectList(dots);
+	}
+	const juce::Graphics::ScopedSaveState state(g);
+	g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);
+	const auto o = toView(text).getTopLeft();
+	g.drawImageTransformed(img, juce::AffineTransform::translation(float(-pad), float(-pad)).scaled(1.0f / s).translated(o.x, o.y));
 }
 
 juce::String HardwareView::status() const

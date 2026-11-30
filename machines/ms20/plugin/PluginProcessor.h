@@ -25,9 +25,6 @@ public:
 	void releaseResources() override {}
 	bool isBusesLayoutSupported(const BusesLayout &layouts) const override;
 	void processBlock(juce::AudioBuffer<float> &, juce::MidiBuffer &) override;
-	// The host's audio workgroup (macOS): the machine's second thread (the control side, core/worker.h)
-	// joins it, so the system schedules it with the audio thread.
-	void audioWorkgroupContextChanged(const juce::AudioWorkgroup &workgroup) override;
 
 	juce::AudioProcessorEditor *createEditor() override;
 	bool hasEditor() const override { return true; }
@@ -85,6 +82,8 @@ public:
 	// MIDI note to key: C3-C6 (48-84) are the 37 keys (at 8' the bottom C is 130.8 Hz, C3);
 	// others folded into that range by octaves.
 	static int keyForNote(int note);
+	// The parameters (layout()), counted.
+	static constexpr int kParams = 36;
 
 	struct Display {
 		std::array<bool, ms20::Machine::kKeys> keys{};
@@ -112,11 +111,10 @@ private:
 
 	lemus::Artwork m_artwork;
 	juce::AudioProcessorValueTreeState m_params;
+	// Each parameter's value, looked up by its id once (controls() reads them every block: no
+	// lookups by name on the audio thread), in PluginProcessor.cpp's kParamIds order.
+	std::array<std::atomic<float> *, kParams> m_value{};
 	int m_modelVersion = kModelVersion;
-	// (before the machine: its thread uses them until the machine ends it)
-	juce::SpinLock m_workgroupLock;
-	juce::AudioWorkgroup m_workgroup;
-	juce::WorkgroupToken m_workgroupToken; // the machine's thread's, used on it only
 	ms20::Machine m_machine;
 	// Each instance its own unit: its own hiss and drift, a new seed at each load and power-on
 	// (reseed); fixed with fixedSeeds(true) or MS20_SEED=0.
@@ -124,7 +122,12 @@ private:
 	bool m_fixedSeeds = false;
 	uint64_t m_seedState = 0;
 	static std::atomic<bool> s_fixedSeeds;
-	std::array<int, ms20::Machine::kKeys> m_midiHeld{};
+	// MIDI's notes held: per note number, a bit per channel whose note-on has had no note-off yet.
+	// A key is down while any note folding onto it is held (two notes an octave apart, two
+	// channels), or the panel holds it. A doubled note-on, or a note-off the host never delivered,
+	// lets go at that note's next note-off rather than counting.
+	std::array<uint16_t, 128> m_midiNotes{};
+	bool midiHolds(int key) const;
 	std::array<bool, ms20::Machine::kKeys> m_panelHeld{};
 	std::atomic<double> m_wheel{0};
 	std::atomic<bool> m_momentary{false}, m_powered{true}, m_powerChange{false}, m_asleep{false}, m_rev2{false};

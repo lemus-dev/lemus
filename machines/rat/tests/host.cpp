@@ -178,7 +178,7 @@ void testArtwork()
 		using namespace ratpanel;
 		const Rect boxes[] = {kPlaceRat, kPlaceProco, kPlaceFront};
 		const char *marks[] = {"rat", "proco", "proco_front"};
-		bool same = spec.places.size() == 3 && std::abs(spec.sharpPxPerMm - 4 * HardwareView::kPxPerMm) < 0.001f;
+		bool same = spec.places.size() == 3 && std::abs(spec.sharpPxPerMm - 4 * rat::HardwareView::kPxPerMm) < 0.001f;
 		for (size_t i = 0; same && i < 3; ++i)
 			same = spec.places[i].mark == marks[i] && std::abs(spec.places[i].width - boxes[i].w()) < 0.01f &&
 			       std::abs(spec.places[i].height - boxes[i].h()) < 0.01f;
@@ -217,8 +217,8 @@ void testArtwork()
 		check(q.selectMachine("rat") && artOf(q).marks().size() == 3, "the private place files fill all three places");
 		// RAT_VIEW_PNG=out.png: the view with them, for a look.
 		if (const auto out = juce::SystemStats::getEnvironmentVariable("RAT_VIEW_PNG", {}); out.isNotEmpty()) {
-			HardwareView view(dynamic_cast<RatProcessor &>(*q.machineProcessor()));
-			view.setBounds(0, 0, HardwareView::kWidth, HardwareView::kHeight);
+			rat::HardwareView view(dynamic_cast<RatProcessor &>(*q.machineProcessor()));
+			view.setBounds(0, 0, rat::HardwareView::kWidth, rat::HardwareView::kHeight);
 			const auto img = view.createComponentSnapshot(view.getLocalBounds(), true, 2.0f);
 			juce::File f(out);
 			f.deleteFile();

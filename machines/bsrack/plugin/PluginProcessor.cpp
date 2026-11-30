@@ -64,11 +64,11 @@ juce::String potText(Scale scale, float v)
 {
 	switch (scale) {
 	case Scale::Ten:
-		return juce::String(v * 10.0f, 1);
+		return juce::String(v * 10.0f, 2);
 	case Scale::PlusMinusFive:
-		return juce::String(v * 10.0f - 5.0f, 1);
+		return juce::String(v * 10.0f - 5.0f, 2);
 	case Scale::Semitone:
-		return "+" + juce::String(v * 12.0f, 1);
+		return "+" + juce::String(v * 12.0f, 2);
 	case Scale::Detune:
 		return juce::String(v * 2.0f - 1.0f, 2);
 	case Scale::Mix:
@@ -84,6 +84,37 @@ juce::String potText(Scale scale, float v)
 	return v < 0.83f ? "1&2 > Osc 2" : "Osc 2";
 }
 
+// The position (0..1) that text typed on a pot's scale names: potText's inverse.
+float potValue(Scale scale, const juce::String &text)
+{
+	const auto t = text.trim();
+	const float x = t.retainCharacters("-+.0123456789").getFloatValue();
+	switch (scale) {
+	case Scale::Ten:
+		return juce::jlimit(0.0f, 1.0f, x / 10.0f);
+	case Scale::PlusMinusFive:
+		return juce::jlimit(0.0f, 1.0f, (x + 5.0f) / 10.0f);
+	case Scale::Semitone:
+		return juce::jlimit(0.0f, 1.0f, x / 12.0f);
+	case Scale::Detune:
+		return juce::jlimit(0.0f, 1.0f, (x + 1.0f) / 2.0f);
+	case Scale::Mix:
+		break;
+	}
+	// MIX: the middle of the stretch each legend covers.
+	if (t.equalsIgnoreCase("Ext."))
+		return 0.0f;
+	if (t.equalsIgnoreCase("Osc 1"))
+		return 0.3f;
+	if (t.equalsIgnoreCase("1&2"))
+		return 0.5f;
+	if (t.equalsIgnoreCase("1&2 > Osc 2"))
+		return 0.7f;
+	if (t.equalsIgnoreCase("Osc 2"))
+		return 1.0f;
+	return juce::jlimit(0.0f, 1.0f, x);
+}
+
 } // namespace
 
 const char *BassStationProcessor::potId(int pot) { return kPots[pot].id; }
@@ -94,7 +125,9 @@ Layout BassStationProcessor::layout()
 	Layout l;
 	for (const auto &p : kPots) {
 		const Scale scale = p.scale;
-		const auto attrs = juce::AudioParameterFloatAttributes().withStringFromValueFunction([scale](float v, int) { return potText(scale, v); });
+		const auto attrs = juce::AudioParameterFloatAttributes()
+		                       .withStringFromValueFunction([scale](float v, int) { return potText(scale, v); })
+		                       .withValueFromStringFunction([scale](const juce::String &t) { return potValue(scale, t); });
 		l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(p.id, 1), p.name, juce::NormalisableRange<float>(0.0f, 1.0f), p.def, attrs));
 	}
 	for (const auto &s : kSwitches) {

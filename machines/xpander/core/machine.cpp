@@ -217,6 +217,7 @@ void Machine::process(float* left, float* right, int n, float* const* voiceOuts)
                             voice.audioTick(0.0, false);
                         m_asleep[size_t(v)] = false;
                         m_quiet[size_t(v)] = 0;
+                        ++m_wakes;
                         x = voice.tick(nz);
                     }
                 }

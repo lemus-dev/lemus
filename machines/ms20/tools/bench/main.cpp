@@ -1,22 +1,19 @@
 // ms20bench: the workloads every round measures, their cost and golden renders.
 //
-//   ms20bench time [N]          cost per workload: share of one core at its rate (wall time, best
-//                                 of N), the CPU time of every thread against the same (best of N;
-//                                 the control side's thread too, Machine::setThreaded), the worst
-//                                 64-sample block against its own duration (each block's fastest of
-//                                 the N, then the slowest block), time asleep, and the 64-sample
-//                                 blocks on two threads (MS20_THREADS=1: one)
+//   ms20bench time [N] [CASE]   cost per workload (or CASE): share of one core at its rate (wall
+//                                 time, best of N), the process's CPU time against the same (best of
+//                                 N), the worst 64-sample block against its own duration (each block's
+//                                 fastest of the N, then the slowest block), time asleep; Mins/s and
+//                                 Mcyc/s, the instructions and CPU cycles a second of audio took
+//                                 (Apple Silicon, the fewest of the N): instructions hold within
+//                                 about 0.2 % from run to run whatever the load, cycles show work that
+//                                 waits on itself (RULES.md)
 //   ms20bench golden DIR [CASE] render every workload (or CASE) into DIR (mono float 32 WAV)
 //   ms20bench check DIR [CASE]  render again and compare: the largest difference per workload in
 //                                 dB re full scale ("exact" when bit-identical)
 //   ms20bench list
 //   ms20bench run NAME          one workload only, for /usr/bin/time -l's instruction count
 //   ms20bench probe NAME A,B    one workload, printing the board's signals A, B... at each block's end
-//   ms20bench threads           every workload and patched cases (one that keeps the control side on
-//                                 the caller's thread: a cable from SIGNAL OUT into it), POWER's boot
-//                                 and run-down, sleep, odd block sizes, on two threads and on one
-//                                 (Machine::setThreaded): the output, capacitors and solver counts
-//                                 must agree bit for bit
 //   ms20bench boot [RATE] [key=K] [case=NAME] [volume=V]  POWER from cold (Machine::switchOn) at the
 //                                 default controls (or workload NAME's; VOLUME at V), key K held
 //                                 throughout if given, beside a warm start:
@@ -42,6 +39,10 @@
 #include <vector>
 
 #include <sys/resource.h>
+#if defined(__APPLE__)
+#include <libproc.h>
+#include <unistd.h>
+#endif
 
 namespace {
 
@@ -135,6 +136,21 @@ std::vector<Case> cases()
 				c.rev2 = true;
 				all.push_back(c);
 			}
+	// the LPF at its top with PEAK high, a note held (improvements.md, Plan 3 (a)): the KORG35
+	// self-oscillates at 30-50 kHz, faster than its full steps at 8x follow, and the solver holds
+	// quarters every sample
+	auto top = [&](const char *name, double cutoff, double peak) {
+		all.push_back({name, 48000, 2,
+		               [cutoff, peak](Controls &c) {
+			               c.lpfCutoff = cutoff;
+			               c.lpfPeak = peak;
+		               },
+		               {{12, 0.1, 1.9}}});
+	};
+	top("top-48k", 10, 10);
+	top("top-peak95-48k", 10, 9.5);
+	top("top-peak9-48k", 10, 9);
+	top("top-cut95-48k", 9.5, 10);
 	return all;
 }
 
@@ -142,10 +158,24 @@ struct Result {
 	std::vector<float> out;
 	std::vector<double> blocks; // each 64-sample block's time against its duration
 	double seconds = 0, took = 0, worstBlock = 0, worstAt = 0, asleep = 0;
-	double cpu = 0;  // every thread's CPU time (getrusage)
-	double split = 0; // share of the blocks rendered on two threads
-	Machine::ThreadStats threads;
+	double cpu = 0; // the process's CPU time (getrusage)
+	double ins = 0, cyc = 0; // the process's instructions and CPU cycles over the render
 };
+
+// The process's CPU cycles and instructions so far (Apple Silicon; 0 elsewhere): unlike the time,
+// the same on a loaded machine, whichever cores the thread gets.
+double cycles(double *instructions)
+{
+#if defined(__APPLE__)
+	rusage_info_v4 r{};
+	if (proc_pid_rusage(getpid(), RUSAGE_INFO_V4, reinterpret_cast<rusage_info_t *>(&r)) == 0) {
+		*instructions = double(r.ri_instructions);
+		return double(r.ri_cycles);
+	}
+#endif
+	*instructions = 0;
+	return 0;
+}
 
 double cpuSeconds()
 {
@@ -173,6 +203,8 @@ Result run(const Case &c)
 	r.seconds = c.seconds;
 	int asleep = 0;
 	const double c0 = cpuSeconds();
+	double ins0 = 0;
+	const double cyc0 = cycles(&ins0);
 	const auto t0 = std::chrono::steady_clock::now();
 	for (int pos = 0; pos < total; pos += kBlock) {
 		const int n = std::min(kBlock, total - pos);
@@ -213,15 +245,10 @@ Result run(const Case &c)
 	}
 	r.took = std::chrono::duration<double>(std::chrono::steady_clock::now() - t0).count();
 	r.cpu = cpuSeconds() - c0;
+	double ins1 = 0;
+	r.cyc = cycles(&ins1) - cyc0;
+	r.ins = ins1 - ins0;
 	r.asleep = double(asleep) / total;
-	r.threads = m.threadStats();
-	r.split = double(r.threads.split) / double((total + kBlock - 1) / kBlock);
-	if (std::getenv("MS20_THREADSTATS") != nullptr)
-		std::fprintf(stderr,
-		             "%s: stretches on two threads %ld (the thread too late for %ld; %.1f samples a stretch before it came), on one %ld; "
-		             "the caller waited %.3f s for the thread (%.1f %% of the run)\n",
-		             c.name, r.threads.split, r.threads.takenBack, r.threads.split ? double(r.threads.early) / double(r.threads.split) : 0.0,
-		             r.threads.single, r.threads.waited, 100 * r.threads.waited / r.took);
 	if (std::getenv("MS20_PROFILE") != nullptr) // per block: time, worst sample, the solver's counts
 		m.board().report();
 	return r;
@@ -400,53 +427,6 @@ int boot(double rate, int key, const Case *c, double volume)
 	return 0;
 }
 
-// ms20bench threads: a scenario rendered on two threads and on one.
-struct Scenario {
-	std::string name;
-	double rate, seconds;
-	std::function<void(Machine &)> setup;                       // controls, cables (before prepare)
-	std::function<void(Machine &, double, double)> events;      // keys, POWER, cables in [t, t1)
-	bool input = false;                                         // a tone at the plugin's input
-	bool splits = true;                                         // expected to run on two threads at all
-};
-
-struct Rendered {
-	std::vector<float> out;
-	std::vector<double> caps;
-	SolverStats solver;
-	Machine::ThreadStats threads;
-};
-
-Rendered renderScenario(const Scenario &s, bool threaded)
-{
-	Machine m;
-	m.setThreaded(threaded);
-	s.setup(m);
-	m.prepare(s.rate);
-	Rendered r;
-	const int total = int(s.seconds * s.rate);
-	r.out.assign(size_t(total), 0.0f);
-	std::vector<float> in(static_cast<size_t>(total));
-	for (int i = 0; i < total; ++i)
-		in[size_t(i)] = float(0.3 * std::sin(2 * M_PI * 220.0 * i / s.rate) + 0.1 * std::sin(2 * M_PI * 1830.0 * i / s.rate));
-	// block sizes as hosts and MIDI events cut them: under the shortest stretch worth two threads,
-	// at and around the longest, past it
-	static const int sizes[] = {64, 1, 7, 15, 16, 17, 64, 100, 255, 256, 257, 700, 1024, 3, 64, 128, 31};
-	unsigned lcg = 12345;
-	for (int pos = 0; pos < total;) {
-		lcg = lcg * 1103515245u + 12345u;
-		const int n = std::min(sizes[(lcg >> 16) % (sizeof(sizes) / sizeof(sizes[0]))], total - pos);
-		if (s.events)
-			s.events(m, pos / s.rate, (pos + n) / s.rate);
-		m.render(r.out.data() + pos, n, s.input ? in.data() + pos : nullptr);
-		pos += n;
-	}
-	r.caps = m.board().capVoltages();
-	r.solver = m.solverStats();
-	r.threads = m.threadStats();
-	return r;
-}
-
 // Asleep, the VCOs and MG run on (Machine::wakeUp): a note, the machine asleep through a gap, a note
 // again, against the same kept awake (Machine::keepAwake). In the second note the MG's triangle
 // should cross zero when the awake one's does: the offset in samples and as a share of its cycle.
@@ -571,123 +551,6 @@ int sleepCheck()
 	return bad == 0 ? 0 : 1;
 }
 
-int threadsCheck()
-{
-	std::vector<Scenario> all;
-	auto keysOf = [](std::vector<Key> keys) {
-		return [keys](Machine &m, double t, double t1) {
-			for (const auto &k : keys) {
-				if (k.on >= t && k.on < t1)
-					m.setKey(k.key, true);
-				if (k.off >= t && k.off < t1)
-					m.setKey(k.key, false);
-			}
-		};
-	};
-	for (const auto &c : cases())
-		all.push_back({c.name, c.rate, c.seconds,
-		               [set = c.set](Machine &m) {
-			               Controls ctl;
-			               set(ctl);
-			               m.setControls(ctl);
-		               },
-		               keysOf(c.keys), false, true});
-	const auto riff = melody(0.05, 0.3, 9, {0, 12, 7, 24, 5, 19, 31, 12, 3});
-	auto patched = [&](const char *name, std::function<void(Controls &)> set, std::vector<std::pair<Jack, int>> cables, bool input, bool splits) {
-		all.push_back({name, 48000, 3,
-		               [set, cables](Machine &m) {
-			               Controls ctl;
-			               if (set)
-				               set(ctl);
-			               m.setControls(ctl);
-			               Patch p;
-			               for (const auto &[in, out] : cables)
-				               p.connect(in, out);
-			               m.setPatch(p);
-		               },
-		               keysOf(riff), input, splits});
-	};
-	auto everything = [](Controls &c) {
-		c.vco2Wave = Vco2Wave::Ring;
-		c.vco2Level = 7;
-		c.lpfPeak = 8;
-		c.hpfPeak = 6;
-		c.mgFreq = 7;
-		c.eg1Attack = 3;
-	};
-	// control signals into the audio path: two threads
-	patched("patch MG, EG 1 into the filters", everything,
-	        {{Jack::HpfExtCutoff, int(Jack::MgTriangle)}, {Jack::LpfExtCutoff, int(Jack::Eg1RevOut)}, {Jack::InitialGain, int(Jack::Wheel)}}, false, true);
-	patched("patch input into EXT SIGNAL IN", nullptr, {{Jack::ExtSigIn, kHostInput}}, true, true);
-	patched("patch input through the ESP", nullptr,
-	        {{Jack::EspSignalIn, kHostInput}, {Jack::LpfExtCutoff, int(Jack::EspEnvOut)}, {Jack::VcoCvIn, int(Jack::EspFvOut)},
-	         {Jack::TrigIn, int(Jack::EspTrigOut)}},
-	        true, true);
-	patched("patch MG through the MVCA", [](Controls &c) { c.mgFreq = 6; },
-	        {{Jack::MvcaIn, int(Jack::MgTriangle)}, {Jack::TotalExtMod, int(Jack::MvcaOut)}}, false, true);
-	patched("patch noise, S&H", [](Controls &c) { c.vco1Wave = Vco1Wave::Noise; },
-	        {{Jack::ShIn, int(Jack::PinkNoise)}, {Jack::ShClock, int(Jack::MgRectangle)}, {Jack::VcoCvIn, int(Jack::ShOut)}}, false, true);
-	// SIGNAL OUT into the control side: one thread
-	patched("patch SIGNAL OUT into the ESP", nullptr, {{Jack::EspSignalIn, int(Jack::SignalOut)}, {Jack::HpfExtCutoff, int(Jack::EspEnvOut)}},
-	        false, false);
-	patched("patch SIGNAL OUT into the S&H", nullptr,
-	        {{Jack::ShIn, int(Jack::SignalOut)}, {Jack::ShClock, int(Jack::MgRectangle)}, {Jack::VcoCvIn, int(Jack::ShOut)}}, false, false);
-	// a cable in and out while it plays (the board rewired between blocks), the wheel and MOMENTARY
-	all.push_back({"cables and the wheel while playing", 48000, 3, [](Machine &m) { m.setControls(Controls()); },
-	               [k = keysOf(riff)](Machine &m, double t, double t1) {
-		               k(m, t, t1);
-		               auto at = [&](double x) { return x >= t && x < t1; };
-		               Patch p = m.patch();
-		               if (at(0.8))
-			               p.connect(Jack::EspSignalIn, int(Jack::SignalOut));
-		               if (at(1.6))
-			               p.disconnect(Jack::EspSignalIn);
-		               if (at(2.0))
-			               p.connect(Jack::LpfExtCutoff, int(Jack::Wheel));
-		               m.setPatch(p);
-		               m.setManual({std::sin(7 * t), t > 2.4 && t < 2.6});
-	               },
-	               false, true});
-	// POWER from cold with a key held, off while it plays, on again while it runs down, off for good
-	all.push_back({"POWER: boot, run-down, boot", 48000, 5, [](Machine &m) { m.setControls(Controls()); },
-	               [](Machine &m, double t, double t1) {
-		               auto at = [&](double x) { return x >= t && x < t1; };
-		               if (t == 0) {
-			               m.setKey(12, true);
-			               m.powerOff();
-			               m.switchOn();
-		               }
-		               if (at(2.0))
-			               m.switchOff();
-		               if (at(2.1))
-			               m.switchOn();
-		               if (at(4.0))
-			               m.switchOff();
-	               },
-	               false, true});
-	// asleep after a note, woken by a key and by the input
-	all.push_back({"sleep and wake", 48000, 4, [](Machine &m) { m.setControls(Controls()); },
-	               keysOf({{12, 0.1, 0.3}, {19, 2.0, 2.2}}), false, true});
-	int bad = 0;
-	for (const auto &sc : all) {
-		const auto a = renderScenario(sc, true), b = renderScenario(sc, false);
-		size_t diff = 0;
-		for (size_t i = 0; i < a.out.size(); ++i)
-			diff += a.out[i] != b.out[i] || std::signbit(a.out[i]) != std::signbit(b.out[i]);
-		const bool same = diff == 0 && a.caps == b.caps && a.solver.solves == b.solver.solves && a.solver.substepped == b.solver.substepped &&
-		                  a.solver.held == b.solver.held && a.solver.failures == b.solver.failures;
-		const bool splitOk = sc.splits ? a.threads.split > 0 : a.threads.split == 0;
-		bad += !same || !splitOk;
-		std::printf("%-40s %s  stretches: %ld on two threads (the thread too late for %ld; %.1f samples a stretch before it "
-		            "came), %ld on one%s\n",
-		            sc.name.c_str(), same ? "exact" : ("DIFFERS (" + std::to_string(diff) + " samples)").c_str(), a.threads.split,
-		            a.threads.takenBack, a.threads.split ? double(a.threads.early) / double(a.threads.split) : 0.0, a.threads.single,
-		            splitOk ? "" : (sc.splits ? "  NONE ON TWO" : "  EXPECTED ONE"));
-	}
-	std::printf("%s\n", bad ? "FAIL" : "all exact");
-	return bad;
-}
-
 void writeWav(const std::string &path, const std::vector<float> &x, int rate)
 {
 	std::ofstream f(path, std::ios::binary);
@@ -725,7 +588,7 @@ std::vector<float> readWav(const std::string &path)
 int main(int argc, char **argv)
 {
 	if (argc < 2) {
-		std::fprintf(stderr, "ms20bench time [N] | golden DIR [CASE] | check DIR [CASE] | list | run NAME | probe NAME SIGNALS | boot | threads | sleep\n");
+		std::fprintf(stderr, "ms20bench time [N] | golden DIR [CASE] | check DIR [CASE] | list | run NAME | probe NAME SIGNALS | boot | sleep\n");
 		return 1;
 	}
 	const std::string mode = argv[1];
@@ -767,8 +630,6 @@ int main(int argc, char **argv)
 		}
 		return boot(rate, key, c, volume);
 	}
-	if (mode == "threads")
-		return threadsCheck();
 	if (mode == "sleep")
 		return sleepCheck();
 	if (mode == "run" && argc > 2) {
@@ -779,16 +640,21 @@ int main(int argc, char **argv)
 	}
 	if (mode == "time") {
 		const int n = argc > 2 ? std::atoi(argv[2]) : 3;
-		std::printf("%-18s %8s %8s %10s %8s %8s %8s\n", "workload", "core %", "cpu %", "worst blk", "at s", "asleep", "2 thr");
+		const std::string only = argc > 3 ? argv[3] : "";
+		std::printf("%-18s %8s %8s %10s %8s %8s %9s %9s\n", "workload", "core %", "cpu %", "worst blk", "at s", "asleep", "Mins/s", "Mcyc/s");
 		for (const auto &c : all) {
+			if (!only.empty() && only != c.name)
+				continue;
 			// the worst block is each block's fastest over the N runs, then the slowest of those:
 			// a block another process preempted in one run doesn't count (the runs are identical)
 			Result best;
 			std::vector<double> fastest;
-			double cpu = 1e30;
+			double cpu = 1e30, ins = 1e300, cyc = 1e300;
 			for (int i = 0; i < n; ++i) {
 				auto r = run(c);
 				cpu = std::min(cpu, r.cpu);
+				ins = std::min(ins, r.ins);
+				cyc = std::min(cyc, r.cyc);
 				if (i == 0)
 					fastest = r.blocks;
 				for (size_t b = 0; b < fastest.size() && b < r.blocks.size(); ++b)
@@ -802,8 +668,9 @@ int main(int argc, char **argv)
 					best.worstBlock = fastest[b];
 					best.worstAt = double(b * kBlock) / c.rate;
 				}
-			std::printf("%-18s %7.2f%% %7.2f%% %9.1f%% %8.3f %7.0f%% %7.0f%%\n", c.name, 100 * best.took / best.seconds, 100 * cpu / best.seconds,
-			            100 * best.worstBlock, best.worstAt, 100 * best.asleep, 100 * best.split);
+			std::printf("%-18s %7.2f%% %7.2f%% %9.1f%% %8.3f %7.0f%% %9.1f %9.1f\n", c.name, 100 * best.took / best.seconds,
+			            100 * cpu / best.seconds, 100 * best.worstBlock, best.worstAt, 100 * best.asleep, ins / best.seconds / 1e6,
+			            cyc / best.seconds / 1e6);
 		}
 		return 0;
 	}

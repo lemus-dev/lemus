@@ -96,7 +96,7 @@ public:
 
 	void set_bus(Bus *bus) { m_bus = bus; }
 	void set_internal_rom(const u8 *rom4k) { m_irom = rom4k; }  // nullptr = external only
-	void reset() { device_reset(); }
+	void reset() { m_rxb_unread = false; device_reset(); }
 	// Adds `cycles` states (clock / 3) to the budget and runs whole instructions while it lasts
 	// (the last may overrun it; the overrun comes off the next call); returns the states run.
 	int run(int cycles);
@@ -120,7 +120,10 @@ public:
 	// Hands the serial port a received byte (async mode), as its receiver does at the end of
 	// the stop bit: RXB = data and INTSR, if the receiver is enabled. The board model times
 	// the bytes itself instead of driving RxD bit by bit.
-	void sio_rx_byte(u8 data) { if (m_smh & 0x08) { m_rxb = data; m_irr |= INTFSR; } }
+	void sio_rx_byte(u8 data) { if (m_smh & 0x08) { m_rxb = data; m_irr |= INTFSR; m_rxb_unread = true; } }
+	// True from a byte's hand-over until the program reads RXB (MOV A,RXB): a byte handed over
+	// meanwhile would take its place (an overrun).
+	bool rx_unread() const { return m_rxb_unread; }
 	// Called with the PC before each instruction when set (tools only).
 	std::function<void(u16)> &trace() { return m_trace; }
 	// The CPU as it is (registers, timers, serial and A/D state, internal RAM, the slice's
@@ -242,6 +245,7 @@ protected:
 	const u8 *m_irom = nullptr;
 	u8 m_iram[256] = {};
 	ram_view_t m_ram_view;
+	bool m_rxb_unread = false; // sio_rx_byte to MOV A,RXB (not in the saved state: a load finds the line idle)
 
 """ + "\n".join(members) + "\n\n" + "\n".join(ops) + """
 };
@@ -451,16 +455,25 @@ bool upd7810_device::load_state(const u8 *data, size_t n)
 	data += sizeof m_iram;
 	m_ram_view.on = *data++ != 0;
 	std::memcpy(&m_icount, data, sizeof m_icount);
+	m_rxb_unread = false;
 	return true;
 }
 
 """ + text + "\n"
 write("upd7810.cpp", core)
 
-# ---------------------------------------------------------------- opcodes and tables, unchanged
+# ---------------------------------------------------------------- opcodes and tables
+# unchanged but for MOV A,RXB, which marks the received byte read (rx_unread: the board model
+# hands the firmware its next MIDI byte only then, so it never overruns the receiver)
+RXB_READ = ("void upd7810_device::MOV_A_RXB()\n{\n\tA = RXB;\n}",
+            "void upd7810_device::MOV_A_RXB()\n{\n\tA = RXB;\n\tm_rxb_unread = false;\n}")
 for name in ("upd7810_opcodes.cpp", "upd7810_table.cpp", "upd7810_macros.h"):
     t = "\n".join(read(name))
     t = t.replace('#include "emu.h"\n', "")
+    if name == "upd7810_opcodes.cpp":
+        if RXB_READ[0] not in t:
+            sys.exit("port_upd7810.py: MOV_A_RXB no longer matches MAME's code")
+        t = t.replace(*RXB_READ)
     lines = t.split("\n")
     write(name, "\n".join(lines[0:2]) + "\n" + NOTE + "\n".join(lines[2:]))
 print("wrote", DST)

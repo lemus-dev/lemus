@@ -12,10 +12,44 @@
 #include <array>
 #include <cstddef>
 #include <cstdint>
-#include <deque>
 #include <vector>
 
 namespace xpander {
+
+// MIDI IN's waiting bytes, first in first out, over one buffer that only grows: nothing is allocated
+// on the audio thread once it holds the most ever waiting (a deque allocates and frees a block for
+// every 4 KB that pass through).
+class ByteFifo
+{
+public:
+    ByteFifo() { m_buf.reserve(4096); }
+    bool empty() const { return m_head == m_buf.size(); }
+    size_t size() const { return m_buf.size() - m_head; }
+    uint8_t front() const { return m_buf[m_head]; }
+    void push_back(uint8_t b)
+    {
+        if (m_head >= 4096 && 2 * m_head >= m_buf.size())
+        {
+            m_buf.erase(m_buf.begin(), m_buf.begin() + std::ptrdiff_t(m_head)); // never drained: the read part goes
+            m_head = 0;
+        }
+        m_buf.push_back(b);
+    }
+    void pop_front()
+    {
+        if (++m_head == m_buf.size())
+            clear();
+    }
+    void clear()
+    {
+        m_buf.clear();
+        m_head = 0;
+    }
+
+private:
+    std::vector<uint8_t> m_buf;
+    size_t m_head = 0;
+};
 
 class MainBoard final : public M6809::Bus
 {
@@ -86,7 +120,7 @@ private:
     bool m_rdrf = false, m_tdre = true, m_overrun = false;
     uint8_t m_rxData = 0;
     uint64_t m_rxBusyUntil = 0;
-    std::deque<uint8_t> m_rxQueue;
+    ByteFifo m_rxQueue;
     uint64_t m_txDoneAt = 0;
     bool m_txBusy = false;
     uint8_t m_txData = 0;

@@ -70,6 +70,8 @@ public:
             n += a;
         return n;
     }
+    // Voices woken since power-on (the bench's blocks).
+    long wakes() const { return m_wakes; }
 
 private:
     void applyEvents();
@@ -81,6 +83,7 @@ private:
     std::array<Voice, kVoices> m_voices;
     std::array<bool, kVoices> m_asleep {};
     std::array<int, kVoices> m_quiet {};
+    long m_wakes = 0;
 
     double m_hostRate = 48000, m_rate = 192000;
     bool m_prepared = false;

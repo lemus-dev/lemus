@@ -157,6 +157,14 @@ int main(int argc, char **argv)
 	p.setPlayHead(&ph);
 	p.prepareToPlay(rate, 512);
 	check(p.romLoaded(), "ROM loaded");
+	{
+		// The knobs read their 0-10 scale to two decimals, and typed text sets the position it reads
+		// as (the parameters are 0..1: typed "5" must not be taken as the top).
+		auto *cutoff = p.params().getParameter("cutoff");
+		const float half = cutoff->getValueForText("5.00");
+		check(cutoff->getText(0.625f, 16) == "6.25" && std::abs(half - 0.5f) < 1e-4f && cutoff->getText(half, 16) == "5.00",
+		      "knobs read and type their 0-10 scale to 0.01");
+	}
 
 	// 1. Host stopped, nothing playing: silence.
 	auto quiet = run(p, ph, 1.0, rate);

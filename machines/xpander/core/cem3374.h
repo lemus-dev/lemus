@@ -83,7 +83,7 @@ public:
     double triNow() const { return m_x + m_vn; }
     // Where the saw dropped in the last interval (0: it didn't): the edge that syncs the other.
     double sawDropAt() const { return m_dropAt; }
-    double hz() const { return m_hz; }
+    double hz() const { return m_kI / (2 * params.cT * params.vTh); }
     // The solves since prepare() (solver_stats.h).
     const SolverStats& stats() const { return m_stats; }
 
@@ -98,12 +98,13 @@ private:
     // Kept from the last sample while their inputs are unchanged (the same arithmetic).
     double m_kVc = std::numeric_limits<double>::quiet_NaN(), m_kIx = 0, m_kI = 0, m_kPwShift = 0;
     double m_eDt = std::numeric_limits<double>::quiet_NaN(), m_eVal = 0;
+    double m_eTKey = std::numeric_limits<double>::quiet_NaN(), m_eTauKey = 0, m_eT = 0; // e^(-T / tau)
     double m_x = 0;    // the timing capacitor's voltage
     double m_vn = 0;   // the HF network's voltage
     int m_dir = 1;     // charging up (+1) or down (-1)
     double m_flipIn = -1; // seconds until a reversal the comparator has decided on
     bool m_pulseHigh = true;
-    double m_triOut = 0, m_sawOut = 0, m_pulseOut = 0, m_dropAt = 0, m_hz = 0;
+    double m_triOut = 0, m_sawOut = 0, m_pulseOut = 0, m_dropAt = 0;
     Blep m_triBlep, m_sawBlep, m_pulseBlep;
     SolverStats m_stats;
 };

@@ -4,35 +4,29 @@
 #include <cmath>
 #include <cstring>
 #include <random>
-#if JUCE_MAC
-#include <pthread.h>
-#elif JUCE_WINDOWS
-#ifndef NOMINMAX
-#define NOMINMAX // windows.h's min and max macros would break std::min and std::max
-#endif
-#include <windows.h>
-#endif
 
 namespace {
 
 using Layout = juce::AudioProcessorValueTreeState::ParameterLayout;
 
-// A knob on its printed scale.
+// A knob on its printed scale, to two decimals (a tenth is too coarse to tune by).
 void knob(Layout &l, const char *id, const char *name, float def, float lo = 0.0f, float hi = 10.0f,
           juce::AudioParameterFloatAttributes attrs = juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) {
-	          return juce::String(v, 1);
+	          return juce::String(v, 2);
           }))
 {
 	l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(id, 1), name, juce::NormalisableRange<float>(lo, hi), def, attrs));
 }
-// A centre-zero knob (-10..10) as its scale prints it, -5 to +5.
-void centredKnob(Layout &l, const char *id, const char *name, float def)
+// A centre-zero knob (-10..10) as its scale prints it, -5 to +5, to `decimals` places (the knob
+// itself is continuous: VCO 2 PITCH's 0.1 on the scale is about 27 cents, so it reads to 0.01).
+void centredKnob(Layout &l, const char *id, const char *name, float def, int decimals = 2)
 {
 	knob(l, id, name, def, -10.0f, 10.0f,
 	     juce::AudioParameterFloatAttributes()
-	         .withStringFromValueFunction([](float v, int) {
+	         .withStringFromValueFunction([decimals](float v, int) {
 		         const float half = v / 2;
-		         return std::abs(half) < 0.05f ? juce::String("0.0") : (half > 0 ? "+" : "") + juce::String(half, 1);
+		         return std::abs(half) < 0.5f * std::pow(10.0f, float(-decimals)) ? juce::String(0.0f, decimals)
+		                                                                          : (half > 0 ? "+" : "") + juce::String(half, decimals);
 	         })
 	         .withValueFromStringFunction([](const juce::String &t) { return t.trim().trimCharactersAtStart("+").getFloatValue() * 2; }));
 }
@@ -41,13 +35,28 @@ void volumeKnob(Layout &l, const char *id, const char *name, float def)
 {
 	knob(l, id, name, def, 0.0f, 10.0f,
 	     juce::AudioParameterFloatAttributes()
-	         .withStringFromValueFunction([](float v, int) { return v < Ms20Processor::kPowerOffBelow ? juce::String("POWER OFF") : juce::String(v, 1); })
+	         .withStringFromValueFunction([](float v, int) { return v < Ms20Processor::kPowerOffBelow ? juce::String("POWER OFF") : juce::String(v, 2); })
 	         .withValueFromStringFunction([](const juce::String &t) { return t.containsIgnoreCase("OFF") ? 0.0f : t.getFloatValue(); }));
 }
 void choice(Layout &l, const char *id, const char *name, juce::StringArray items, int def)
 {
 	l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(id, 1), name, items, def));
 }
+
+// The parameters controls() reads, by id (Ms20Processor::m_value).
+enum Param {
+	pVco1Wave, pVco1Pw, pVco1Scale, pVco2Wave, pVco2Pitch, pVco2Scale, pPortamento, pMasterTune, pFmMg, pFmEg1, pVco1Level,
+	pVco2Level, pHpfCutoff, pHpfPeak, pHpfMg, pHpfEg2, pLpfCutoff, pLpfPeak, pLpfMg, pLpfEg2, pMgWave, pMgFreq, pEg1Delay,
+	pEg1Attack, pEg1Release, pEg2Hold, pEg2Attack, pEg2Decay, pEg2Sustain, pEg2Release, pVolume, pEspLevel, pEspLowCut,
+	pEspHighCut, pEspCvAdj, pEspThreshold, pCount
+};
+const char *const kParamIds[pCount] = {
+	"vco1_wave", "vco1_pw", "vco1_scale", "vco2_wave", "vco2_pitch", "vco2_scale", "portamento", "master_tune", "fm_mg", "fm_eg1", "vco1_level",
+	"vco2_level", "hpf_cutoff", "hpf_peak", "hpf_mg", "hpf_eg2", "lpf_cutoff", "lpf_peak", "lpf_mg", "lpf_eg2", "mg_wave", "mg_freq", "eg1_delay",
+	"eg1_attack", "eg1_release", "eg2_hold", "eg2_attack", "eg2_decay", "eg2_sustain", "eg2_release", "volume", "esp_level", "esp_lowcut",
+	"esp_highcut", "esp_cvadj", "esp_threshold",
+};
+static_assert(pCount == Ms20Processor::kParams, "kParams counts kParamIds");
 
 } // namespace
 
@@ -113,6 +122,8 @@ Ms20Processor::Ms20Processor(lemus::Artwork artwork)
 	                     .withInput("SIGNAL IN", juce::AudioChannelSet::stereo(), false)),
 	  m_artwork(std::move(artwork)), m_params(*this, nullptr, "ms20", layout())
 {
+	for (int i = 0; i < pCount; ++i)
+		m_value[size_t(i)] = m_params.getRawParameterValue(kParamIds[i]);
 	m_queue.reserve(256);
 	if (const char *e = std::getenv("MS20_SEED"); s_fixedSeeds.load() || (e != nullptr && std::string(e) == "0")) {
 		m_fixedSeeds = true;
@@ -121,76 +132,49 @@ Ms20Processor::Ms20Processor(lemus::Artwork artwork)
 		m_seedState = (uint64_t(rd()) << 32) ^ rd() ^ uint64_t(reinterpret_cast<uintptr_t>(this));
 	}
 	m_machine.setControls(controls());
-	// The machine's second thread (the control side, Machine::setThreaded): at the priority of audio
-	// work, in the host's audio workgroup once it says which (macOS), as the TR-909's workers.
-	ms20::Worker::Hooks hooks;
-	hooks.onStart = [] {
-#if JUCE_MAC
-		pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
-#elif JUCE_WINDOWS
-		SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
-#endif
-	};
-	hooks.onJoin = [this] {
-		const juce::SpinLock::ScopedLockType lock(m_workgroupLock);
-		m_workgroupToken.reset();
-		if (m_workgroup)
-			m_workgroup.join(m_workgroupToken);
-	};
-	hooks.onStop = [this] { m_workgroupToken.reset(); };
-	m_machine.setWorkerHooks(std::move(hooks));
-}
-
-void Ms20Processor::audioWorkgroupContextChanged(const juce::AudioWorkgroup &workgroup)
-{
-	{
-		const juce::SpinLock::ScopedLockType lock(m_workgroupLock);
-		m_workgroup = workgroup;
-	}
-	m_machine.rejoinWorker();
 }
 
 ms20::Controls Ms20Processor::controls() const
 {
-	auto v = [this](const char *id) { return double(m_params.getRawParameterValue(id)->load()); };
-	auto ch = [&](const char *id) { return juce::roundToInt(v(id)); };
+	auto v = [this](int p) { return double(m_value[size_t(p)]->load()); };
+	auto ch = [&](int p) { return juce::roundToInt(v(p)); };
 	ms20::Controls c;
-	c.vco1Wave = ms20::Vco1Wave(ch("vco1_wave"));
-	c.vco1Pw = v("vco1_pw");
-	c.vco1Scale = ch("vco1_scale");
-	c.vco2Wave = ms20::Vco2Wave(ch("vco2_wave"));
-	c.vco2Pitch = v("vco2_pitch");
-	c.vco2Scale = ch("vco2_scale");
-	c.portamento = v("portamento");
-	c.masterTune = v("master_tune");
-	c.fmMg = v("fm_mg");
-	c.fmEg1 = v("fm_eg1");
-	c.vco1Level = v("vco1_level");
-	c.vco2Level = v("vco2_level");
-	c.hpfCutoff = v("hpf_cutoff");
-	c.hpfPeak = v("hpf_peak");
-	c.hpfMg = v("hpf_mg");
-	c.hpfEg2 = v("hpf_eg2");
-	c.lpfCutoff = v("lpf_cutoff");
-	c.lpfPeak = v("lpf_peak");
-	c.lpfMg = v("lpf_mg");
-	c.lpfEg2 = v("lpf_eg2");
-	c.mgWave = v("mg_wave");
-	c.mgFreq = v("mg_freq");
-	c.eg1Delay = v("eg1_delay");
-	c.eg1Attack = v("eg1_attack");
-	c.eg1Release = v("eg1_release");
-	c.eg2Hold = v("eg2_hold");
-	c.eg2Attack = v("eg2_attack");
-	c.eg2Decay = v("eg2_decay");
-	c.eg2Sustain = v("eg2_sustain");
-	c.eg2Release = v("eg2_release");
-	c.volume = v("volume");
-	c.espLevel = v("esp_level");
-	c.espLowCut = v("esp_lowcut");
-	c.espHighCut = v("esp_highcut");
-	c.espCvAdj = v("esp_cvadj");
-	c.espThreshold = v("esp_threshold");
+	c.vco1Wave = ms20::Vco1Wave(ch(pVco1Wave));
+	c.vco1Pw = v(pVco1Pw);
+	c.vco1Scale = ch(pVco1Scale);
+	c.vco2Wave = ms20::Vco2Wave(ch(pVco2Wave));
+	c.vco2Pitch = v(pVco2Pitch);
+	c.vco2Scale = ch(pVco2Scale);
+	c.portamento = v(pPortamento);
+	c.masterTune = v(pMasterTune);
+	c.fmMg = v(pFmMg);
+	c.fmEg1 = v(pFmEg1);
+	c.vco1Level = v(pVco1Level);
+	c.vco2Level = v(pVco2Level);
+	c.hpfCutoff = v(pHpfCutoff);
+	c.hpfPeak = v(pHpfPeak);
+	c.hpfMg = v(pHpfMg);
+	c.hpfEg2 = v(pHpfEg2);
+	c.lpfCutoff = v(pLpfCutoff);
+	c.lpfPeak = v(pLpfPeak);
+	c.lpfMg = v(pLpfMg);
+	c.lpfEg2 = v(pLpfEg2);
+	c.mgWave = v(pMgWave);
+	c.mgFreq = v(pMgFreq);
+	c.eg1Delay = v(pEg1Delay);
+	c.eg1Attack = v(pEg1Attack);
+	c.eg1Release = v(pEg1Release);
+	c.eg2Hold = v(pEg2Hold);
+	c.eg2Attack = v(pEg2Attack);
+	c.eg2Decay = v(pEg2Decay);
+	c.eg2Sustain = v(pEg2Sustain);
+	c.eg2Release = v(pEg2Release);
+	c.volume = v(pVolume);
+	c.espLevel = v(pEspLevel);
+	c.espLowCut = v(pEspLowCut);
+	c.espHighCut = v(pEspHighCut);
+	c.espCvAdj = v(pEspCvAdj);
+	c.espThreshold = v(pEspThreshold);
 	return c;
 }
 
@@ -283,22 +267,32 @@ void Ms20Processor::setPowered(bool on)
 	}
 }
 
+bool Ms20Processor::midiHolds(int key) const
+{
+	for (int n = key % 12; n < 128; n += 12) // the notes keyForNote may fold onto the key
+		if (m_midiNotes[size_t(n)] != 0 && keyForNote(n) == key)
+			return true;
+	return false;
+}
+
 void Ms20Processor::handleMidi(const juce::MidiMessage &m)
 {
-	if (m.isNoteOn()) {
-		const int k = keyForNote(m.getNoteNumber());
-		if (m_midiHeld[size_t(k)]++ == 0 && !m_panelHeld[size_t(k)])
-			m_machine.setKey(k, true);
-	} else if (m.isNoteOff()) {
-		const int k = keyForNote(m.getNoteNumber());
-		if (m_midiHeld[size_t(k)] > 0 && --m_midiHeld[size_t(k)] == 0 && !m_panelHeld[size_t(k)])
-			m_machine.setKey(k, false);
+	if (m.isNoteOn() || m.isNoteOff()) {
+		const int n = m.getNoteNumber(), k = keyForNote(n);
+		const auto bit = uint16_t(1u << ((m.getChannel() - 1) & 15));
+		const bool was = midiHolds(k);
+		if (m.isNoteOn())
+			m_midiNotes[size_t(n)] |= bit;
+		else
+			m_midiNotes[size_t(n)] &= uint16_t(~bit);
+		const bool now = midiHolds(k);
+		if (now != was && !m_panelHeld[size_t(k)])
+			m_machine.setKey(k, now);
 	} else if (m.isAllNotesOff() || m.isAllSoundOff()) {
-		for (int k = 0; k < ms20::Machine::kKeys; ++k) {
-			m_midiHeld[size_t(k)] = 0;
+		m_midiNotes.fill(0);
+		for (int k = 0; k < ms20::Machine::kKeys; ++k)
 			if (!m_panelHeld[size_t(k)])
 				m_machine.setKey(k, false);
-		}
 	} else if (m.isPitchWheel())
 		m_wheel = juce::jlimit(-1.0, 1.0, (m.getPitchWheelValue() - 8192) / 8191.0);
 }
@@ -314,7 +308,7 @@ void Ms20Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 	// VOLUME's counter-clockwise click is the power switch (docs/panel.json: POWER OFF at -180 deg,
 	// the printed 1 at -150): turning into it switches the unit off, out of it on
 	{
-		const bool on = m_params.getRawParameterValue("volume")->load() >= kPowerOffBelow;
+		const bool on = m_value[size_t(pVolume)]->load() >= kPowerOffBelow;
 		if (on != m_volumeOn) {
 			m_volumeOn = on;
 			setPowered(on);
@@ -339,7 +333,7 @@ void Ms20Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 		if (lock.isLocked()) {
 			for (const auto &e : m_queue) {
 				m_panelHeld[size_t(e.key)] = e.down;
-				if (m_midiHeld[size_t(e.key)] == 0)
+				if (!midiHolds(e.key))
 					m_machine.setKey(e.key, e.down);
 			}
 			m_queue.clear();

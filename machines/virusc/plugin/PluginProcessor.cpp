@@ -77,7 +77,43 @@ void VirusCProcessor::stopBoot()
 	m_cancelBoot = false;
 }
 
-// The firmware from reset, as fast as it runs, until it listens to MIDI.
+// The firmware from reset, as fast as it runs, until it listens to MIDI, has shown its first patch and played the
+// warm-up chord (Machine::warmUp). A board with another's DSP engine checks the code it kept once the firmware has
+// booted the DSP, and settles it once ready. Returns false if cancelled.
+bool VirusCProcessor::bootBoard(virusc::Machine &m, bool keptCode)
+{
+	const uint64_t limit = uint64_t(60 * virusc::kSampleRate);
+	while (!m_cancelBoot && m.frames() < limit && !(m.mcu().scon() & 0x10))
+		m.runFrame();
+	if (keptCode)
+		m.keptCodeChecked();
+	// the firmware loads and shows its first patch just after it opens the UART
+	for (int i = 0; i < int(virusc::kSampleRate / 2) && !m_cancelBoot; ++i)
+		m.runFrame();
+	if (!m_cancelBoot)
+		m.warmUp();
+	if (keptCode && !m_cancelBoot)
+		m.keptCodeSettled();
+	return !m_cancelBoot;
+}
+
+std::unique_ptr<virusc::Machine> VirusCProcessor::newBoard(const std::vector<uint8_t> &ram, const std::vector<uint8_t> &flash) const
+{
+	auto machine = std::make_unique<virusc::Machine>();
+	if (!machine->setRom(static_cast<const uint8_t *>(m_rom.getData()), m_rom.getSize()))
+		return nullptr;
+	if (ram.size() == machine->ram().size())
+		machine->ram() = ram;
+	// the flash's sectors the firmware wrote (STORE TO FLASH), over the ROM as it was loaded
+	machine->setFlashChanges(flash);
+	return machine;
+}
+
+// The firmware from reset, as fast as it runs, until it listens to MIDI. The DSP engine is the last board's, with
+// the code its recompiler has compiled; an instance's first boot rehearses first, unheard, on a board that is then
+// thrown away (Machine::rehearse): so knob moves and notes compile nothing on the audio thread. The board plays
+// sample for sample what one with a new engine would (docs/firmware.md, "The recompiler at run time").
+// VIRUSC_COLD_BOOT=1: a new engine every boot and no rehearsal, as before (for comparisons).
 void VirusCProcessor::startBoot(const std::vector<uint8_t> &ram, const std::vector<uint8_t> &flash)
 {
 	stopBoot();
@@ -87,27 +123,35 @@ void VirusCProcessor::startBoot(const std::vector<uint8_t> &ram, const std::vect
 		const juce::SpinLock::ScopedLockType lock(m_audioLock);
 		m_ready = false;
 	}
-	auto machine = std::make_unique<virusc::Machine>();
-	if (!machine->setRom(static_cast<const uint8_t *>(m_rom.getData()), m_rom.getSize()))
+	auto machine = newBoard(ram, flash);
+	if (machine == nullptr)
 		return;
+	auto previous = std::move(m_machine);
 	m_machine = std::move(machine);
-	if (ram.size() == m_machine->ram().size())
-		m_machine->ram() = ram;
-	// the flash's sectors the firmware wrote (STORE TO FLASH), over the ROM as it was loaded
-	m_machine->setFlashChanges(flash);
 	m_booting.store(true, std::memory_order_release);
-	m_boot = std::thread([this] {
+	m_boot = std::thread([this, previous = std::move(previous), ram, flash]() mutable {
 		auto &m = *m_machine;
-		m.powerOn();
-		const uint64_t limit = uint64_t(60 * virusc::kSampleRate);
-		while (!m_cancelBoot && m.frames() < limit && !(m.mcu().scon() & 0x10))
-			m.runFrame();
-		// the firmware loads and shows its first patch just after it opens the UART
-		for (int i = 0; i < int(virusc::kSampleRate / 2) && !m_cancelBoot; ++i)
-			m.runFrame();
-		if (!m_cancelBoot)
-			m.warmUp();
-		if (!m_cancelBoot)
+		bool keptCode = false;
+		if (std::getenv("VIRUSC_COLD_BOOT") != nullptr)
+			m.powerOn();
+		else {
+			std::unique_ptr<virusc::Machine> rehearsal;
+			virusc::Machine *engine = previous.get();
+			if (engine == nullptr || !engine->rehearsed()) {
+				rehearsal = newBoard(ram, flash);
+				const bool kept = engine != nullptr && engine->hasDsp();
+				if (kept)
+					rehearsal->powerOn(*engine);
+				else
+					rehearsal->powerOn();
+				if (bootBoard(*rehearsal, kept))
+					rehearsal->rehearse(&m_cancelBoot);
+				engine = rehearsal.get();
+			}
+			m.powerOn(*engine);
+			keptCode = true;
+		}
+		if (bootBoard(m, keptCode))
 			m_ready.store(true, std::memory_order_release);
 		m_booting.store(false, std::memory_order_release);
 	});

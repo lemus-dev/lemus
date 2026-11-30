@@ -16,13 +16,20 @@ It installs from the same files the download pages offer:
 - **Windows**: the release's `.zip`. The VST3 goes to `C:\Program Files\Common Files\VST3`, the
   app with its licence and notices to `C:\Program Files\Lemus\<plugin>`, and a shortcut to the
   Start menu.
+- **Linux**: the release's `.tar.gz` (`tools/release/linux.sh`), unpacked with `tar`. The VST3
+  goes to `~/.vst3`, the LV2 to `~/.lv2`, the app with its licence, notices and readme to
+  `~/.local/share/Lemus/<plugin>`, and a `.desktop` file to `~/.local/share/applications`, so it
+  shows in the menus. The app's version is read from that readme's first line. A plugin with no
+  Linux download says so instead of offering to install.
 
 Plugins are installed for every user, where every DAW looks: `/Library/Audio/Plug-Ins` and
 `/Applications` on macOS. Every download is checked against its SHA-256 before anything is
 installed; one that doesn't match is thrown away and the installed version stays. A batch (Update
 all, or one plugin) asks for the password once: on macOS a shell script runs through `osascript`
 with administrator privileges; on Windows the app starts itself again elevated (`--apply <plan>`).
-Without a Developer ID there is no privileged helper, so each batch asks.
+Without a Developer ID there is no privileged helper, so each batch asks. Linux needs no password:
+everything goes in the user's own folders, where DAWs look too, and the same checked plan runs in
+the app itself.
 
 What runs with those rights trusts as little as it can:
 
@@ -79,8 +86,9 @@ the site's count of plugin installs stays the plugins'.
     build/manager/lemustest_manager_artefacts/Release/lemustest_manager
 
 The checks cover the catalogue, version reading, the installer's choices, the Windows plan, and a
-whole batch (download, SHA-256 check, install, remove) under a test root, from
-`dist/ro-mono-303-0.2.4-mac.pkg` when it's there.
+whole batch (download, SHA-256 check, install, remove) under a test root: on macOS from
+`dist/ro-mono-303-0.2.4-mac.pkg` when it's there, on Windows from a zip and on Linux from a
+`.tar.gz` the test makes itself.
 
 The app takes, for testing:
 
@@ -94,12 +102,14 @@ The app takes, for testing:
 ## Release
 
 `tools/release/manager-mac.sh` builds `dist/lemus-plugin-manager-<version>-mac.pkg` (universal, the
-app into `/Applications`). The Windows zip comes from the release workflow. Then
+app into `/Applications`). The Windows zip comes from the release workflow, and
+`tools/release/manager-linux.sh` packs the Linux `.tar.gz` from a Linux build. Then
 `website/src/data/manager.ts` gets the release, and `/latest.json` lists the manager.
 
 Older copies then update themselves, as the other plugin managers do: on launch a card offers the
 new version (Later, or Update now; the footer's pill brings it back). The installer is downloaded
 and checked like a plugin's and installed (macOS: the pkg as root, one password; Windows: the new
-exe takes this one's place, the old one renamed `<exe>.old` and removed on the next start). The
+exe takes this one's place, the old one renamed `<exe>.old` and removed on the next start; Linux
+the same, from the `.tar.gz`). The
 new version then starts and waits for the old one to quit (`--after <pid>`). Plugins never update
 without a click.

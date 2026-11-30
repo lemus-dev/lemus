@@ -3,6 +3,7 @@
 #include "PluginProcessor.h"
 
 #include <algorithm>
+#include <chrono>
 #include <cmath>
 #include <thread>
 #include <cstdio>
@@ -226,7 +227,8 @@ int main()
 			      "the panel has its 35 keys, 32 knobs and 69 LEDs, each wired");
 			if (const char *png = std::getenv("VC_SNAPSHOT")) {
 				view.showRear(std::getenv("VC_SNAPSHOT_REAR") != nullptr); // the rear view instead
-				const auto image = view.createComponentSnapshot(view.getLocalBounds(), true, 2.0f);
+				const char *scale = std::getenv("VC_SNAPSHOT_SCALE"); // screen pixels a view pixel (2)
+				const auto image = view.createComponentSnapshot(view.getLocalBounds(), true, scale != nullptr ? float(std::atof(scale)) : 2.0f);
 				juce::File(png).deleteFile();
 				juce::FileOutputStream out{juce::File(png)};
 				juce::PNGImageFormat().writeImageToStream(image, out);
@@ -598,6 +600,93 @@ int main()
 			last = now;
 		}
 		check(advanced == 30, "VALUE+ steps through 30 programs: " + juce::String(advanced) + ", at " + last);
+	}
+
+	{
+		// The DSP engine kept across a boot (docs/firmware.md, "The recompiler at run time"): a board with an engine
+		// that has rehearsed (Machine::rehearse) against a board with a new one. After the boot the same state, bit
+		// for bit (the DSP's memories, registers and instruction count, the battery RAM, the 80C515); then the same
+		// frames through notes, chords, every knob swept, program changes and a SysEx parameter. (Past the boot the
+		// two can end a frame at different instructions, as blocks compiled around the addresses the rehearsal made
+		// volatile run in other steps; what they put out is the same.) With each one's slowest frame.
+		const auto *bytes = static_cast<const uint8_t *>(rom.getData());
+		const auto boot = [](virusc::Machine &m, bool kept) {
+			while (m.frames() < uint64_t(60 * virusc::kSampleRate) && !(m.mcu().scon() & 0x10))
+				m.runFrame();
+			if (kept)
+				m.keptCodeChecked();
+			for (int i = 0; i < int(virusc::kSampleRate / 2); ++i)
+				m.runFrame();
+			m.warmUp();
+			if (kept)
+				m.keptCodeSettled();
+		};
+		auto cold = std::make_unique<virusc::Machine>(), rehearsal = std::make_unique<virusc::Machine>(), kept = std::make_unique<virusc::Machine>();
+		for (auto *m : {cold.get(), rehearsal.get(), kept.get()})
+			m->setRom(bytes, rom.getSize());
+		cold->powerOn();
+		boot(*cold, false);
+		rehearsal->powerOn();
+		boot(*rehearsal, false);
+		rehearsal->rehearse();
+		kept->powerOn(*rehearsal);
+		boot(*kept, true);
+		const bool sameBoot = cold->stateHash() == kept->stateHash();
+
+		// the workload: a note every 0.2 s (chords from 2 s), each knob up and down in 0.15 s from 3 s, program
+		// changes and a SysEx parameter after that, frame by frame on both
+		struct Step {
+			uint64_t frame;
+			std::vector<uint8_t> midi;
+			int knob = -1, value = 0;
+		};
+		std::vector<Step> steps;
+		const auto at = [](double s) { return uint64_t(s * virusc::kSampleRate); };
+		for (int i = 0; i < 70; ++i) {
+			const auto n = uint8_t(36 + (i * 7) % 49);
+			const bool chord = i >= 10 && i < 15;
+			for (int k = 0; k < (chord ? 3 : 1); ++k) {
+				steps.push_back({at(0.2 * i), {0x90, uint8_t(n + 4 * k), 100}});
+				steps.push_back({at(0.2 * i + 0.15), {0x80, uint8_t(n + 4 * k), 0}});
+			}
+		}
+		for (int knob = 0; knob < virusc::kKnobs; ++knob)
+			for (int s = 0; s <= 20; ++s)
+				steps.push_back({at(3.0 + 0.15 * knob + 0.0075 * s), {}, knob, s <= 10 ? 127 * s / 10 : 127 * (20 - s) / 10});
+		for (int knob = 0; knob < virusc::kKnobs; ++knob)
+			steps.push_back({at(7.9), {}, knob, knob == 2 ? 127 : 64});
+		const int programs[][2] = {{0, 1}, {0, 3}, {2, 5}, {5, 69}, {7, 102}};
+		for (int i = 0; i < 5; ++i)
+			steps.push_back({at(8.0 + 0.6 * i), {0xb0, 0x20, uint8_t(programs[i][0]), 0xc0, uint8_t(programs[i][1])}});
+		steps.push_back({at(11.0), {0xf0, 0x00, 0x20, 0x33, 0x01, 0x10, 0x70, 0x40, 40, 20, 0xf7}});
+		std::stable_sort(steps.begin(), steps.end(), [](const Step &a, const Step &b) { return a.frame < b.frame; });
+
+		uint64_t differing = 0, worstCold = 0, worstKept = 0;
+		const uint64_t frames = at(12.0);
+		size_t next = 0;
+		for (uint64_t f = 0; f < frames; ++f) {
+			for (; next < steps.size() && steps[next].frame <= f; ++next)
+				for (auto *m : {cold.get(), kept.get()}) {
+					if (steps[next].knob >= 0)
+						m->setKnob(steps[next].knob, steps[next].value);
+					for (const auto b : steps[next].midi)
+						m->midiIn(b);
+				}
+			const auto c0 = std::chrono::steady_clock::now();
+			cold->runFrame();
+			const auto c1 = std::chrono::steady_clock::now();
+			kept->runFrame();
+			const auto c2 = std::chrono::steady_clock::now();
+			worstCold = std::max(worstCold, uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(c1 - c0).count()));
+			worstKept = std::max(worstKept, uint64_t(std::chrono::duration_cast<std::chrono::microseconds>(c2 - c1).count()));
+			for (int j = 0; j < virusc::Machine::kOutputs; ++j)
+				differing += cold->out(j) != kept->out(j);
+		}
+		check(sameBoot && differing == 0,
+		      juce::String("a board with a rehearsed DSP engine boots to a new engine's state (") + (sameBoot ? "the same" : "DIFFERENT") +
+		          ") and plays the same, frame for frame: " + juce::String(int64_t(differing)) +
+		          " samples differ in 12 s of notes, knobs, programs; slowest frame " + juce::String(worstCold / 1000.0, 2) +
+		          " ms with a new engine, " + juce::String(worstKept / 1000.0, 2) + " ms rehearsed");
 	}
 
 	std::printf(g_failures ? "%d FAILED\n" : "All passed\n", g_failures);

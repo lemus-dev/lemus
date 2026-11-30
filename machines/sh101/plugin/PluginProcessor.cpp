@@ -7,7 +7,7 @@
 namespace {
 using Id = SH101Processor::Id;
 
-juce::String sliderText(float v) { return juce::String(v * 10.0f, 1); }
+juce::String sliderText(float v) { return juce::String(v * 10.0f, 2); }
 
 // Every panel control the synth board sees: a change wakes a sleeping voice.
 bool sameControls(const sh101::Controls &a, const sh101::Controls &b)
@@ -87,8 +87,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout SH101Processor::createLayout
 	p.push_back(slider(Id::volume, "Volume", 0.7f));
 	p.push_back(std::make_unique<AudioParameterFloat>(
 		ParameterID{Id::tune, 1}, "Tune", NormalisableRange<float>(0.0f, 1.0f, 0.0f), 0.5f,
-		AudioParameterFloatAttributes().withStringFromValueFunction(
-			[](float v, int) { return String((v - 0.5f) * 10.0f, 1); })));
+		AudioParameterFloatAttributes()
+			.withStringFromValueFunction([](float v, int) { return String((v - 0.5f) * 10.0f, 2); })
+			.withValueFromStringFunction([number](const String &t) { return jlimit(0.0f, 1.0f, number(t) / 10.0f + 0.5f); })));
 	p.push_back(slider(Id::portamento, "Portamento", 0.0f));
 	p.push_back(choice(Id::portaMode, "Portamento Mode", {"On", "Auto", "Off"}, 2));
 	p.push_back(slider(Id::bendVco, "Bend VCO", 0.2f));

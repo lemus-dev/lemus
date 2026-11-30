@@ -135,6 +135,11 @@ void LemusProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	// The wrapper holds the callback lock around this call; machines are swapped under it.
 	if (auto *m = m_machine.get()) {
 		m->setPlayHead(getPlayHead());
+		if (kInstrument) {
+			if (std::exchange(m_bypassed, false))
+				releaseHeld(midi);
+			trackMidi(midi);
+		}
 		m->processBlock(buffer, midi);
 		return;
 	}
@@ -147,6 +152,47 @@ void LemusProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		else
 			buffer.clear(ch, 0, buffer.getNumSamples());
 	}
+}
+
+void LemusProcessor::processBlockBypassed(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
+{
+	m_bypassed = true;
+	AudioProcessor::processBlockBypassed(buffer, midi);
+}
+
+void LemusProcessor::trackMidi(const juce::MidiBuffer &midi)
+{
+	for (const auto meta : midi) {
+		if (meta.numBytes < 3)
+			continue;
+		const int status = meta.data[0] & 0xf0, ch = meta.data[0] & 0x0f, d1 = meta.data[1] & 127, d2 = meta.data[2] & 127;
+		if (status == 0x90 && d2 > 0)
+			m_heldNotes[size_t(ch)].set(size_t(d1));
+		else if (status == 0x80 || status == 0x90)
+			m_heldNotes[size_t(ch)].reset(size_t(d1));
+		else if (status == 0xb0 && d1 == 64)
+			m_sustained = uint16_t(d2 >= 64 ? m_sustained | (1u << ch) : m_sustained & ~(1u << ch));
+		else if (status == 0xb0 && (d1 == 120 || d1 == 123)) // all sound off, all notes off
+			m_heldNotes[size_t(ch)].reset();
+	}
+}
+
+void LemusProcessor::releaseHeld(juce::MidiBuffer &midi)
+{
+	const bool any = m_sustained != 0 || std::any_of(m_heldNotes.begin(), m_heldNotes.end(), [](const auto &b) { return b.any(); });
+	if (!any)
+		return;
+	m_releaseMidi.clear();
+	for (int ch = 0; ch < 16; ++ch) {
+		for (int note = 0; note < 128; ++note)
+			if (m_heldNotes[size_t(ch)][size_t(note)])
+				m_releaseMidi.addEvent(juce::MidiMessage::noteOff(ch + 1, note), 0);
+		if (m_sustained >> ch & 1)
+			m_releaseMidi.addEvent(juce::MidiMessage::controllerEvent(ch + 1, 64, 0), 0);
+	}
+	m_releaseMidi.addEvents(midi, 0, -1, 0); // after the releases: a note played again at sample 0 sounds
+	midi.swapWith(m_releaseMidi);
+	m_releaseMidi.clear();
 }
 
 std::vector<lemus::RomSpec> LemusProcessor::missingRoms(const lemus::MachineInfo &info)
@@ -326,6 +372,9 @@ void LemusProcessor::install(const lemus::MachineInfo &info, std::unique_ptr<juc
 			m_slots[size_t(i)]->setTarget(i < params.size() ? params[i] : nullptr);
 		old = std::exchange(m_machine, std::move(machine));
 		m_info = &info;
+		m_heldNotes = {}; // the new machine holds no notes
+		m_sustained = 0;
+		m_bypassed = false;
 		m_missingId.clear();
 		m_missingState.reset();
 	}

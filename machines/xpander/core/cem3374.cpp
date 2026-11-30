@@ -6,6 +6,13 @@
 
 namespace xpander {
 
+// The event search's lambdas inlined (as calls they took 8 % of six voices' time).
+#if defined(_MSC_VER) && !defined(__clang__)
+#define XPANDER_INLINE_LAMBDA
+#else
+#define XPANDER_INLINE_LAMBDA __attribute__((always_inline))
+#endif
+
 namespace {
 constexpr double kNever = std::numeric_limits<double>::infinity();
 
@@ -47,7 +54,7 @@ void Cem3374::reset()
     m_triBlep.reset(0);
     m_sawBlep.reset(0);
     m_pulseBlep.reset(0);
-    m_triOut = m_sawOut = m_pulseOut = m_dropAt = m_hz = 0;
+    m_triOut = m_sawOut = m_pulseOut = m_dropAt = 0;
 }
 
 void Cem3374::advance(double dt, double i)
@@ -70,6 +77,14 @@ void Cem3374::tick(double vcIn, double iExtra, double pwSaw, double syncAt)
     const double T = 1.0 / m_rate;
     const double vth = params.vTh;
     const double tau = params.rHf * params.cHf;
+    // e^(-T / tau), the HF network's decay over a whole sample: every sample's first search for an
+    // event looks that far ahead (kept: the same value as computing it).
+    if (!(T == m_eTKey && tau == m_eTauKey))
+    {
+        m_eTKey = T;
+        m_eTauKey = tau;
+        m_eT = std::exp(-T / tau);
+    }
     if (!(vcIn == m_kVc && iExtra == m_kIx))
     {
         m_kVc = vcIn;
@@ -83,34 +98,36 @@ void Cem3374::tick(double vcIn, double iExtra, double pwSaw, double syncAt)
     auto cur = [&](int dir) { return dir > 0 ? iUp : iDown; };
     double i = cur(m_dir);
     pwSaw -= m_kPwShift; // lower currents: the saw reads lower, the pulse stays high longer
-    m_hz = m_kI / (2 * params.cT * vth);
     m_dropAt = 0;
 
     auto slope = [&](int dir) { return dir * cur(dir) / params.cT + (dir * cur(dir) - m_vn / params.rHf) / params.cHf; };
     // Seconds until dir * (pin - target) reaches 0 (it rises monotonically), within `horizon`.
-    auto timeTo = [&](double target, double horizon) {
+    auto timeTo = [&](double target, double horizon) XPANDER_INLINE_LAMBDA {
         const double a = m_dir * i * params.rHf;
-        auto f = [&](double t) {
-            const double p = m_x + m_dir * i / params.cT * t + a + (m_vn - a) * std::exp(-t / tau);
+        // f at t, with e = e^(-t / tau): exp(-0) is exactly 1, and the whole sample's is kept (m_eT).
+        auto f = [&](double t, double e) XPANDER_INLINE_LAMBDA {
+            const double p = m_x + m_dir * i / params.cT * t + a + (m_vn - a) * e;
             return m_dir * (p - target);
         };
-        if (f(0) >= 0)
+        const double f0 = f(0, 1.0);
+        if (f0 >= 0)
             return 0.0;
-        if (f(horizon) < 0)
+        if (f(horizon, horizon == T ? m_eT : std::exp(-horizon / tau)) < 0)
             return kNever;
         double lo = 0, hi = horizon;
-        double t = std::clamp(-f(0) / std::max(1e-30, m_dir * slope(m_dir)), lo, hi);
+        double t = std::clamp(-f0 / std::max(1e-30, m_dir * slope(m_dir)), lo, hi);
         ++m_stats.solves;
         bool converged = false;
         int k = 0;
         for (; k < 8; ++k)
         {
-            const double v = f(t);
+            const double e = std::exp(-t / tau);
+            const double v = f(t, e);
             if (v < 0)
                 lo = t;
             else
                 hi = t;
-            const double d = m_dir * (m_dir * i / params.cT - (m_vn - a) / tau * std::exp(-t / tau));
+            const double d = m_dir * (m_dir * i / params.cT - (m_vn - a) / tau * e);
             double tn = d > 0 ? t - v / d : 0.5 * (lo + hi);
             if (!(tn > lo && tn < hi))
                 tn = 0.5 * (lo + hi);
@@ -140,12 +157,13 @@ void Cem3374::tick(double vcIn, double iExtra, double pwSaw, double syncAt)
             for (int r = 0; r < 64 && !converged; ++r)
             {
                 ++k;
-                const double v = f(t);
+                const double e = std::exp(-t / tau);
+                const double v = f(t, e);
                 if (v < 0)
                     lo = t;
                 else
                     hi = t;
-                const double d = m_dir * (m_dir * i / params.cT - (m_vn - a) / tau * std::exp(-t / tau));
+                const double d = m_dir * (m_dir * i / params.cT - (m_vn - a) / tau * e);
                 double tn = 0.5 * (lo + hi);
                 if (d > 0)
                 {

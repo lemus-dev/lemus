@@ -26,7 +26,7 @@ set(QV_PLUGIN_INCLUDES ${QV_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHINES_DIR})
 set_source_files_properties(${QV_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${QV_PLUGIN_INCLUDES}")
 
 lemus_machine(qv fx)
-lemus_plugin(qv NAME "al-fx-quad" CODE Aqua VERSION 0.1.0 STAGE beta STANDALONE MIDI_OUT
+lemus_plugin(qv NAME "al-fx-quad" CODE Aqua VERSION 0.1.1 STAGE beta STANDALONE MIDI_OUT
   DESCRIPTION "Emulation of the Alesis QuadraVerb and QuadraVerb Plus. Not affiliated with Alesis.")
 function(lemus_add_qv target)
   target_sources(${target} PRIVATE ${QV_DIR}/qv.cpp ${QV_PLUGIN_SOURCES})

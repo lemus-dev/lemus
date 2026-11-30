@@ -7,21 +7,12 @@
 #include <cstring>
 #include <cstdio>
 #include <cstdlib>
-#include <thread>
-#if JUCE_MAC
-#include <pthread.h>
-#elif JUCE_WINDOWS
-#ifndef NOMINMAX
-#define NOMINMAX // windows.h's min and max macros would break std::min and std::max
-#endif
-#include <windows.h>
-#endif
 
 using tr909::Machine;
 using tr909::Voice;
 
 namespace {
-juce::String knobText(float v) { return juce::String(v * 10.0f, 1); }
+juce::String knobText(float v) { return juce::String(v * 10.0f, 2); }
 
 // The v4.0 firmware keeps its sync mode in bits 0-1 of VV:63 (0 INT, 1 MIDI, 2 DIN); SHIFT + TEMPO
 // MODE (TAPE SYNC) steps it INT -> MIDI -> DIN -> INT, while the sequencer is stopped
@@ -175,32 +166,6 @@ TR909Processor::TR909Processor(const juce::MemoryBlock *firmware, const juce::Me
 		if (tr909::factoryRam(static_cast<const uint8_t *>(v1->getData()), v1->getSize(), *ram))
 			m_factory = std::move(ram);
 	}
-	// Worker threads for the voices' jobs: two besides the host's audio thread, at the priority of
-	// audio work, in the host's audio workgroup once it says which (macOS). The toms' job and the
-	// snare's take the longest and the rest fit in beside them, so more threads don't shorten the
-	// block; they cost cycles waking, waiting and on colder cores (tr909bench at 48 kHz: the busy
-	// kit 2.80 G cycles a second with six, 2.41 G with two, its worst block the same).
-	const int cores = int(std::thread::hardware_concurrency());
-	int workers = std::clamp(cores - 2, 0, 2);
-	if (const char *w = std::getenv("TR909_WORKERS")) // tools: 0 runs every job on the caller
-		workers = std::clamp(std::atoi(w), 0, 6);
-	m_tokens.resize(size_t(workers));
-	m_parallel = std::make_unique<tr909::Parallel>(
-		workers,
-		[](int) {
-#if JUCE_MAC
-			pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
-#elif JUCE_WINDOWS
-			SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
-#endif
-		},
-		[this](int index) {
-			const juce::SpinLock::ScopedLockType lock(m_workgroupLock);
-			m_tokens[size_t(index)].reset();
-			if (m_workgroup)
-				m_workgroup.join(m_tokens[size_t(index)]);
-		});
-	m_board.setParallel(m_parallel.get());
 	if (m_factory) // a new instance is a new 909; a session's own RAM replaces it
 		m_machine.setRam(m_factory->data(), m_factory->size());
 	warmStart(); // a new instance is a 909 that is on (the board at its operating points: prepare)
@@ -359,6 +324,8 @@ void TR909Processor::syncFresh(bool running)
 	m_held = false;
 	m_hostWasPlaying = m_startSent = running && (m_machine.iram(kSyncModeAddr) & 3) == 1;
 	m_nextClock = -1e9;
+	m_tailClocks = 0;
+	m_sppAt = -1;
 }
 
 void TR909Processor::setKey(Key key, bool down)
@@ -473,10 +440,34 @@ void TR909Processor::planStart(double clock)
 	const int s = int(std::min(16383.0, std::max(0.0, std::ceil((clock - kStartLate + 1e-6) / 6.0))));
 	m_startClock = 6.0 * s;
 	m_lastClock = m_startClock - 1;
+	m_sppAt = -1;
 	if (s == 0)
 		m_startMsg = {0xfa};
 	else
 		m_startMsg = {0xf2, uint8_t(s & 127), uint8_t((s >> 7) & 127), 0xfb};
+	m_sppGap = s == 0 ? 0.0 : locateSeconds(s);
+}
+
+// The firmware takes a song position only in track play, stopped (VV:63 bit 7, 16FE), and finds it
+// in its main loop (1A6E): from the track's first measure (VV:75/76) a measure at a time, 0.27 ms a
+// measure, each counted as its pattern's last step in 16ths (a 32nd measure of 16 steps counts 16:
+// track 1 of the factory set, tr909plugintest --trackplay). A continue that comes before it has
+// done starts the track where it stopped, or a 16th or two behind.
+double TR909Processor::locateSeconds(int s) const
+{
+	if ((m_machine.iram(kSyncModeAddr) & 0x80) == 0)
+		return 0.0;
+	const auto &ram = m_machine.ram();
+	int addr = m_machine.iram(0x75) | m_machine.iram(0x76) << 8;
+	const int bank = addr & 0xf000;
+	int measures = 0;
+	for (int sixteenths = 0; sixteenths < s && measures < 896; ++measures, ++addr) {
+		if (bank < 0x2000 || bank > 0x3000 || (addr & 0xfff) < 0xc00 || (addr & 0xfff) > 0xf7f)
+			break; // (a cartridge, or past the measures)
+		const uint8_t m = ram[size_t(addr - 0x2000)];
+		sixteenths += (ram[size_t(bank - 0x2000 + 0xf80 + 8 * (m >> 4) + 2 * ((m >> 2) & 3))] & 15) + 1;
+	}
+	return kSppGap + kLocatePerMeasure * measures;
 }
 
 // The host's transport as the 909's MIDI clock in SYNC. A jump of the playhead while playing (a
@@ -538,13 +529,32 @@ void TR909Processor::runSync(const Transport &t, int n, std::vector<std::pair<in
 	// holds SHIFT spoils the start after it
 	const bool synced = wantMidiSync && t.playing && mode == 1 && m_syncMacro <= 0;
 	if (!synced) {
-		if (m_hostWasPlaying)
+		if (m_hostWasPlaying) {
+			const bool started = m_startSent;
 			stop(0);
+			if (started && m_lastF8At >= 0 && m_samplesPerClock > 0 && m_samplesPerClock < m_rate) {
+				m_tailClocks = kTailClocks;
+				m_tailNext = m_lastF8At + int64_t(std::ceil(m_samplesPerClock));
+			}
+		}
+		// the clock after the stop, on the host's grid, each after the stop itself
+		while (m_tailClocks > 0 && mode == 1) {
+			const int64_t due = std::max(m_tailNext, std::max(m_transportAt, m_stopDue));
+			if (due >= blockStart + n)
+				break;
+			events.push_back({int(std::max<int64_t>(0, due - blockStart)), {0xf8}});
+			m_lastF8At = due;
+			m_tailNext = due + int64_t(std::ceil(m_samplesPerClock));
+			--m_tailClocks;
+		}
 		m_hostWasPlaying = m_held = false;
 		m_startClock = -1;
+		m_sppAt = -1;
 		return;
 	}
+	m_tailClocks = 0;
 	const double perSample = t.bpm / 60.0 / m_rate * 24.0;
+	m_samplesPerClock = 1.0 / perSample;
 	double base = t.ppq * 24.0; // the host's clock count at this block's first sample
 	const double loopStart = t.loopStart * 24.0, loopEnd = t.loopEnd * 24.0;
 	const bool looping = t.looping && loopEnd > loopStart + 1.0;
@@ -573,13 +583,26 @@ void TR909Processor::runSync(const Transport &t, int n, std::vector<std::pair<in
 				at = int(std::max<int64_t>(at, std::max(m_transportAt, m_stopDue) + gap - blockStart));
 				if (at >= n)
 					break; // at the next block
-				events.push_back({at, m_startMsg});
+				if (m_startMsg.size() > 1 && m_sppGap > 0) { // track play: the song position, then the continue once it is found
+					if (m_sppAt < 0) {
+						events.push_back({at, {m_startMsg.begin(), m_startMsg.end() - 1}});
+						m_sppAt = blockStart + at;
+					}
+					at = int(std::max<int64_t>(at, m_sppAt + int64_t(std::ceil(m_sppGap * m_rate)) - blockStart));
+					if (at >= n)
+						break; // at the next block
+					events.push_back({at, {m_startMsg.back()}});
+					m_sppAt = -1;
+				} else {
+					events.push_back({at, m_startMsg});
+				}
 				m_transportAt = blockStart + at;
 				m_startClock = -1;
 				m_startSent = true;
 			}
 			events.push_back({at, {0xf8}});
 			m_lastClock = c;
+			m_lastF8At = blockStart + at;
 			floor = at;
 		}
 		// the loop's end coming: stopped kStopGap before it, after the clocks before it
@@ -693,8 +716,62 @@ void TR909Processor::midiOutByte(uint8_t b, int at, juce::MidiBuffer &out)
 	out.addEvent(need == 1 ? juce::MidiMessage(m_outStatus, m_outData[0]) : juce::MidiMessage(m_outStatus, m_outData[0], m_outData[1]), at);
 }
 
+namespace {
+// Tools: TR909_BLOCKLOG=FILE writes a line per block: the sample it starts at, its instructions, those
+// outside the board's jobs, each job's (toms, SD, BD, HH, cymbals, HC, RS, the jack board), then e<voices
+// with an edge> a<voices awake> c<board renders> b<circuits rebuilt> l<step sizes' systems built>
+// z<linearisations tried> k<1: the knobs moved>, the voices as bits in Voice's order, in hex.
+uint64_t blockInstructions() { return tr909::VoiceBoard::threadInstructions(); }
+struct BlockLog {
+	FILE *f = nullptr;
+	BlockLog()
+	{
+		if (const char *p = std::getenv("TR909_BLOCKLOG"))
+			f = std::fopen(p, "w");
+	}
+	~BlockLog()
+	{
+		if (f)
+			std::fclose(f);
+	}
+};
+BlockLog &blockLog()
+{
+	static BlockLog l;
+	return l;
+}
+} // namespace
+
 void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
 {
+	FILE *const logFile = tr909::VoiceBoard::costing() ? blockLog().f : nullptr;
+	const uint64_t logI0 = logFile ? blockInstructions() : 0;
+	const auto logB0 = tr909::circuit::g_buildCounts;
+	bool logControls = false;
+	struct LogLine {
+		FILE *f;
+		int64_t at;
+		uint64_t i0;
+		tr909::circuit::BuildCounts b0;
+		TR909Processor &p;
+		bool &controls;
+		~LogLine()
+		{
+			if (!f)
+				return;
+			const uint64_t total = blockInstructions() - i0;
+			const auto c = p.m_board.takeCost();
+			const auto &b = tr909::circuit::g_buildCounts;
+			uint64_t board = 0;
+			for (auto j : c.job)
+				board += j;
+			std::fprintf(f, "%lld %llu %llu", (long long)at, (unsigned long long)total, (unsigned long long)(total - board));
+			for (auto j : c.job)
+				std::fprintf(f, " %llu", (unsigned long long)j);
+			std::fprintf(f, " e%x a%x c%d b%ld l%ld z%ld k%d\n", c.edges, c.awake, c.calls, b.builds - b0.builds, b.levels - b0.levels,
+			             b.linearizes - b0.linearizes, controls ? 1 : 0);
+		}
+	} logLine{logFile, m_samples, logI0, logB0, *this, logControls};
 	// The plugin wrappers lock and check the processor they host: in the Lemus plugins that is the
 	// host shell (host/LemusProcessor), which calls this directly. So this processor's own lock
 	// (setStateInformation's RAM) and suspendProcessing are taken here.
@@ -747,6 +824,7 @@ void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	{
 		const auto c = currentControls();
 		if (std::memcmp(&c, &m_lastControls, sizeof c) != 0) {
+			logControls = true;
 			m_board.setControls(c);
 			m_lastControls = c;
 			m_asleep = false;
@@ -898,6 +976,9 @@ void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	}
 	renderTo(n);
 	m_samples += n;
+	// once the knobs stop: what their move left the circuits to build, a little each block, before
+	// a trigger's edge would build it in its own (bit for bit the same)
+	m_board.spare(std::max(1, n / 64));
 	midi.swapWith(midiOut); // out: the MIDI OUT jack's messages, not the input
 	if (!m_asleep && !m_probing && m_board.asleep())
 		m_asleep = true;
@@ -929,16 +1010,6 @@ void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	s.running = m_running;
 	const juce::SpinLock::ScopedLockType lock(m_snapLock);
 	m_snap = s;
-}
-
-void TR909Processor::audioWorkgroupContextChanged(const juce::AudioWorkgroup &workgroup)
-{
-	{
-		const juce::SpinLock::ScopedLockType lock(m_workgroupLock);
-		m_workgroup = workgroup;
-	}
-	if (m_parallel)
-		m_parallel->rejoin();
 }
 
 TR909Processor::Snapshot TR909Processor::snapshot() const

@@ -280,7 +280,10 @@ found it, and what is planned. "Real" is a Rev 1 unit (two KORG35s) unless it sa
 
 - **CPU:** `ms20bench`'s `everything-44k` under 60 % of a core at 48 kHz (raised 2026-11-23 for the
   KORG35s at 8x, which take the grit and ticks out of their self-oscillation near the top; 52 %
-  since 2026-11-22 for the trapezoidal gain stages). Last measured (2026-11-24, CPU round 4: the
+  since 2026-11-22 for the trapezoidal gain stages). Last measured (2026-11-29, CPU round 8, one
+  thread, `ms20bench time 5`, load average 8): everything-44k 47.8 % of a core, the other workloads
+  16-22 %; worst 64-sample block 72-77 %, everything-44k 108 % (a note event at 0.51 s), Rev 2
+  86-111 %. Before (2026-11-24, CPU round 4: the
   control side on a second thread; best of 6 rounds beside the round-3 build, load average 4-8):
   43.2 % of a core on the caller's (audio) thread, 50.8 % over both threads (one thread: 49.2 %);
   the other workloads 14-19 % on the audio thread, 19-26 % over both. Worst 64-sample block:
@@ -291,7 +294,21 @@ found it, and what is planned. "Real" is a Rev 1 unit (two KORG35s) unless it sa
   machine), over both threads scream-rev2 40-41 % (Rev 1 26 %), everything-rev2-44k 46-47 % (Rev 1
   53-54 %: its LPF self-oscillates at 8x), selfosc-rev2 28-29 % (20 %); worst 64-sample blocks
   everything-rev2-44k 0.94x, everything-44k 0.85-0.88x, the rest 0.77-0.84x.
-- **Check set baseline:** 2026-11-25 (accuracy round 13), golden renders `build/ms20-golden-28`;
+- **The LPF's top** (`ms20bench` `top-*`, a note held at CUTOFF/PEAK 10/10, 10/9.5, 10/9, 9.5/10;
+  since 2026-11-30, the LPF at 16x near its top): 24,000, 19,200, 17,000 and 18,500 Mins/s (4,340,
+  3,420, 3,010 and 3,310 Mcyc/s; about 100, 79, 70 and 76 % of a core); everything-44k 11,260
+  Mins/s, 2,020 Mcyc/s. Before (2026-11-29): 40,300, 18,300, 15,800, 18,500 (Plan 3 (a)).
+- **Check set baseline:** 2026-11-30 (the LPF at 16x near its top), golden renders
+  `build/ms20-golden-35` (golden-34 byte for byte but top-48k, top-peak95, top-peak9); SPICE 78/78;
+  corners 0 failing, 1 KNOWN (EG 2 10 into both at 44.1 kHz, flatness 0.252: 16x's own), 0
+  unconverged (`--rev2` 2 KNOWN, as before); service, plugintest, the host tests, `sleep`, `boot`
+  and auval pass. Before: 2026-11-29 (CPU round 9), golden renders `build/ms20-golden-34`
+  (golden-33 byte for byte, and the four `top-*` workloads); SPICE 78/78; corners 0 failing, 0
+  KNOWN, 0 unconverged (`--rev2` 2 KNOWN); service, plugintest, the host test, `sleep`, `boot`
+  pass. Before: 2026-11-29 (CPU round 8), golden renders `build/ms20-golden-33` (byte for
+  byte golden-32, accuracy round 15's); SPICE 78/78; corners 0 failing, 0 KNOWN, 0 unconverged
+  (`--rev2` 2 KNOWN); service, plugintest, the host test, `sleep`, `boot` and auval pass. Before:
+  2026-11-25 (accuracy round 13), golden renders `build/ms20-golden-28`;
   SPICE 78/78; corners 0 failing, 0 KNOWN, 0 unconverged (`--rev2` 2 KNOWN); service, plugintest
   (+ `--panel`), the host test, `threads`, `sleep`, `boot` and auval pass. Before: 2026-11-24 (accuracy round 12, drift), golden renders
   `build/ms20-golden-24`; the rest as round 11's (corners 0 failing, 3 KNOWN at the flatness
@@ -341,22 +358,140 @@ found it, and what is planned. "Real" is a Rev 1 unit (two KORG35s) unless it sa
 1b. Accuracy: the KORG35s' device noise (above): noise sources into C15/C28's nodes at the measured
    skirt's level, both filters; a few percent of CPU.
 2. Accuracy: noise's 1/f and burst components (no recording isolates them).
-3. CPU: the worst block (everything-44k 0.94x since round 4: the first block of a key change, at
-   3.10 and 4.10 s, where the keyboard block, kbd.cir at 2x, takes 0.8 ms on the control thread,
-   longer than the audio path's 0.6 ms beside it; the note events' EG 2 + EG 1 + LPF blocks a few
-   blocks later now overlap and take about half what they did). (a) ~~The control blocks on a second thread~~ (done
-   2026-11-24, CPU round 4: worst blocks -9 to -20 %, everything-44k -16 %; not the -30 % hoped, as
-   the worst block is now the keyboard's alone; over both threads +2 to +6 % CPU, bass +15 %).
-   What's left, by size (fidelity-neutral trimming used up, 2026-11-24, after rounds 5-7): every
-   remaining lever trades something. The keyboard's spike at a key change is now the comparator
-   flips' sixteenths (their edges to 0.7 us): eighths take its iterations down 20-30 % and the
-   average 1 %, but move notes 0.2-0.34 cents and scream's level 0.2 dB; a contact closing over a
-   few samples would need the switch element continuous (every netlist's switches);
-   (b) the LPF's Newton while it self-oscillates above the audio band (2.26 s of everything-44k's
-   5 s; 2.9 iterations, 1.55 factorisations a step at 8x): a three-point predictor (not bit-exact,
-   within the solver's tolerance), or 4x there (a fidelity trade: its H5 folds into the band);
-   (c) EG 2's linear-mode re-entry, 120-250 us a time after a note (rebuilding its state-space
-   matrices around new operating points; not cacheable).
+3. CPU: the worst blocks. Measured since 2026-11-29 with `lemusdeadline_instrument ms20 --paced`
+   at 128 and 1024 (tests/deadline.cpp: notes, chords, every knob swept, as a DAW's audio thread)
+   and, for the machine alone, a free-running replay of the same workload. After round 8 (below),
+   by size:
+   (a) **Decision: the LPF near its top with PEAK high doesn't run in real time.** Since 2026-11-30
+   (the LPF at 16x near its top, Done) a held note at CUTOFF 10 PEAK 10 is about one core
+   (24,000 Mins/s; paced p99 101-103 % at 128 and 1024): still over its deadline, still open.
+   Before it: a held note,
+   free-running, share of a core at 48 kHz: CUTOFF 10 PEAK 10 about 200 % (the LPF self-oscillates
+   at 50 kHz; at 8x its full steps can't follow it, so the solver holds quarters every sample:
+   12,500 iterations and 7,500 sparse factorisations a 128-sample block); CUTOFF 9.5 PEAK 10 87 %;
+   CUTOFF 10 PEAK 9.5 80 %, PEAK 9 69 %, PEAK 8 59 % (worst blocks 105-200 %); CUTOFF 9 PEAK 10
+   55 %, CUTOFF 8 PEAK 10 42 %; the default patch 22 %. CUTOFF's default is 10, so PEAK turned up
+   from the default patch gets there. Not a spike: no buffer size helps (the deadline test's one
+   block over at 1024 is the LPF PEAK sweep's top, 164-168 %). Tried (Tried and dropped): the
+   filters at 16x (128 % at 10/10, worse below it), no hold (worse), a predictor in the held
+   quarters (dearer). What would settle it: full steps at 8x that follow a 30-50 kHz
+   self-oscillation (the solver), or a cheaper model of the filter there (the oscillation is above
+   every output's band; what it does to the signal through it is what is heard). Either moves the
+   sound: it waits on a decision.
+   Measured 2026-11-29 (`MS20_HOLDDEBUG=1` and `=2`, the `top-*` workloads): at 10/10 a trial full
+   step converges in 97 % of held samples (9.5 iterations) and fails in 3 %; of the converged,
+   10 % agree with the quarters within 1 mV, 27 % differ by 1-10 mV, 40 % by 10-30, 17 % by
+   30-100 and 6 % by more (the output swings 2.5 V). So the hold won't let go because full steps
+   disagree, as the trapezoidal rule's error at 8x, about (wh)^3 / 12 of the swing, says, not
+   because they fail. The quarters take 3.1 iterations and 1.84 factorisations each: a chord step
+   from the last quarter's factorisation that doesn't shrink the residual (D20/D21, the clipping
+   diodes, moved on), then two fresh ones. 10/9.5 and 10/9 never hold (8x full steps out of linear
+   mode, 4.7 and 4.0 iterations a step); 9.5/10 holds 8 % of the time.
+   The top case's audible spectrum hangs on the step: against the LPF at 64x (full steps, about
+   3x the cost), ours now (quarters at 32x) is 1.8-5.3 dB darker from 3.2 kHz up and has 6-17 dB
+   more below the note's fundamental (content folded from the oscillation's harmonics), 32x full
+   steps within 0.9 dB above 200 Hz, 16x full steps 0.9-2.6 dB darker. Options, patches in
+   `build/ms20-lpf-options/` (against the 2026-11-29 round 9 commit):
+   **Why 8x is wrong near the top (2026-11-29):** the LPF self-oscillates at CUTOFF 10 from PEAK 9
+   up (30-55 kHz at its loop node, 0.13-0.16 V rms at every step size), and at 8x its period locks
+   to a whole number of steps: 8 (44.1 kHz at a 44.1 kHz rate) over PEAK 9.25-9.45, 7 (50.4 kHz)
+   over 9.55-9.72, 6 (58.8 kHz) at 9.75, where at 64x it glides from 41.4 to 49.7 kHz; 16x stays
+   within about 1.5 % (13 steps, 54.2 kHz against 53.3 at PEAK 10), 32x within 0.8 %. Through the
+   locks SIGNAL OUT is 0.5-5.7 dB under the 64x render, each jump of the lock (PEAK 9.53, 9.75) comes
+   with bursts between the note's harmonics (up to 6 dB over the 64x render's), and from 2.2 s of
+   the sweep failed full steps and the hold's flipping (full steps against quarters every few ms)
+   add more: what 397 plays as glitches from 1.62 s (PEAK 9.54). It isn't the circuit: the LPF at
+   32x, 64x and 128x full steps with no hold and Newton to 1e-8 V agree within 0.1-0.3 dB in level
+   (0.2-0.6 dB rms a band) over the whole sweep, and the 64x render with the hold logic on never
+   holds (the same to 0.1 dB). Nor is it the hold's integrator: its quarters are trapezoidal (backward
+   Euler only after an input's edge). At 48 kHz the locks sit at other PEAKs (8x is 384 kHz).
+   - ~~Decision: **the LPF at 16x near its top**~~: decided 2026-11-30, kept after the A/B (scenes
+     395-398); in the code since (Done). It was: a Rev 1 KORG35 with its CV over 4.5 V (about CUTOFF 9.7; down again
+     under 4.4) and PEAK 9 or more steps at 16x with Newton's tolerance 3 mV (the circuits' own
+     10 uV elsewhere). The zone is where 8x deviates: SIGNAL OUT at 8x against 64x is within 0.13 dB
+     at CUTOFF 9.5 and below at any PEAK, at CUTOFF 10 -0.15 dB at PEAK 8.5, -0.4 at 9, -0.5 to -0.75
+     at 9.3, -1.7 to -3.0 at 9.6 (44.1 and 48 kHz). At 16x the locks are too fine to hear: over 397 no
+     burst between the harmonics over the 64x render's own worst (within 1 dB; ours now 6-7 dB
+     over), the level within 0.2-0.85 dB of the 64x render and 0.8-1.6 dB rms a band; the looser
+     tolerance moves neither (1e-5 to 1e-2 V all within 0.05 dB in level), only the octave over
+     12.8 kHz, which at PEAK 9 comes out 1.5 dB over ours now's (both 5-7 dB over the 64x render's;
+     at PEAK 9.5 ours now is 9 dB over, this 3). Cost (Mins/s, load average 7, HEAD to this):
+     top-48k 40,300 to 24,000 (-40 %), top-peak95 18,200 to 19,200 (+5 %), top-peak9 15,800 to 17,000
+     (+8 %), top-cut95 (CUTOFF 9.5) and every other workload bit-exact. Paced, load average 2.9-6.8,
+     `--knobs "LPF Peak,Volume"`, two runs each: at 128 the held top's p99 169 to 103 %, its worst
+     214-218 to 145-150 %, 160 to 95 of 7,200 blocks over (VOLUME's boot, 154-175 %, the worst now);
+     at 1024 p99 165 to 101 %, worst 177-180 to 116-117 %, 19 to 10 of 900 over; the full workload
+     at 128 worst 204 to 153 % (the boot), 159 to 93 of 27,600 over, at 1024 186 to 119 %, 20 to 14.
+     Corners 0 failing, 0 unconverged, 1 KNOWN (EG 2 10 into both at 44.1 kHz, flatness 0.252: 16x's
+     own figure), plugintest passes. Real-unit scenes it changes: 125, 126, 127, 132, 139, 140, 141,
+     144, all within 0.1 dB a band against the recordings on average but 127 (17.5 to 12.4 dB, its
+     near-silent stretch past 15 kHz). Tried on the way: Newton's chord after a fresh step that shrank
+     the residual a hundredfold (no gain at 16x), a looser chord ratio (dearer), 32x with the same
+     tolerance (top-peak95 26,100-30,200: no closer below 12.8 kHz than 16x by more than 0.5 dB, and
+     worse band shape at 1e-2); not tried: prewarping C28/C29 for 16x (its frequency is pulled sharp
+     by the residual lock, not warped flat, so a fixed scale doesn't place it), splitting the filter
+     by rate (the oscillation runs through the whole block; only IC12B, the CV buffer, sits outside
+     the loop, 3 of 18 ports, and splitting it moves every patch), a Newton island (every device of a
+     volts-level 50 kHz oscillation moves each step).
+   - **The LPF at 32x while its PEAK is high** (`B-lpf-32x-while-peak-high.patch`; kept as the A/B's
+     `-test32` clips): a Rev 1
+     KORG35 with PEAK 8.5 or more and its CV over 4.0 V (down under 3.8; above about 25 kHz) steps
+     at 32x full steps; the rate moves a halving or doubling a sample (2 to 4 mid-sample) and from 4
+     up each sample publishes its third step's outputs of two samples before, so the delay doesn't
+     move. Against the 64x render over 397 (44.1 kHz, 40 ms windows): 0.06-0.21 dB in level on
+     average (worst 0.8), 0.3-0.5 dB rms a band, as 32x throughout; ours now 0.4-3.8 (worst 5.5) and
+     2.3-4.4. The top workloads within 0.12 dB in level and 0.2 dB in every octave from 200 Hz to
+     6.4 kHz (ours now up to 1.1 and 4 dB). Cost (Mins/s, HEAD to this): top-48k 40,300 to 41,000,
+     top-peak95 18,300 to 36,400 (+99 %, about 150 % of a core), top-peak9 15,800 to 33,700, top-cut95
+     18,500 to 33,600; every other workload bit-exact. Paced on a loaded machine the held top's
+     blocks stay as they are (it held quarters already). The same at 16x (`MS20_HOTOVER=4`): 0.3-0.8
+     dB in level, 0.8-1.4 dB rms a band, top-48k 28,600, top-peak95 23,700 (+30 %), top-peak9 21,400.
+     Corners: 0 failing, 0 unconverged, 1 KNOWN at 44.1 kHz (EG 2 10 into both, CUTOFFs and PEAKs
+     10: flatness 0.304; 32x throughout 0.229, ours now 0.163: the two filters intermodulate more the
+     finer the steps, and EG 2 moves their rates each note); the noisiest other case 0.183 (0.112).
+     Real recordings: of the real-unit scenes it changes 122, 123, 125-127, 132, 134, 139-141, 149;
+     the band shapes against the recordings move by 0.1 dB or less on average in all of them (127's
+     out-of-band stretch, the oscillation past 15 kHz, 7 dB louder at -60 dB), 273 stays
+     bit-identical. No recording holds a note at CUTOFF 10 with PEAK 9.2-9.8, so only the 64x render
+     speaks for that stretch. The fits were made with 8x there (rounds 13-15: D20/D21's knee, R161,
+     the scenes' knob readings), but none of them moves by more than 0.2 dB with it (nor with 16x):
+     no refit. A/B: Lemus AB scenes 395-398 (`private/ms20/reference/scenes/lpf-top/`, clips at
+     44.1 kHz: ko-mono-20 solved at 64x or the real unit, ours now, the 16x version above).
+   - **A converged trial ends the hold** (`C-accept-converged-8x-trials.patch`, 8x full steps at
+     the top): -26 % at 10/10, -6 % at 9.5/10, but 6-9 dB brighter from 1.6 kHz up and the content
+     between the harmonics 9 dB up (the oscillation's harmonics folded at 8x): away from the 64x
+     render. Not recommended.
+   - Left: Gauss-Legendre at 8x (2 stages, 4th order: no damping, 0.08 % flat at 50 kHz, and its
+     error per step about 1/100 of the trapezoidal rule's, which is what locks): the solver's step
+     matrices are built from each capacitor's one-step companion (`buildLevel`), so it needs a solver
+     path of its own, the 18 ports at two stage times solved together (36 unknowns). A 4th-order
+     composition of trapezoidal steps (1.35, -1.70, 1.35 of a step) would reuse the levels, but the
+     LPF's op-amp poles are integrated by backward Euler, which a negative step makes unstable.
+     Days, not hours; not tried. With any of these the top case stays over one core: real time at
+     both knobs' ends needs a cheaper model there or a change in what the ship gate asks of that
+     corner (Decision).
+   (b) POWER's boot (VOLUME out of its click): while the rails rise every block stays out of linear
+   mode for 13 ms: one 128-sample block 100-115 %, under 70 % at 1024. The unit's own boot; left.
+   Measured 2026-11-29 (paced, the knobs held at both ends): 155-207 % at 128 (five blocks a boot;
+   185 % twice on a quiet machine), 86-94 % at 1024. A power-on takes 4 ms of work a 128-sample block for five blocks, spread over
+   the board (kbd 22 %, lpf 20 %, eg2 13 %, hpf 13 %, vcoctl and eg1 8 %, mg 7 %): there is no
+   operating point to work out beforehand as the Minimoog's POWER has (a cold start is every
+   capacitor at 0 V); the cost is the transient itself. Rendering the boot ahead while POWER is off
+   is exact only for the inputs it assumed, and VOLUME is turned on through its click, so it moves
+   in every block of the boot (the deadline test's knob, a hand), as notes may. An exact version:
+   a second board renders the boot ahead with all but the VCA block (VOLUME is in `vca.cir`, which
+   nothing else reads), the VCA runs live on the recorded inputs, and at the boot's end the two
+   boards swap circuits; each render call checks the assumptions (controls but VOLUME, keys,
+   input, call lengths: the drift steps once a call) and falls back to working the boot out from
+   the switch. About 1-2 days with its plugintest check; not started.
+   (c) A note's blocks, about 2.5x the average: EG 2's sparse Newton (52 ports, about two
+   iterations a sample for 25 ms after a gate) and its re-entries into linear mode (33 us each since
+   round 8), the keyboard's Newton at 2x while IC13A slews (40 ms after each key, 0.7-2 us a step),
+   EG 1, vcoctl at the key's CV step; on top of the filters in linear mode (a quarter of a core at
+   the default patch, their limiter diodes relinearised about 1.7 times a step). The bit-exact
+   levers left are small (stepRows, the 52-port residual F i); the rest trade something: the
+   keyboard's flips in eighths (0.2-0.34 cents, 2026-11-24); a contact closing over a few samples
+   (every netlist's switches continuous); EG 2 back in linear mode sooner (dropped, below).
 4. UX: ~~POWER as a cold start~~ (done 2026-11-24, UX round 2); a MIDI CC map (the unit has no
    MIDI; the SH-101 maps every slider).
 5. ~~**Drift**~~ (done 2026-11-24, accuracy round 12, above; each instance its own seed since the
@@ -372,6 +507,34 @@ Reverb listings, repair blogs and threads (`private/ms20/reference/youtube/SOURC
 
 ## Tried and dropped
 
+- 2026-11-29 (the LPF's top): **the LPF at 16x while 8x holds** (`build/ms20-lpf-options/A-lpf-16x-
+  while-8x-holds.patch`; -27 % at CUTOFF/PEAK 10/10, bit-exact elsewhere). Decided against,
+  2026-11-29: in the A/B (scene 397, PEAK swept 9 to 10) the 64x render sounded clean and the most
+  real, ours now and this both glitch from 1.62 to 2.7 s: it only engages once 8x holds (PEAK
+  9.8), after the 8x lock has done its harm (Plan 3 (a)), and at 16x the oscillation settles about
+  0.1 s early. Its numbers: Plan 3 (a)'s history in git (2657aee).
+
+- 2026-11-29 (CPU round 9, the LPF's top, Plan 3 (a)): **the straight-line predictor in the held
+  quarters** (the research report's first step, 20-33 % expected): at 10/10 its self-tuning turns it
+  off after the first window (iterations not 5 % better); kept on, every form costs more. The ports
+  as the full steps predict them (junctions limited, a limiter's input not predicted): 3.9
+  iterations a quarter against 3.1, the limiter pair's stiff output thrown off (a first residual
+  of 40-500); every port predicted: 3.14 iterations, 1.77 factorisations, +10 % instructions; a
+  parabola: no better; predicted with a fresh factorisation from the first iteration: 2.45
+  iterations and 2.45 factorisations a quarter, +6.5 to +7 % instructions, +4 to +10 % cycles (a
+  factorisation costs more than the iteration it saves). Newton's first chord step already lands
+  on the linearised solution; what is left is the clipping diodes' curvature.
+  Newton's chord again after a fresh step that shrank the residual 100-fold (instead of fresh steps
+  to the end): -4.6 % at 10/10 in the held quarters, everywhere -2.7 to -4 % (10/9.5, 10/9,
+  everything-44k), but everything-44k's worst block 106 to 118 % (two runs) and not bit-exact: left.
+
+- 2026-11-29 (CPU round 8): with linearising cheaper, linear mode re-entered sooner after short runs
+  (`MS20_LINPAYS` 24, 12 against 48): more relinearising, notes and chords' blocks 5-10 % dearer.
+  At the LPF's top (CUTOFF 10, PEAK 10, Plan 3 (a)): the filters at 16x throughout
+  (`MS20_FILTER_OVER=4`) 128 % of a core instead of 200 %, but CUTOFF 10 PEAK 9 98 % instead of
+  69 %, CUTOFF 9.5 PEAK 10 101 % instead of 87 %; no hold (`MS20_NOHOLD`) 160 % with blocks to 37x
+  (full steps failing, then quarters). The keyboard's matrices cached per key (a key's rebuild is
+  44 us; EG 2's knobs' 60, vcoctl's 40, the filters' 20): not worth it beside the Newton after them.
 - 2026-11-27 (CPU, Rev 2): the VCA's linear-mode tolerance at 3e-4 or 1e-3 V (the default 1e-4):
   its renders within -84 dB of round 14's, but only 5 % off the VCA block (its windows at the
   floor).
@@ -471,6 +634,84 @@ Reverb listings, repair blogs and threads (`private/ms20/reference/youtube/SOURC
   self-oscillation's pitch moves 1.3 cents).
 ## Done
 
+- 2026-11-30, CPU and accuracy: **the LPF at 16x near its top.** Decided 2026-11-30: kept after the
+  A/B (scenes 395-398). A Rev 1 KORG35 with its cutoff CV over 4.5 V (about CUTOFF 9.7; back under
+  4.4) and PEAK 9 or more steps at 16x with Newton's tolerance 3 mV (`Machine::pickFilterRates`,
+  `Board::setOver`, `Board::setTolerance`): at 8x its self-oscillation locked to 8, 7 and 6 steps a
+  period, 0.5-5.7 dB under the converged level with a burst between the note's harmonics at each
+  jump (Plan 3 (a)). Against the LPF solved at 64x over scene 397 (PEAK 9 to 10 at CUTOFF 10):
+  level within 0.2-0.85 dB (ours before: 0.4-3.8, worst 5.5), 0.8-1.6 dB rms a band (2.3-4.4), no
+  burst over the 64x render's own worst (before 6-7 dB over). Every other workload bit-exact
+  (golden-35 is golden-34 but for top-48k, top-peak95, top-peak9). Mins/s: top-48k 40,300 to
+  24,000 (-40 %), top-peak95 18,200 to 19,200 (+5 %), top-peak9 15,800 to 17,000 (+8 %),
+  top-cut95 and the rest unchanged. Paced, three runs each on a quiet machine (load average
+  4.4-6.1; runs under a load average of 20 dropped): 48 kHz at 128 worst 153-159 % (VOLUME's
+  boot), LPF PEAK's 134-140 %, 98-103 of 27,600 blocks over (before: 204-229 %, 158-165); at 1024
+  119.5-119.7 % (LPF PEAK), 16-17 of 3,450 over (before 180-186 %, 19-20); 44.1 kHz at 128 worst
+  153-170 % (VOLUME's boot), LPF PEAK's 142-152 %, 60-135 of 25,348 over. Real-unit scenes:
+  125, 126, 127, 132, 139, 140, 141, 144 change, each within 0.1 dB a band against its recording
+  on average but 127 (17.5 to 12.4 dB, nearer, in its stretch past 15 kHz); no refit. Corners: the
+  one KNOWN case relabelled (EG 2 10 into both, CUTOFFs and PEAKs 10: flatness 0.252 at 44.1 kHz,
+  as 16x throughout gives; not "clean at 16x"). Check set: above. What is left at the top: Plan 3
+  (a), about one core while held.
+
+- 2026-11-29, CPU (round 9, the LPF's top measured): bit-exact (golden-33 byte for byte, the
+  `top-*` renders against the build before). `ms20bench time [N] [CASE]` prints Mins/s and Mcyc/s
+  (the fewest of N runs: instructions hold within 0.1 % under any load) and runs one workload if
+  asked; four workloads at the LPF's top, a note held at CUTOFF/PEAK 10/10, 10/9.5, 10/9, 9.5/10
+  (`top-*`, in the golden renders from golden-34). `MS20_HOLDDEBUG=1` prints each hold trial's
+  iterations, the capacitor or output it differs most at and the quarters' iterations a sample since
+  the last; `=2` tries a full step in every held sample for the record (undone: the result is the
+  same). What they showed, the options measured and the boot: Plan 3 (a) and (b); the predictor:
+  Tried and dropped. Paced at 128 (the deadline test settled 3 s, the knobs held at both ends, a
+  loaded machine): worst 197-229 % (LPF PEAK held at its top), 158-165 blocks over, VOLUME's boot
+  155-207 %; at 1024 180-197 % (254 % in a run under other sessions' load), 19-22 over, VOLUME
+  86-94 %. Check set: above.
+
+- 2026-11-29, CPU (round 8, the worst blocks): bit-exact against golden-32 on every workload and on
+  the deadline test's whole workload replayed (notes, chords, every knob swept: 1.8 M samples).
+  (1) **A linearisation solves its right sides side by side** (`luSolveCols`): `linearMatrices`'
+  15-70 solves (Zf = M^-1 F, K, kv) ran one dot product after another, latency-bound: a tenth of all
+  the plugin's time and a fifth of EG 2's re-entry into linear mode after a note. Now one solve
+  over every column at once, each column's arithmetic exactly luSolve's: for a size over 16 as
+  clang builds luSolveAny for arm64 (each dot product's first 8 floor(m / 8) terms with their
+  products rounded, a vectorised product and an ordered sum, the rest fused; checked against the
+  scalar loop column by column), sizes up to 16 column by column. EG 2's linearisation (52 ports)
+  33 us, the keyboard's, EG 1's and vcoctl's 6-10 us, the filters' 3.6 us. (2) A linearisation a
+  comparator's flip refuses is refused before the devices are evaluated (out of linear mode; the
+  keyboard tries every second sample for tens of milliseconds after a key). (3) No lookups by name
+  on the audio thread: applyControls' controls, the keys' contacts and the MVCA's cell set by places
+  found at build (`Board::controlRef`, `setControlAt`; a key made "key_N" and looked it up), the
+  plugin's parameters read by pointers found at construction (36 lookups by id every block).
+  Paced at 128 (`lemusdeadline_instrument ms20 --paced`, warm-up fixed in a796723, two runs each,
+  M5 Max under other sessions' load): avg 32.2-33.1 -> 28.6-29.5 %, p99.9 90.6-98.6 -> 78.6-84.7 %,
+  notes' worst 88-93 -> 75-79 %, chords' 94-96 -> 77-106 % (the 106 a loaded moment), misses 2-12
+  -> 4-8, all of them the LPF PEAK sweep's top (102-185 -> 159-167 %: Plan 3 (a)) and one VOLUME
+  boot (108 %). At 1024: avg 32.0 -> 28.5 %, notes' worst 61.6 -> 56.7 %, chords' 59.9 -> 54.7 %,
+  one block over in both (the LPF's top, 164 / 168 %). The machine alone (free-running, each
+  block's fastest of three): avg 33.6 -> 28.0 %, p99.9 98 -> 75.5 %, notes' worst 96 -> 76 %,
+  chords' 101 -> 75 %, blocks over 70 % 303 -> 38 of 14,100. `ms20bench time 5` (load average 8,
+  back to back): worst 64-sample blocks note 89 -> 72 %, bass 84 -> 73, scream 97 -> 77, selfosc
+  92 -> 73, everything-44k 112 -> 108, Rev 2 103-120 -> 86-111; cycles (best of three, load-proof)
+  note -5.7 %, bass -8.3, scream -9.1, everything-44k -3.4, selfosc -6.4, Rev 2 -1.7 to -10.9;
+  instructions only -1.0 to -4.3 % (the gain is latency, not instructions: Mins/s understates it).
+  The deadline test's earlier 2-3x paced figures were its own warm-up's demotion of the real-time
+  thread (fixed in a796723): with the warm-up paced, the paced worst is the free-running worst
+  within 10 %. What's left: Plan 3. Check set: above; auval passes.
+- 2026-11-29, UX (a rule for every Lemus plugin): **every knob reads its printed scale to two decimals** (was one;
+  VCO 2 PITCH already did): a tenth was too coarse to tune by. MASTER TUNE "+1.50", VOLUME "4.00".
+- 2026-11-28, CPU: **the plugin runs on one thread** (the rule for every Lemus plugin). Two crackle reports: forum t/81
+  (Logic, M4 Pro, even at a 1024 buffer; a CPU spike at each note and knob turn) and an email (Reaper,
+  2014 i7, 256; `MS20_THREADS=1` made no difference there). In a DAW-like test (a real-time audio
+  thread in an audio work interval with its deadline, 6 s of notes and a cutoff sweep, shipped core)
+  on an otherwise idle M5 Max, the second thread outside the host's workgroup missed 27 of 1,206
+  128-sample buffers (peak 1.9 of the deadline) and peaked at 0.93 at 1024; joined to the workgroup,
+  none missed (peaks 0.52, 0.34); one thread, none missed (0.76, 0.55). The host shell doesn't pass
+  the workgroup on (host/LemusProcessor), and not every host gives one. One thread costs 4-7 points
+  of a core more (`ms20bench`: note 22.9 % against 18.3 %, everything 49 % against 42 %). The split
+  is gone from the core too (core/worker.cpp, `Machine::setThreaded`, the board's side copy,
+  `ms20bench threads`, `MS20_THREADS`); every workload's golden render is exact against the build
+  before, and plugintest and the host checks pass.
 - 2026-11-27, accuracy (round 15): **the Rev 2 VCA's level.** After round 14 (R38 4.7k) Rev 2 stood
   9-11 dB over Rev 1 on the bench's matching workloads (scream +10.0, everything +11.8, selfosc
   +8.8), over the specification's 2 Vpp; the recording has them level (scream -0.2 dB, arpeggios

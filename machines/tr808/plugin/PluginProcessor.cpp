@@ -3,19 +3,9 @@
 
 #include <algorithm>
 #include <cmath>
-#include <cstdlib>
-#include <thread>
-#if JUCE_MAC
-#include <pthread.h>
-#elif JUCE_WINDOWS
-#ifndef NOMINMAX
-#define NOMINMAX // windows.h's min and max macros would break std::min and std::max
-#endif
-#include <windows.h>
-#endif
 
 namespace {
-juce::String knobText(float v) { return juce::String(v * 10.0f, 1); }
+juce::String knobText(float v) { return juce::String(v * 10.0f, 2); }
 
 // The knobs: parameter id, name, the Controls field, and the default rotation. The LEVEL knobs
 // start at their printed "standard" dot (+75 degrees: the service notes' "red mark"), the others
@@ -92,18 +82,16 @@ juce::AudioProcessorValueTreeState::ParameterLayout TR808Processor::createLayout
 	using namespace juce;
 	auto number = [](const String &t) { return t.retainCharacters("-+.0123456789").getFloatValue(); };
 	std::vector<std::unique_ptr<RangedAudioParameter>> p;
+	// knobs whose readout is the printed 0-10: typed text sets the rotation it reads as
+	auto knob = [number] {
+		return AudioParameterFloatAttributes()
+			.withStringFromValueFunction([](float v, int) { return knobText(v); })
+			.withValueFromStringFunction([number](const String &t) { return jlimit(0.0f, 1.0f, number(t) / 10.0f); });
+	};
 	for (const auto &k : kKnobs)
-		p.push_back(std::make_unique<AudioParameterFloat>(
-			ParameterID{k.id, 1}, k.name, NormalisableRange<float>(0.0f, 1.0f, 0.0f), k.def,
-			AudioParameterFloatAttributes()
-				.withStringFromValueFunction([](float v, int) { return knobText(v); })
-				.withValueFromStringFunction([number](const String &t) { return jlimit(0.0f, 1.0f, number(t) / 10.0f); })));
-	p.push_back(std::make_unique<AudioParameterFloat>(
-		ParameterID{"tempo", 1}, "Tempo", NormalisableRange<float>(0.0f, 1.0f, 0.0f), defaultTempo(),
-		AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return knobText(v); })));
-	p.push_back(std::make_unique<AudioParameterFloat>(
-		ParameterID{"fine", 1}, "Fine", NormalisableRange<float>(0.0f, 1.0f, 0.0f), 0.5f,
-		AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return knobText(v); })));
+		p.push_back(std::make_unique<AudioParameterFloat>(ParameterID{k.id, 1}, k.name, NormalisableRange<float>(0.0f, 1.0f, 0.0f), k.def, knob()));
+	p.push_back(std::make_unique<AudioParameterFloat>(ParameterID{"tempo", 1}, "Tempo", NormalisableRange<float>(0.0f, 1.0f, 0.0f), defaultTempo(), knob()));
+	p.push_back(std::make_unique<AudioParameterFloat>(ParameterID{"fine", 1}, "Fine", NormalisableRange<float>(0.0f, 1.0f, 0.0f), 0.5f, knob()));
 	auto choice = [&](const char *id, const char *name, StringArray items, int def) {
 		p.push_back(std::make_unique<AudioParameterChoice>(ParameterID{id, 1}, name, items, def));
 	};
@@ -198,41 +186,6 @@ TR808Processor::TR808Processor(const juce::MemoryBlock *rom, lemus::Artwork artw
 	m_machine.setIntClock(trimValue(0, m_trimsApplied[0]), tr808::intClockLow(m_trimsApplied[0], m_trimParts));
 	m_queue.reserve(64);
 	m_uiNotes.reserve(16);
-	// Worker threads for the voices' jobs: up to four besides the host's audio thread (the cymbal
-	// alone takes about a third of a busy block), at the priority of audio work, in the host's audio
-	// workgroup once it says which (macOS). TR808_WORKERS (tools) sets how many; 0 runs the voices
-	// on the audio thread.
-	const int cores = int(std::thread::hardware_concurrency());
-	int workers = std::clamp(cores - 2, 0, 4);
-	if (const char *w = std::getenv("TR808_WORKERS"))
-		workers = std::clamp(std::atoi(w), 0, 16);
-	m_tokens.resize(size_t(workers));
-	m_parallel = std::make_unique<tr808::Parallel>(
-		workers,
-		[](int) {
-#if JUCE_MAC
-			pthread_set_qos_class_self_np(QOS_CLASS_USER_INTERACTIVE, 0);
-#elif JUCE_WINDOWS
-			SetThreadPriority(GetCurrentThread(), THREAD_PRIORITY_TIME_CRITICAL);
-#endif
-		},
-		[this](int index) {
-			const juce::SpinLock::ScopedLockType lock(m_workgroupLock);
-			m_tokens[size_t(index)].reset();
-			if (m_workgroup)
-				m_workgroup.join(m_tokens[size_t(index)]);
-		});
-	m_board.setParallel(workers > 0 ? m_parallel.get() : nullptr);
-}
-
-void TR808Processor::audioWorkgroupContextChanged(const juce::AudioWorkgroup &workgroup)
-{
-	{
-		const juce::SpinLock::ScopedLockType lock(m_workgroupLock);
-		m_workgroup = workgroup;
-	}
-	if (m_parallel)
-		m_parallel->rejoin();
 }
 
 bool TR808Processor::isBusesLayoutSupported(const BusesLayout &layouts) const

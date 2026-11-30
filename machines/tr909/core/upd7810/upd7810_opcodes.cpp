@@ -934,6 +934,7 @@ void upd7810_device::MOV_A_PT()
 void upd7810_device::MOV_A_RXB()
 {
 	A = RXB;
+	m_rxb_unread = false;
 }
 
 /* 4c e0: 0100 1100 1110 0000 */

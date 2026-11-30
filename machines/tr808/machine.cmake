@@ -24,7 +24,6 @@ add_custom_command(OUTPUT ${TR808_GENERATED}
 add_library(lemus_tr808core STATIC
   ${TR808_DIR}/core/circuit.cpp
   ${TR808_DIR}/core/voiceboard.cpp
-  ${TR808_DIR}/core/parallel.cpp
   ${TR808_DIR}/core/oversampler.cpp
   ${TR808_DIR}/core/ucom43.cpp
   ${TR808_DIR}/core/machine.cpp
@@ -33,8 +32,6 @@ add_library(lemus_tr808core STATIC
   ${TR808_GENERATED}
 )
 target_include_directories(lemus_tr808core PUBLIC ${LEMUS_MACHINES_DIR} ${CMAKE_BINARY_DIR}/generated)
-find_package(Threads REQUIRED) # core/parallel.cpp: the voices' jobs on worker threads
-target_link_libraries(lemus_tr808core PUBLIC Threads::Threads)
 if(MSVC)
   target_compile_options(lemus_tr808core PRIVATE /O2 /W3)
 else()
@@ -67,7 +64,7 @@ set(TR808_PLUGIN_INCLUDES ${TR808_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHINES
 set_source_files_properties(${TR808_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${TR808_PLUGIN_INCLUDES}")
 
 lemus_machine(tr808 instrument)
-lemus_plugin(tr808 NAME "ro-drums-808" CODE R808 VERSION 0.1.9 STAGE beta STANDALONE
+lemus_plugin(tr808 NAME "ro-drums-808" CODE R808 VERSION 0.1.10 STAGE beta STANDALONE
   DESCRIPTION "Emulation of the Roland TR-808. Not affiliated with Roland.")
 function(lemus_add_tr808 target)
   target_sources(${target} PRIVATE ${TR808_DIR}/tr808.cpp ${TR808_PLUGIN_SOURCES})

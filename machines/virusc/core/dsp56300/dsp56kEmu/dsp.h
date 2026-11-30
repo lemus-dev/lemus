@@ -174,6 +174,7 @@ namespace dsp56k
 				DSP								( Memory& _memory, IPeripherals* _pX, IPeripherals* _pY );
 
 		void 	resetHW							();
+		void	resetKeepingCode				();	// Lemus, see dsp.cpp
 		void 	resetSW							();
 
 		void	jsr								(const TReg24& _val);

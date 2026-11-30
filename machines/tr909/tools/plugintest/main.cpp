@@ -7,6 +7,9 @@
 //     [--artwork PACK.svg]   (draws the editor; zoom: SERVICE Z times onto panel mm X, Y; tm: the
 //     TM procedure's scope on a clap)
 //   tr909plugintest --service   (the SERVICE checks alone: serial numbers, TM)
+//   tr909plugintest --pianoroll   (a DAW's drum part with SYNC off plays every note, forum t/94)
+//   tr909plugintest --notes [key=value ...]   (that loop with its settings, the notes missed or extra;
+//     TR909_NOTES_AROUND=S lists the notes in, the triggers and the MIDI out near S seconds)
 //   tr909plugintest --render HITS.json OUT.wav   (a hit list through the processor, for comparing
 //     with recordings: the main pair, then with "jacks" the ten MULTI OUTs, a cable in each; with
 //     "factory" a new unit's memory, "start" pressing START at that time, "keys" other panel keys
@@ -19,6 +22,8 @@
 #include <cmath>
 #include <functional>
 #include <map>
+#include <random>
+#include <set>
 #include <cstdio>
 
 namespace {
@@ -456,6 +461,309 @@ void syncAhead(const Roms &r, double rate)
 		}
 }
 
+// SYNC: Play, Stop in the middle of the bar, Play again (forum t/67 post 8), in pattern play and
+// in track play: from the top, from another place, and after the panel's START pressed while
+// stopped. Where the 909 is when the host plays, by envelope against a run from the top (pattern
+// play: against the pattern's first bar, at the host's 16th in its bar; track play: against the
+// same place of the track).
+void syncRestart(const Roms &r, double rate)
+{
+	using Key = TR909Processor::Key;
+	TR909Processor a(&r.fw, &r.hh, &r.cr, &r.rd, {}, &r.v1);
+	FakePlayHead ph;
+	a.setPlayHead(&ph);
+	a.prepareToPlay(rate, 512);
+	run(a, ph, 1.0, rate);
+	set(a, "sync", 1.0f);
+	run(a, ph, 1.0, rate);
+	const int bar = int(std::lround(4 * 60.0 / ph.bpm * rate)), sixteenth = bar / 16;
+	const double sixteenthMs = 1000.0 * sixteenth / rate;
+	auto press = [&](Key k) {
+		a.setKey(k, true);
+		run(a, ph, 0.06, rate);
+		a.setKey(k, false);
+		run(a, ph, 0.3, rate);
+	};
+	auto stopped = [&] {
+		ph.playing = false;
+		run(a, ph, 0.5, rate);
+	};
+	auto playFrom = [&](double ppq, int bars) { // the timeline from the top; stops after
+		const int from = int(std::lround(ppq * 60.0 / ph.bpm * rate));
+		auto x = runFrom(a, ph, ppq, from + bars * bar, rate, 512);
+		stopped();
+		return std::pair<juce::AudioBuffer<float>, int>{std::move(x), from};
+	};
+	auto stopIn7 = [&] { // Play from the top, Stop in the 7th 16th
+		runFrom(a, ph, 0, int(6.5 * sixteenth), rate, 512);
+		stopped();
+	};
+	// the bar of x from `from` against ref from refFrom + k 16ths: the best k, its correlation and lag
+	auto where = [&](const juce::AudioBuffer<float> &ref, int refFrom, const juce::AudioBuffer<float> &x, int from) {
+		int best = 0;
+		double bestC = -1, bestLate = 0;
+		for (int k = -16; k <= 16; ++k) {
+			const int at = refFrom + k * sixteenth;
+			if (at < 0 || at + bar > ref.getNumSamples())
+				continue;
+			juce::AudioBuffer<float> seg(2, bar);
+			seg.copyFrom(0, 0, ref, 0, at, bar);
+			const auto [late, c] = barLag(seg, x, from, bar, rate);
+			if (c > bestC) {
+				bestC = c;
+				best = k;
+				bestLate = late;
+			}
+		}
+		return std::tuple<int, double, double>{best, bestC, bestLate};
+	};
+	char line[240];
+	// ---- pattern play, pattern 1
+	press(Key::Pattern1);
+	press(Key::Step1);
+	const auto refP = playFrom(0, 3).first;
+	auto pattern = [&](const char *what, double ppq, bool start) {
+		stopIn7();
+		if (start)
+			press(Key::Start);
+		const auto [x, from] = playFrom(ppq, 1);
+		const int host16 = int(std::lround(ppq * 4)) % 16;
+		const auto [k, c, late] = where(refP, bar + host16 * sixteenth, x, from);
+		const int step = ((host16 + k) % 16 + 16) % 16 + 1;
+		std::snprintf(line, sizeof line, "pattern play: stopped in step 7, %sPlay from beat %.2f (the bar's 16th %d): the 909 on its step %d there, %+.1f ms (correlation %.2f)",
+		              start ? "START pressed, " : "", ppq + 1, host16 + 1, step, late * 1000, c);
+		std::printf("  %s\n", line);
+		(void)what;
+		return std::pair<int, double>{step, late};
+	};
+	pattern("top", 0, false);
+	pattern("bar 2", 4, false);
+	pattern("bar 2 beat 2", 5, false);
+	pattern("bar 2, START", 4, true);
+	pattern("bar 2 beat 2, START", 5, true);
+	pattern("bar 3 + 3 16ths, START", 8.75, true);
+	{ // START, Play, Stop mid-pattern, Play again without START
+		stopIn7();
+		press(Key::Start);
+		runFrom(a, ph, 4, int(4 * 60.0 / ph.bpm * rate) + int(6.5 * sixteenth), rate, 512);
+		stopped();
+		const auto [x, from] = playFrom(8, 1);
+		const auto [k, c, late] = where(refP, bar, x, from);
+		std::snprintf(line, sizeof line, "pattern play: START, Play from bar 2, Stop in step 7, Play from bar 3 (no START): the 909 on its step %d, %+.1f ms (correlation %.2f)",
+		              (k % 16 + 16) % 16 + 1, late * 1000, c);
+		std::printf("  %s\n", line);
+	}
+	// ---- track play, track 1
+	press(Key::Track1);
+	const auto refT = playFrom(0, 6).first;
+	auto track = [&](double ppq, bool start) {
+		stopIn7();
+		if (start)
+			press(Key::Start);
+		const auto [x, from] = playFrom(ppq, 1);
+		const auto [k, c, late] = where(refT, from, x, from);
+		std::snprintf(line, sizeof line, "track play: stopped in measure 1 step 7, %sPlay from beat %.2f: the 909 %+d 16ths from the host's place, %+.1f ms (correlation %.2f)",
+		              start ? "START pressed, " : "", ppq + 1, k, late * 1000, c);
+		std::printf("  %s\n", line);
+	};
+	track(0, false);
+	track(4, false);
+	track(8, false);
+	track(5, false);
+	track(9.5, false);
+	track(8, true);
+	(void)sixteenthMs;
+}
+
+// Tools: how long the firmware's locate (1A6E, from the main loop at 0512 back to 053D) takes for
+// a song position in each measure of track 1 (65 measures), with a long gap before the continue.
+void locateProbe(const Roms &r, double rate)
+{
+	using Key = TR909Processor::Key;
+	TR909Processor a(&r.fw, &r.hh, &r.cr, &r.rd, {}, &r.v1);
+	FakePlayHead ph;
+	a.setPlayHead(&ph);
+	a.prepareToPlay(rate, 128);
+	run(a, ph, 1.0, rate, nullptr, false, nullptr, 128);
+	set(a, "sync", 1.0f);
+	run(a, ph, 1.0, rate, nullptr, false, nullptr, 128);
+	a.setKey(Key::Track1, true);
+	run(a, ph, 0.06, rate, nullptr, false, nullptr, 128);
+	a.setKey(Key::Track1, false);
+	run(a, ph, 0.3, rate, nullptr, false, nullptr, 128);
+	auto &m = a.machineForTools();
+	uint64_t enter = 0, took = 0;
+	m.setTrace([&](uint16_t pc) {
+		if (pc == 0x1A6E)
+			enter = m.statesNow();
+		else if (pc == 0x053D && enter != 0) {
+			took = m.statesNow() - enter;
+			enter = 0;
+		}
+	});
+	for (const int measure : {1, 2, 4, 8, 16, 32, 48, 64}) {
+		took = 0;
+		ph.playing = true;
+		ph.ppq = ((measure - 1) * 16 + 3) / 4.0;
+		run(a, ph, 0.1, rate, nullptr, false, nullptr, 128);
+		ph.playing = false;
+		run(a, ph, 0.3, rate, nullptr, false, nullptr, 128);
+		std::printf("measure %2d: locate %.2f ms, then at measure %d\n", measure, double(took) / tr909::Machine::kStateHz * 1000,
+		            (m.ram()[0xfe6] | m.ram()[0xfe7] << 8) - 0x2c00 + 1);
+	}
+	m.setTrace({});
+}
+
+// SYNC in track play: Stop somewhere, Play from somewhere else, many times. Where the firmware is
+// (the measure's address FE6/FE7 and VV:61, the steps left in the measure; track 1 of the factory
+// set is 16-step measures of 16ths) against the host's 16th, a 16th or so after each Play. Returns
+// the number of starts that didn't follow the host.
+int trackPlay(const Roms &r, double rate, int block, bool verbose, int reps = 3)
+{
+	using Key = TR909Processor::Key;
+	TR909Processor a(&r.fw, &r.hh, &r.cr, &r.rd, {}, &r.v1);
+	FakePlayHead ph;
+	a.setPlayHead(&ph);
+	a.prepareToPlay(rate, block);
+	run(a, ph, 1.0, rate, nullptr, false, nullptr, block);
+	set(a, "sync", 1.0f);
+	run(a, ph, 1.0, rate, nullptr, false, nullptr, block);
+	a.setKey(Key::Track1, true);
+	run(a, ph, 0.06, rate, nullptr, false, nullptr, block);
+	a.setKey(Key::Track1, false);
+	run(a, ph, 0.3, rate, nullptr, false, nullptr, block);
+	auto &m = a.machineForTools();
+	// the track as the firmware counts a song position: each measure its pattern's last step in 16ths
+	// (track 1 of the factory set: 16 each, its 32nd measures too); the 16th the firmware is on
+	auto steps = [&](int measure) {
+		const uint8_t b = m.ram()[size_t(0xc00 + measure)];
+		return (m.ram()[size_t(0xf80 + 8 * (b >> 4) + 2 * ((b >> 2) & 3))] & 15) + 1;
+	};
+	auto where = [&] {
+		const int measure = (m.ram()[0xfe6] | m.ram()[0xfe7] << 8) - 0x2c00;
+		int c = 0;
+		for (int k = 0; k < measure; ++k)
+			c += steps(k);
+		return c + steps(measure) - 1 - m.iram(0x61);
+	};
+	// plays from ppq for at least `sixteenths`, stopping the reading where the host is in the middle
+	// of a step; the firmware's step less the host's, in clocks
+	auto playFor = [&](double ppq, double sixteenths) {
+		ph.playing = true;
+		ph.ppq = ppq;
+		for (;;) {
+			run(a, ph, block / rate, rate, nullptr, false, nullptr, block);
+			const double host16 = ph.ppq * 4, played = host16 - ppq * 4, frac = host16 - std::floor(host16);
+			if ((played >= sixteenths && frac > 0.3 && frac < 0.8) || played > sixteenths + 16)
+				break;
+		}
+		return where() - int(std::floor(ph.ppq * 4));
+	};
+	auto stopFor = [&](double seconds) {
+		ph.playing = false;
+		run(a, ph, seconds, rate, nullptr, false, nullptr, block);
+	};
+	// the firmware's steps at a start, by PC: F2's second data byte (16FE) and whether the position
+	// was kept (1712), FB taken (17CD) or not (17CC), the main loop's look for a position (050F) and
+	// the locate (1A6E), the start/continue handling (1359) and its continue (13B7) or start (13BC) path
+	std::vector<std::pair<uint64_t, uint16_t>> trace;
+	static const std::set<uint16_t> watched = {0x16FE, 0x1712, 0x17CD, 0x17CC, 0x1A6E, 0x1359, 0x13B7, 0x13BC, 0x050F, 0x17E4, 0x17C5,
+	                                           0x053D, 0x0614, 0x0683, 0x06DC};
+	bool tracing = false;
+	int flags63 = -1, flags64 = -1;
+	uint16_t prevPc = 0;
+	std::vector<uint16_t> callers13B7; // the PC before each 1359 that went on to the continue
+	uint16_t caller1359 = 0;
+	m.setTrace([&](uint16_t pc) {
+		const uint16_t before = prevPc;
+		prevPc = pc;
+		if (tracing && pc == 0x1359)
+			caller1359 = before;
+		if (tracing && pc == 0x13B7)
+			callers13B7.push_back(caller1359);
+		if (tracing && watched.count(pc) != 0) {
+			if (pc == 0x16FE) {
+				flags63 = m.iram(0x63);
+				flags64 = m.iram(0x64);
+			}
+			if ((pc == 0x050F || pc == 0x053D || pc == 0x0614 || pc == 0x0683 || pc == 0x06DC) && !trace.empty() && trace.back().second == pc)
+				return; // (a loop's every pass: the first of a run only)
+			trace.push_back({m.statesNow(), pc});
+		}
+	});
+	int misses = 0, tries = 0;
+	uint32_t seed = 12345;
+	auto rnd = [&] { seed = seed * 1664525u + 1013904223u; return (seed >> 8) / double(1 << 24); };
+	const double stops[] = {3.5, 6.5, 10.25, 17.5, 22.75, 33.5};
+	// (the far ones in measures of 16ths: 33, 61, 65; a song position inside one of the factory
+	// track's 32nd measures lands elsewhere in it, the firmware's own sum)
+	const double starts[] = {4, 5, 8, 9.75, 12, 4.25, 6.5, 13, 2, 0.5, 16, 20.25, 129.25, 241.25, 256.75};
+	for (const double st : stops)
+		for (const double p : starts)
+			for (int rep = 0; rep < reps; ++rep) {
+				playFor(0, st); // from the top, stopped about there
+				stopFor(0.2 + 0.3 * rnd());
+				trace.clear();
+				callers13B7.clear();
+				tracing = true;
+				const int off = playFor(p, 1.5);
+				tracing = false;
+				stopFor(0.2 + 0.3 * rnd());
+				++tries;
+				if (off != 0) {
+					++misses;
+					if (verbose) {
+						std::printf("    miss: stopped near 16th %.2f, Play from beat %.2f (16th %.0f): the 909 %+d 16ths (VV:63 %02x VV:64 %02x at F2)\n", st, p + 1, p * 4, off, flags63, flags64);
+						const uint64_t t0 = trace.empty() ? 0 : trace.front().first;
+						std::printf("     ");
+						for (const auto &[t, pc] : trace)
+							if (pc != 0x1359)
+								std::printf(" %04X@%.2f", pc, double(t - t0) / tr909::Machine::kStateHz * 1000);
+						std::printf("  continue taken via");
+						for (const uint16_t c : callers13B7)
+							std::printf(" %04X", c);
+						std::printf("\n");
+					}
+				}
+			}
+	std::printf("  track play, %.0f Hz, %d-sample blocks: %d of %d starts off the host's 16th\n", rate, block, misses, tries);
+	return misses;
+}
+
+// Tools: track play with the host looping bars 3-4 (the loop points told): where the firmware is a
+// 16th and a half into each pass.
+void trackLoop(const Roms &r, double rate)
+{
+	using Key = TR909Processor::Key;
+	TR909Processor a(&r.fw, &r.hh, &r.cr, &r.rd, {}, &r.v1);
+	FakePlayHead ph;
+	a.setPlayHead(&ph);
+	a.prepareToPlay(rate, 512);
+	run(a, ph, 1.0, rate);
+	set(a, "sync", 1.0f);
+	run(a, ph, 1.0, rate);
+	a.setKey(Key::Track1, true);
+	run(a, ph, 0.06, rate);
+	a.setKey(Key::Track1, false);
+	run(a, ph, 0.3, rate);
+	auto &m = a.machineForTools();
+	ph.looping = true;
+	ph.loopStart = 8;
+	ph.loopEnd = 16;
+	ph.playing = true;
+	ph.ppq = 8;
+	const double beat = 60.0 / ph.bpm;
+	run(a, ph, 0.375 * beat, rate); // into the first pass
+	for (int pass = 0; pass < 4; ++pass) {
+		const int measure = (m.ram()[0xfe6] | m.ram()[0xfe7] << 8) - 0x2c00 + 1, step = 16 - m.iram(0x61);
+		std::printf("  track loop, bars 3-4, pass %d at host beat %.2f: the 909 in measure %d step %d (the host's: measure %d step %d)\n", pass + 1,
+		            ph.ppq + 1, measure, step, int(ph.ppq / 4) + 1, int(std::fmod(ph.ppq, 4.0) * 4) + 1);
+		run(a, ph, 8 * beat, rate);
+	}
+	ph.playing = ph.looping = false;
+	run(a, ph, 0.3, rate);
+}
+
 // SYNC with the host's system exclusive at Play (forum t/67): Logic and GarageBand send an
 // instrument a master fine tuning (F0 7F 00 04 03) and a MIDI tuning dump (F0 7E 7F 08 01, 408
 // bytes) in the first block as the transport starts, GarageBand's 343 samples before the top (its
@@ -709,6 +1017,17 @@ void state(const Roms &r, double rate)
 	b.setStateInformation(s.getData(), int(s.getSize()));
 	check(std::abs(b.params().getRawParameterValue("bd_tune")->load() - 0.2f) < 1e-6 && b.ram()[0x123] == 0x5a,
 	      "state: parameters and battery RAM round-trip");
+	{ // the knobs read their printed 0-10 to two decimals, and typed text sets the rotation it reads as
+		// (the parameters are 0..1: typed "5" must not be taken as the top)
+		auto roundTrip = [&](const char *id, const char *text, float rotation) {
+			auto *param = b.params().getParameter(id);
+			const float v = param->getValueForText(text);
+			return std::abs(v - rotation) < 1e-4f && param->getText(v, 32) == text;
+		};
+		check(b.params().getParameter("bd_decay")->getText(0.625f, 32) == "6.25" && roundTrip("bd_decay", "5.00", 0.5f) &&
+		          roundTrip("hc_level", "7.50", 0.75f),
+		      "state: knobs read and type 0-10 to 0.01");
+	}
 	a.setCable(tr909::Voice::SD, true);
 	a.setCable(tr909::Voice::RD, true);
 	a.getStateInformation(s);
@@ -1290,6 +1609,270 @@ void midiThru(const Roms &r, double rate)
 	      what);
 }
 
+// A DAW playing a drum part from its piano roll into the 909 with SYNC off (forum t/94): a loop of
+// `bars` bars, played `passes` times, each 16th's notes lasting to the next one's (the note-offs on
+// the next note-ons' samples), the trigger lines watched (a probe on: the board doesn't sleep) and
+// every note-on matched to its voice's trigger within 12 ms after it.
+struct NotesRun {
+	double bpm = 120;
+	int bars = 4, passes = 12;
+	int block = 512;     // the largest block
+	int blocks = 0;      // 0 fixed, 1 random sizes 1..block, 2 split at the loop's end as well
+	int resets = 0;      // at each wrap: 1 pitch bends on 16 channels, 2 note-offs of every note too
+	bool factory = true; // the factory memory (v1.0 ROM)
+	bool sleep = false;  // no probe: the triggers read off the jacks' audio instead (the board sleeps)
+	unsigned seed = 1;
+	double gate = 1.0; // a note's length in 16ths
+	int offVel = 0;    // the note-offs' velocity (a host may send its notes' release velocity)
+	bool onsFirst = false; // on one sample, the note-ons before the note-offs
+	bool sparse = false;   // a hit or two a bar, long gaps (the board falls asleep between)
+};
+struct NotesResult {
+	int notes = 0, hit = 0, missed = 0, extra = 0, overruns = 0;
+	double worstMs = 0;
+	std::vector<std::string> lines;
+};
+
+NotesResult notesLoop(const Roms &r, double rate, const NotesRun &o)
+{
+	TR909Processor p(&r.fw, &r.hh, &r.cr, &r.rd, {}, o.factory ? &r.v1 : nullptr);
+	if (o.sleep)
+		allJacks(p);
+	FakePlayHead ph;
+	ph.bpm = o.bpm;
+	p.setPlayHead(&ph);
+	p.prepareToPlay(rate, o.block);
+	run(p, ph, 1.0, rate);
+	if (!o.sleep)
+		p.setProbe(0, "probe"); // the trigger lines into the scope's ring, every board frame
+	// the part: BD on the beats, SD on 2 and 4, CH on the 16ths (OH on the last of each bar), a clap
+	// and the toms now and then, a crash at the top
+	struct Note {
+		int step, note, vel;
+	};
+	std::vector<Note> part;
+	const int steps = 16 * o.bars;
+	for (int s = 0; s < steps; ++s) {
+		const int b = s % 16;
+		if (o.sparse) {
+			if (s % 32 == 0)
+				part.push_back({s, 36, 110});
+			if (s % 32 == 20)
+				part.push_back({s, 38, 100});
+			if (s % 64 == 44)
+				part.push_back({s, 42, 100});
+			continue;
+		}
+		if (b % 4 == 0)
+			part.push_back({s, 36, 110});
+		if (b == 4 || b == 12)
+			part.push_back({s, 38, 100});
+		part.push_back({s, b == 14 ? 46 : 42, b % 2 ? 70 : 100});
+		if (b == 10 && (s / 16) % 2)
+			part.push_back({s, 39, 90});
+		if (b == 15 && s / 16 == o.bars - 1)
+			part.push_back({s, 43, 100});
+		if (s == 0)
+			part.push_back({s, 49, 100});
+	}
+	const double sixteenth = 15.0 / o.bpm * rate;
+	const int64_t loopLen = int64_t(std::llround(steps * sixteenth));
+	// the host's timeline: the loop played `passes` times from a second's lead-in
+	const int64_t lead = int64_t(rate);
+	const int64_t total = lead + loopLen * o.passes + int64_t(0.3 * rate);
+	struct Ev {
+		int64_t at;
+		juce::MidiMessage m;
+	};
+	std::vector<Ev> evs;
+	std::vector<std::pair<int64_t, int>> sent; // note-ons: sample, voice
+	for (int k = 0; k < o.passes; ++k) {
+		const int64_t base = lead + k * loopLen;
+		if (k > 0 && o.resets >= 1) { // what a host sends at the wrap, before the loop's first notes
+			for (int ch = 1; ch <= 16; ++ch) {
+				if (o.resets >= 2)
+					for (const auto &n : part)
+						evs.push_back({base, juce::MidiMessage::noteOff(ch, n.note)});
+				evs.push_back({base, juce::MidiMessage::controllerEvent(ch, 123, 0)});
+				evs.push_back({base, juce::MidiMessage::pitchWheel(ch, 8192)});
+			}
+		}
+		for (const auto &n : part) {
+			const int64_t on = base + int64_t(std::llround(n.step * sixteenth));
+			const int64_t off = std::min(base + loopLen, base + int64_t(std::llround((n.step + o.gate) * sixteenth)));
+			evs.push_back({on, juce::MidiMessage::noteOn(10, n.note, juce::uint8(n.vel))});
+			evs.push_back({off, juce::MidiMessage::noteOff(10, n.note, juce::uint8(o.offVel))});
+			sent.push_back({on, TR909Processor::voiceOfNote(n.note)});
+		}
+	}
+	// a note-off before a note-on on the same sample, as hosts send them
+	std::stable_sort(evs.begin(), evs.end(), [&o](const Ev &a, const Ev &b) {
+		if (a.at != b.at)
+			return a.at < b.at;
+		return o.onsFirst ? a.m.isNoteOn() && !b.m.isNoteOn() : a.m.isNoteOff() && !b.m.isNoteOff();
+	});
+	std::mt19937 rng(o.seed);
+	const int factor = int(std::lround(p.probeRate() / rate));
+	std::vector<std::vector<int64_t>> trig(tr909::kVoices); // rising edges, host samples
+	uint32_t lastTrig = 0;
+	uint32_t readTo = p.probeWritten();
+	std::vector<float> t;
+	juce::AudioBuffer<float> jackAudio(o.sleep ? tr909::kVoices : 0, o.sleep ? int(total) : 0);
+	const int channels = o.sleep ? 2 + tr909::kVoices : 2;
+	juce::AudioBuffer<float> buf(channels, o.block);
+	size_t ei = 0;
+	std::vector<Ev> outs; // the MIDI OUT jack's
+	ph.playing = true;
+	ph.ppq = 0;
+	ph.looping = false;
+	for (int64_t pos = 0; pos < total;) {
+		int n = o.block;
+		if (o.blocks >= 1)
+			n = 1 + int(rng() % uint32_t(o.block));
+		if (o.blocks >= 2 && pos >= lead) { // a block ends on the loop's end
+			const int64_t into = (pos - lead) % loopLen;
+			n = int(std::min<int64_t>(n, loopLen - into));
+		}
+		n = int(std::min<int64_t>(n, total - pos));
+		buf.setSize(channels, n, false, false, true);
+		buf.clear();
+		juce::MidiBuffer midi;
+		while (ei < evs.size() && evs[ei].at < pos + n) {
+			midi.addEvent(evs[ei].m, int(evs[ei].at - pos));
+			++ei;
+		}
+		p.processBlock(buf, midi);
+		for (const auto m : midi)
+			outs.push_back({pos + m.samplePosition, m.getMessage()});
+		if (o.sleep)
+			for (int v = 0; v < tr909::kVoices; ++v)
+				jackAudio.copyFrom(v, int(pos), buf, 2 + v, 0, n);
+		else {
+			const uint32_t end = p.probeWritten();
+			const int frames = int(end - readTo);
+			t.resize(size_t(frames));
+			p.readProbe(2, t.data(), frames, end);
+			for (int i = 0; i < frames; ++i) {
+				const uint32_t bits = uint32_t(t[size_t(i)]);
+				const uint32_t rise = bits & ~lastTrig;
+				for (int v = 0; v < tr909::kVoices; ++v)
+					if (rise >> v & 1)
+						trig[size_t(v)].push_back(pos + (i / factor));
+				lastTrig = bits;
+			}
+			readTo = end;
+		}
+		pos += n;
+		ph.ppq += n / rate * ph.bpm / 60.0;
+	}
+	// sleep: a hit's start at its jack, its level (1 ms frames) over -40 dBFS and 12 dB over the 15 ms
+	// before (a step after the open hat is lost under its ring)
+	if (o.sleep)
+		for (int v = 0; v < tr909::kVoices; ++v) {
+			const float *x = jackAudio.getReadPointer(v);
+			const int f = int(0.001 * rate);
+			std::vector<double> lv(size_t(total / f));
+			for (size_t k = 0; k < lv.size(); ++k) {
+				double m = 0;
+				for (int i = 0; i < f; ++i)
+					m = std::max(m, double(std::abs(x[int64_t(k) * f + i])));
+				lv[k] = m;
+			}
+			int64_t last = -1000000;
+			for (size_t k = 15; k < lv.size(); ++k) {
+				double before = 0;
+				for (size_t j = k - 15; j < k; ++j)
+					before = std::max(before, lv[j]);
+				if (lv[k] > 0.01 && lv[k] > 4 * before && int64_t(k) - last > 40) {
+					trig[size_t(v)].push_back(int64_t(k) * f);
+					last = int64_t(k);
+				}
+			}
+		}
+	NotesResult res;
+	res.overruns = int(p.machineForTools().midiOverruns());
+	const int64_t window = int64_t(0.012 * rate);
+	std::vector<std::vector<bool>> used(tr909::kVoices);
+	for (int v = 0; v < tr909::kVoices; ++v)
+		used[size_t(v)].assign(trig[size_t(v)].size(), false);
+	for (const auto &[at, v] : sent) {
+		++res.notes;
+		auto &tv = trig[size_t(v)];
+		bool found = false;
+		for (size_t k = 0; k < tv.size(); ++k)
+			if (!used[size_t(v)][k] && tv[k] >= at && tv[k] <= at + window) {
+				used[size_t(v)][k] = true;
+				found = true;
+				res.worstMs = std::max(res.worstMs, (tv[k] - at) * 1000.0 / rate);
+				break;
+			}
+		if (found)
+			++res.hit;
+		else {
+			++res.missed;
+			char line[160];
+			const double s = double(at - lead) / sixteenth;
+			std::snprintf(line, sizeof line, "missed: %s at pass %d, 16th %.2f (%.3f s)", kVoiceNames[v], int(s / steps), std::fmod(s, steps),
+			              at / rate);
+			res.lines.push_back(line);
+		}
+	}
+	for (int v = 0; v < tr909::kVoices; ++v)
+		for (size_t k = 0; k < trig[size_t(v)].size(); ++k)
+			if (!used[size_t(v)][k] && trig[size_t(v)][k] >= lead) {
+				++res.extra;
+				char line[160];
+				const double s = double(trig[size_t(v)][k] - lead) / sixteenth;
+				std::snprintf(line, sizeof line, "extra: %s at pass %d, 16th %.2f (%.3f s)", kVoiceNames[v], int(s / steps), std::fmod(s, steps),
+				              trig[size_t(v)][k] / rate);
+				res.lines.push_back(line);
+			}
+	if (const char *d = std::getenv("TR909_NOTES_AROUND")) { // tools: every note and trigger near a time (s)
+		const double c = std::atof(d);
+		for (const auto &e : evs)
+			if (std::abs(e.at / rate - c) < 0.2)
+				std::printf("    %.4f in  %s\n", e.at / rate, e.m.getDescription().toRawUTF8());
+		for (int v = 0; v < tr909::kVoices; ++v)
+			for (auto x : trig[size_t(v)])
+				if (std::abs(x / rate - c) < 0.2)
+					std::printf("    %.4f trig %s\n", x / rate, kVoiceNames[v]);
+		for (const auto &e : outs)
+			if (std::abs(e.at / rate - c) < 0.2)
+				std::printf("    %.4f out %s\n", e.at / rate, e.m.getDescription().toRawUTF8());
+	}
+	return res;
+}
+
+// Forum t/94: a DAW's drum part through MIDI, SYNC off, plays every note. Before the firmware's
+// MIDI in was paced (Machine::run), the wrap of these loops lost the downbeat's BD: its bytes came
+// after the last step's note-offs, back to back, and one landed before the firmware had read the
+// byte before it (340 us after that one came).
+void pianoRoll(const Roms &r)
+{
+	struct Case {
+		double bpm, rate;
+		int blocks;
+		bool factory; // the factory memory in the RAM (the v1.0 ROM's)
+	};
+	for (const Case c : {Case{140, 48000, 0, false}, Case{128, 48000, 1, false}, Case{128, 44100, 0, true}}) {
+		NotesRun o;
+		o.bpm = c.bpm;
+		o.passes = 2;
+		o.factory = c.factory;
+		o.blocks = c.blocks;
+		o.block = c.blocks ? 1024 : 512;
+		o.seed = unsigned(c.bpm);
+		const auto res = notesLoop(r, c.rate, o);
+		for (const auto &l : res.lines)
+			std::printf("        %s\n", l.c_str());
+		char what[200];
+		std::snprintf(what, sizeof what,
+		              "piano roll, SYNC off (%.0f BPM, %.1f kHz, %s blocks): every note plays (%d of %d, %d extra, %d MIDI overruns, %.1f ms at most)",
+		              c.bpm, c.rate / 1000, c.blocks ? "random" : "512-sample", res.hit, res.notes, res.extra, res.overruns, res.worstMs);
+		check(res.missed == 0 && res.extra == 0 && res.overruns == 0, what);
+	}
+}
+
 // --poweron DIR: the first 5 s after POWER off and on, to hear: the main outputs (a BD every quarter second
 // from 0.65 s, into the power-on mute), and cables in HI HAT, CRASH and RIDE (their thumps and the
 // firmware's power-up trigger).
@@ -1574,6 +2157,36 @@ int main(int argc, char **argv)
 		hostLoop(r, 48000, true, true, 133);
 		return failures ? 1 : 0;
 	}
+	if (argc > 1 && juce::String(argv[1]) == "--trackplay") { // tools: track play's starts under SYNC, many times
+		Roms r;
+		int misses = 0;
+		const int reps = argc > 2 ? std::atoi(argv[2]) : 3;
+		if (argc > 4) // --trackplay REPS RATE BLOCK: one setting
+			return trackPlay(r, std::atof(argv[3]), std::atoi(argv[4]), true, reps) ? 1 : 0;
+		const int blocks[] = {512, 128, 4096};
+		for (const double rate : {48000.0, 44100.0})
+			for (const int block : blocks) {
+				misses += trackPlay(r, rate, block, true, reps);
+				if (std::getenv("TR909_TRACK_QUICK") != nullptr)
+					return misses ? 1 : 0;
+			}
+		return misses ? 1 : 0;
+	}
+	if (argc > 1 && juce::String(argv[1]) == "--trackloop") { // tools: track play in a host loop
+		Roms r;
+		trackLoop(r, 48000);
+		return 0;
+	}
+	if (argc > 1 && juce::String(argv[1]) == "--locateprobe") { // tools: the locate's time by measure (kLocatePerMeasure)
+		Roms r;
+		locateProbe(r, 48000);
+		return 0;
+	}
+	if (argc > 1 && juce::String(argv[1]) == "--restart") { // tools: Play, Stop, Play again (forum t/67)
+		Roms r;
+		syncRestart(r, 48000);
+		return failures ? 1 : 0;
+	}
 	if (argc > 1 && juce::String(argv[1]) == "--load") { // tools: the session-load checks alone
 		Roms r;
 		syncLoad(r, 48000);
@@ -1582,6 +2195,43 @@ int main(int argc, char **argv)
 		state(r, 48000);
 		tempo(r, 48000);
 		return failures ? 1 : 0;
+	}
+	if (argc == 2 && juce::String(argv[1]) == "--pianoroll") { // tools: the piano roll checks alone (forum t/94)
+		Roms r;
+		pianoRoll(r);
+		return failures ? 1 : 0;
+	}
+	if (argc > 1 && juce::String(argv[1]) == "--notes") { // tools: a piano roll's loop with SYNC off (forum t/94)
+		// --notes [key=value ...]: bpm, bars, passes, block, blocks (0 fixed, 1 random, 2 + split at the
+		// loop), resets (1 pitch bends, 2 + note-offs), factory (0/1), sleep (0/1), seed, gate, rate,
+		// offvel (the note-offs' velocity), onsfirst (0/1), sparse (0/1)
+		Roms r;
+		NotesRun o;
+		double rate = 48000;
+		for (int a = 2; a < argc; ++a) {
+			const juce::String s(argv[a]);
+			const auto k = s.upToFirstOccurrenceOf("=", false, false), v = s.fromFirstOccurrenceOf("=", false, false);
+			if (k == "bpm") o.bpm = v.getDoubleValue();
+			else if (k == "bars") o.bars = v.getIntValue();
+			else if (k == "passes") o.passes = v.getIntValue();
+			else if (k == "block") o.block = v.getIntValue();
+			else if (k == "blocks") o.blocks = v.getIntValue();
+			else if (k == "resets") o.resets = v.getIntValue();
+			else if (k == "factory") o.factory = v.getIntValue() != 0;
+			else if (k == "sleep") o.sleep = v.getIntValue() != 0;
+			else if (k == "seed") o.seed = unsigned(v.getIntValue());
+			else if (k == "gate") o.gate = v.getDoubleValue();
+			else if (k == "rate") rate = v.getDoubleValue();
+			else if (k == "offvel") o.offVel = v.getIntValue();
+			else if (k == "onsfirst") o.onsFirst = v.getIntValue() != 0;
+			else if (k == "sparse") o.sparse = v.getIntValue() != 0;
+		}
+		const auto res = notesLoop(r, rate, o);
+		for (const auto &l : res.lines)
+			std::printf("  %s\n", l.c_str());
+		std::printf("notes %d: hit %d, missed %d, extra %d, worst lag %.2f ms, MIDI overruns %d\n", res.notes, res.hit, res.missed, res.extra,
+		            res.worstMs, res.overruns);
+		return res.missed + res.extra + res.overruns ? 1 : 0;
 	}
 	if (argc > 1 && juce::String(argv[1]) == "--sleep") { // tools: the sleep check alone
 		Roms r;
@@ -1628,6 +2278,7 @@ int main(int argc, char **argv)
 	state(r, 48000);
 	tempo(r, 48000);
 	midiThru(r, 48000);
+	pianoRoll(r);
 	multiOut(r, 48000);
 	service(r, 48000);
 	bdPitch(r, 48000);

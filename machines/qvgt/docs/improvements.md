@@ -129,6 +129,14 @@ known level).
 
 ## Done
 
+- 2026-11-29, UX (Chris's rule): INPUT and OUTPUT read their 0-10 scale to two decimals (a tenth
+  was too coarse to tune by, ko-mono-20's VCO 2 PITCH).
+- 2026-11-28, UX (a user's report, Chris's go): **the LCD's dots in whole screen pixels.** Each dot
+  was a rectangle at a fractional position, so at 100 % and 125 % (and any resized window) they came
+  out as uneven greys, some columns darker than others. They are now drawn into an image at the
+  screen's resolution and put down 1:1: same-sized dots where they fit with a pixel between the
+  characters (150 % and up), touching dots with each edge on the nearest pixel below that.
+  `plugintest --snapshot out.png --scale S` draws the panel at any scale to check it.
 - 2026-11-27, fix (a robustness check's findings, Chris's go): five bugs, booted audio unchanged
   (golden renders `build/qvgt-golden-6` exact; renders alone and through the host at 44.1, 48
   and 96 kHz bit-identical before and after). **Offline renders wait for the boot:** a bounce

@@ -250,6 +250,8 @@ Waits on data:
 
 ## Done
 
+- 2026-11-29, UX (Chris's rule): the knobs read their 0-10 scale to two decimals (a tenth was too
+  coarse to tune by, ko-mono-20's VCO 2 PITCH); TEMPO's BPM and the trimmers keep theirs.
 - 2026-11-24, UX: the PARTS row marks both values: a tick at the printed parts' 2.2 kHz, a caret at the
   measured unit's 1.35 kHz; the caption is their legend (as the 909's and 808's).
 - 2026-11-24, CUT OFF MAX leaves the bar for SERVICE (with the 909's BD PITCH and the 808's BD

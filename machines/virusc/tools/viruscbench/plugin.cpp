@@ -82,6 +82,27 @@ std::vector<Workload> workloads()
 		}
 		w.push_back(p);
 	}
+	{
+		// every knob up to the top, down to the bottom and back to its default in turn, 0.3 s each, while a note
+		// plays every quarter of a second (as tests/deadline.cpp sweeps them): code some knobs reach only past a
+		// value (EFFECTS TYPE/MIX past 87)
+		Workload k{"knob sweeps", 11.0, {}};
+		for (int i = 0; i < 42; ++i) {
+			const auto n = uint8_t(36 + (i * 7) % 49);
+			k.events.push_back({0.25 * i, {0x90, n, 100}});
+			k.events.push_back({0.25 * i + 0.2, {0x80, n, 0}});
+		}
+		for (int knob = 0; knob < 32; ++knob) {
+			const int d = knob == 2 ? 127 : 64;
+			for (int s = 0; s <= 30; ++s) {
+				const double f = s / 30.0;
+				const double v = f < 1.0 / 3 ? d + (127 - d) * f * 3 : f < 2.0 / 3 ? 127 * (1 - (f - 1.0 / 3) * 3) : d * (f - 2.0 / 3) * 3;
+				k.events.push_back({0.5 + 0.3 * knob + 0.01 * s, {}, knob, int(std::lround(v))});
+			}
+		}
+		std::stable_sort(k.events.begin(), k.events.end(), [](const Event &a, const Event &b) { return a.t < b.t; });
+		w.push_back(k);
+	}
 	return w;
 }
 

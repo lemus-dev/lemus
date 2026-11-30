@@ -784,6 +784,7 @@ void HardwareView::drawHelp(juce::Graphics &g)
 	                           "Cables: drag from a jack to another, an output into an input (one output feeds several).",
 	                           "Drag a plug out of an input to move or pull it, right-click a jack to pull its cables;",
 	                           "Escape drops a cable being drawn.",
+	                           "Knobs: drag up and down, Shift for fine, double-click for the start position, or the mouse wheel.",
 	                           "Rotary switches: click for the next position (shift- or right-click: back), or drag round to one.",
 	                           "VOLUME's counter-clockwise click is POWER OFF. The wheel: drag up or down (double-click centres it).",
 	                           "ESP SIGNAL IN, EXT SIGNAL IN: click for the host's audio (the plugin's input); click again to pull it out.",

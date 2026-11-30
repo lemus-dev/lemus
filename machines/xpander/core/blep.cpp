@@ -68,13 +68,4 @@ void Blep::corner(double s, double frac)
 	m_buf[(m_pos + 3) & 3] += s * residualRamp(2 - frac);
 }
 
-double Blep::push(double naive)
-{
-	m_buf[(m_pos + 2) & 3] += naive;
-	const double out = m_buf[m_pos];
-	m_buf[m_pos] = 0;
-	m_pos = (m_pos + 1) & 3;
-	return out;
-}
-
 } // namespace xpander

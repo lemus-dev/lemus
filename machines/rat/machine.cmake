@@ -20,9 +20,10 @@ endif()
 set(RAT_TOOL_FLAGS $<IF:$<BOOL:${MSVC}>,/O2;/W3,-O3;-Wall;-Wextra>)
 set_target_properties(lemus_ratcore PROPERTIES POSITION_INDEPENDENT_CODE ON)
 
-# The editor loads its fonts from BinaryData (header <BinaryData.h>): the bar's IBM Plex Mono and
+# The editor loads its fonts from RatFonts (header <RatFonts.h>; the default BinaryData.h would clash with
+# another machine's in Lemus FX): the bar's IBM Plex Mono and
 # the legends' Nimbus Sans Bold (fonts/README.md).
-juce_add_binary_data(lemus_rat_fonts SOURCES
+juce_add_binary_data(lemus_rat_fonts HEADER_NAME RatFonts.h NAMESPACE RatFonts SOURCES
   ${RAT_DIR}/fonts/NimbusSans-Bold.ttf
   ${LEMUS_FONTS_DIR}/IBMPlexMono-Regular.ttf
   ${LEMUS_FONTS_DIR}/IBMPlexMono-Medium.ttf

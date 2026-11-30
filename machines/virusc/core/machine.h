@@ -8,6 +8,7 @@
 #include "hd44780.h"
 
 #include <array>
+#include <atomic>
 #include <cstdint>
 #include <deque>
 #include <functional>
@@ -32,6 +33,27 @@ public:
 
 	// Both processors from reset; the battery RAM as it is.
 	void powerOn();
+	// The same with the DSP engine of another board, which is left without one: the DSP as at power-on, but the
+	// code its recompiler has compiled is kept, so this board doesn't compile it again on the audio thread
+	// (docs/firmware.md, "The recompiler at run time"). Call keptCodeChecked() once the firmware has opened its
+	// UART and keptCodeSettled() once ready. The board plays sample for sample what powerOn() would.
+	void powerOn(Machine &engineFrom);
+	// After powerOn(Machine &), once the firmware has booted the DSP: P memory is exactly a new DSP's again,
+	// and the compiled code that doesn't match it is thrown away. Also makes the recompiler's tables for a few DSP
+	// modes ahead, so meeting a new one doesn't allocate them on the audio thread.
+	void keptCodeChecked();
+	// After keptCodeChecked(), once the board is ready to play: the words the firmware patches in its own program
+	// are set apart in the compiled code again, so that patching one recompiles one instruction. Up to here the
+	// board has run exactly as with a new engine; from here it can end a frame at another instruction (the
+	// output is the same, docs/firmware.md).
+	void keptCodeSettled();
+	bool hasDsp() const { return m_dsp != nullptr; }
+	// Unheard, before a board that plays takes this one's DSP engine: every knob through its range while notes
+	// play, then the first four programs of each bank with a chord, so the recompiler has met the code they run.
+	// Changes the unit's state (the board is thrown away). Returns false if cancelled. rehearsed(): this board's
+	// DSP engine has been through it.
+	bool rehearse(const std::atomic<bool> *cancel = nullptr);
+	bool rehearsed() const;
 	// One audio frame: the 80C515's share, then the DSP's up to the next frame it puts out.
 	void runFrame();
 	// One audio frame with the DSP held: the 80C515, the panel and the LCD run on, the output is
@@ -127,6 +149,9 @@ public:
 	size_t dspRxPending() const;
 	uint32_t dspX(uint32_t address) const; // tools: DSP X memory
 	uint64_t dspIdleLoopSignature() const;  // tools: a hash of the program words of the DSP's idle loop
+	// Tools: a hash of the state two boards can be compared by: the DSP's memories, registers and counters, the
+	// battery RAM, the frame counters, the 80C515's cycle count and PC, the last frame's outputs.
+	uint64_t stateHash() const;
 	size_t dspTxPending() const;
 	// Tools: called with every write on the 80C515's data bus (pc, address, data, P5).
 	std::function<void(uint16_t, uint16_t, uint8_t, uint8_t)> onXWrite;
@@ -142,6 +167,7 @@ public:
 
 private:
 	struct Dsp;
+	void powerOn(std::unique_ptr<Dsp> dsp);
 
 	// C515::Bus
 	uint8_t xread(uint16_t addr) override;

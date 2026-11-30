@@ -1,6 +1,5 @@
 #include "voiceboard.h"
 
-#include "parallel.h"
 #include "tr808/netlists.h"
 
 #include <algorithm>
@@ -735,7 +734,6 @@ struct VoiceBoard::Impl {
 	static constexpr Voice kJobs[kJobCount] = {Voice::CY, Voice::OH, Voice::CP, Voice::BD, Voice::CB,
 	                                           Voice::RS, Voice::SD, Voice::LT, Voice::MT, Voice::HT}; // the heaviest first
 	static constexpr int kJobsMin = 16; // board samples: shorter blocks run interleaved
-	Parallel *parallel = nullptr;
 	bool jobsOk = false;                // checkJobs passed
 	std::vector<int> sharedIdx, subIdx; // the signals written before the voices, at the board's and the group's rate
 	// of those, the ones each unit reads (ma's last) and the mixer reads: (place in sharedIdx or subIdx, signal)
@@ -754,7 +752,6 @@ struct VoiceBoard::Impl {
 	bool checkJobs();
 	void growJobs(int boardSamples);
 	void runJob(int job);
-	static void runJob(void *self, int job) { static_cast<Impl *>(self)->runJob(job); }
 	// One board sample of the mixer from the voices' jacks in jackBuf (the mixer's part of stepGroup).
 	void mixFromJobs(int j, double *s, float *work);
 
@@ -1425,11 +1422,6 @@ void VoiceBoard::Impl::mixFromJobs(int j, double *s, float *work)
 			jackOut[size_t(kGroupJacks[k])] = groupDec[size_t(k)].process(buf[k]);
 }
 
-void VoiceBoard::setParallel(Parallel *p)
-{
-	m_impl->parallel = p;
-}
-
 void VoiceBoard::render(float *out, int n, float *const *jacks)
 {
 	auto &im = *m_impl;
@@ -1508,16 +1500,13 @@ void VoiceBoard::render(float *out, int n, float *const *jacks)
 			im.capture(Impl::At::Shared, j, s);
 		}
 	}
-	// The voices: their jobs at once where there are threads for them; then what they wrote back
-	// on the board.
+	// The voices, one job after another on the host's audio thread; then what they wrote back on
+	// the board.
 	im.blockLength = N;
 	im.blockEdge = blockEdge;
 	im.controls = &m_controls;
-	if (im.parallel)
-		im.parallel->run(Impl::kJobCount, &Impl::runJob, &im);
-	else
-		for (int job = 0; job < Impl::kJobCount; ++job)
-			im.runJob(job);
+	for (int job = 0; job < Impl::kJobCount; ++job)
+		im.runJob(job);
 	for (int job = 0; job < Impl::kJobCount; ++job) {
 		if (!im.jobRan[size_t(job)])
 			continue;

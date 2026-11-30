@@ -26,7 +26,6 @@ add_library(lemus_ms20core STATIC
   ${MS20_DIR}/core/board.cpp
   ${MS20_DIR}/core/vco.cpp
   ${MS20_DIR}/core/machine.cpp
-  ${MS20_DIR}/core/worker.cpp
   ${MS20_GENERATED}
 )
 target_include_directories(lemus_ms20core PUBLIC ${LEMUS_MACHINES_DIR} ${CMAKE_BINARY_DIR}/generated)
@@ -39,8 +38,6 @@ else()
   set_source_files_properties(${MS20_DIR}/core/circuit.cpp PROPERTIES COMPILE_OPTIONS "-fno-builtin-memcpy;-fno-builtin-memmove")
 endif()
 set_target_properties(lemus_ms20core PROPERTIES POSITION_INDEPENDENT_CODE ON)
-find_package(Threads REQUIRED) # core/worker.cpp: the control side on a thread of its own
-target_link_libraries(lemus_ms20core PUBLIC Threads::Threads)
 
 # Fonts for the bar, the key list and tooltips.
 juce_add_binary_data(lemus_ms20_fonts HEADER_NAME Ms20Fonts.h NAMESPACE Ms20Fonts SOURCES
@@ -64,7 +61,7 @@ set(MS20_PLUGIN_INCLUDES ${MS20_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHINES_D
 set_source_files_properties(${MS20_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${MS20_PLUGIN_INCLUDES}")
 
 lemus_machine(ms20 instrument)
-lemus_plugin(ms20 NAME "ko-mono-20" CODE K20m VERSION 0.1.0 STAGE beta STANDALONE
+lemus_plugin(ms20 NAME "ko-mono-20" CODE K20m VERSION 0.1.1 STAGE beta STANDALONE
   DESCRIPTION "Emulation of the Korg MS-20. Not affiliated with Korg.")
 function(lemus_add_ms20 target)
   target_sources(${target} PRIVATE ${MS20_DIR}/ms20.cpp ${MS20_PLUGIN_SOURCES})

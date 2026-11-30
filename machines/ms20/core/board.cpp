@@ -1,5 +1,7 @@
 #include "board.h"
 
+#include <cctype>
+
 #include <algorithm>
 #include <chrono>
 #include <cstdio>
@@ -74,6 +76,8 @@ double Board::signal(const std::string &name) const
 void Board::load(const std::vector<BlockSpec> &blocks)
 {
 	m_blocks.clear();
+	m_controlIndex.clear();
+	m_controlRefs.clear();
 	m_signalIndex.clear();
 	m_values.clear();
 	m_wires.clear();
@@ -107,6 +111,8 @@ void Board::load(const std::vector<BlockSpec> &blocks)
 			}
 			b->inputs.push_back({int(i), it->second});
 		}
+		for (size_t c = 0; c < net.controls.size(); ++c)
+			m_controlIndex[net.controls[c]].push_back({b.get(), int(c)});
 		m_blocks.push_back(std::move(b));
 	}
 	for (auto &b : m_blocks)
@@ -125,7 +131,13 @@ void Board::setRate(int group, double rate)
 void Board::setOver(const std::string &block, int over)
 {
 	for (auto &b : m_blocks)
-		if (b->name == block && b->over != over) {
+		if (b->name == block && (b->lateOn || b->target > 0 || over > 2)) {
+			// the filters' way past 2 (stepOn moves the rate a halving or doubling a sample)
+			b->target = over;
+			for (auto &l : b->late)
+				if (l.size() != b->outputs.size())
+					l.assign(b->outputs.size(), 0.0);
+		} else if (b->name == block && b->over != over) {
 			// into two steps a sample: the first sample publishes what one step a sample would have
 			// (the decimation's next sample), then the first steps' outputs a sample late
 			b->heldValid = false;
@@ -140,6 +152,58 @@ void Board::setOver(const std::string &block, int over)
 			b->circuit.setRate((m_rates.count(b->group) ? m_rates[b->group] : 48000) * over);
 			b->circuit.retime(ratio);
 		}
+}
+
+void Board::moveRate(Block &b, double *values)
+{
+	const double rate = m_rates.count(b.group) ? m_rates[b.group] : 48000;
+	const size_t no = b.outputs.size();
+	auto out = [&](std::vector<double> &into) {
+		for (size_t j = 0; j < no; ++j)
+			into[j] = b.circuit.output(b.outputs[j].first);
+	};
+	auto setRate = [&](int over) {
+		const double ratio = double(over) / double(b.over);
+		b.over = over;
+		b.circuit.setRate(rate * over);
+		b.circuit.retime(ratio);
+	};
+	if (b.over == 1) { // up to 2, as before
+		b.held.assign(no, 0.0);
+		for (size_t j = 0; j < no; ++j)
+			b.held[j] = b.circuit.pendingOutput(b.outputs[j].first);
+		b.heldValid = true;
+		setRate(2);
+	} else if (b.over == 2 && b.target > 2) {
+		// mid-sample: what 2 publishes (the last sample's first step), one step at 8x (the next
+		// sample's), then two at 16x (the first of them two samples on)
+		b.circuit.step();
+		if (b.heldValid)
+			for (size_t j = 0; j < no; ++j)
+				values[size_t(b.outputs[j].second)] = b.held[j];
+		int &p = b.latePos;
+		out(b.late[size_t(p ^ 1)]);
+		setRate(4);
+		b.circuit.step();
+		out(b.late[size_t(p)]);
+		b.circuit.step();
+		p ^= 1;
+		b.lateOn = true;
+		b.heldValid = false;
+		b.stepped = true;
+	} else if (b.over == 2) { // down to 1, as before
+		b.heldValid = false;
+		setRate(1);
+	} else if (b.target > b.over) {
+		setRate(b.over * 2);
+	} else if (b.over > 4) {
+		setRate(b.over / 2);
+	} else { // 4 to 2: what 2 publishes next is the third step of the sample before
+		b.held = b.late[size_t(b.latePos)];
+		b.heldValid = true;
+		b.lateOn = false;
+		setRate(2);
+	}
 }
 
 void Board::setControl(const std::string &block, const std::string &name, double value)
@@ -167,11 +231,47 @@ void Board::setCapacitor(const std::string &block, const std::string &cap, doubl
 
 void Board::setControl(const std::string &name, double value)
 {
-	for (auto &b : m_blocks) {
-		const int c = b->circuit.netlist().control(name);
-		if (c >= 0 && b->circuit.controlValue(c) != value)
-			b->circuit.setControl(c, value);
+	// (the netlists' names are lower case, as Netlist::control compares them)
+	auto it = m_controlIndex.find(name);
+	if (it == m_controlIndex.end()) {
+		std::string low = name;
+		for (char &ch : low)
+			ch = char(std::tolower(static_cast<unsigned char>(ch)));
+		if (low == name || (it = m_controlIndex.find(low)) == m_controlIndex.end())
+			return;
 	}
+	for (const auto &[b, c] : it->second)
+		if (b->circuit.controlValue(c) != value)
+			b->circuit.setControl(c, value);
+}
+
+int Board::controlRef(const std::string &name)
+{
+	auto it = m_controlIndex.find(name);
+	if (it == m_controlIndex.end()) {
+		std::string low = name;
+		for (char &ch : low)
+			ch = char(std::tolower(static_cast<unsigned char>(ch)));
+		if (low == name || (it = m_controlIndex.find(low)) == m_controlIndex.end())
+			return -1;
+	}
+	m_controlRefs.push_back(it->second);
+	return int(m_controlRefs.size()) - 1;
+}
+
+int Board::controlRef(const std::string &block, const std::string &name)
+{
+	std::vector<std::pair<Block *, int>> places;
+	for (auto &b : m_blocks)
+		if (b->name == block) {
+			const int c = b->circuit.netlist().control(name);
+			if (c >= 0)
+				places.push_back({b.get(), c});
+		}
+	if (places.empty())
+		return -1;
+	m_controlRefs.push_back(std::move(places));
+	return int(m_controlRefs.size()) - 1;
 }
 
 void Board::setExternal(const std::string &name, double value) { m_values[size_t(signalFor(name))] = value; }
@@ -236,80 +336,6 @@ void Board::wire()
 			setControl(name + "_patch", in);
 		}
 	m_wired = true;
-	++m_wiring;
-	splitPlan();
-}
-
-void Board::setSide(int group, std::vector<int> externals)
-{
-	m_sideGroup = group;
-	m_sideExternals = std::move(externals);
-	m_wired = false;
-}
-
-// What the side makes (its running blocks' outputs and its thread's externals) against what the
-// others read: a control block that reads an audio signal (a cable from the audio path into the
-// control side, ESP SIGNAL IN from SIGNAL OUT) needs that signal at the sample before, which the
-// side, a sample behind, hasn't made yet; then the board steps as one.
-void Board::splitPlan()
-{
-	m_splittable = false;
-	m_sideIn.clear();
-	m_sideOut.clear();
-	if (m_sideGroup < 0)
-		return;
-	const size_t n = m_values.size();
-	m_planFlags.assign(4 * n, 0); // (allocates the first time only)
-	char *sideMakes = m_planFlags.data(), *othersMake = sideMakes + n, *sideReads = othersMake + n, *othersRead = sideReads + n;
-	for (const int x : m_sideExternals)
-		if (x >= 0 && size_t(x) < n)
-			sideMakes[size_t(x)] = 1;
-	for (const auto &b : m_blocks) {
-		if (!b->needed)
-			continue;
-		const bool side = b->group == m_sideGroup;
-		for (const auto &[co, sig] : b->outputs)
-			(side ? sideMakes : othersMake)[size_t(sig)] = 1;
-		for (const auto &[ci, w] : b->inputs) {
-			const int sig = m_wires[size_t(w)].signal;
-			if (sig >= 0)
-				(side ? sideReads : othersRead)[size_t(sig)] = 1;
-		}
-	}
-	for (size_t s = 0; s < n; ++s) {
-		if (sideMakes[s] && othersRead[s])
-			return; // the side feeds the others
-		if (sideMakes[s] && othersMake[s] && sideReads[s])
-			return; // made on both sides and read
-	}
-	for (size_t s = 0; s < n; ++s) {
-		if (sideReads[s] && !sideMakes[s])
-			m_sideIn.push_back(int(s));
-		if (sideMakes[s])
-			m_sideOut.push_back(int(s));
-	}
-	m_side.resize(n);
-	m_splittable = true;
-}
-
-bool Board::splittable()
-{
-	if (!m_wired)
-		wire();
-	return m_splittable;
-}
-
-void Board::beginSide()
-{
-	if (m_side.size() != m_values.size()) // (an external named since the plan: not in a render)
-		m_side.resize(m_values.size());
-	std::copy(m_values.begin(), m_values.end(), m_side.begin());
-}
-
-void Board::endSide()
-{
-	for (const int s : m_sideOut)
-		m_values[size_t(s)] = m_side[size_t(s)];
 }
 
 bool Board::running(const std::string &block) const
@@ -357,6 +383,8 @@ void Board::discharge()
 		b->last.assign(b->inputs.size(), 0.0);
 		b->held.assign(b->outputs.size(), 0.0);
 		b->heldValid = false;
+		for (auto &l : b->late)
+			l.assign(b->outputs.size(), 0.0);
 	}
 }
 
@@ -398,6 +426,27 @@ void Board::stepOn(int group, double *values)
 			b->circuit.substeps(1);
 		static const bool profile = std::getenv("MS20_PROFILE") != nullptr;
 		const auto t0 = profile ? std::chrono::steady_clock::now() : std::chrono::steady_clock::time_point();
+		if (b->target > 0 && b->target != b->over)
+			moveRate(*b, values);
+		if (b->target > 0 && b->target == b->over && !b->lateOn)
+			b->target = 0;
+		if (b->lateOn) {
+			if (b->stepped) { // (moveRate stepped this sample)
+				b->stepped = false;
+				continue;
+			}
+			int &p = b->latePos;
+			for (size_t j = 0; j < b->outputs.size(); ++j)
+				values[size_t(b->outputs[j].second)] = b->late[size_t(p)][j];
+			for (int k = 0; k < b->over; ++k) {
+				b->circuit.step();
+				if (k == 2)
+					for (size_t j = 0; j < b->outputs.size(); ++j)
+						b->late[size_t(p)][j] = b->circuit.output(b->outputs[j].first);
+			}
+			p ^= 1;
+			continue;
+		}
 		const bool late = b->over == 2;
 		for (int k = 0; k < b->over; ++k) {
 			b->circuit.step();

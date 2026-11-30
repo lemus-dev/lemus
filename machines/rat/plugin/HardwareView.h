@@ -13,6 +13,8 @@
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <array>
 
+namespace rat {
+
 class HardwareView : public juce::Component, private juce::Timer {
 public:
 	static constexpr float kPxPerMm = 6.0f;
@@ -58,3 +60,5 @@ private:
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HardwareView)
 };
+
+} // namespace rat

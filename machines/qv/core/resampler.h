@@ -4,14 +4,17 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 #include <vector>
 
 namespace qv {
 
 class Resampler {
 public:
+	static constexpr int kDefaultHalfTaps = 24;
+
 	// cutoffFraction: the passband's edge as a fraction of the lower Nyquist frequency.
-	Resampler(double inRate, double outRate, double cutoffFraction = 0.9, int halfTaps = 24)
+	Resampler(double inRate, double outRate, double cutoffFraction = 0.9, int halfTaps = kDefaultHalfTaps)
 		: m_step(inRate / outRate), m_half(halfTaps), m_hist(size_t(2 * halfTaps + 2), 0.0f)
 	{
 		constexpr double kPi = 3.14159265358979323846;
@@ -45,7 +48,7 @@ public:
 		m_hist.back() = x;
 		++m_inCount;
 		while (m_pos <= double(m_inCount - m_half - 1)) {
-			out.push_back(interp(m_pos - double(m_inCount - long(m_hist.size()))));
+			out.push_back(interp(m_pos - double(m_inCount - int64_t(m_hist.size()))));
 			m_pos += m_step;
 		}
 	}
@@ -87,7 +90,9 @@ private:
 	}
 
 	double m_step, m_pos = 0;
-	long m_inCount = 0;
+	// 64 bits on every system: Windows's long is 32, which wraps after 2^31 inputs (3.6 hours
+	// awake at the analog stages' 166.7 kHz), and then the resampler gives no more output: silence
+	int64_t m_inCount = 0;
 	int m_half;
 	std::vector<float> m_hist;
 	std::vector<float> m_table;

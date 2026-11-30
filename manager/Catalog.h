@@ -5,7 +5,8 @@
 //     "changes": [...], "emulates": "Roland TB-303 Bass Line", "year": 1981,
 //     "type": "mono synth", "stage": "beta", "standalone": true, "withoutRom": "voice",
 //     "downloads": {"mac": {"url": "...pkg", "sha256": "...", "size": 16292488},
-//                   "windows": {"url": "...zip", "sha256": "...", "size": 7000732}}},
+//                   "windows": {"url": "...zip", "sha256": "...", "size": 7000732},
+//                   "linux": {"url": "...tar.gz", "sha256": "...", "size": 9418969}}},
 //   "lemus-plugin-manager": {"version": "0.1.0", "url": "...", "downloads": {...}}}}
 // Every entry is a plugin but the manager's own, "lemus-plugin-manager".
 #pragma once
@@ -37,7 +38,7 @@ struct Entry {
 	juce::String stage;   // "beta", or empty
 	bool standalone = true;
 	juce::String withoutRom; // "voice" (runs reduced), "none" (doesn't run), "not-needed" (has no ROM)
-	Download mac, windows;
+	Download mac, windows, linuxX64; // linuxX64: "linux" (a predefined macro under GCC and clang)
 
 	// The installer for this system.
 	const Download &here() const;

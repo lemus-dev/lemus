@@ -344,6 +344,9 @@ Waits on data:
 
 ## Done
 
+- 2026-11-29, UX (Chris's rule): the sliders (0-10) and TUNE (-5..+5) read to two decimals (a
+  tenth was too coarse to tune by, ko-mono-20's VCO 2 PITCH). TUNE had no inverse for typed text,
+  so a host took typed "1" as the top: it now sets the position it reads as.
 - 2026-11-17, session load keeps the unit as it was (found checking a 303 report): a
   session saved the CPU's RAM but booted the CPU on load, which cleared ARPEGGIO, HOLD and the
   held keys, so a held arpeggio reopened silent. The session now carries the whole board

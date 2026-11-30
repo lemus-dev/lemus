@@ -765,6 +765,17 @@ void testState()
 	b.getStateInformation(again);
 	check(again == state, "state is stable across save/load");
 
+	// The sliders and TUNE read their printed scales to two decimals, and typed text sets the
+	// position it reads as (the parameters are 0..1: typed "5" must not be taken as the top).
+	auto roundTrip = [&](const char *id, const char *text, float position) {
+		auto *param = b.params().getParameter(id);
+		const float v = param->getValueForText(text);
+		return std::abs(v - position) < 1e-4f && param->getText(v, 32) == text;
+	};
+	check(b.params().getParameter(Id::vcfRes)->getText(0.625f, 32) == "6.25" && roundTrip(Id::vcfRes, "5.00", 0.5f) &&
+	          roundTrip(Id::tune, "-1.25", 0.375f) && roundTrip(Id::tune, "0.00", 0.5f),
+	      "sliders read and type 0-10, TUNE -5..+5, to 0.01");
+
 	// A session reopens as the unit was, not as at power-on: ARPEGGIO UP and HOLD on, with a
 	// chord held, come back on with the chord still arpeggiating.
 	SH101Processor c(&sh101Rom());

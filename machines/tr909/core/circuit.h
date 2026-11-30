@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <map>
+#include <set>
 #include <string>
 #include <vector>
 
@@ -19,6 +20,12 @@
 // Pots and switches are part of the linear system, so moving one rebuilds the matrices (a few
 // microseconds for a voice).
 namespace tr909::circuit {
+
+// Tools (TR909_BLOCKLOG, counted only then): rebuilds and linearisations so far, over every circuit.
+struct BuildCounts {
+	long builds = 0, levels = 0, linearizes = 0;
+};
+extern BuildCounts g_buildCounts;
 
 // Netlist syntax, one element per line, SPICE-like ("*" comments, "+" continues a line, values
 // with SPICE suffixes f p n u m k meg g, trailing unit letters ignored, node "0" or "gnd" is ground):
@@ -101,6 +108,17 @@ struct Netlist {
 	// Parses `text`, with {name} parameters replaced first (the .param lines, then `params`, which
 	// win). Throws std::runtime_error with the line on errors.
 	static Netlist parse(const std::string &text, const std::map<std::string, double> &params = {});
+	// The netlist as parse(text, params) would give it, from the one parse() gave with other
+	// params, where only resistors' and capacitors' values move: those whose whole value field is a
+	// parameter (no da= or leak=), set as parse sets them (the value written as text and read back).
+	// False, the netlist unchanged, if a parameter that differs is used anywhere else, or a value
+	// wouldn't parse: parse it again (BD PITCH's C14 and R27 move every block it is dragged).
+	bool reparam(const std::map<std::string, double> &params);
+	// parse()'s parameters: the .param lines' values, every parameter's value as substituted, the
+	// elements whose value is one alone (element, parameter), and the parameters used elsewhere
+	std::map<std::string, double> paramDefaults, paramValues;
+	std::vector<std::pair<int, std::string>> paramSites;
+	std::set<std::string> paramOther;
 
 	// The circuit's runtime partitions, from its .part lines, as netlists of their own, in order:
 	//   .part <name> [in=<node>,<node>...] [sleep] <element> <element> ...
@@ -172,6 +190,12 @@ public:
 	// Controls (pots and switches), 0-1. A change rebuilds the matrices before the next step.
 	void setControl(int index, double position);
 	double controlValue(int index) const { return m_controls[size_t(index)]; }
+	// What the next steps would build when they first need it, built now: after a control's move,
+	// the matrices (a circuit built before; its first build stays at its first step), then each
+	// substep size's system it had built before the move (a trigger edge would otherwise build
+	// them all in its own block). One piece a call; false once nothing is left. The same matrices
+	// as built when needed, to the bit: they depend on the controls, rate and parts alone.
+	bool prebuild();
 
 	// Settles every capacitor at the circuit's DC operating point with the inputs as they are now
 	// (caps open; Newton, then gmin stepping, gain stepping, source stepping if needed). Returns
@@ -184,7 +208,8 @@ public:
 	void setInput(int index, double value) { m_u[size_t(m_constCount + index)] = value; }
 	double inputValue(int index) const { return m_u[size_t(m_constCount + index)]; }
 
-	// One sample: solves the nonlinear devices, updates the capacitors and the outputs. A sample
+	// One sample: solves the nonlinear devices, updates the capacitors and the outputs (in a
+	// substep, Newton on the devices that leave their linearisation alone: islandStep). A sample
 	// whose Newton solve fails (a stiff switching event) is redone in 4, 16 or 64 steps, and the
 	// next 32 samples then run in 4 steps each; substeps(n) asks for that ahead of a known event.
 	// One that fails even in 64ths is done again from its start in 64ths to 1024ths with Newton
@@ -236,6 +261,11 @@ public:
 		long linearSteps = 0, linearizations = 0; // steps taken in linear mode, and its rebuilds
 		long softened = 0; // smallest steps that needed the comparators softened to converge
 		long nyquist = 0;  // TR909_NYQ: full steps where a port reversed direction by over 0.1 mV twice running
+		// the Newton island (TR909_ISLAND): its steps, their Newton iterations on the active ports
+		// alone and their corrections on every port, the active ports (summed), and the steps it
+		// handed to Newton on every port
+		long islandSteps = 0, islandIterations = 0, islandCorrections = 0, islandActivePorts = 0, islandFallbacks = 0;
+		long islandActivated = 0, islandBack = 0, islandSlopes = 0, islandRedone = 0; // devices made active, back, slopes set; steps redone
 		double worstResidual = 0;
 	};
 	const Stats &stats() const { return m_stats; }
@@ -287,6 +317,22 @@ private:
 		std::vector<int> active, pos; // the active ports, and each port's place among them (-1)
 		int nActive = 0;
 		std::vector<double> fColMax; // each column of F's largest entry
+		// The Newton island at this step size (Circuit::islandStep), kept across substeps: the
+		// linear devices' slopes Gl (their Jacobians when last set; zero on the active ones' ports),
+		// Mi = (I - F Gl)^-1 and Zf = Mi F, changed by rank-k steps (Woodbury) when a device goes
+		// active or back or its slope is set again. Each substep the linear devices' currents are
+		// linearised where it starts with those slopes (c = i0 - Gl v0), v = a + Zf[:, act] i_act
+		// with a = Mi (p + F c), and Newton runs on the active ports alone.
+		struct Island {
+			bool on = false;
+			unsigned tick = 0;         // substeps
+			std::vector<char> hot;     // per device: active
+			std::vector<int> act, pos; // the active ports, each port's place among them (-1)
+			std::vector<double> Gl, err; // the slopes; each device's error at the ports in the last substep
+			ColMat Mi, Zf;
+			std::vector<double> M, v0, i0, Gs, c, t, a, v, r, y, J, z, Zc, zero;
+			std::vector<int> piv, pivk;
+		} isl;
 	};
 	// Levels 0-3 are the sample's steps (advanceSplit goes no deeper than kSplitLevels); 4 and 5,
 	// 256ths and 1024ths, only a failed sample's retry's.
@@ -321,6 +367,17 @@ private:
 	// Four steps of level `lv`, the inputs moving from u0 to u1.
 	bool advanceFour(int lv, const double *u0, const double *u1);
 	bool advanceEdge(const double *u1); // a sample after jump()
+	// The Newton island (multilevel Newton with latency, on linear mode's machinery;
+	// docs/improvements.md, 2026-11-29): a substep's ports with Newton on the active devices' alone,
+	// the others linear and corrected to first order; false if it doesn't apply or didn't converge
+	// (Newton on every port then)
+	bool islandStep(Level &L);
+	bool islandBuild(Level &L);                                  // Gl, Mi, Zf from m_jac
+	bool islandSet(Level &L, int device, const double *g);       // a device's slope (null: active), rank-k
+	bool islandNewton(Level &L, double *v, int maxIterations);   // on the active ports
+	template <int K> bool islandNewtonT(Level &L, double *v, int maxIterations);
+	bool islandNewtonAny(Level &L, double *v, int maxIterations);
+	bool islandCorrect(Level &L, double *v, int maxIterations);  // to Newton's own test, currents at v known
 	// Comparators: the op-amps (with a slew rate and an output limit) that no negative feedback
 	// holds at the sample rate's scale (a Schmitt trigger's, an open loop's; Circuit::build tells
 	// them). Their pole is integrated by the trapezoidal rule (backward Euler, as the others', made
@@ -408,6 +465,7 @@ private:
 	std::vector<double> m_G, m_Nx, m_Nu, m_Nn;
 	Level m_levels[kLevels];
 	Level m_edgeLevels[kLevels]; // the same with every capacitor by backward Euler, for edges
+	unsigned m_wanted = 0; // the substep levels ever built (bit lv; edge levels bit 8 + lv), for prebuild
 	bool m_inEdge = false;
 	int m_edgeLeft = 0;
 	bool m_jump = false;
@@ -508,7 +566,16 @@ private:
 		std::vector<int> relin;
 	} m_lin;
 	std::vector<int> m_portDevice; // each port's device (an index into m_devices)
-	int deviceWindow(const Device &d, const double *v0, const char *&why) const;
+	// deviceWindow's terms: the linearisation's error allowed at the ports (volts, weighted), the
+	// narrowest window, the window of the ports with no better estimate, each port's zeff, and
+	// where the windows go
+	struct Windows {
+		double tol, floor, window;
+		const double *zeff;
+		double *lo, *hi;
+	};
+	int deviceWindow(const Device &d, const double *v0, const char *&why, const Windows &w) const;
+	int deviceWindow(const Device &d, const double *v0, const char *&why) const; // linear mode's
 	bool relinearize(const Device &d, const double *v, const char *&why); // false: d not linear there (why)
 	template <int K> bool relinearizeT(const Device &d, const double *v, const char *&why); // relinearize for K ports
 	bool linearMatrices(); // lin's matrices from its devices' points (false: I - F G singular)

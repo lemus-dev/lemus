@@ -54,12 +54,19 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
 
 ### Behaviour and features
 
-- **CPU.** The busy kit (`tr909bench`'s `kit`) costs about 2.4 G cycles a second at 48 kHz,
-  counting every thread (2.3 G at 44.1 kHz; 2.28 G on one thread, `TR909_WORKERS=0`): over
-  two thirds of a core, against the half (1.6 G) planned; every voice at once 3.05 G. Of the solver's time on the busy kit (`tr909replay`): the
+- **CPU.** The busy kit (`tr909bench`'s `kit`) costs about 2.28 G cycles a second at 48 kHz on
+  an Apple M1 Max, all on the host's audio thread (1.85 G on an M5 Max, its worst 512-sample block
+  74 %, every voice's 95 %; with the Newton island since 2026-11-29 1.72 G, 69 % and 89 %): over
+  half a core, against the half (1.6 G) planned. Of the solver's time on the busy kit (`tr909replay`): the
   comparator VCOs (the snare's two, the low tom's three, the BD's) about 40 %, two thirds of it
   their flips, each redone in sixteenths over three or four samples; relinearisation about 17 %;
-  the hi-hat's and crash's VCAs and output stages, at 192 kHz, about 20 %.
+  the hi-hat's and crash's VCAs and output stages, at 192 kHz, about 20 %. The worst blocks
+  (`lemusdeadline_instrument tr909 --paced`; 2026-11-29, Done): at 128 samples, a trigger's edge
+  on top of the voices already ringing (a tom's edge costs about 40 % of a block, as much as three
+  toms ringing for one), up to 107-113 %, one or two blocks in 13,200 past the deadline; without an
+  edge, the bass drum, snare and three toms ringing together cost about 85 % of a block (their
+  twelve comparator VCOs' flips). At 1024 samples those dense passages set the worst block, 67-70 %,
+  and the edges don't matter.
 - **Not emulated:** the tape interface (SAVE, LOAD, VERIFY, TAPE SYNC's input), the cartridge
   (detected as absent), TRIGGER OUT (modelled in `rs.cir`, not an output of the plugin), the MIDI
   out's clock, start/stop and song select (its channel messages go out), the analog voices' own
@@ -101,11 +108,7 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
    - 2026-11-01 research (`build/tr909-research/report-flips.md`, `report-rates.md`; prototypes
      in `flips.patch`, `rates.patch` there, env-gated): nothing found keeps today's accuracy for
      less. What is left, each a decision:
-     - The Newton island (not built): in a flip's sixteenths Newton only on the 1-3 devices
-       (2-6 ports) that leave their linearisation, the rest of the partition linear. Flips are
-       about 25 % of the busy kit (the VCO partitions 37.6 %); estimated 55-65 % off a flip, about
-       10 % of the kit (6-14 %); 3-5 days. The devices outside the island go to linear mode's
-       100 µV tolerance (Newton's 10 µV), so it changes how a flip is computed.
+     - The Newton island: kept 2026-11-29 (below; Done, 2026-11-29).
      - The sample voices at the board rate with their op-amps' poles by the trapezoidal rule
        (`TR909_GROUP=1 TR909_GROUP_TRAP=1`): 7.0 % off the busy kit (ch/oh/cr/rd 25-27 %).
        Against ngspice: better than today below about 15 kHz on the hat and crash. Above that,
@@ -116,6 +119,28 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
      - The same with a fitted 24-tap FIR (the solver at 96k against itself at 768k, not against a
        recording): 6.5-6.9 % off. The total difference beats today's in every band but the
        cymbals' 0-2 kHz. A fit, so a decision first.
+   - 2026-11-29, the worst blocks on one thread (Done, 2026-11-29): nothing found cuts them for the
+     same sound. The patches are in `build/tr909-spike-options/`. Neither of the two below reaches
+     the goal of the worst 128-sample block under about 70 % and the busy kit's worst 512-sample
+     block under 60 %; each is a decision:
+     - Decision: trigger edges with the backward-Euler quarters alone, without the jump and the
+       eight samples in quarters (`edges-without-jump-or-substeps.patch`): the largest 128-sample
+       block's instructions 59 to 52 M (-13 %), the busy kit's worst 512-sample block -3.5 %, the
+       averages unchanged; the clap's envelope moves 0.8 dB and its spectrum 1.9 dB, the bass
+       drum's spectrum 0.4-0.75 dB, the rest within 0.1 dB. Not recommended.
+     - Decision: a knob moves only the partitions whose parts follow it
+       (`knob-rebuilds-only-its-partitions.patch`): a voice's partitions all take its controls, so
+       a knob rebuilds every one of them (6-10 a block while it turns) and throws each out of linear
+       mode. -1.9 % over the deadline test's knob sweeps (-2 to -9 % for most knobs), the worst
+       blocks within 1 %; renders differ only while a knob moves, -73 dB re RMS, envelopes and
+       spectra 0.00 dB (the bench's `automation`). Inaudible; small.
+     - The declined trades stay declined.
+   - Decided 2026-11-29: kept; no difference heard in Lemus AB 399-405 (the factory patterns: the
+     real unit, the plugin before it as a WAV, the island live). The Newton island (Done,
+     2026-11-29): flips 18-41 % cheaper, the busy kit 9789 to 9012 Mins/s (-7.9 %), every voice
+     11474 to 10123 (-11.8 %), the deadline test's p99.9 13-16 % fewer instructions; the VCOs'
+     pitch against ngspice within 9.4-11.9 ppm of before, the size of that measure's own noise.
+     Left on the dense passages and edges: the declined trades stay declined.
 2. **The remaining gaps above**, one by one, where a mechanism can be found (not by fitting parts
    to measures they don't drive). Found 2026-11-01 (`report-rates.md` §2): an op-amp's internal
    pole is integrated by backward Euler (first order; the comparators' by the trapezoidal rule).
@@ -130,20 +155,27 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
 
 ## Budget
 
-- **CPU:** `tr909bench`'s `kit` under half a core at 48 kHz (1.6 G cycles a second over all
-  threads) is plan item 1's goal. Last measured (2026-11-01): 2.41 G over all threads, 2.28 G on
-  one (`TR909_WORKERS=0`), about 75 % of a core taking 1.6 G as half; its worst block about 55 %,
-  every voice at once about 97 % of a block. Nothing measured so far reaches the goal without a
+- **CPU:** `tr909bench`'s `kit` under half a core at 48 kHz (1.6 G cycles a second, Apple M1
+  Max) is plan item 1's goal. Measured there (2026-11-01): 2.41 G over all threads, 2.28 G on
+  one, about 75 % of a core taking 1.6 G as half; its worst block about 55 %, every voice at once
+  about 97 % of a block, with two worker threads. On one thread since 2026-11-28 (Done), on an M5
+  Max: 1.85 G, its worst block 74 %, every voice at once 95 %. Nothing measured so far reaches the goal without a
   declined trade (plan item 1, Tried and dropped). For the ship gate (decided 2026-11-02: ship as it is), the last
   measurement plus about 10 %: `kit` under 2.65 G cycles a second over all threads at 48 kHz, its
-  worst block under 60 %. Half a core stays plan item 1's goal.
+  worst block under 60 %. Half a core stays plan item 1's goal. Decision: the worst block's 60 %
+  was the two workers' measurement (41 %) plus margin; on one thread the same work measures
+  72-74 % (169 M instructions in the worst block, BD, SD and clap struck together with the low tom
+  ringing), and 2026-11-29's round found nothing that brings it back for the same sound: the
+  budget the one-thread measurement plus about 10 % (80 %), or one of plan item 1's options. Paced
+  (`lemusdeadline_instrument tr909 --paced`, an Apple M5 Max under other work): at 128 samples
+  average 33 %, p99.9 83-85 %, worst 107-113 %; at 1024 samples worst 67-70 %.
 - **Check set:** there: `tr909corners` (2026-11-16: the controls' extremes, 84 cases at 44.1, 48
   and 88.2 kHz, about 30 s; fails on any circuit step that didn't converge, broadband noise on the
   BD, toms or rim shot, or output that isn't finite or bounded; `--each`, `--wav`),
   `tr909plugintest` (MIDI and voice mode, accents, sync, sleep and wake,
   state, power-on; `--panel`; `--service`: the serial number's revisions, TM, the scope's probes),
-  `lemustest_instrument` (`tests/host.cpp`), `tr909bench golden|check|time` (CPU %, cycles over all
-  threads, worst block, Mins/s; envelope and spectrum against golden renders), `tr909replay`,
+  `lemustest_instrument` (`tests/host.cpp`), `tr909bench golden|check|time` (CPU %, cycles, worst
+  block, Mins/s; envelope and spectrum against golden renders), `tr909replay`,
   `tools/spice/suite.py`, `tools/tr909seq/tests.py` (54 firmware checks), `tools/compare/` (per
   voice against the units, `sequencer_timing.py`), the A/B scenes (`host/scenes/`;
   `private/tr909/reference/scenes/`: ar, factory-patterns, video). Service checks:
@@ -153,8 +185,11 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
   fails: the unit's TM (4.1 Vp-p, not 2), the snare's V_DD peak (4.1 V, not 5), and from p.9 the
   LT and CH accent ratios, the snare's spike as its trigger ends, the CH-accent and OH
   lopsidedness; each on both calibrations but TM. Missing: a random-settings stress and a long-run
-  case in plugintest. Golden renders of the current code: `build/tr909-golden-solver` (2026-11-16,
-  after the failed samples' retry; `build/tr909-golden-pre` is the code before it).
+  case in plugintest. Golden renders of the current code: `build/tr909-golden-island` (2026-11-29, the Newton
+  island; `build/tr909-golden-spike` before it, 2026-11-29;
+  `build/tr909-golden-solver`, 2026-11-16, after the failed samples' retry, and
+  `build/tr909-golden-pre` the code before it). `TR909_BLOCKLOG` and `lemusdeadline_instrument
+  tr909 --paced` (128 and 1024) for the worst blocks.
 
 ## Tried and dropped
 
@@ -176,6 +211,20 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
     second solution;
   - a fresh LU at every sixteenth: 6-9 % slower;
   - re-using linearisations (plan item 1's untried idea): at most 1.7 % of the kit.
+- 2026-11-29, the Newton island's forms that didn't pay (the one that did: Done, 2026-11-29):
+  - each device linearised once per sample and kept while its ports stay in windows at the
+    island's tolerance (linear mode's way): through a flip's sixteen substeps most devices leave
+    their windows (3.5 rank-k updates a substep), and the windows sized from the sensitivity
+    where the island was built let the comparator's input stage err up to 90 times Newton's
+    tolerance once it regenerates: the snare's VCO 10-60 % slower;
+  - every device linearised afresh at each substep's start and M factored again: the island is
+    right, but the factorisation costs what it saves (a flip's sample 24 µs against 15);
+  - the island corrected until Newton's own test holds (iterated, its residual on every device):
+    1.7-3 corrections a substep, slower than Newton;
+  - the correction including what the island's Newton left on the active ports (a step nearer the
+    exact solution): the VCOs 14.7 ppm further from ngspice.
+  - at the edges of circuits under 20 ports (the VCOs, the BD's trigger partition): 3-14 % more
+    instructions there, so left out.
 - 2026-11-01, the sample voices' rate research (`build/tr909-research/report-rates.md`):
   - an exact (matrix-exponential, ZOH) discretisation: not viable, since the stage the D/A steps
     enter is nonlinear with fast dynamics of its own, and the partitions relinearise 60-70k times
@@ -185,6 +234,26 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
   - the VCA at the board rate, the out stage at 2x: about 3 % off, the same incoherent limit, 83 µs
     later.
 - 2026-11-01: more than two worker threads: more cycles, no shorter block (Done, 2026-11-01).
+- 2026-11-29, the worst blocks (Done, 2026-11-29):
+  - rendering ahead (`build/tr909-spike-options/render-ahead.patch`): the board renders up to 128
+    or 256 samples before its output is due, the latency reported that much longer (2.7 or 5.3 ms
+    at 48 kHz), each block rendering what is due and then on while under 50-70 % of its time, cut
+    at fixed places so every run is the same (the sound the same but for the noise generator's
+    phase). Paced at 128, the worst block 110-125 % against 107-113 % without, p99.9 81-89 %
+    against 83-85 %: the dense passages are over that share for many blocks running, and three
+    voices' edges in one 32-sample step don't split. The largest block's instructions 59 to 50 M,
+    for nothing on the clock. The 512-sample bench's worst block doesn't move either;
+  - trigger edges only into the partitions the board's lines enter (the trigger, accent, D/A
+    lines), not the VCOs and shapers the trigger reaches through them: -0.2 % on the busy kit,
+    -1.5 % on the worst block of `everything`, and the clap's spectrum moves 2.3 dB. The VCOs'
+    extra cost at an edge is their CV moving, not the substeps;
+  - Newton's LU solve unrolled for 17-24 ports as the decomposition is: not bit for bit (the
+    plain loop's products are vectorised unfused, its remainder fused), so left as it is;
+  - a trigger's edge with no aids at all (no jump, substeps or backward-Euler quarters): costs
+    the low tom's trigger partition 9.1 M instructions against 10.5 M (Newton fails at full steps
+    and splits on its own), the bass drum's 5.6 M against 8.4 M; not tried in the voices;
+  - the edges' step-size systems built ahead after a knob move: done once the knob stops (Done,
+    2026-11-29, the knobs' blocks); while it turns they are built again each block it moves.
 
 ## Declined
 
@@ -208,6 +277,157 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
   lower half of TUNE away from the calibrated unit. Unit spread: kept as the calibrated unit.
 
 ## Done
+
+- 2026-11-30, fix (forum t/94: a drum part played from a piano roll, SYNC off, in REAPER and FL
+  Studio on Windows; now and then a beat went silent, or one seemed to come extra): the firmware
+  lost MIDI bytes. The receive interrupt (162F) ranks below the A/D's and the tempo tick's, and
+  the panel scan holds all three off (012B-01A9, 137 us). A byte that landed just as a transmit
+  interrupt started (the firmware echoes every byte to MIDI OUT and sends its own F8 in INT), with
+  the scan and a tempo tick falling due behind it, was read 1358 states (340 us) after it came, and
+  the next byte, 1280 states behind it, had replaced it in RXB. A DAW sends a step's note-offs and
+  note-ons back to back, so this lost about one note in 1,200 of a busy part (`tr909plugintest
+  --notes`: 28 of 44,160 notes over 30 loops at 100-174 BPM; among them the downbeat's BD at a
+  loop's wrap, after the last step's note-offs). A lost byte loses its message; and as the
+  firmware takes running status (`tr909seq`), a note-off whose status is lost right after a
+  note-on becomes a note-on, a stray hit if the host's note-offs carry a velocity (FL Studio's
+  can). Not new: the emulation has had it since the first beta.
+  `Machine` now hands the receiver a byte only once the firmware has read the last (MOV A,RXB
+  clears the CPU's `rx_unread`; the core and `tools/port_upd7810.py` both), as a sender that waits
+  would send it: the bytes keep their times otherwise, and in 20 of those loops a byte waited 0-3
+  times a loop, 144-176 states (44 us at most); after four bytes' time it would go in anyway
+  (`midiOverruns`; the tape interface reads no MIDI). Whether a real 909 loses bytes this way is
+  not known: the margin is 6 % of a byte, and the emulation doesn't model the overrun's ER flag,
+  on which the firmware drops the byte it read too (16F4). Ruled out on the
+  way: transport messages with SYNC off (a VST3 host can't send them; FA and FB would start the
+  909's own sequencer at once in INT), host resets at a wrap (control changes never reach the
+  firmware; 16 channels' pitch bends would hold a loop's first notes back 15 ms), block sizes
+  (random 1-16 and 1-1024 samples: the same notes), sleep (sparse loops, the board asleep between
+  hits: every hit at its jack within 5 ms), and 0.2.11's voice workers (no timeout: the block waits
+  for them). Check: `tr909plugintest --pianoroll` (in the full run), two passes of a 4-bar loop at
+  140 and 128 BPM, 48 and 44.1 kHz, fixed and random blocks, each of which lost the downbeat's BD at
+  the wrap before; every note now plays within 7.4 ms (the step's own bytes).
+
+- 2026-11-29, CPU: the Newton island (multilevel Newton with latency, Rabbat et al. 1979; SPICE's
+  device bypass, built on linear mode's machinery: `Circuit::islandStep`), kept after the A/B
+  (Lemus AB 399-405: no difference heard). In a substep (a flip's sixteenths and quarters, the
+  steps after an edge, and an edge's own backward-Euler steps in circuits of 20 ports or more),
+  Newton runs on the active devices' ports alone: those whose linearisation erred by over 10 µV at
+  the ports in the last substep (the comparator's input stage and output, the inverter's MOSFETs
+  in their swing, Q45 after a snare hit: 3-4 ports of 12-15 on average). The others keep their
+  slopes from substep to substep, their currents linearised where each substep starts; M = I - F G
+  over them, its inverse and M^-1 F are kept and changed by rank-k steps (Woodbury) as devices come
+  and go. Every device is then evaluated at the island's ports and the linear ones' errors
+  corrected to first order through the island's Jacobian, the step taken when that correction is
+  under 10 µV, otherwise done again with the culprits active. `TR909_ISLAND=0` gives the solver as
+  before. Instructions (which other work doesn't move): a flip's sample 290k to 239k on the
+  snare's VCOs (-18 %), 317k to 212k on the BD's (-33 %), 354k to 210k on the toms' (-41 %); a low
+  tom's rising edge 20.0 to 16.7 M over its partitions; the busy kit 9789 to 9012 Mins/s (-7.9 %;
+  cycles 1867 to 1723 M a second, its worst 512-sample block 73 to 69 %), every voice 11474 to
+  10123 (-11.8 %; worst block 96 to 89 %); the deadline test at 128 samples average 16.1 to 13.8 M,
+  p99.9 42.5 to 36.9 M, the largest block (the chords' edges) 58.6 to 52.0 M; at 1024 samples
+  p99.9 291.5 to 246.1 M, the largest 296.3 to 268.7 M. Paced (three runs each, an Apple M5 Max
+  under other work): at 1024 samples average 25-26 %, p99.9 58-60 %, worst 60-61 % (66-67 %
+  before), none over; at 128 samples average 27-29 %, p99.9 78-81 %, worst 113 % in 2-3 of 25,200
+  blocks, knob blocks of 5-14 M instructions (the machine's stalls, not the work: the chords' edges,
+  the largest by instructions, measured 100-104 %; a third run, under a load spike, 132 %). The
+  sound: the VCOs' pitch against ngspice (the SPICE suite) within 9.4-11.9 ppm of before, mean
+  +2 ppm further, where moving Newton's own tolerance by 1 % (9.9 µV) moves it 10.9 ppm and
+  halving it 33 ppm, so the 10 ppm bar is that measure's own noise for any change of the solver's
+  path; against the golden renders before it envelopes within 0.06 dB, spectra within 0.53 dB (the
+  clap at 44.1 kHz, its comparators' teeth; the rest 0.18 dB or less), waveforms -63 dB re peak on
+  a factory pattern. At 100 µV 0.4-0.5 % more was saved for 12.5-14.5 ppm; without the correction
+  (latency proper) about 2.5 % more, 30 ppm at 100 µV, and at 10 µV the snare at TUNE 0 slipped
+  3240 ppm, as Newton at 20 µV does. New golden renders `build/tr909-golden-island`;
+  `tr909corners` 0 failing (fewer retried samples), `tr909plugintest` 0 failed (sleep and wake
+  among them), `lemustest_instrument` passed, the service checks 62 of 75 as before. The forms
+  that didn't pay are in Tried and dropped.
+
+- 2026-11-29, CPU (the knobs' blocks, bit for bit): BD PITCH no longer reads and parses the BD's
+  netlist at each move. Each voice keeps its partitions parsed from its first load, and a load
+  with other parameters sets the values of the resistors and capacitors whose value field is a
+  parameter (C14, R27) as the parser would (written as text and read back), parsing again only
+  where a changed parameter is used anywhere else (`Netlist::reparam`). The BD's circuits are
+  still built afresh at each move, their state carried over, as before. Rebuilding the BD for a
+  move: 8.9 M instructions down to 1.0 M (a drag over a ringing kick, the output identical to the
+  bit); the deadline test's BD Pitch block 58.2 to 50.2 M. And the step sizes' systems a knob's
+  move throws away (an edge's quarters and sixteenths) are built again once that voice's knobs
+  stop, a few a block (`Circuit::prebuild`, `VoiceBoard::spare`: one per 64 samples of the
+  host's block), rather than in the next trigger edge's block; the same matrices either way (a
+  sweep, a hold and hits on each knob: output identical with none, 2 or 8 a block). Over the
+  deadline test (unpaced, by instructions): p99 35.7 to 35.1 M, p99.9 43.3 to 42.5 M, the largest
+  block 58.6 M as before (the chords' edges); an LT edge right after its knob stopped 49.1 to
+  47.7 M. `tr909bench check` against `build/tr909-golden-spike`: all 69 identical;
+  `tr909plugintest` 0 failed, `tr909corners` 0 failing, `lemustest_instrument` passed. Paced (the
+  harness as of 8c4f781, two runs each, an Apple M5 Max under other work): at 128 samples average
+  29-30 %, p99.9 78-80 %, worst 110 % (the chords' edges, 2-3 of 25,200 blocks over), knobs'
+  worst SD Snappy 99-101 % (a note's edge as it turns); at 1024 samples worst 66 %, none over.
+
+- 2026-11-29, CPU (the worst blocks, after one thread put the busy kit's worst block past the ship
+  gate): measured where they come from, in instructions per block (the clock moves 10-30 % with
+  other work, the instructions don't). Tools: `TR909_BLOCKLOG=FILE` on any run through the
+  processor (`tr909bench`, `lemusdeadline_instrument`) writes each block's instructions by job (the
+  toms, SD, BD, HH, the cymbals, HC, RS, the jack board, the rest), the voices with an edge and
+  those awake, and the circuits rebuilt, step-size systems built and linearisations tried;
+  `tr909replay`'s `STEPCOST` (each step's instructions), `EDGEREPEAT` (a partition's steps after
+  a chosen trigger edge, repeated from the state before it) and `EDGEFLAGS` (which of the edge's
+  aids to make). What sets the worst blocks:
+  - A trigger's edge, on top of what rings. A tom's rising edge costs about 21 M instructions over
+    its first 150 board samples (1.6 ms): the trigger partition (84 nodes, 24 ports) 11 M, of which
+    the jump sample alone, in sixteenths, 3.9 M, the next nine in quarters 5 M; the three VCOs
+    7.9 M; the VCA 1.3 M. About 40 % of a 128-sample block, as much as three toms ringing for one.
+    The bass drum's edge 12 M (its trigger partition 8.9 M), the snare's 11.6 M, the clap's 3.3 M;
+    the falling edge 2 ms later a fifth of that. The edge's aids (the jump, the substeps, the
+    backward-Euler quarters) are 15-35 % of a trigger partition's edge; the rest is Newton through
+    the transient (5-6 iterations a sixteenth, an LU of up to 24 ports each).
+  - The voices' own steady cost when several ring: the bass drum, snare and three toms together
+    about 45 M a 128-sample block (85 %) with no edge, their twelve comparator VCOs' flips (each
+    about 0.4 M). At 1024 samples these passages are the worst block (296 M, about 70 %).
+  - Knobs: a voice's partitions all take its controls, so a knob rebuilds every partition of its
+    voice each block it turns (6-10), and the next edge builds their substeps' systems again (the
+    low tom's trigger partition +4 M). BD PITCH reads the BD's netlist again at each move (9.6 M a
+    block while it is dragged). The deadline test's "knobs' worst" are notes' edges during a sweep.
+  Bit for bit: Newton's LU decomposition unrolled up to 24 active ports (it was up to 16): the
+  trigger partitions' edges 5-6 % fewer instructions; the busy kit 9779 to 9778 Mins/s,
+  `everything` 11475 to 11460, at 48 kHz. `tr909bench check` against `build/tr909-golden-spike`
+  (written first): all 68 identical; `tr909plugintest` 0 failed, `tr909corners` 0 failing,
+  `lemustest_instrument` passed. By instructions, which other work doesn't move: the deadline
+  test's largest 128-sample block 59.2 to 58.6 M, p99.9 43.4 to 43.3 M, the average 16.8 M both;
+  at 1024 samples the largest block 296 M (in the chords). The deadline test paced (two runs each,
+  the harness as of a796723: before it the first two seconds of the timed part ran slow and set
+  the worst block, 118 % at 128), now: at 128 samples average 33 %, p99.9 83-85 %, worst 107-113 %
+  (a chord's edges), 1-2 of 13,200 blocks over; knobs' worst Crash Tune 100-105 % (a note's edge
+  during its sweep), Ride Tune 91-92 %; at 1024 samples average 31 %, worst 67-70 %, none over.
+  The options measured (edges without their jump and substeps, a knob rebuilding only its
+  partitions) are plan item 1's decisions; rendering ahead and the rest are in Tried and dropped. What is
+  left: the trigger partitions' Newton through an edge, and the VCOs' flips (plan item 1).
+
+- 2026-11-29, UX (a rule for every Lemus plugin): the knobs read their printed 0-10 to two decimals (a tenth was
+  too coarse to set by). Typed text already set the rotation it reads as; `tr909plugintest` now
+  checks "5.00" -> 0.5 -> "5.00".
+- 2026-11-28: one thread. The voices' jobs run one after another on the host's audio thread; the
+  worker pool (`core/parallel.h`, two threads in the host's audio workgroup) is gone, with
+  `TR909_WORKERS`, `TR909_JOBORDER_FIXED` and voicerun's `--threads`. The rule for every Lemus
+  machine: threads of a plugin's own, outside the host's audio workgroup, miss their deadlines
+  (the MS-20 crackled in Logic). Bit for bit the same (`tr909bench check` against
+  `build/tr909-golden-1t-pre`, written with the workers: all 68 identical). `tr909bench time`,
+  Apple M5 Max, 48 kHz, before (two workers) and after; CPU % was the rendering thread's alone
+  before, the cycles the whole process's:
+
+  | workload | CPU % | Mcyc/s | worst % |
+  |---|---|---|---|
+  | kit | 19.7 -> 43.3 | 2018 -> 1848 | 41.0 -> 73.8 |
+  | everything | 34.7 -> 52.9 | 2423 -> 2268 | 59.4 -> 95.0 |
+  | long-decays | 25.6 -> 31.7 | 1393 -> 1341 | 61.7 -> 94.2 |
+  | automation | 19.7 -> 47.6 | 2067 -> 2020 | 38.6 -> 83.8 |
+  | sd | 16.5 -> 15.9 | 700 -> 679 | 25.2 -> 24.5 |
+  | idle | 2.1 -> 2.2 | 96 -> 95 | 13.1 -> 13.1 |
+
+  At 44.1 kHz the kit 1900 -> 1752 Mcyc/s, worst 34.4 -> 72.6 %; every voice 2288 -> 2159, worst
+  60.1 -> 89.0 %. 7-8 % fewer cycles on the busy workloads (no waking or waiting on workers), the
+  same on one voice (the old code with `TR909_WORKERS=0` measured the same as now), and the worst
+  block about twice as long: every job in it rather than the heaviest. The busy kit's worst block
+  is now past the ship gate's 60 % (Budget). `tr909plugintest` 116 checks passed, `tr909corners`
+  0 failing, `lemustest_tr909` and `lemustest_instrument` passed.
 
 - 2026-11-27, fix (forum t/67, still late in 0.2.11 with Logic's Plug-in Latency Compensation on):
   the host's system exclusive at Play held the start back. Logic and GarageBand send an
@@ -268,7 +488,7 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
   a session saved playing.
 - 2026-11-24, UX: CIRCUIT is three ages, EARLY (SN 360100-371499), MIDDLE (371500-381499) and LATE
   (426700 up, the measured unit), each with every part as it then was, after an A/B of the serial
-  ranges (private/tr909/reference/scenes/circuits; Chris heard the BD tell all three apart). The six
+  ranges (private/tr909/reference/scenes/circuits; the BD tells all three apart by ear). The six
   serial rows go; the serials between stay in the model and a session saved with one plays on as
   it was until an age is picked. plugintest --state writes a unit's state for A/B scenes; a check
   clicks the rows. Each row says what you hear against the others, voice by voice (the kick's

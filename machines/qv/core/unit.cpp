@@ -146,11 +146,7 @@ void Unit::prepare(double hostRate)
 	m_envelope = 0;
 	m_headroom = m_ovfHold = 0;
 
-	// Each resampler interpolates about its kernel's centre: an output stands for the input time it
-	// is at but exists only once the kernel has filled. The FIFO is primed with the chain's lag and a
-	// margin, for a fixed latency.
-	m_latency = int(std::ceil((m_inL->latencyInput() + 1) + (m_decAdc.delay() + kOver) * hostRate / m_inRate +
-	                          (m_upL->latencyInput() + 1) * hostRate / m_inRate)) + 4;
+	m_latency = latencyAt(hostRate);
 	m_fifoL.assign(size_t(m_latency));
 	m_fifoR.assign(size_t(m_latency));
 	m_bufL.clear();
@@ -159,6 +155,16 @@ void Unit::prepare(double hostRate)
 	m_wetR.clear();
 	m_heldDebt = 0;
 	m_settleSamples = int(std::ceil(kSettleSeconds * hostRate));
+}
+
+// Each resampler interpolates about its kernel's centre: an output stands for the input time it is
+// at but exists only once the kernel has filled. The FIFO is primed with the chain's lag and a
+// margin, for a fixed latency. Only the members the constructor sets: callable while another
+// thread prepares.
+int Unit::latencyAt(double hostRate) const
+{
+	const int half = Resampler::kDefaultHalfTaps; // the kernels' centres, in their input's samples
+	return int(std::ceil((half + 1) + (m_decAdc.delay() + kOver) * hostRate / m_inRate + (half + 1) * hostRate / m_inRate)) + 4;
 }
 
 void Unit::setHiss(bool on)
@@ -389,7 +395,13 @@ void Unit::process(const float *inL, const float *inR, float *outL, float *outR,
 	updateInputPot();
 	const double en = 18e-9 * std::sqrt(m_inRate / 2); // TL084's input noise per input-rate step
 	for (int i = 0; i < n; ++i) {
-		const float l = inL[i], r = inR[i];
+		// NaN or Inf from the host as silence: through the input stages it would stay in the filters
+		// for good, NaN out until a reload (as the QuadraVerb GT's, fc5d47b)
+		float l = inL[i], r = inR[i];
+		if (!std::isfinite(l))
+			l = 0.0f;
+		if (!std::isfinite(r))
+			r = 0.0f;
 
 		if (std::abs(l) >= kInputSilence || std::abs(r) >= kInputSilence) {
 			m_quiet = 0;

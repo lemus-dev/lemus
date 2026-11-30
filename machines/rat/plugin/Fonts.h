@@ -3,11 +3,11 @@
 
 #include <juce_graphics/juce_graphics.h>
 
-namespace fonts {
+namespace rat::fonts {
 
 enum class Weight { Regular, Medium, SemiBold };
 
 juce::Font mono(float size, Weight w = Weight::Regular);
 juce::Font ui(float size, bool bold = false);
 
-} // namespace fonts
+} // namespace rat::fonts

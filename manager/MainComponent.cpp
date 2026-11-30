@@ -47,8 +47,28 @@ juce::String permissionLine()
 {
 #if JUCE_WINDOWS
 	return "Windows asks for permission once.";
+#elif JUCE_LINUX
+	return {}; // nothing asks: it all goes in the user's own folders
 #else
 	return "macOS asks for your password once.";
+#endif
+}
+
+// Whether there's a download of it for this system (a test root also takes file:// ones).
+bool downloadable(const Entry &e)
+{
+	const auto &d = e.here();
+	return d.valid() || (root() != juce::File() && d.url.startsWith("file://"));
+}
+
+juce::String systemName()
+{
+#if JUCE_WINDOWS
+	return "Windows";
+#elif JUCE_LINUX
+	return "Linux";
+#else
+	return "macOS";
 #endif
 }
 
@@ -436,7 +456,7 @@ public:
 
 		y = romBlock(*e, x, y, w);
 
-		if (!in.installed() && job == nullptr) {
+		if (!in.installed() && job == nullptr && downloadable(*e)) {
 			label("INSTALL " + e->version, x, y);
 			y += 24;
 			const auto formats = formatsHere(e->standalone);
@@ -500,7 +520,12 @@ public:
 					m_copy.setVisible(true);
 					row.removeFromLeft(8);
 				}
-				if (update || !in.installed()) {
+				// A plugin not released for this system (no download for it, so far only on Linux)
+				// says so in the button's place.
+				if (!in.installed() && !downloadable(*e)) {
+					m_bottom.push_back({Item::Kind::Text, e->plugin + " has no " + systemName() + " version.", mono(13.0f), col::inkSoft,
+					                    {x, float(by) + 10, w, 20}});
+				} else if (update || !in.installed()) {
 					m_primary.setButtonText(update ? "Update to " + e->version : "Install " + e->version);
 					m_primary.setEnabled(update || !m_ticked.empty());
 					m_primary.setBounds(row);
@@ -759,6 +784,8 @@ private:
 	{
 #if JUCE_WINDOWS
 		return f == Format::App ? ".exe" : ".vst3";
+#elif JUCE_LINUX
+		return f == Format::App ? "" : f == Format::LV2 ? ".lv2" : ".vst3";
 #else
 		return f == Format::AU ? ".component" : f == Format::VST3 ? ".vst3" : ".app";
 #endif
@@ -903,6 +930,8 @@ private:
 		menu.addItem("Its page " + juce::String::fromUTF8("\xe2\x86\x97"), [page = e->page] { juce::URL(page).launchInDefaultBrowser(); });
 #if JUCE_WINDOWS
 		const char *show = "Show in Explorer";
+#elif JUCE_LINUX
+		const char *show = "Show in file manager";
 #else
 		const char *show = "Show in Finder";
 #endif
@@ -1210,7 +1239,7 @@ private:
 						}
 				y += 10;
 			}
-#if JUCE_WINDOWS
+#if !JUCE_MAC
 			text("Then it restarts as the new version.", mono(12.5f), col::muted);
 #else
 			text("macOS asks for your password once, then it restarts as the new version.", mono(12.5f), col::muted);
@@ -1640,7 +1669,7 @@ const Job *MainComponent::jobOf(const Entry &e) const
 bool MainComponent::hasUpdate(const Entry &e) const
 {
 	const auto &in = installOf(e);
-	return in.installed() && in.version().isNotEmpty() && updates::isNewer(e.version, in.version());
+	return in.installed() && in.version().isNotEmpty() && updates::isNewer(e.version, in.version()) && downloadable(e);
 }
 
 int MainComponent::updateCount() const

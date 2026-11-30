@@ -16,10 +16,13 @@ double rotation(float r) { return juce::jlimit(0.0, 1.0, double(r) / 10.0); }
 juce::AudioProcessorValueTreeState::ParameterLayout QVProcessor::layout()
 {
 	juce::AudioProcessorValueTreeState::ParameterLayout l;
-	const auto attrs = juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return juce::String(v, 1); });
-	// Defaults: INPUT at unity gain (5.5, core/unit.h), OUTPUT where a dry program comes out at the
-	// level it went in (7.1: the pot's 0.5 share, the output stages' gain of 2).
-	l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("input", 1), "Input", juce::NormalisableRange<float>(0.0f, 10.0f), 5.5f, attrs));
+	const auto attrs = juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return juce::String(v, 2); });
+	// Defaults: INPUT 7.5, where a full-scale signal lights the -6 dB LED and never the overflow (at
+	// unity, 5.5, core/unit.h, a DAW's level barely reaches the converters and the factory programs
+	// came out 7-17 dB under it: heard as no sound); OUTPUT where a dry program comes out as it went
+	// into the converters (7.1: the pot's 0.5 share, the output stages' gain of 2). The reverbs then
+	// come out at the level they went in.
+	l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("input", 1), "Input", juce::NormalisableRange<float>(0.0f, 10.0f), 7.5f, attrs));
 	l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("output", 1), "Output", juce::NormalisableRange<float>(0.0f, 10.0f), 7.1f, attrs));
 	return l;
 }
@@ -78,11 +81,19 @@ void QVProcessor::startBoot(const std::vector<uint8_t> &ram)
 		u.powerOn();
 		if (factory && !m_cancelBoot)
 			u.recallFactoryPrograms();
-		if (m_cancelBoot)
-			return;
-		u.prepare(m_rate.load());
-		applyGains();
-		m_ready.store(true, std::memory_order_release);
+		while (!m_cancelBoot) {
+			// at the host's rate. A prepareToPlay meanwhile leaves a unit that isn't ready to this,
+			// with the new rate in m_rate: prepared again until the rate it has is still the host's
+			// (as the QuadraVerb GT's)
+			const double rate = m_rate.load();
+			u.prepare(rate);
+			applyGains();
+			const juce::SpinLock::ScopedLockType lock(m_audioLock);
+			if (rate == m_rate.load()) {
+				m_ready.store(true, std::memory_order_release);
+				break;
+			}
+		}
 	});
 }
 
@@ -125,10 +136,13 @@ void QVProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	m_rate = sampleRate;
 	m_silence.assign(size_t(juce::jmax(1, samplesPerBlock)), 0.0f);
 	m_right.assign(m_silence.size(), 0.0f);
-	const juce::SpinLock::ScopedLockType lock(m_audioLock);
-	if (m_unit != nullptr && m_ready.load(std::memory_order_acquire))
-		m_unit->prepare(sampleRate);
-	setLatencySamples(m_unit != nullptr ? m_unit->latency() : 0);
+	{
+		const juce::SpinLock::ScopedLockType lock(m_audioLock);
+		if (m_unit != nullptr && m_ready.load(std::memory_order_acquire))
+			m_unit->prepare(sampleRate);
+	}
+	// this rate's, booted or still booting (the boot prepares the unit at m_rate)
+	setLatencySamples(m_unit != nullptr ? m_unit->latencyAt(sampleRate) : 0);
 }
 
 void QVProcessor::applyGains()

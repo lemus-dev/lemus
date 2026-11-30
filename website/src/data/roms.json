@@ -28,6 +28,47 @@
         }
       ]
     },
+    "al-fx-quad": {
+      "machine": "qv",
+      "roms": [
+        {
+          "name": "qvv203.bin",
+          "size": 65536,
+          "sha1": "5f97c5cb6b209643bed6ec4046662c87c317a9ee",
+          "crc32": "f1219af2",
+          "what": "Firmware ROM",
+          "optional": false,
+          "alternatives": [
+            {
+              "name": "qvv107.bin",
+              "size": 65536,
+              "sha1": "224b6a308552921e0fc6a916f900f57f6d5fa623",
+              "crc32": "5140cbc2",
+              "label": "v1.07"
+            }
+          ]
+        },
+        {
+          "name": "hd44780_a00.bin",
+          "size": 4096,
+          "sha1": "65cf075a988cdcbb316b9afdd0529b374a1a65ec",
+          "crc32": "e459877c",
+          "what": "LCD font ROM",
+          "optional": false
+        }
+      ],
+      "artwork": "qv.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "Alesis logo"
+        },
+        {
+          "id": "name",
+          "label": "QuadraVerb logo"
+        }
+      ]
+    },
     "al-fx-quadgt": {
       "machine": "qvgt",
       "roms": [

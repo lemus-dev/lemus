@@ -1,6 +1,7 @@
 // The manager's checks, headless: the catalogue, what is installed, the installer's choices, the
 // Windows plan, and a whole batch (download, check, install, remove) under a test root, from a
-// release .pkg in dist/ when there is one.
+// release .pkg in dist/ when there is one (macOS), a zip made here (Windows) or a .tar.gz made
+// here with tar (Linux).
 #include "manager/Catalog.h"
 #include "manager/Installed.h"
 #include "manager/Report.h"
@@ -11,6 +12,10 @@
 #include <juce_data_structures/juce_data_structures.h>
 
 #include <cstdio>
+
+#if JUCE_LINUX
+#include <unistd.h>
+#endif
 
 using namespace lemus;
 using namespace lemus::manager;
@@ -30,7 +35,8 @@ const char *kCatalog = R"({"plugins": {
   "ro-mono-303": {"version": "0.2.5", "url": "https://lemusdev.org/ro-mono-303", "emulates": "Roland TB-303 Bass Line", "year": 1981, "type": "mono synth", "stage": "beta", "standalone": true,
     "changes": [{"version": "0.2.5", "notes": ["Five."]}, {"version": "0.2.4", "notes": ["Four."]}, {"version": "0.2.3", "notes": ["Three."]}],
     "downloads": {"mac": {"url": "https://github.com/x/ro-mono-303-0.2.5-mac.pkg", "sha256": "sha256:9C5AC1C551B6D003B4141341E85F9AF0D282251893B24BA52ED51AF70AA5E4B6", "size": 16292488},
-                  "windows": {"url": "https://github.com/x/ro-mono-303-0.2.5-windows.zip", "sha256": "ceb92231eec61868d0c2d58adb578e16ba8ec15c4bdcd02db9db984f1b15d0cd", "size": 7000732}}},
+                  "windows": {"url": "https://github.com/x/ro-mono-303-0.2.5-windows.zip", "sha256": "ceb92231eec61868d0c2d58adb578e16ba8ec15c4bdcd02db9db984f1b15d0cd", "size": 7000732},
+                  "linux": {"url": "https://github.com/x/ro-mono-303-0.2.5-linux.tar.gz", "sha256": "0b5b1e8e2c1f3a4d5e6f708192a3b4c5d6e7f8091a2b3c4d5e6f708192a3b4c5", "size": 9418969}}},
   "ac-digital-vc": {"version": "0.1.1", "url": "https://lemusdev.org/ac-digital-vc",
     "emulates": "Access Virus C", "year": 2002, "type": "virtual analog synth", "changes": []},
   "pr-dist-r": {"version": "0.1.0", "url": "https://lemusdev.org/pr-dist-r", "emulates": "Pro Co RAT", "standalone": false},
@@ -55,6 +61,7 @@ void testCatalog()
 	check(tb->mac.sha256 == "9c5ac1c551b6d003b4141341e85f9af0d282251893b24ba52ed51af70aa5e4b6" && tb->mac.valid(),
 	      "a sha256 with GitHub's sha256: prefix and capitals reads as plain lower-case hex");
 	check(tb->windows.size == 7000732 && tb->windows.valid(), "the Windows installer");
+	check(tb->linuxX64.size == 9418969 && tb->linuxX64.valid(), "the Linux archive");
 	check(!c->find("ac-digital-vc")->mac.valid(), "an entry with no installers has none valid");
 	check(tb->shortName() == "Roland TB-303", "short name: up to the model");
 	check(c->find("ac-digital-vc")->shortName() == "Access Virus C", "short name: a name with no number stays whole");
@@ -87,8 +94,13 @@ void testVersions()
 </dict></plist>)";
 	check(plistVersion(plist) == "0.2.5", "a bundle's Info.plist");
 	check(plistVersion("not xml").isEmpty() && moduleInfoVersion("{}").isEmpty(), "no version");
+	check(ttlVersion("\tdoap:release [\n\t\ta doap:Version ;\n\t\tdoap:revision \"0.1.1\" ;\n\t] ;") == "0.1.1", "an LV2's dsp.ttl");
+	check(readmeVersion("ro-mono-303 0.2.7 for Linux\n=====\n", "ro-mono-303") == "0.2.7"
+	          && readmeVersion("ro-mono-303 0.2.7 for Linux", "ro-mono-101").isEmpty() && readmeVersion("ro-mono-303 x; rm for Linux", "ro-mono-303").isEmpty(),
+	      "a Linux app's readme");
 }
 
+#if JUCE_MAC
 void makeBundle(const juce::File &bundle, const juce::String &version)
 {
 	bundle.getChildFile("Contents").createDirectory();
@@ -96,6 +108,20 @@ void makeBundle(const juce::File &bundle, const juce::String &version)
 	    .replaceWithText("<?xml version=\"1.0\"?><plist version=\"1.0\"><dict><key>CFBundleShortVersionString</key><string>" + version
 	                     + "</string></dict></plist>");
 }
+#endif
+
+#if JUCE_LINUX
+// A VST3 and an LV2 as a Linux build lays them out, at the given versions.
+void makeLinuxBundles(const Places &p, const juce::String &plugin, const juce::String &vst3Version, const juce::String &lv2Version)
+{
+	const auto vst3 = bundleOf(p, Format::VST3, plugin);
+	vst3.getChildFile("Contents/Resources").createDirectory();
+	vst3.getChildFile("Contents/Resources/moduleinfo.json").replaceWithText("{\n  \"Name\": \"" + plugin + "\",\n  \"Version\": \"" + vst3Version + "\",\n}");
+	const auto lv2 = bundleOf(p, Format::LV2, plugin);
+	lv2.createDirectory();
+	lv2.getChildFile("dsp.ttl").replaceWithText("\tdoap:release [\n\t\ta doap:Version ;\n\t\tdoap:revision \"" + lv2Version + "\" ;\n\t] ;\n");
+}
+#endif
 
 void testScan(const juce::File &sandbox)
 {
@@ -103,7 +129,7 @@ void testScan(const juce::File &sandbox)
 	const auto p = places();
 	check(p.vst3.isAChildOf(sandbox), "places are under the test root");
 	check(!scan("ro-mono-303").installed(), "nothing installed in an empty root");
-#if !JUCE_WINDOWS
+#if JUCE_MAC
 	makeBundle(bundleOf(p, Format::AU, "ro-mono-303"), "0.2.4");
 	makeBundle(bundleOf(p, Format::VST3, "ro-mono-303"), "0.2.5");
 	makeBundle(p.userVst3.getChildFile("ro-mono-303.vst3"), "0.3.0");
@@ -112,6 +138,17 @@ void testScan(const juce::File &sandbox)
 	check(in.version() == "0.2.4", "the installed version is the oldest copy's");
 	check(in.userCopies.size() == 1 && in.userCopies[0].version == "0.3.0", "a copy in the user's own folder is reported apart");
 	check(formatsHere(true).size() == 3 && formatsHere(false).size() == 2, "formats on macOS");
+#endif
+#if JUCE_LINUX
+	makeLinuxBundles(p, "ro-mono-303", "0.2.4", "0.2.5");
+	const auto in = scan("ro-mono-303");
+	check(in.installed() && in.has(Format::VST3) && in.has(Format::LV2) && !in.has(Format::App) && !in.has(Format::AU), "the formats installed (Linux)");
+	check(in.version() == "0.2.4", "the installed version is the oldest copy's (Linux)");
+	check(p.vst3 == sandbox.getChildFile("home/me/.vst3") && p.lv2 == sandbox.getChildFile("home/me/.lv2")
+	          && bundleOf(p, Format::App, "ro-mono-303") == sandbox.getChildFile("home/me/.local/share/Lemus/ro-mono-303/ro-mono-303")
+	          && linkOf(p, "ro-mono-303") == sandbox.getChildFile("home/me/.local/share/applications/org.lemusdev.ro-mono-303.desktop"),
+	      "places on Linux: the user's own");
+	check(formatsHere(true).size() == 3 && formatsHere(false).size() == 2 && formatsHere(false)[1] == Format::LV2, "formats on Linux");
 #endif
 	sandbox.deleteRecursively();
 	sandbox.createDirectory();
@@ -188,7 +225,7 @@ std::vector<Job> runBatch(std::vector<Job> jobs)
 
 void testBatch(const juce::File &sandbox)
 {
-#if !JUCE_WINDOWS
+#if JUCE_MAC
 	const auto pkg = juce::File(LEMUS_ROOT_DIR).getChildFile("dist/ro-mono-303-0.2.4-mac.pkg");
 	if (!pkg.existsAsFile()) {
 		std::printf("skip  a batch from a release .pkg (no %s)\n", pkg.getFullPathName().toRawUTF8());
@@ -274,6 +311,79 @@ void testZipBatch(const juce::File &sandbox)
 	remove.before = in;
 	done = runBatch({remove});
 	check(done[0].state == Job::State::Done && !scan("ro-mono-303").installed() && !p.startMenu.exists(), "zip remove: every copy gone");
+	sandbox.deleteRecursively();
+	sandbox.createDirectory();
+#else
+	juce::ignoreUnused(sandbox);
+#endif
+}
+
+// Linux: a .tar.gz laid out as tools/release/linux.sh makes them (made here with tar), installed,
+// updated to fewer formats and removed.
+void testTarBatch(const juce::File &sandbox)
+{
+#if JUCE_LINUX
+	setRoot(sandbox);
+	const auto p = places();
+	const auto made = sandbox.getChildFile("made/ro-mono-303-0.2.5");
+	const auto put = [&made](const juce::String &path, const juce::String &text) {
+		made.getChildFile(path).getParentDirectory().createDirectory();
+		made.getChildFile(path).replaceWithText(text);
+	};
+	put("ro-mono-303.vst3/Contents/Resources/moduleinfo.json", "{\n  \"Name\": \"ro-mono-303\",\n  \"Version\": \"0.2.5\",\n}");
+	put("ro-mono-303.vst3/Contents/x86_64-linux/ro-mono-303.so", "so");
+	put("ro-mono-303.lv2/dsp.ttl", "\t\tdoap:revision \"0.2.5\" ;\n");
+	put("ro-mono-303.lv2/manifest.ttl", "manifest");
+	put("ro-mono-303.lv2/libro-mono-303.so", "so");
+	put("ro-mono-303", "#!/bin/sh\n");
+	put("README.txt", "ro-mono-303 0.2.5 for Linux\n===========================\n");
+	put("LICENSE.txt", "licence");
+	put("NOTICES.txt", "notices");
+	const auto archive = sandbox.getChildFile("ro-mono-303-0.2.5-linux.tar.gz");
+	juce::ChildProcess tar;
+	check(tar.start(juce::StringArray{"tar", "-czf", archive.getFullPathName(), "-C", made.getParentDirectory().getFullPathName(), made.getFileName()}, 0)
+	          && tar.waitForProcessToFinish(30000) && tar.getExitCode() == 0,
+	      "tar makes the test archive");
+	made.getParentDirectory().deleteRecursively();
+
+	Entry e;
+	e.plugin = "ro-mono-303";
+	e.version = "0.2.5";
+	e.linuxX64.url = juce::URL(archive).toString(false);
+	e.linuxX64.sha256 = sha256Of(archive);
+	e.linuxX64.size = archive.getSize();
+	Job install;
+	install.kind = Job::Kind::Install;
+	install.entry = e;
+	install.formats = {Format::VST3, Format::LV2, Format::App};
+	auto done = runBatch({install});
+	auto in = scan("ro-mono-303");
+	const auto app = bundleOf(p, Format::App, "ro-mono-303"), link = linkOf(p, "ro-mono-303");
+	check(done[0].state == Job::State::Done, "tar install: done (" + done[0].error + ")");
+	check(in.has(Format::VST3) && in.has(Format::LV2) && in.has(Format::App) && in.version() == "0.2.5", "tar install: the VST3, the LV2 and the app, at 0.2.5");
+	check(app.hasReadAccess() && access(app.getFullPathName().toRawUTF8(), X_OK) == 0
+	          && access(bundleOf(p, Format::LV2, "ro-mono-303").getChildFile("libro-mono-303.so").getFullPathName().toRawUTF8(), X_OK) == 0,
+	      "tar install: the app and the libraries can run");
+	check(app.getSiblingFile("LICENSE.txt").existsAsFile() && link.loadFileAsString().contains("Exec=\"" + app.getFullPathName() + "\"")
+	          && link.loadFileAsString().startsWith("[Desktop Entry]"),
+	      "tar install: the licence beside the app, a .desktop file that runs it");
+
+	Job fewer = install;
+	fewer.kind = Job::Kind::Update;
+	fewer.before = in;
+	fewer.formats = {Format::VST3};
+	done = runBatch({fewer});
+	in = scan("ro-mono-303");
+	check(done[0].state == Job::State::Done && in.has(Format::VST3) && !in.has(Format::LV2) && !in.has(Format::App) && !link.exists(),
+	      "tar update: the formats not wanted any more are gone");
+
+	Job remove;
+	remove.kind = Job::Kind::Remove;
+	remove.entry = e;
+	remove.before = in;
+	done = runBatch({remove});
+	check(done[0].state == Job::State::Done && !scan("ro-mono-303").installed() && !p.apps.exists() && p.startMenu.isDirectory(),
+	      "tar remove: every copy gone, the menus' folder kept");
 	sandbox.deleteRecursively();
 	sandbox.createDirectory();
 #else
@@ -489,6 +599,20 @@ void testSelfUpdate(const juce::File &sandbox)
 	const auto exe = sandbox.getChildFile("Lemus Plugin Manager.exe"), old = sandbox.getChildFile("Lemus Plugin Manager.exe.old");
 	exe.replaceWithText("old");
 	auto &d = e.windows;
+#elif JUCE_LINUX
+	const auto made = sandbox.getChildFile("made/lemus-plugin-manager-0.2.0");
+	made.createDirectory();
+	made.getChildFile("Lemus Plugin Manager").replaceWithText("new");
+	const auto archive = sandbox.getChildFile("lemus-plugin-manager-0.2.0-linux.tar.gz");
+	juce::ChildProcess tar;
+	tar.start(juce::StringArray{"tar", "-czf", archive.getFullPathName(), "-C", made.getParentDirectory().getFullPathName(), made.getFileName()}, 0);
+	tar.waitForProcessToFinish(30000);
+	e.linuxX64.url = juce::URL(archive).toString(false);
+	e.linuxX64.sha256 = sha256Of(archive);
+	e.linuxX64.size = archive.getSize();
+	const auto exe = sandbox.getChildFile("Lemus Plugin Manager"), old = sandbox.getChildFile("Lemus Plugin Manager.old");
+	exe.replaceWithText("old");
+	auto &d = e.linuxX64;
 #else
 	const auto pkg = juce::File(LEMUS_ROOT_DIR).getChildFile("dist/lemus-plugin-manager-0.1.0-mac.pkg");
 	if (!pkg.existsAsFile()) {
@@ -508,7 +632,7 @@ void testSelfUpdate(const juce::File &sandbox)
 	d.sha256 = sha;
 	const auto state = runSelfUpdate(e, error);
 	check(state == SelfUpdate::State::Done, "self-update: done (" + error + ")");
-#if JUCE_WINDOWS
+#if JUCE_WINDOWS || JUCE_LINUX
 	check(exe.loadFileAsString() == "new" && old.loadFileAsString() == "old", "self-update: the new exe in place, the old one beside it");
 	removeOldSelf();
 	check(!old.exists(), "self-update: the old exe removed on the next start");
@@ -534,6 +658,7 @@ int main()
 	testPlan(sandbox);
 	testBatch(sandbox);
 	testZipBatch(sandbox);
+	testTarBatch(sandbox);
 	testSelfUpdate(sandbox);
 	testRoms(sandbox);
 	testHandOff(sandbox);

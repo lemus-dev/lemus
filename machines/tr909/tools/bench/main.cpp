@@ -3,10 +3,10 @@
 // (best of N runs), and writes them as golden WAVs or compares them with golden WAVs written
 // earlier, so speed work can show it leaves the sound alone. CPU % is the rendering thread's CPU
 // time against the audio's length (on Apple Silicon, asked for on the performance cores); Mcyc/s
-// the CPU cycles it took a second of audio (Apple Silicon), which a loaded machine doesn't change;
-// both count the voices' worker threads' work (the cycles, the process's) or not (the CPU %, the
-// rendering thread's). Wall % is the time the blocks took against the audio's length, and worst %
-// the slowest 512-sample block's against its length: what a host's meter shows.
+// the CPU cycles it took a second of audio (Apple Silicon), which a loaded machine doesn't change.
+// Everything renders on that one thread, as in a host. Wall % is the time the blocks took against
+// the audio's length, and worst % the slowest 512-sample block's against its length: what a host's
+// meter shows.
 //   tr909bench golden DIR [RUNS [NAME...]]  render, time, and write DIR/<workload>-<rate>.wav
 //   tr909bench check DIR [RUNS [NAME...]]   render, time, and compare with DIR: the largest
 //                                           difference against the workload's own peak, and the

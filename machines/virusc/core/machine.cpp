@@ -25,6 +25,7 @@ constexpr uint32_t kIdleInputs[2] = {0x2c082, 0x2c084};
 constexpr uint64_t kIdleSignature = 0x273206d6154a9bf3ull; // dspIdleLoopSignature with OS 6.6's program     // the address above which P, X and Y are one memory
 constexpr double kMcuCyclesPerFrame = kMcuClock / 12.0 / kSampleRate;
 constexpr uint64_t kMidiBitCycles = uint64_t(kMcuClock / 12.0 / 31250.0 + 0.5);
+constexpr size_t kSpareChains = 4; // Jit::makeSpareChains: about 5 MB each
 
 enum { ICR_RREQ = 0x01, ICR_TREQ = 0x02, ICR_HF0 = 0x08, ICR_HF1 = 0x10, ICR_HLEND = 0x20, ICR_INIT = 0x80 };
 enum { ISR_RXDF = 0x01, ISR_TXDE = 0x02, ISR_TRDY = 0x04, ISR_HF2 = 0x08, ISR_HF3 = 0x10, ISR_HREQ = 0x80 };
@@ -55,12 +56,51 @@ struct Machine::Dsp {
 		dsp->getJit().setConfig(conf);
 		boot = std::make_unique<dsp56k::DspBoot>(*dsp);
 		periphX.getHDI08().setTransmitDataAlwaysEmpty(false);
+		// what a new engine's memory holds besides zeros (the engine's test of its memory leaves words at the end
+		// of internal memory and the start of external memory), for resetKeepingCode
+		for (const auto area : {dsp56k::MemArea_X, dsp56k::MemArea_Y, dsp56k::MemArea_P}) {
+			const auto *m = memory->getMemAreaPtr(area);
+			const uint32_t size = area == dsp56k::MemArea_P ? memory->sizeP() : kDspBridged;
+			for (uint32_t a = 0; a < size; ++a)
+				if (m[a] != 0)
+					fresh[area].push_back({a, m[a]});
+		}
 	}
 	~Dsp()
 	{
 		boot.reset();
 		dsp->~DSP();
 		memory->~Memory();
+	}
+
+	// As a new Dsp, but the recompiler keeps its code (Machine::powerOn(Machine &)): the peripherals constructed
+	// again in place (the DSP and the compiled code hold their addresses), X and Y memory cleared, P memory
+	// cleared by the recompiler (Jit::keepCode), the DSP as its constructor leaves it.
+	void resetKeepingCode()
+	{
+		boot.reset();
+		periphX.~Peripherals56362();
+		new (&periphX) dsp56k::Peripherals56362();
+		periphY.~PeripheralsNop();
+		new (&periphY) dsp56k::PeripheralsNop();
+		// below the bridge X and Y are memories of their own; above it they are P's
+		for (const auto area : {dsp56k::MemArea_X, dsp56k::MemArea_Y}) {
+			auto *m = memory->getMemAreaPtr(area);
+			std::fill_n(m, kDspBridged, dsp56k::TWord(0));
+			for (const auto &[a, word] : fresh[area])
+				m[a] = word;
+		}
+		dsp->getJit().keepCode(fresh[dsp56k::MemArea_P]);
+		dsp->resetKeepingCode();
+		periphX.getHDI08().setTransmitDataAlwaysEmpty(false);
+		boot = std::make_unique<dsp56k::DspBoot>(*dsp);
+		started = false;
+		bootHeader.clear();
+		bootLoading = false;
+		idleKnown = -1;
+		idleArmed = false;
+		idleInputs = {};
+		idleInstructions = idleCycles = 0;
 	}
 
 	dsp56k::HDI08 &hdi() { return periphX.getHDI08(); }
@@ -82,6 +122,8 @@ struct Machine::Dsp {
 	bool idleArmed = false;
 	std::array<uint64_t, 8> idleInputs{};
 	uint64_t idleInstructions = 0, idleCycles = 0;
+	bool rehearsed = false; // Machine::rehearse has run on this engine
+	std::array<std::vector<std::pair<dsp56k::TWord, dsp56k::TWord>>, 3> fresh; // by area: address and word, not 0
 };
 
 Machine::Machine() : m_ram(5 * 0x8000), m_dsp(std::make_unique<Dsp>())
@@ -110,9 +152,40 @@ bool Machine::setRom(const uint8_t *rom, size_t size)
 	return true;
 }
 
-void Machine::powerOn()
+void Machine::powerOn() { powerOn(std::make_unique<Dsp>()); }
+
+void Machine::powerOn(Machine &engineFrom)
 {
-	m_dsp = std::make_unique<Dsp>();
+	if (engineFrom.m_dsp == nullptr) {
+		powerOn();
+		return;
+	}
+	auto dsp = std::move(engineFrom.m_dsp);
+	dsp->resetKeepingCode();
+	powerOn(std::move(dsp));
+}
+
+void Machine::keptCodeChecked()
+{
+	if (m_dsp == nullptr)
+		return;
+	auto &jit = m_dsp->dsp->getJit();
+	jit.endKeepCode();
+	// two DSP modes not met in the rehearsal came up in 50 s of notes and every knob swept twice
+	jit.makeSpareChains(kSpareChains);
+}
+
+void Machine::keptCodeSettled()
+{
+	if (m_dsp != nullptr)
+		m_dsp->dsp->getJit().volatileAgain();
+}
+
+bool Machine::rehearsed() const { return m_dsp != nullptr && m_dsp->rehearsed; }
+
+void Machine::powerOn(std::unique_ptr<Dsp> dsp)
+{
+	m_dsp = std::move(dsp);
 	m_lcd.reset();
 	m_p3Latch = 0xff; // the port's pins come up high
 	m_icr = 0;
@@ -479,6 +552,86 @@ void Machine::warmUp()
 	m_midiOut.clear();
 }
 
+// The knobs each swept up to the top, down to the bottom and back while a note plays every quarter of a
+// second, as a host's automation or a hand would (and as tests/deadline.cpp does): a value a block of
+// 125 frames. Some code runs only past a value (EFFECTS TYPE/MIX compiled 41 blocks, 3 ms, the first
+// time it passed 87); the sweeps meet it here instead of on the audio thread. Then the first four programs
+// of each bank, each with a chord, as viruscbench's spikes plays them: with the knobs alone A3's first patch
+// change still compiled for 7.1 ms; now the worst block in a first pass over 16 programs a bank is 1.3 ms.
+// About 33 s of the unit's time, 2 s on an M5 Max.
+bool Machine::rehearse(const std::atomic<bool> *cancel)
+{
+	const int block = 125, slot = int(kSampleRate / 4), held = int(kSampleRate / 5);
+	int note = 0, at = 0;
+	const auto step = [&](bool notes) {
+		for (int i = 0; i < block; ++i, ++at) {
+			if (!notes) {
+			} else if (at % slot == 0) {
+				const int n = 36 + (note * 7) % 49; // C2-C6
+				++note;
+				for (int d : {0x90, n, 100})
+					midiIn(uint8_t(d));
+			} else if (at % slot == held) {
+				const int n = 36 + ((note - 1) * 7) % 49;
+				for (int d : {0x80, n, 0})
+					midiIn(uint8_t(d));
+			}
+			runFrame();
+		}
+		return cancel == nullptr || !cancel->load(std::memory_order_relaxed);
+	};
+	for (int k = 0; k < kKnobs; ++k) {
+		const int from = m_knobs[size_t(k)];
+		std::vector<int> values;
+		for (int v = from; v <= 127; v += 2)
+			values.push_back(v);
+		for (int v = 127; v >= 0; v -= 2)
+			values.push_back(v);
+		for (int v = 0; v <= from; v += 2)
+			values.push_back(v);
+		values.push_back(from);
+		for (int v : values) {
+			m_knobs[size_t(k)] = uint8_t(v);
+			if (!step(true))
+				return false;
+		}
+	}
+	// the last note's release, and its tail
+	for (int d : {0x80, 36 + ((note - 1) * 7) % 49, 0})
+		midiIn(uint8_t(d));
+	for (int i = 0; i < int(kSampleRate / block); ++i)
+		if (!step(false))
+			return false;
+	// the first four programs of each bank: each one's upload, a chord and its release
+	const int perBank = 4;
+	const auto wait = [&](double seconds) {
+		for (int i = 0; i < int(seconds * kSampleRate / block); ++i)
+			if (!step(false))
+				return false;
+		return true;
+	};
+	for (int bank = 0; bank < 8; ++bank)
+		for (int program = 0; program < perBank; ++program) {
+			for (int d : {0xb0, 0x20, bank, 0xc0, program})
+				midiIn(uint8_t(d));
+			if (!wait(0.3))
+				return false;
+			for (int n = 0; n < 4; ++n)
+				for (int d : {0x90, 48 + n * 7, 100})
+					midiIn(uint8_t(d));
+			if (!wait(0.25))
+				return false;
+			for (int n = 0; n < 4; ++n)
+				for (int d : {0x80, 48 + n * 7, 0})
+					midiIn(uint8_t(d));
+			if (!wait(0.1))
+				return false;
+		}
+	m_midiOut.clear();
+	m_dsp->rehearsed = true;
+	return true;
+}
+
 std::vector<uint8_t> Machine::takeMidiOut()
 {
 	std::vector<uint8_t> out;
@@ -563,6 +716,53 @@ uint64_t Machine::dspIdleLoopSignature() const
 	}
 	return h;
 }
+uint64_t Machine::stateHash() const
+{
+	uint64_t h = 1469598103934665603ull;
+	const auto mix = [&h](uint64_t v) {
+		for (int i = 0; i < 8; ++i, v >>= 8) {
+			h ^= v & 0xff;
+			h *= 1099511628211ull;
+		}
+	};
+	if (m_dsp != nullptr) {
+		auto &mem = *m_dsp->memory;
+		for (const auto area : {dsp56k::MemArea_X, dsp56k::MemArea_Y})
+			for (uint32_t a = 0; a < kDspBridged; ++a)
+				mix(mem.getMemAreaPtr(area)[a]);
+		for (uint32_t a = 0; a < mem.sizeP(); ++a)
+			mix(mem.getMemAreaPtr(dsp56k::MemArea_P)[a]);
+		const auto &d = *m_dsp->dsp;
+		const auto &r = d.regs();
+		for (const auto v : {uint64_t(r.x.var), uint64_t(r.y.var), uint64_t(r.a.var), uint64_t(r.b.var), uint64_t(r.sr.var),
+		                     uint64_t(r.omr.var), uint64_t(r.pc.var), uint64_t(r.la.var), uint64_t(r.lc.var), uint64_t(r.sp.var),
+		                     uint64_t(r.sc.var), uint64_t(r.sz.var), uint64_t(r.vba.var), uint64_t(r.ep.var)})
+			mix(v);
+		for (int i = 0; i < 8; ++i) {
+			mix(uint64_t(r.r[size_t(i)].var));
+			mix(uint64_t(r.n[size_t(i)].var));
+			mix(uint64_t(r.m[size_t(i)].var));
+		}
+		for (const auto &e : r.ss)
+			mix(uint64_t(e.var));
+		mix(d.getInstructionCounter());
+		mix(d.getCycles());
+	}
+	for (const auto b : m_ram)
+		mix(b);
+	mix(m_frames);
+	mix(m_framesMade);
+	mix(m_framesMissed);
+	mix(m_mcu.cycles());
+	mix(m_mcu.pc());
+	for (const float o : m_out) {
+		uint32_t bits;
+		std::memcpy(&bits, &o, sizeof(bits));
+		mix(bits);
+	}
+	return h;
+}
+
 uint64_t Machine::dspInstructions() const { return m_dsp->dsp->getInstructionCounter(); }
 size_t Machine::framesQueued() const { return m_dsp->esai().getAudioOutputs().size(); }
 size_t Machine::dspRxPending() const { return m_dsp->hdi().rxData().size(); }

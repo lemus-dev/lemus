@@ -12,8 +12,6 @@
 
 namespace tr808 {
 
-class Parallel;
-
 // The voices, in the order the voice board's outputs are kept. CP is HAND CLAP or MARACAS by its
 // switch (SW12), and the toms the congas by theirs (SW8-SW10).
 enum class Voice : uint8_t { BD, SD, LT, MT, HT, RS, CP, CB, CY, OH, CH, Count };
@@ -115,9 +113,6 @@ public:
 	// `jacks` (kVoices channels, null for any not wanted) each voice's MULTI OUT jack the same way.
 	static constexpr double kVoltsFullScale = 10.0;
 	void render(float *out, int n, float *const *jacks = nullptr);
-	// Worker threads for render's voices (core/parallel.h), or null to run them all on the caller's
-	// thread: the same result either way.
-	void setParallel(Parallel *p);
 
 	// Each voice's jack (MULTI OUT) voltage at the last internal sample, and whether its circuit
 	// is running.

@@ -13,7 +13,6 @@
 #include "oversampler.h"
 #include "patch.h"
 #include "vco.h"
-#include "worker.h"
 
 #include <array>
 #include <atomic>
@@ -60,32 +59,6 @@ public:
 
 	Machine();
 	void prepare(double sampleRate);
-
-	// Two threads (machine.cpp, "Two threads"): the control side (keyboard, envelopes, MG...) on a
-	// thread of its own, ahead of the audio path on the caller's, bit for bit what one thread gives.
-	// On unless MS20_THREADS=1 (tools) or the computer has one core; where it can't apply (a cable
-	// from the audio path into the control side, POWER's boot and run-down, near sleep, short
-	// stretches between MIDI events) the caller's thread runs everything. The thread starts at
-	// prepare() and ends with the machine.
-	void setThreaded(bool on);
-	bool threaded() const { return m_threaded; }
-	// The plugin's hooks for the thread (Worker::Hooks: its priority, the host's audio workgroup),
-	// before prepare(); rejoinWorker() has it join the workgroup again before its next job.
-	void setWorkerHooks(Worker::Hooks hooks) { m_workerHooks = std::move(hooks); }
-	void rejoinWorker()
-	{
-		if (m_worker)
-			m_worker->rejoin();
-	}
-	// Tools: stretches of samples rendered on two threads (of which the thread never joined:
-	// it woke too late), on one; and the samples whose control side the caller ran itself before
-	// the thread joined.
-	// With MS20_THREADSTATS set, also the seconds the caller spent waiting for the thread's samples.
-	struct ThreadStats {
-		long split = 0, takenBack = 0, single = 0, early = 0;
-		double waited = 0;
-	};
-	ThreadStats threadStats() const { return m_threadStats; }
 
 	void setControls(const Controls &c);
 	void setManual(const Manual &m) { m_manual = m; }
@@ -154,6 +127,12 @@ private:
 	void build();
 	void start();
 	void applyControls();
+	// The panel controls applyControls sets (machine.cpp, kControlNames), the keys' contacts and the
+	// MVCA's cell: their places on the board, looked up once at build (Board::controlRef), so a
+	// control change or a key does no lookup by name on the audio thread.
+	std::vector<int> m_ctlRef;
+	std::array<int, kKeys> m_keyRef{};
+	int m_pc1Ref = -1;
 	void wake()
 	{
 		if (m_asleep)
@@ -199,8 +178,21 @@ private:
 		int cv = -1;      // its pin-1 CV's signal
 		int over = 1;     // steps a 4x sample now
 		int hold = 0;     // samples before it may change again
+		int index = -1;   // its block (Board::blockIndex)
+		bool hot = false; // stepping at kHotOver with kHotTolerance
 	};
 	std::array<FilterRate, 2> m_filterRate{{{"hpf"}, {"lpf"}}};
+	// A Rev 1 KORG35 with its PEAK from kHotPeak up and its cutoff at the top of its range (CV over
+	// kHotCv, about CUTOFF 9.7; down again under kHotCvLow) self-oscillates at 40-55 kHz, and at 8x its
+	// period locks to a whole number of steps (8, 7, 6: 44.1, 50.4, 58.8 kHz at 44.1 kHz) where the
+	// circuit's glides: the level 0.5-5.7 dB under the converged one, and each jump of the lock a burst
+	// between the note's harmonics (improvements.md, Plan 3 (a)). There it steps at kHotOver times the
+	// audio path's rate (4: 16x, where the locks are too fine to hear), with Newton's tolerance
+	// kHotTolerance (the step size, not Newton, sets the error there). Tools: MS20_HOTOVER,
+	// MS20_HOTPEAK, MS20_HOTCV, MS20_HOTTOL.
+	static constexpr double kHotPeak = 9.0, kHotCv = 4.5, kHotCvLow = 4.4;
+	static constexpr int kHotOver = 4;
+	static constexpr double kHotTolerance = 3e-3; // volts (the circuits' own 1e-5 elsewhere)
 	void pickFilterRates(const double *v);
 	// the MVCA's CdS cell (PC1), which the solver can't model: its resistance follows the LED
 	// current by docs/circuit/klm128.md §3.3's law, stepped only while MVCA OUT is patched
@@ -289,35 +281,11 @@ private:
 
 	// one sample's control side: the externals it reads, the control group, the MVCA's cell
 	void controlSample(const float *in, int i);
-	// one sample's audio path on the signals `v` (the board's, or the side's on two threads):
-	// the filters' rates, the VCOs, the audio group (side: Board::stepSide), the decimator
-	float audioSample(double *v, bool side, bool noiseWave);
+	// one sample's audio path on the signals `v`: the filters' rates, the VCOs, the audio group,
+	// the decimator
+	float audioSample(double *v, bool noiseWave);
+	bool m_prepared = false;
 
-	// Two threads: the stretch of samples a job covers at most (the ring holds them all, so the
-	// control side never waits), the shortest worth waking the thread for, the signals carried
-	// a sample at most (Board::sideInputs and the VCOs' ia1, ia2, white).
-	static constexpr int kSplitMax = 256, kSplitMin = 16, kCarryMax = 24;
-	bool m_threaded = true, m_prepared = false, m_timeWaits = false;
-	Worker::Hooks m_workerHooks;
-	ThreadStats m_threadStats;
-	std::vector<int> m_carry; // the signals carried each sample, as the board was wired
-	std::vector<double> m_ring; // kSplitMax x kCarryMax
-	long m_carryWiring = -1; // Board::wiring() the carry list is for
-	int m_jobN = 0;
-	const float *m_jobIn = nullptr;
-	// (padded to a cache line of their own: the caller polls them while the thread writes; padding
-	// rather than alignas, which heap allocation on Windows doesn't always honour)
-	[[maybe_unused]] char m_padBefore[64] = {};
-	std::atomic<int> m_made{0};     // samples whose control side is done (either thread)
-	std::atomic<int> m_handoff{-1}; // the sample the thread takes the control side from
-	[[maybe_unused]] char m_padAfter[64] = {};
-	bool canSplit(int n);
-	void renderSplit(float *out, int n, const float *in, bool noiseWave);
-	void controlSamples(int from, int to);
-	void controlJob();
-	static void controlJobOf(void *self) { static_cast<Machine *>(self)->controlJob(); }
-	// last: its thread ends before the rest goes
-	std::unique_ptr<Worker> m_worker;
 };
 
 } // namespace ms20

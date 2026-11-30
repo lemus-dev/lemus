@@ -99,6 +99,21 @@ constexpr double kWindupMargin = 2.5, kWindupSoft = 0.05, kWindupG = 1e-5;
 const int kPlainPorts = std::getenv("TR909_PLAIN") ? std::atoi(std::getenv("TR909_PLAIN")) : 6;
 const double kChordRatio = std::getenv("TR909_CHORD") ? std::atof(std::getenv("TR909_CHORD")) : 0.1;
 
+// The Newton island (Circuit::islandStep): a device whose linearisation errs by over kIsland at the
+// ports in a substep is active in the next; in circuits of kIslandPorts ports or more, and in an
+// edge's backward-Euler steps in those of kIslandEdges or more (in smaller ones it costs more than
+// it saves). An active device goes back to linear when it would have erred by under kIslandBack of
+// kIsland, looked at every kIslandBackEvery-th substep. Tools: TR909_ISLAND=<volts> (0: Newton on
+// every port, as before 2026-11-29), TR909_ISLANDPORTS, TR909_ISLANDEDGES; TR909_ISLANDLATENT: the
+// island's ports as they stand, without the correction (multilevel Newton with latency proper: the
+// linear devices' error stands; research, docs/improvements.md).
+const double kIsland = std::getenv("TR909_ISLAND") ? std::atof(std::getenv("TR909_ISLAND")) : 1e-5;
+const int kIslandPorts = std::getenv("TR909_ISLANDPORTS") ? std::atoi(std::getenv("TR909_ISLANDPORTS")) : 8;
+const int kIslandEdges = std::getenv("TR909_ISLANDEDGES") ? std::atoi(std::getenv("TR909_ISLANDEDGES")) : 20; // 0: none
+const bool kIslandLatent = std::getenv("TR909_ISLANDLATENT") != nullptr;
+constexpr double kIslandBack = 0.25;
+constexpr unsigned kIslandBackEvery = 2;
+
 // Tools: TR909_HIST prints, at exit, each circuit's samples by how they were stepped, with their
 // Newton iterations, and why linear mode ended or couldn't start.
 const bool kHist = std::getenv("TR909_HIST") != nullptr;
@@ -281,6 +296,14 @@ bool luDecompose(double *a, int n, int *piv)
 	case 14: return luDecomposeN<14>(a, piv);
 	case 15: return luDecomposeN<15>(a, piv);
 	case 16: return luDecomposeN<16>(a, piv);
+	case 17: return luDecomposeN<17>(a, piv);
+	case 18: return luDecomposeN<18>(a, piv);
+	case 19: return luDecomposeN<19>(a, piv);
+	case 20: return luDecomposeN<20>(a, piv);
+	case 21: return luDecomposeN<21>(a, piv);
+	case 22: return luDecomposeN<22>(a, piv);
+	case 23: return luDecomposeN<23>(a, piv);
+	case 24: return luDecomposeN<24>(a, piv);
 	default: return luDecomposeAny(a, n, piv);
 	}
 }
@@ -963,8 +986,33 @@ Netlist Netlist::parse(const std::string &text, const std::map<std::string, doub
 			values[lower(t[k].substr(0, eq))] = parseValue(t[k].substr(eq + 1));
 		}
 	}
+	Netlist net;
+	net.paramDefaults = values;
 	for (const auto &[k, v] : params)
 		values[lower(k)] = v;
+	net.paramValues = values;
+	// Where each parameter is used (reparam): the whole value field of a resistor or capacitor with
+	// nothing after it (per line, the parameter), or anywhere else.
+	std::vector<std::string> simple(lines.size());
+	for (size_t li = 0; li < lines.size(); ++li) {
+		const auto &l = lines[li];
+		const size_t first = l.find('{');
+		if (first == std::string::npos)
+			continue;
+		const auto t = split(l);
+		const char k = char(std::tolower(static_cast<unsigned char>(t[0][0])));
+		if ((k == 'r' || k == 'c') && t.size() == 4 && t[3].size() > 2 && t[3].front() == '{' && t[3].back() == '}' &&
+		    l.find('{', first + 1) == std::string::npos && t[3].find('{') == 0) {
+			simple[li] = lower(t[3].substr(1, t[3].size() - 2));
+			continue;
+		}
+		for (size_t open = first; open != std::string::npos; open = l.find('{', open + 1)) {
+			const auto close = l.find('}', open);
+			if (close == std::string::npos)
+				break;
+			net.paramOther.insert(lower(l.substr(open + 1, close - open - 1)));
+		}
+	}
 	for (auto &l : lines) {
 		size_t open;
 		while ((open = l.find('{')) != std::string::npos) {
@@ -979,7 +1027,6 @@ Netlist Netlist::parse(const std::string &text, const std::map<std::string, doub
 		}
 	}
 
-	Netlist net;
 	auto nodeOf = [&net](const std::string &name) {
 		const int n = net.node(name);
 		if (n >= 0)
@@ -1003,7 +1050,8 @@ Netlist Netlist::parse(const std::string &text, const std::map<std::string, doub
 		return int(net.controls.size() - 1);
 	};
 
-	for (const auto &l : lines) {
+	for (size_t li = 0; li < lines.size(); ++li) {
+		const std::string &l = lines[li];
 		const auto t = split(l);
 		const std::string head = lower(t[0]);
 		auto need = [&](size_t n) {
@@ -1094,6 +1142,8 @@ Netlist Netlist::parse(const std::string &text, const std::map<std::string, doub
 			e.value = parseValue(t[3]);
 			if (e.value <= 0)
 				throw std::runtime_error("value must be positive: " + l);
+			if (!simple[li].empty()) // nothing after the value: no da= or leak= elements before it
+				net.paramSites.push_back({int(net.elements.size()), simple[li]});
 			if (e.kind == 'C') {
 				// da= and leak=: a real capacitor's dielectric absorption and leakage, as R and C
 				// elements across it (circuit.h)
@@ -1288,6 +1338,45 @@ Netlist Netlist::parse(const std::string &text, const std::map<std::string, doub
 			throw std::runtime_error(e.name + (mos ? ": a MOSFET model on another element" : ": not a MOSFET model"));
 	}
 	return net;
+}
+
+bool Netlist::reparam(const std::map<std::string, double> &params)
+{
+	std::map<std::string, double> values = paramDefaults;
+	for (const auto &[k, v] : params)
+		values[lower(k)] = v;
+	// a parameter parse() substituted that now has no value: parse would throw
+	for (const auto &kv : paramValues) {
+		const std::string &k = kv.first;
+		if (!values.count(k) && (paramOther.count(k) || std::any_of(paramSites.begin(), paramSites.end(), [&k](const auto &s) { return s.second == k; })))
+			return false;
+	}
+	// the elements' new values, as parse reads them (written as text and read back), all checked first
+	std::vector<std::pair<int, double>> set;
+	for (const auto &[k, v] : values) {
+		const auto it = paramValues.find(k);
+		if (it != paramValues.end() && it->second == v)
+			continue;
+		if (paramOther.count(k))
+			return false;
+		for (const auto &[e, key] : paramSites) {
+			if (key != k)
+				continue;
+			double x = 0;
+			try {
+				x = parseValue(fmt(v));
+			} catch (const std::exception &) {
+				return false;
+			}
+			if (!(x > 0))
+				return false;
+			set.push_back({e, x});
+		}
+	}
+	for (const auto &[e, x] : set)
+		elements[size_t(e)].value = x;
+	paramValues = values;
+	return true;
 }
 
 double Circuit::defaultTolerance()
@@ -1693,8 +1782,13 @@ void Circuit::setControl(int index, double position)
 	}
 }
 
+BuildCounts g_buildCounts;
+const bool kBuildCounts = std::getenv("TR909_BLOCKLOG") != nullptr; // tools only: counted on one thread
+
 void Circuit::build()
 {
+	if (kBuildCounts)
+		++g_buildCounts.builds;
 	if (m_lin.on) {
 		// a control moved: the linearisation is the old circuit's; try again right after the next
 		// step (this isn't the circuit leaving its linear region)
@@ -1822,7 +1916,10 @@ void Circuit::build()
 	}
 	for (int p : m_anchored)
 		conductance(m_portPlus[size_t(p)], m_portMinus[size_t(p)], m_anchor[size_t(p)]);
-	// Level 0 now; the substep levels and the edges' when first used.
+	// Level 0 now; the substep levels and the edges' when first used (or by prebuild, those used
+	// before).
+	for (int lv = 1; lv < kSplitLevels; ++lv)
+		m_wanted |= (m_levels[lv].built ? 1u << lv : 0u) | (m_edgeLevels[lv].built ? 1u << (8 + lv) : 0u);
 	double T = 1.0 / m_rate;
 	for (int lv = 0; lv < kLevels; ++lv) {
 		m_levels[lv].T = m_edgeLevels[lv].T = T;
@@ -1862,6 +1959,30 @@ void Circuit::build()
 	m_dirty = false;
 }
 
+bool Circuit::prebuild()
+{
+	if (m_dirty) {
+		// a circuit built before: build() now is build() at its next step (nothing steps between;
+		// another move builds again from the same state). Its first build chooses the anchors
+		// from the controls then, so it stays at the first step.
+		if (!m_anchorsChosen || !m_compsClassified)
+			return false;
+		build();
+		return true;
+	}
+	for (int lv = 1; lv < kSplitLevels; ++lv) {
+		if ((m_wanted >> lv & 1) && !m_levels[lv].built) {
+			buildLevel(m_levels[lv], false);
+			return true;
+		}
+		if ((m_wanted >> (8 + lv) & 1) && !m_edgeLevels[lv].built) {
+			buildLevel(m_edgeLevels[lv], true);
+			return true;
+		}
+	}
+	return false;
+}
+
 void Circuit::setPoleTrap(bool on)
 {
 	if (on == m_poleTrap)
@@ -1881,7 +2002,10 @@ void Circuit::setPoleTrap(bool on)
 
 void Circuit::buildLevel(Level &L, bool allBackwardEuler)
 {
+	if (kBuildCounts)
+		++g_buildCounts.levels;
 	L.built = true;
+	L.isl.hot.clear(); // the island's F-based scales again
 	const int n = m_n;
 	std::vector<double> S = m_G;
 	L.gc.assign(size_t(m_nx), 0.0);
@@ -2619,7 +2743,18 @@ bool Circuit::advance(int lv, const double *u)
 	const long itBefore = m_stats.iterations;
 	if (kTrace == np)
 		std::fprintf(stderr, "%s step %ld lv %d edge %d lin %d\n", m_name.c_str(), m_stats.steps, lv, int(m_inEdge), int(m_lin.on));
-	if (!newton(L, m_p.data(), m_v.data(), m_i.data(), m_maxIt)) {
+	bool solved = false;
+	if (kIsland > 0 && lv > 0 && (!m_inEdge || (kIslandEdges > 0 && m_np >= kIslandEdges)) && !m_careful && m_soften == 1 && m_np >= kIslandPorts) {
+		solved = islandStep(L);
+		if (!solved) { // Newton on every port, from the step's start
+			for (int a = 0; a < np; ++a) {
+				m_v[size_t(a)] = m_vSave[size_t(a)];
+				m_i[size_t(a)] = m_iSave[size_t(a)];
+			}
+			m_current = false;
+		}
+	}
+	if (!solved && !newton(L, m_p.data(), m_v.data(), m_i.data(), m_maxIt)) {
 		m_prevValid = false;
 		for (int a = 0; a < np; ++a) {
 			m_v[size_t(a)] = m_vSave[size_t(a)];
@@ -2752,6 +2887,850 @@ bool Circuit::advanceEdge(const double *u1)
 		}
 	}
 	return true;
+}
+
+// The Newton island (multilevel Newton with latency, Rabbat et al. 1979; SPICE's device bypass, on
+// this solver's linear mode; docs/improvements.md, 2026-11-29). The linear devices keep their
+// slopes from substep to substep (Island::Gl: M = I - F Gl, its inverse and Mi F kept), their
+// currents linearised at each substep's start with them; Newton runs on the active devices' ports
+// alone. Every device is then evaluated at the island's ports, and the linear ones' errors there
+// corrected to first order through the island's Jacobian: taken when the correction is under
+// kIsland at the ports, otherwise the step is done again with the devices over a quarter of it
+// active (twice at most, then Newton's own test by islandCorrect). For the next substep a linear
+// device that erred by over kIsland goes active, one over half of it has its slope set again, and
+// an active one that would have erred by under kIslandBack of it as a linear one comes back. With
+// TR909_ISLANDLATENT (research) no correction: the step is done again with the devices over kIsland
+// active, and the island's ports kept as they stand.
+bool Circuit::islandBuild(Level &L)
+{
+	auto &I = L.isl;
+	I.on = false;
+	const int np = m_np;
+	const size_t snp = size_t(np);
+	// the slopes: every linear device's Jacobian where it is now
+	I.Gl.assign(snp * snp, 0.0);
+	for (size_t j = 0; j < m_devices.size(); ++j) {
+		if (I.hot[j])
+			continue;
+		const Device &d = m_devices[j];
+		for (int q = d.port; q < d.port + d.ports; ++q)
+			for (int b = d.port; b < d.port + d.ports; ++b)
+				I.Gl[size_t(q * np + b)] = m_jac[size_t(q * np + b)];
+	}
+	double *M = I.M.data();
+	for (size_t x = 0; x < snp * snp; ++x)
+		M[x] = 0;
+	for (int a = 0; a < np; ++a)
+		M[a * np + a] = 1;
+	const double *FT = L.FT.data();
+	for (const auto &d : m_devices)
+		for (int q = d.port; q < d.port + d.ports; ++q) {
+			const double *ft = FT + size_t(q) * snp;
+			for (int b = d.port; b < d.port + d.ports; ++b) {
+				const double g = I.Gl[size_t(q * np + b)];
+				if (g != 0)
+					for (int a = 0; a < np; ++a)
+						M[a * np + b] -= ft[a] * g;
+			}
+		}
+	if (!luDecompose(M, np, I.piv.data()))
+		return false;
+	I.Mi.assign(np, np);
+	I.Zf.assign(np, np);
+	for (int q = 0; q < np; ++q) {
+		double *mi = I.Mi.col(q), *zf = I.Zf.col(q);
+		mi[q] = 1;
+		luSolve(M, np, I.piv.data(), mi);
+		copyN(FT + size_t(q) * snp, np, zf);
+		luSolve(M, np, I.piv.data(), zf);
+	}
+	I.on = true;
+	return true;
+}
+
+bool Circuit::islandSet(Level &L, int j, const double *g)
+{
+	// device j's slope from Gl's block to g (k x k; null: none, the device active): with
+	// Z = Zf[:, P] and S = I - dG Z_P, Mi += Z S^-1 dG Mi_P and Zf += Z S^-1 dG Zf_P
+	auto &I = L.isl;
+	const Device &d = m_devices[size_t(j)];
+	const int np = m_np, P = d.port, k = d.ports;
+	double dG[9];
+	for (int a = 0; a < k; ++a)
+		for (int b = 0; b < k; ++b)
+			dG[a * k + b] = (g ? g[a * k + b] : 0.0) - I.Gl[size_t((P + a) * np + P + b)];
+	const int ld = I.Zf.ld;
+	double *Zc = I.Zc.data();
+	for (int q = 0; q < k; ++q)
+		copyN(I.Zf.col(P + q), ld, Zc + q * ld);
+	double S[9], Si[9];
+	for (int a = 0; a < k; ++a)
+		for (int b = 0; b < k; ++b) {
+			double s = a == b ? 1.0 : 0.0;
+			for (int q = 0; q < k; ++q)
+				s -= dG[a * k + q] * Zc[b * ld + P + q];
+			S[a * k + b] = s;
+		}
+	{ // S^-1 by Gauss-Jordan with partial pivoting
+		double A[9];
+		std::copy(S, S + k * k, A);
+		for (int a = 0; a < k * k; ++a)
+			Si[a] = 0;
+		for (int a = 0; a < k; ++a)
+			Si[a * k + a] = 1;
+		for (int c = 0; c < k; ++c) {
+			int pr = c;
+			for (int r = c + 1; r < k; ++r)
+				if (std::abs(A[r * k + c]) > std::abs(A[pr * k + c]))
+					pr = r;
+			if (std::abs(A[pr * k + c]) < kRelinPivot)
+				return false;
+			for (int q = 0; q < k; ++q) {
+				std::swap(A[c * k + q], A[pr * k + q]);
+				std::swap(Si[c * k + q], Si[pr * k + q]);
+			}
+			const double inv = 1 / A[c * k + c];
+			for (int q = 0; q < k; ++q) {
+				A[c * k + q] *= inv;
+				Si[c * k + q] *= inv;
+			}
+			for (int r = 0; r < k; ++r) {
+				if (r == c)
+					continue;
+				const double f = A[r * k + c];
+				if (f == 0)
+					continue;
+				for (int q = 0; q < k; ++q) {
+					A[r * k + q] -= f * A[c * k + q];
+					Si[r * k + q] -= f * Si[c * k + q];
+				}
+			}
+		}
+	}
+	double SdG[9];
+	for (int a = 0; a < k; ++a)
+		for (int b = 0; b < k; ++b) {
+			double s = 0;
+			for (int q = 0; q < k; ++q)
+				s += Si[a * k + q] * dG[q * k + b];
+			SdG[a * k + b] = s;
+		}
+	for (ColMat *X : {&I.Mi, &I.Zf})
+		for (int q = 0; q < np; ++q) {
+			double *x = X->col(q);
+			double t[3];
+			for (int a = 0; a < k; ++a) {
+				double s = 0;
+				for (int b = 0; b < k; ++b)
+					s += SdG[a * k + b] * x[P + b];
+				t[a] = s;
+			}
+			for (int c = 0; c < k; ++c) {
+				const double tc = t[c];
+				if (tc == 0)
+					continue;
+				const double *z = Zc + c * ld;
+				for (int r = 0; r < ld; ++r)
+					x[r] += z[r] * tc;
+			}
+		}
+	for (int a = 0; a < k; ++a)
+		for (int b = 0; b < k; ++b)
+			I.Gl[size_t((P + a) * np + P + b)] = g ? g[a * k + b] : 0.0;
+	I.hot[size_t(j)] = g == nullptr;
+	return true;
+}
+
+bool Circuit::islandStep(Level &L)
+{
+	auto &I = L.isl;
+	const int np = m_np, nd = int(m_devices.size());
+	const size_t snp = size_t(np);
+	const double *w = m_portWeight.data();
+	auto comparators = [&] { // the comparators' input stages and outputs active, the rest linear
+		std::fill(I.hot.begin(), I.hot.end(), 0);
+		for (const auto &c : m_comps)
+			if (c.comparator) {
+				I.hot[size_t(m_portDevice[size_t(c.slew)])] = 1;
+				I.hot[size_t(m_portDevice[size_t(c.lim)])] = 1;
+			}
+	};
+	if (I.hot.size() != size_t(nd)) {
+		I.hot.assign(size_t(nd), 0);
+		I.err.assign(size_t(nd), 0.0);
+		comparators();
+		for (auto *x : {&I.M, &I.Gs, &I.J})
+			x->assign(snp * snp, 0.0);
+		for (auto *x : {&I.v0, &I.i0, &I.c, &I.t, &I.a, &I.v, &I.r, &I.y, &I.z})
+			x->assign(snp + 1, 0.0);
+		I.piv.assign(snp, 0);
+		I.pivk.assign(snp, 0);
+		I.pos.assign(snp, -1);
+		I.on = false;
+	}
+	auto fallback = [&] {
+		++m_stats.islandFallbacks;
+		comparators();
+		I.on = false;
+		return false;
+	};
+	// every device where the step starts
+	if (!m_current) {
+		deviceCurrents(m_v.data(), m_i.data(), m_jac.data());
+		m_current = true;
+	}
+	if (!I.on && !islandBuild(L))
+		return fallback();
+	if (I.Zc.size() < size_t(I.Zf.ld) * 3) {
+		I.Zc.assign(size_t(I.Zf.ld) * 3, 0.0);
+		I.zero.assign(size_t(I.Zf.ld), 0.0);
+	}
+	copyN(m_v.data(), np, I.v0.data());
+	copyN(m_i.data(), np, I.i0.data());
+	copyN(m_jac.data(), np * np, I.Gs.data());
+	const double *v0 = I.v0.data(), *i0 = I.i0.data(), *Gl = I.Gl.data(), *Gs = I.Gs.data();
+	double *v = I.v.data(), *ie = m_i.data();
+	auto acts = [&] {
+		I.act.clear();
+		for (int j = 0; j < nd; ++j) {
+			const Device &d = m_devices[size_t(j)];
+			for (int q = d.port; q < d.port + d.ports; ++q) {
+				I.pos[size_t(q)] = I.hot[size_t(j)] ? int(I.act.size()) : -1;
+				if (I.hot[size_t(j)])
+					I.act.push_back(q);
+			}
+		}
+	};
+	acts();
+	// a linear device's error at the ports: its current's error at v against its linearisation
+	// at the step's start with slope g, through Zf (or, for an active one, Zf as its slope g
+	// would make it: Zf_P (I - g Zf_PP)^-1)
+	auto error = [&](const Device &d, const double *g, int gld, bool active) {
+		const int P = d.port, k = d.ports;
+		double di[3];
+		bool any = false;
+		for (int q = 0; q < k; ++q) {
+			double lin = i0[P + q];
+			for (int b = 0; b < k; ++b)
+				lin += g[q * gld + b] * (v[P + b] - v0[P + b]);
+			di[q] = ie[P + q] - lin;
+			any = any || di[q] != 0;
+		}
+		if (!any)
+			return 0.0;
+		if (active) { // di := (I - g Zf_PP)^-1 di
+			double A[9], x[3];
+			for (int a = 0; a < k; ++a)
+				for (int b = 0; b < k; ++b) {
+					double s = a == b ? 1.0 : 0.0;
+					for (int q = 0; q < k; ++q)
+						s -= g[a * gld + q] * I.Zf(P + q, P + b);
+					A[a * k + b] = s;
+				}
+			int pv[3];
+			if (!luDecompose(A, k, pv))
+				return 1e30;
+			std::copy(di, di + k, x);
+			luSolve(A, k, pv, x);
+			std::copy(x, x + k, di);
+		}
+		double e = 0;
+		for (int a = 0; a < np; ++a) {
+			double s = 0;
+			for (int q = 0; q < k; ++q)
+				s += I.Zf(a, P + q) * di[q];
+			e = std::max(e, std::abs(s) * w[a]);
+		}
+		return e;
+	};
+	const double *p = m_p.data();
+	for (int round = 0;; ++round) {
+		// a = Mi (p + F c), c = i0 - Gl v0 on the linear devices' ports
+		const int k = int(I.act.size());
+		for (int q = 0; q < np; ++q)
+			I.c[size_t(q)] = 0;
+		for (int j = 0; j < nd; ++j) {
+			if (I.hot[size_t(j)])
+				continue;
+			const Device &d = m_devices[size_t(j)];
+			for (int q = d.port; q < d.port + d.ports; ++q) {
+				double c = i0[q];
+				for (int b = d.port; b < d.port + d.ports; ++b)
+					c -= Gl[q * np + b] * v0[b];
+				I.c[size_t(q)] = c;
+			}
+		}
+		colMatVec<false>(L.Fc, 0, np, np, p, I.c.data(), I.t.data());
+		colMatVec<false>(I.Mi, 0, np, np, I.zero.data(), I.t.data(), I.a.data());
+			copyN(v0, np, v);
+		if (!islandNewton(L, v, m_maxIt))
+			return fallback();
+		deviceCurrents(v, ie, m_jac.data()); // every device at the island's ports
+		// the linear devices' currents' errors at v, and what they make of the ports: to first
+		// order E = J^-1 F di with the island's Jacobian J = M - F_A G_A (the active devices as
+		// they are at v): E = y + Zf_A z, y = Zf di, (I - G_A Zf_AA) z = G_A y_A
+		double *di = I.t.data(), *y = I.y.data(), *E = I.r.data();
+		for (int q = 0; q < np; ++q)
+			di[q] = 0;
+		for (int j = 0; j < nd; ++j) {
+			if (I.hot[size_t(j)])
+				continue;
+			const Device &d = m_devices[size_t(j)];
+			for (int q = d.port; q < d.port + d.ports; ++q) {
+				double lin = i0[q];
+				for (int b = d.port; b < d.port + d.ports; ++b)
+					lin += Gl[q * np + b] * (v[b] - v0[b]);
+				di[q] = ie[q] - lin;
+			}
+		}
+		colMatVec<false>(I.Zf, 0, np, np, I.zero.data(), di, y);
+		copyN(y, np, E);
+		if (k > 0 && !kIslandLatent) {
+			const double *jac = m_jac.data();
+			double *J = I.J.data(), *z = I.z.data();
+			for (int x = 0; x < k * k; ++x)
+				J[x] = 0;
+			for (int x = 0; x < k; ++x)
+				J[x * k + x] = 1;
+			for (int x = 0; x < k; ++x) {
+				const int px = I.act[size_t(x)];
+				const Device &dx = m_devices[size_t(m_portDevice[size_t(px)])];
+				double sz = 0;
+				for (int m = dx.port; m < dx.port + dx.ports; ++m) {
+					const double g = jac[px * np + m];
+					if (g == 0)
+						continue;
+					sz += g * y[m];
+					for (int l = 0; l < k; ++l)
+						J[x * k + l] -= g * I.Zf(m, I.act[size_t(l)]);
+				}
+				z[x] = sz;
+			}
+			if (!luDecompose(J, k, I.pivk.data()))
+				return fallback();
+			luSolve(J, k, I.pivk.data(), z);
+			for (int a = 0; a < np; ++a) {
+				double sa = E[a];
+				for (int l = 0; l < k; ++l)
+					sa += I.Zf(a, I.act[size_t(l)]) * z[l];
+				E[a] = sa;
+			}
+		}
+		double total = 0;
+		for (int q = 0; q < np; ++q)
+			total = std::max(total, std::abs(E[q]) * w[q]);
+		// one by one where that is over half of kIsland (the next substep's island; the
+		// devices to make active if the step is done again)
+		bool over = false;
+		const bool each = total > 0.5 * kIsland;
+		double worstErr = 0;
+		int worstDev = -1;
+		for (int j = 0; j < nd; ++j) {
+			if (I.hot[size_t(j)])
+				continue;
+			const Device &d = m_devices[size_t(j)];
+			I.err[size_t(j)] = each ? error(d, Gl + d.port * np + d.port, np, false) : 0;
+			over = over || I.err[size_t(j)] > kIsland;
+			if (I.err[size_t(j)] > worstErr) {
+				worstErr = I.err[size_t(j)];
+				worstDev = j;
+			}
+		}
+		if (kIslandLatent) {
+			if (over && round < 2) { // again, with those active
+				bool ok = true;
+				for (int j = 0; j < nd && ok; ++j)
+					if (!I.hot[size_t(j)] && I.err[size_t(j)] > kIsland)
+						ok = islandSet(L, j, nullptr);
+				if (!ok)
+					return fallback();
+				acts();
+				++m_stats.islandRedone;
+				continue;
+			}
+		} else if (total <= kIsland) {
+			// the correction taken, the currents moved along their slopes at v
+			const double *jac = m_jac.data();
+			for (const auto &d : m_devices)
+				for (int q = d.port; q < d.port + d.ports; ++q) {
+					double sq = 0;
+					for (int b = d.port; b < d.port + d.ports; ++b)
+						sq += jac[q * np + b] * E[b];
+					ie[q] += sq;
+				}
+			for (int a = 0; a < np; ++a)
+				v[a] += E[a];
+			++m_stats.islandCorrections;
+		} else if (round < 2) { // again, with the devices over a quarter of kIsland active
+			bool ok = true, any = false;
+			for (int j = 0; j < nd && ok; ++j)
+				if (!I.hot[size_t(j)] && I.err[size_t(j)] > 0.25 * kIsland) {
+					ok = islandSet(L, j, nullptr);
+					any = true;
+				}
+			if (!any && worstDev >= 0)
+				ok = islandSet(L, worstDev, nullptr);
+			if (!ok || (!any && worstDev < 0))
+				return fallback();
+			acts();
+			++m_stats.islandRedone;
+			continue;
+		} else if (!islandCorrect(L, v, 6)) {
+			return fallback();
+		}
+		m_stats.islandActivePorts += k;
+		break;
+	}
+	// the next substep's island: linear devices over kIsland active, over half of it a slope at
+	// v; active ones that would have erred by under a quarter of it as linear ones back (looked at
+	// every 8th substep)
+	++I.tick;
+	double g[9];
+	for (int j = 0; j < nd; ++j) {
+		const Device &d = m_devices[size_t(j)];
+		const int P = d.port, k = d.ports;
+		for (int a = 0; a < k; ++a)
+			for (int b = 0; b < k; ++b)
+				g[a * k + b] = m_jac[size_t((P + a) * np + P + b)];
+		bool ok = true;
+		if (I.hot[size_t(j)]) {
+			if ((I.tick % kIslandBackEvery) == 0 && error(d, Gs + P * np + P, np, true) < kIslandBack * kIsland) {
+				ok = islandSet(L, j, g);
+				++m_stats.islandBack;
+			}
+		} else if (I.err[size_t(j)] > kIsland) {
+			ok = islandSet(L, j, nullptr);
+			++m_stats.islandActivated;
+		} else if (I.err[size_t(j)] > 0.5 * kIsland) {
+			ok = islandSet(L, j, g);
+			++m_stats.islandSlopes;
+		}
+		if (!ok) {
+			comparators();
+			I.on = false;
+			break;
+		}
+	}
+	copyN(v, np, m_v.data());
+	m_current = true;
+	++m_stats.islandSteps;
+	return true;
+}
+
+template <int K> bool Circuit::islandNewtonT(Level &L, double *v, int maxIterations)
+{
+	// islandNewton for K active ports: Zf_AA, a_A and the ports' terms copied in, the loops fixed
+	auto &I = L.isl;
+	const int np = m_np;
+	int act[K], cls[K], devs[K], nd = 0, mos[K], nm = 0;
+	double z[K][K], aa[K], wt[K], ia[K], r[K], J[K * K];
+	for (int j = 0; j < K; ++j)
+		act[j] = I.act[size_t(j)];
+	for (int j = 0; j < K; ++j) {
+		aa[j] = I.a[size_t(act[j])];
+		wt[j] = m_portWeight[size_t(act[j])];
+		const double vt = m_portVt[size_t(act[j])];
+		cls[j] = vt == 0 ? 0 : vt == -1 ? 1 : vt == -2 ? 2 : 3;
+		for (int l = 0; l < K; ++l)
+			z[j][l] = I.Zf(act[j], act[l]);
+		const int dv = m_portDevice[size_t(act[j])];
+		if (nd == 0 || devs[nd - 1] != dv)
+			devs[nd++] = dv;
+	}
+	for (size_t q = 0; q < m_mos.size(); ++q)
+		if (I.pos[size_t(m_mos[q].port)] >= 0)
+			mos[nm++] = int(q);
+	double *i = m_i.data(), *jac = m_jac.data();
+	auto evalActive = [&] {
+		for (int e = 0; e < nd; ++e)
+			deviceEval(m_devices[size_t(devs[e])], v, i, jac);
+		for (int j = 0; j < K; ++j)
+			ia[j] = i[act[j]];
+	};
+	bool converged = false;
+	for (int it = 0; it < maxIterations; ++it) {
+		evalActive();
+		double worst = 0;
+		for (int j = 0; j < K; ++j) {
+			double s = aa[j] - v[act[j]];
+			for (int l = 0; l < K; ++l)
+				s += z[j][l] * ia[l];
+			r[j] = s;
+			worst = std::max(worst, std::abs(s) * wt[j]);
+		}
+		if (!(worst < 1e30))
+			return false;
+		if (worst < m_tolerance) {
+			converged = true;
+			break;
+		}
+		++m_stats.islandIterations;
+		// J = I - Zf_AA G_A (G block-diagonal by device, every port of an active device active)
+		for (int j = 0; j < K; ++j)
+			for (int l = 0; l < K; ++l)
+				J[j * K + l] = j == l ? 1.0 : 0.0;
+		for (int l = 0; l < K; ++l) {
+			const Device &d = m_devices[size_t(m_portDevice[size_t(act[l])])];
+			for (int m = d.port; m < d.port + d.ports; ++m) {
+				const double g = jac[m * np + act[l]];
+				if (g == 0)
+					continue;
+				const int pm = I.pos[size_t(m)];
+				for (int j = 0; j < K; ++j)
+					J[j * K + l] -= z[j][pm] * g;
+			}
+		}
+		int piv[K];
+		if (!luDecomposeN<K>(J, piv))
+			return false;
+		luSolveN<K>(J, piv, r);
+		double stepMax = 0, vMax = 0;
+		for (int j = 0; j < K; ++j) {
+			stepMax = std::max(stepMax, std::abs(r[j]) * wt[j]);
+			vMax = std::max(vMax, std::abs(v[act[j]]) * wt[j]);
+		}
+		if (stepMax < m_tolerance * 1e-2 * (1 + vMax)) {
+			for (int j = 0; j < K; ++j)
+				v[act[j]] += r[j];
+			evalActive();
+			converged = true;
+			break;
+		}
+		double mosOld[2 * K];
+		for (int e = 0; e < nm; ++e) {
+			mosOld[2 * e] = v[m_mos[size_t(mos[e])].port];
+			mosOld[2 * e + 1] = v[m_mos[size_t(mos[e])].port + 1];
+		}
+		for (int j = 0; j < K; ++j) {
+			const int pj = act[j];
+			switch (cls[j]) {
+			case 0: v[pj] += r[j]; break;
+			case 1: { // an open collector: approach the rail geometrically
+				const double vnew = v[pj] + r[j];
+				v[pj] = vnew < 0 && v[pj] > 0 ? 0.1 * v[pj] : vnew;
+				break;
+			}
+			case 2: { // a limiter's input, in units of its knee
+				const double kk = m_portVcrit[size_t(pj)];
+				const double xo = v[pj] * kk;
+				double xn = (v[pj] + r[j]) * kk;
+				if (std::abs(xn) > 4) {
+					if (std::abs(xo) < 4)
+						xn = xn > 0 ? 4 : -4;
+					else if (xn * xo < 0)
+						xn = 0;
+				}
+				v[pj] = xn / kk;
+				break;
+			}
+			default: {
+				const double sg = m_portSign[size_t(pj)];
+				const double vold = sg * v[pj];
+				v[pj] = sg * limitJunction(vold + sg * r[j], vold, m_portVt[size_t(pj)], m_portVcrit[size_t(pj)]);
+			}
+			}
+		}
+		for (int e = 0; e < nm && !kNoFetLim; ++e) {
+			const Mos &q = m_mos[size_t(mos[e])];
+			const double sg = q.sign;
+			double vgs = sg * v[q.port], vgd = sg * v[q.port + 1];
+			const double vgsOld = sg * mosOld[2 * e], vgdOld = sg * mosOld[2 * e + 1], vdsOld = vgsOld - vgdOld;
+			if (vdsOld >= 0) {
+				vgs = fetLimit(vgs, vgsOld, q.vth);
+				vgd = vgs - limitVds(vgs - vgd, vdsOld);
+			} else {
+				vgd = fetLimit(vgd, vgdOld, q.vth);
+				vgs = vgd - limitVds(vgd - vgs, -vdsOld);
+			}
+			v[q.port] = sg * vgs;
+			v[q.port + 1] = sg * vgd;
+		}
+	}
+	if (!converged)
+		return false;
+	// the linear ports: a + Zf[:, act] i_A
+	bool finite = true;
+	const double *a = I.a.data();
+	for (int p = 0; p < np; ++p) {
+		if (I.pos[size_t(p)] < 0) {
+			double s = a[p];
+			for (int l = 0; l < K; ++l)
+				s += I.Zf(p, act[l]) * ia[l];
+			v[p] = s;
+		}
+		finite = finite && std::abs(v[p]) < kLinVoltsMax;
+	}
+	return finite;
+}
+
+bool Circuit::islandNewton(Level &L, double *v, int maxIterations)
+{
+	switch (L.isl.act.size()) {
+	case 1: return islandNewtonT<1>(L, v, maxIterations);
+	case 2: return islandNewtonT<2>(L, v, maxIterations);
+	case 3: return islandNewtonT<3>(L, v, maxIterations);
+	case 4: return islandNewtonT<4>(L, v, maxIterations);
+	case 5: return islandNewtonT<5>(L, v, maxIterations);
+	case 6: return islandNewtonT<6>(L, v, maxIterations);
+	case 7: return islandNewtonT<7>(L, v, maxIterations);
+	case 8: return islandNewtonT<8>(L, v, maxIterations);
+	case 9: return islandNewtonT<9>(L, v, maxIterations);
+	default: return islandNewtonAny(L, v, maxIterations);
+	}
+}
+
+bool Circuit::islandNewtonAny(Level &L, double *v, int maxIterations)
+{
+	// Newton on the active ports: v_A = a_A + Za_A i_A(v_A), with SPICE's limiting as newtonT's;
+	// then the linear ports from the active currents
+	auto &I = L.isl;
+	const int np = m_np, k = int(I.act.size());
+	const int *act = I.act.data();
+	const double *w = m_portWeight.data(), *a = I.a.data();
+	double *i = m_i.data(), *jac = m_jac.data(), *r = I.r.data(), *J = I.J.data();
+	int *piv = I.pivk.data();
+	auto evalActive = [&] {
+		for (int j = 0; j < k;) {
+			const Device &d = m_devices[size_t(m_portDevice[size_t(act[j])])];
+			deviceEval(d, v, i, jac);
+			j += d.ports;
+		}
+	};
+	bool converged = k == 0;
+	for (int it = 0; it < maxIterations && !converged; ++it) {
+		evalActive();
+		double worst = 0;
+		for (int j = 0; j < k; ++j) {
+			const int pj = act[j];
+			double s = a[pj] - v[pj];
+			for (int l = 0; l < k; ++l)
+				s += I.Zf(pj, act[l]) * i[act[l]];
+			r[j] = s;
+			worst = std::max(worst, std::abs(s) * w[pj]);
+		}
+		if (!(worst < 1e30))
+			return false;
+		if (worst < m_tolerance) {
+			converged = true;
+			break;
+		}
+		++m_stats.islandIterations;
+		for (int j = 0; j < k * k; ++j)
+			J[j] = 0;
+		for (int j = 0; j < k; ++j)
+			J[j * k + j] = 1;
+		for (int l = 0; l < k; ++l) {
+			const int pl = act[l];
+			const Device &d = m_devices[size_t(m_portDevice[size_t(pl)])];
+			for (int m = d.port; m < d.port + d.ports; ++m) {
+				const double g = jac[m * np + pl];
+				if (g == 0)
+					continue;
+				const double *zm = I.Zf.col(m);
+				for (int j = 0; j < k; ++j)
+					J[j * k + l] -= zm[act[j]] * g;
+			}
+		}
+		if (!luDecompose(J, k, piv))
+			return false;
+		luSolve(J, k, piv, r);
+		double stepMax = 0, vMax = 0;
+		for (int j = 0; j < k; ++j) {
+			stepMax = std::max(stepMax, std::abs(r[j]) * w[act[j]]);
+			vMax = std::max(vMax, std::abs(v[act[j]]) * w[act[j]]);
+		}
+		if (stepMax < m_tolerance * 1e-2 * (1 + vMax)) {
+			for (int j = 0; j < k; ++j)
+				v[act[j]] += r[j];
+			evalActive();
+			converged = true;
+			break;
+		}
+		double mosOld[64];
+		int nm = 0;
+		for (const auto &q : m_mos)
+			if (I.pos[size_t(q.port)] >= 0 && nm < 32) {
+				mosOld[2 * nm] = v[q.port];
+				mosOld[2 * nm + 1] = v[q.port + 1];
+				++nm;
+			}
+		for (int j = 0; j < k; ++j) {
+			const int pj = act[j];
+			const double vt = m_portVt[size_t(pj)];
+			if (vt == 0) {
+				v[pj] += r[j];
+			} else if (vt == -1) { // an open collector: approach the rail geometrically
+				const double vnew = v[pj] + r[j];
+				v[pj] = vnew < 0 && v[pj] > 0 ? 0.1 * v[pj] : vnew;
+			} else if (vt == -2) { // a limiter's input, in units of its knee
+				const double kk = m_portVcrit[size_t(pj)];
+				const double xo = v[pj] * kk;
+				double xn = (v[pj] + r[j]) * kk;
+				if (std::abs(xn) > 4) {
+					if (std::abs(xo) < 4)
+						xn = xn > 0 ? 4 : -4;
+					else if (xn * xo < 0)
+						xn = 0;
+				}
+				v[pj] = xn / kk;
+			} else {
+				const double sg = m_portSign[size_t(pj)];
+				const double vold = sg * v[pj];
+				v[pj] = sg * limitJunction(vold + sg * r[j], vold, vt, m_portVcrit[size_t(pj)]);
+			}
+		}
+		nm = 0;
+		for (const auto &q : m_mos) {
+			if (I.pos[size_t(q.port)] < 0 || nm >= 32 || kNoFetLim)
+				continue;
+			const double sg = q.sign;
+			double vgs = sg * v[q.port], vgd = sg * v[q.port + 1];
+			const double vgsOld = sg * mosOld[2 * nm], vgdOld = sg * mosOld[2 * nm + 1], vdsOld = vgsOld - vgdOld;
+			++nm;
+			if (vdsOld >= 0) {
+				vgs = fetLimit(vgs, vgsOld, q.vth);
+				vgd = vgs - limitVds(vgs - vgd, vdsOld);
+			} else {
+				vgd = fetLimit(vgd, vgdOld, q.vth);
+				vgs = vgd - limitVds(vgd - vgs, -vdsOld);
+			}
+			v[q.port] = sg * vgs;
+			v[q.port + 1] = sg * vgd;
+		}
+	}
+	if (!converged)
+		return false;
+	bool finite = true;
+	for (int pp = 0; pp < np; ++pp) {
+		if (I.pos[size_t(pp)] < 0) {
+			double s = a[pp];
+			for (int l = 0; l < k; ++l)
+				s += I.Zf(pp, act[l]) * i[act[l]];
+			v[pp] = s;
+		}
+		finite = finite && std::abs(v[pp]) < kLinVoltsMax;
+	}
+	return finite;
+}
+
+bool Circuit::islandCorrect(Level &L, double *v, int maxIterations)
+{
+	// Newton's own test on every device's current, and its steps by the island's Jacobian (the
+	// active devices' as they are, the linear ones' at the step's start):
+	// J^-1 = M^-1 + Za (I - G_A Za_A)^-1 G_A (M^-1)_A
+	auto &I = L.isl;
+	const int np = m_np, k = int(I.act.size());
+	const int *act = I.act.data();
+	const double *w = m_portWeight.data(), *p = m_p.data();
+	double *i = m_i.data(), *jac = m_jac.data(), *r = I.r.data(), *y = I.y.data(), *J = I.J.data(), *z = I.z.data();
+	for (int it = 0; it < maxIterations; ++it) {
+		if (it > 0) // the caller evaluated them at v
+			deviceCurrents(v, i, jac);
+		double *vp = m_vp.data();
+		for (int a = 0; a < np; ++a)
+			vp[a] = v[a] - p[a];
+		colMatVec<false, true>(L.Fc, 0, np, np, vp, i, r);
+		double worst = 0;
+		for (int a = 0; a < np; ++a) {
+			r[a] = -r[a];
+			worst = std::max(worst, std::abs(r[a]) * w[a]);
+		}
+		if (!(worst < 1e30))
+			return false;
+		if (worst < m_tolerance)
+			return true;
+		++m_stats.islandCorrections;
+		colMatVec<false>(I.Mi, 0, np, np, I.zero.data(), r, y);
+		if (k > 0) {
+			// (I - G_A Za_A) z = G_A y_A
+			for (int j = 0; j < k * k; ++j)
+				J[j] = 0;
+			for (int j = 0; j < k; ++j)
+				J[j * k + j] = 1;
+			for (int j = 0; j < k; ++j) {
+				const int pj = act[j];
+				const Device &d = m_devices[size_t(m_portDevice[size_t(pj)])];
+				double s = 0;
+				for (int m = d.port; m < d.port + d.ports; ++m) {
+					const double g = jac[pj * np + m];
+					if (g == 0)
+						continue;
+					s += g * y[m];
+					for (int l = 0; l < k; ++l)
+						J[j * k + l] -= g * I.Zf(m, act[l]);
+				}
+				z[j] = s;
+			}
+			if (!luDecompose(J, k, I.pivk.data()))
+				return false;
+			luSolve(J, k, I.pivk.data(), z);
+			for (int a = 0; a < np; ++a) {
+				double s = y[a];
+				for (int l = 0; l < k; ++l)
+					s += I.Zf(a, act[l]) * z[l];
+				r[a] = s;
+			}
+		} else {
+			copyN(y, np, r);
+		}
+		double stepMax = 0, vMax = 0;
+		for (int a = 0; a < np; ++a) {
+			stepMax = std::max(stepMax, std::abs(r[a]) * w[a]);
+			vMax = std::max(vMax, std::abs(v[a]) * w[a]);
+		}
+		if (stepMax < m_tolerance) {
+			// within the tolerance of its next step: the step taken, the currents kept (they move
+			// by G times it)
+			for (int a = 0; a < np; ++a)
+				v[a] += r[a];
+			return true;
+		}
+		// limited as newtonT limits its steps
+		double *mosOld = m_mosOld.data();
+		for (size_t q = 0; q < m_mos.size(); ++q) {
+			mosOld[2 * q] = v[m_mos[q].port];
+			mosOld[2 * q + 1] = v[m_mos[q].port + 1];
+		}
+		for (int a : m_portClass[0])
+			v[a] += r[a];
+		for (int a : m_portClass[1]) {
+			const double vnew = v[a] + r[a];
+			v[a] = vnew < 0 && v[a] > 0 ? 0.1 * v[a] : vnew;
+		}
+		for (int a : m_portClass[2]) {
+			const double kk = m_portVcrit[size_t(a)];
+			const double xo = v[a] * kk;
+			double xn = (v[a] + r[a]) * kk;
+			if (std::abs(xn) > 4) {
+				if (std::abs(xo) < 4)
+					xn = xn > 0 ? 4 : -4;
+				else if (xn * xo < 0)
+					xn = 0;
+			}
+			v[a] = xn / kk;
+		}
+		for (int a : m_portClass[3]) {
+			const double sg = m_portSign[size_t(a)];
+			const double vold = sg * v[a];
+			v[a] = sg * limitJunction(vold + sg * r[a], vold, m_portVt[size_t(a)], m_portVcrit[size_t(a)]);
+		}
+		for (size_t q = 0; q < (kNoFetLim ? 0 : m_mos.size()); ++q) {
+			const Mos &mo = m_mos[q];
+			const double sg = mo.sign;
+			double vgs = sg * v[mo.port], vgd = sg * v[mo.port + 1];
+			const double vgsOld = sg * mosOld[2 * q], vgdOld = sg * mosOld[2 * q + 1], vdsOld = vgsOld - vgdOld;
+			if (vdsOld >= 0) {
+				vgs = fetLimit(vgs, vgsOld, mo.vth);
+				vgd = vgs - limitVds(vgs - vgd, vdsOld);
+			} else {
+				vgd = fetLimit(vgd, vgdOld, mo.vth);
+				vgs = vgd - limitVds(vgd - vgs, -vdsOld);
+			}
+			v[mo.port] = sg * vgs;
+			v[mo.port + 1] = sg * vgd;
+		}
+	}
+	return false;
 }
 
 void Circuit::saveStep(Saved &s)
@@ -3074,19 +4053,24 @@ std::string Circuit::portName(int port) const
 
 int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) const
 {
-	// The window of each of the device's ports around v0 (lin.lo, lin.hi): 0, or 1 if it can't be
-	// linear there (why), 2 if it is a comparator's input stage in its flip (try again soon).
 	auto &lin = const_cast<Linear &>(m_lin);
+	return deviceWindow(d, v0, why, {kLinTolerance, 1e-4, kLinWindow, lin.zeff.data(), lin.lo.data(), lin.hi.data()});
+}
+
+int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why, const Windows &W) const
+{
+	// The window of each of the device's ports around v0 (W.lo, W.hi): 0, or 1 if it can't be
+	// linear there (why), 2 if it is a comparator's input stage in its flip (try again soon).
 	const auto &m = *d.model;
 	const int p = d.port;
 	for (int k = 0; k < d.ports; ++k) {
-		lin.lo[size_t(p + k)] = -1e30;
-		lin.hi[size_t(p + k)] = 1e30;
+		W.lo[p + k] = -1e30;
+		W.hi[p + k] = 1e30;
 	}
 	auto junction = [&](int p, double is, double nvt, double sign, double zport) {
 		// The window keeps the linearisation's current error, is e^(v0/nV_T) (e^u - 1 - u) with
 		// u = (v - v0) / nV_T (the exponential's departure from its tangent, either way), under
-		// kLinTolerance / zeff: zeff is the most a current at this port moves the ports (as Newton
+		// W.tol / zeff: zeff is the most a current at this port moves the ports (as Newton
 		// judges them, weighted), the largest entry of (I - F G)^-1 F's column for it, the devices
 		// as linearised (the junction's own conductance among them). Deep in reverse the window
 		// reaches up to where the junction's current would start to tell; near zero bias in a node
@@ -3094,7 +4078,7 @@ int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) c
 		const double v = sign * v0[p];
 		const double zc = std::max(zport, 1e-3);
 		const double a = is * std::exp(std::min(v / nvt, 80.0));
-		const double q = kLinTolerance / (zc * std::max(a, 1e-300));
+		const double q = W.tol / (zc * std::max(a, 1e-300));
 		double uh, ul;
 		if (q < 1e-2) {
 			const double r = std::sqrt(2 * q);
@@ -3127,28 +4111,28 @@ int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) c
 				}
 		}
 		// at least 0.1 mV (a window under it would end every step)
-		const double hiW = std::max(nvt * uh, 1e-4), loW = std::max(-nvt * ul, 1e-4);
+		const double hiW = std::max(nvt * uh, W.floor), loW = std::max(-nvt * ul, W.floor);
 		if (sign > 0) {
-			lin.lo[size_t(p)] = ul < -1e20 ? -1e30 : v0[p] - loW;
-			lin.hi[size_t(p)] = v0[p] + hiW;
+			W.lo[p] = ul < -1e20 ? -1e30 : v0[p] - loW;
+			W.hi[p] = v0[p] + hiW;
 		} else {
-			lin.lo[size_t(p)] = v0[p] - hiW;
-			lin.hi[size_t(p)] = ul < -1e20 ? 1e30 : v0[p] + loW;
+			W.lo[p] = v0[p] - hiW;
+			W.hi[p] = ul < -1e20 ? 1e30 : v0[p] + loW;
 		}
 	};
 	auto window = [&](int p, double w) {
-		lin.lo[size_t(p)] = v0[p] - w;
-		lin.hi[size_t(p)] = v0[p] + w;
+		W.lo[p] = v0[p] - w;
+		W.hi[p] = v0[p] + w;
 	};
 	switch (m.type) {
 	case Netlist::Model::Diode:
-		junction(p, m.is, m.n * kVt, 1, lin.zeff[size_t(p)]);
+		junction(p, m.is, m.n * kVt, 1, W.zeff[p]);
 		break;
 	case Netlist::Model::Npn:
 	case Netlist::Model::Pnp: {
 		// each junction's exponential flows out of both ports (the transport current): its error
 		// judged by the larger zeff
-		const double z = std::max(lin.zeff[size_t(p)], lin.zeff[size_t(p + 1)]);
+		const double z = std::max(W.zeff[p], W.zeff[p + 1]);
 		junction(p, m.is, m.nf * kVt, d.sign, z);
 		junction(p + 1, m.is, m.nr * kVt, d.sign, z);
 		break;
@@ -3160,13 +4144,13 @@ int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) c
 			const double off = std::min(m.vto, m.n * kVt * std::log1p(kOffCurrent / m.is));
 			for (int k = 0; k < 2; ++k) {
 				if (d.sign > 0)
-					lin.hi[size_t(p + k)] = off;
+					W.hi[p + k] = off;
 				else
-					lin.lo[size_t(p + k)] = -off;
+					W.lo[p + k] = -off;
 			}
 		} else {
-			window(p, kLinWindow);
-			window(p + 1, kLinWindow);
+			window(p, W.window);
+			window(p + 1, W.window);
 		}
 		break;
 	}
@@ -3178,9 +4162,9 @@ int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) c
 		if (x < 0 && y < 0) {
 			for (int k = 0; k < 2; ++k) {
 				if (d.sign > 0)
-					lin.hi[size_t(p + k)] = vth;
+					W.hi[p + k] = vth;
 				else
-					lin.lo[size_t(p + k)] = -vth;
+					W.lo[p + k] = -vth;
 			}
 		} else if (kMosWindows) {
 			// conducting: the channel's current is beta (x^2 - y^2)(1 + lambda (x - y)) in the
@@ -3190,14 +4174,14 @@ int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) c
 			// so the linearisation's current error on a window w at both ports is under
 			// beta K w^2. It flows out of one port and into the other: it moves the ports by at
 			// most the two ports' zeff together.
-			const double z = std::max(lin.zeff[size_t(p)] + lin.zeff[size_t(p + 1)], 1e-3);
+			const double z = std::max(W.zeff[p] + W.zeff[p + 1], 1e-3);
 			const double K = 1 + m.lambda * (2 * std::abs(x - y) + 4 * (std::abs(x) + std::abs(y)) + 6);
-			const double w = std::clamp(std::sqrt(kLinTolerance / (m.beta * K * z)), 1e-4, 0.5);
+			const double w = std::clamp(std::sqrt(W.tol / (m.beta * K * z)), W.floor, 0.5);
 			window(p, w);
 			window(p + 1, w);
 		} else {
-			window(p, kLinWindow);
-			window(p + 1, kLinWindow);
+			window(p, W.window);
+			window(p + 1, W.window);
 		}
 		break;
 	}
@@ -3206,12 +4190,12 @@ int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) c
 		// in the port's weight (1000); or saturated (a comparator in a rail, an op-amp slewing),
 		// where its current is imax to 4e-9 while the port stays beyond kSlewSat linear ranges
 		const double range = m.is / m.gm;
-		const double lim = range * std::cbrt(3 * kLinTolerance / (1000 * range));
+		const double lim = range * std::cbrt(3 * W.tol / (1000 * range));
 		if (std::abs(v0[p]) >= kSlewSat * range) {
 			if (v0[p] > 0)
-				lin.lo[size_t(p)] = kSlewSat * range;
+				W.lo[p] = kSlewSat * range;
 			else
-				lin.hi[size_t(p)] = -kSlewSat * range;
+				W.hi[p] = -kSlewSat * range;
 			break;
 		}
 		if (std::abs(v0[p]) >= lim) {
@@ -3228,7 +4212,7 @@ int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) c
 				// by under (imax / range^2) g w^2 on a window w, g = tanh sech^2 at the window's far
 				// end (its largest, 0.385, from 0.658 ranges on), and that current moves the ports
 				// by zeff times it. The window from g at v0, then again from g at v0 + w.
-				const double z = std::max(lin.zeff[size_t(p)], 1e-3);
+				const double z = std::max(W.zeff[p], 1e-3);
 				const double t0 = std::abs(v0[p]) / range;
 				auto gmax = [](double t) {
 					if (t >= 0.658)
@@ -3236,9 +4220,9 @@ int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) c
 					const double th = std::tanh(t);
 					return th * (1 - th * th);
 				};
-				double w = std::sqrt(kLinTolerance * range * range / (z * m.is * gmax(t0)));
-				w = std::sqrt(kLinTolerance * range * range / (z * m.is * gmax(t0 + w / range)));
-				if (w >= 1e-4) {
+				double w = std::sqrt(W.tol * range * range / (z * m.is * gmax(t0)));
+				w = std::sqrt(W.tol * range * range / (z * m.is * gmax(t0 + w / range)));
+				if (w >= W.floor) {
 					window(p, w);
 					break;
 				}
@@ -3248,8 +4232,8 @@ int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) c
 			why = "op-amp slewing";
 			return 1;
 		}
-		lin.lo[size_t(p)] = -lim;
-		lin.hi[size_t(p)] = lim;
+		W.lo[p] = -lim;
+		W.hi[p] = lim;
 		break;
 	}
 	case Netlist::Model::Limiter: {
@@ -3258,10 +4242,10 @@ int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) c
 		const double aw = m.vsat + kWindupMargin + 40 * kWindupSoft; // the anti-windup linear past this
 		if (x >= aw && (x - (m.vsat - kLimiterKnee)) / kLimiterKnee >= 4) {
 			// saturated: the output flat and the anti-windup linear; within the window the
-			// output's curvature (tanh's) keeps the linearisation's error under kLinTolerance
+			// output's curvature (tanh's) keeps the linearisation's error under W.tol
 			const double th = std::tanh((x - (m.vsat - kLimiterKnee)) / kLimiterKnee);
 			const double curv = 2 * th * (1 - th * th) / kLimiterKnee; // d2 out / dx2
-			const double w = std::min(std::sqrt(2 * kLinTolerance / std::max(curv, 1e-30)), x - aw) / m.gm;
+			const double w = std::min(std::sqrt(2 * W.tol / std::max(curv, 1e-30)), x - aw) / m.gm;
 			window(p, w);
 			break;
 		}
@@ -3277,16 +4261,16 @@ int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) c
 			if (!comparator && sw < -40 && xs < 4 * kLimiterKnee) {
 				const double th = std::tanh(xs / kLimiterKnee);
 				const double curv = std::max(2 * th * (1 - th * th), 0.1) / kLimiterKnee; // d2 out / dx2, and near its start the third order's
-				const double zo = std::max(lin.zeff[size_t(p + 1)], 1e-3);
-				const double w = std::sqrt(2 * kLinTolerance / (curv * zo));
+				const double zo = std::max(W.zeff[p + 1], 1e-3);
+				const double w = std::sqrt(2 * W.tol / (curv * zo));
 				// within the knee's own stretch: not back past its start nor on to the anti-windup
 				const double lo = std::max(x - w, m.vsat - kLimiterKnee) / m.gm, hi = std::min(x + w, m.vsat + kWindupMargin - 40 * kWindupSoft) / m.gm;
 				if (v0[p] > 0) {
-					lin.lo[size_t(p)] = lo;
-					lin.hi[size_t(p)] = hi;
+					W.lo[p] = lo;
+					W.hi[p] = hi;
 				} else {
-					lin.lo[size_t(p)] = -hi;
-					lin.hi[size_t(p)] = -lo;
+					W.lo[p] = -hi;
+					W.hi[p] = -lo;
 				}
 				break;
 			}
@@ -3295,21 +4279,21 @@ int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) c
 			why = "limiter knee";
 			return 1;
 		}
-		lin.lo[size_t(p)] = -knee;
-		lin.hi[size_t(p)] = knee;
+		W.lo[p] = -knee;
+		W.hi[p] = knee;
 		break;
 	}
 	case Netlist::Model::Ota: {
 		// I_abc's exponential reaches the output gm tanh times over: its junction's window judged
 		// by the output's zeff with that gain; the input pair's tanh by its curvature (at most
 		// 0.77 gm I_abc / (2 V_T)^2) against the output's zeff
-		const double zout = std::max({lin.zeff[size_t(p)], lin.zeff[size_t(p + 1)], lin.zeff[size_t(p + 2)]});
+		const double zout = std::max({W.zeff[p], W.zeff[p + 1], W.zeff[p + 2]});
 		const double th = std::tanh(v0[p + 1] / (2 * kVt));
 		const double gain = std::max(1.0, m.gm * std::abs(th));
 		junction(p, m.is * gain, kVt, 1, zout);
 		const double iabc = std::max(m.is * std::expm1(v0[p] / kVt), 0.0);
 		const double curv = 0.77 * m.gm * iabc / (4 * kVt * kVt);
-		const double w = curv > 0 ? std::clamp(std::sqrt(2 * kLinTolerance / (std::max(zout, 1e-3) * curv)), 1e-4, 0.1) : 0.1;
+		const double w = curv > 0 ? std::clamp(std::sqrt(2 * W.tol / (std::max(zout, 1e-3) * curv)), W.floor, 0.1) : 0.1;
 		window(p + 1, w);
 		break;
 	}
@@ -3319,7 +4303,7 @@ int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) c
 		auto cm = [&](double x) { return x >= m.vcm ? m.vcm : x; };
 		const double vd = cm(v0[p]) - cm(v0[p + 1]) + m.vos;
 		const double margin = std::abs(vd) - 20 * m.vg;
-		if (margin <= 2 * kLinWindow || std::abs(v0[p] - m.vcm) < 0.5 || std::abs(v0[p + 1] - m.vcm) < 0.5) {
+		if (margin <= 2 * W.window || std::abs(v0[p] - m.vcm) < 0.5 || std::abs(v0[p + 1] - m.vcm) < 0.5) {
 			if (kLinDebug)
 				std::fprintf(stderr, "linear %s: comparator at port %d undecided (vd %.4g, in %.4g %.4g)\n", m_name.c_str(), p, vd, v0[p], v0[p + 1]);
 			why = "comparator undecided";
@@ -3328,7 +4312,7 @@ int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) c
 		window(p, margin / 2);
 		window(p + 1, margin / 2);
 		if (vd < 0)
-			window(p + 2, kLinWindow);
+			window(p + 2, W.window);
 		break;
 	}
 	}
@@ -3337,6 +4321,8 @@ int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) c
 
 bool Circuit::linearize()
 {
+	if (kBuildCounts)
+		++g_buildCounts.linearizes;
 	// The devices at the last step's solution, and each port's window.
 	const int np = m_np;
 	if (kHist)

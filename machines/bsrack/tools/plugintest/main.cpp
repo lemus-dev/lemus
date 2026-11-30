@@ -197,6 +197,27 @@ void testSession()
 	check(b.modelVersion() == BassStationProcessor::kModelVersion, "with the model version");
 }
 
+// The pots read their printed scales to two decimals, and typed text sets the pot it reads as (the
+// parameters are positions 0..1: typed "5" must not be taken as the position 5, the top).
+void testReadouts()
+{
+	std::printf("Readouts\n");
+	BassStationProcessor p(&g_rom);
+	auto roundTrip = [&](const char *id, const char *text, float position) {
+		auto *param = p.params().getParameter(id);
+		const float v = param->getValueForText(text);
+		return std::fabs(v - position) < 1e-4f && param->getText(v, 32) == text;
+	};
+	check(p.params().getParameter("frequency")->getText(0.625f, 32) == "6.25" && roundTrip("frequency", "5.00", 0.5f),
+	      "0-10 pots: 6.25 reads \"6.25\", typed \"5.00\" is mid-way and reads \"5.00\"");
+	check(roundTrip("mod_env", "-2.50", 0.25f) && roundTrip("mod_env", "0.00", 0.5f), "-5..+5 pots read and type their scale");
+	check(roundTrip("semitone", "+7.00", 7.0f / 12.0f), "SEMI-TONE reads and types 0 to +12");
+	check(roundTrip("detune", "0.50", 0.75f), "DETUNE reads and types -1 to +1");
+	auto *mix = p.params().getParameter("mix");
+	check(mix->getText(mix->getValueForText("Osc 1"), 32) == "Osc 1" && mix->getText(mix->getValueForText("1&2 > Osc 2"), 32) == "1&2 > Osc 2",
+	      "MIX types its legends");
+}
+
 // FILTER INPUT is the side-chain: routed, it plays through the filter; not routed, nothing is in it.
 void testFilterInput()
 {
@@ -367,6 +388,77 @@ lemus::Artwork artworkFrom(const juce::File &folder)
 	return lemus::Artwork::load(roms, spec);
 }
 
+// Automation and programs (forum t/79): a knob turned on the panel reaches the host as one gesture
+// around its changes, as a host needs to record it; the host moving the parameter (automation
+// playing) turns the pot and the firmware takes it (FILTER FREQUENCY's VCF code follows). A
+// program change leaves the knobs where they are and the program's own values playing until a
+// knob moves (soft takeover, as on the unit: more than 5 codes from the reading it last acted on).
+void testAutomation()
+{
+	std::printf("Automation and programs\n");
+	auto p = unit();
+	struct Spy final : juce::AudioProcessorListener {
+		std::string seq;
+		int index = -1;
+		void audioProcessorParameterChanged(juce::AudioProcessor *, int i, float) override
+		{
+			seq += 'c';
+			index = i;
+		}
+		void audioProcessorChanged(juce::AudioProcessor *, const ChangeDetails &) override {}
+		void audioProcessorParameterChangeGestureBegin(juce::AudioProcessor *, int) override { seq += 'b'; }
+		void audioProcessorParameterChangeGestureEnd(juce::AudioProcessor *, int) override { seq += 'e'; }
+	} spy;
+	p->addListener(&spy);
+	bsrack::HardwareView v(*p);
+	v.setBounds(0, 0, bsrack::HardwareView::kWidth, bsrack::HardwareView::kHeight);
+	auto *freq = p->params().getParameter("frequency");
+	const float before = freq->getValue();
+	const juce::Point<float> at(310.47f * bsrack::HardwareView::kPxPerMm, 14.03f * bsrack::HardwareView::kPxPerMm); // panel.json's FREQUENCY
+	auto src = juce::Desktop::getInstance().getMainMouseSource();
+	auto ev = [&](juce::Point<float> pos, bool dragged) {
+		const auto now = juce::Time::getCurrentTime();
+		return juce::MouseEvent(src, pos, juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, &v, &v, now, at, now, 1, dragged);
+	};
+	v.mouseDown(ev(at, false));
+	for (int i = 1; i <= 8; ++i)
+		v.mouseDrag(ev(at - juce::Point<float>(0, 5.0f * float(i)), true));
+	v.mouseUp(ev(at - juce::Point<float>(0, 40), true));
+	p->removeListener(&spy);
+	check(spy.seq == "bcccccccce" && spy.index == freq->getParameterIndex() && freq->getValue() > before + 0.15f,
+	      ("a knob turned on the panel: one gesture around its changes (" + spy.seq + ")").c_str());
+
+	auto vcf = [&] { return int(p->machineForTests().frame().dac[bsrack::kVcfCv]); };
+	auto automate = [&](float to) { // a host's automation: the value moved a little each block
+		const float from = freq->getValue();
+		for (int k = 1; k <= 20; ++k) {
+			freq->setValueNotifyingHost(from + (to - from) * float(k) / 20.0f);
+			run(*p, kBlock);
+		}
+		run(*p, int(kRate * 0.2));
+		return vcf();
+	};
+	const int low = automate(0.2f), high = automate(0.8f);
+	check(high < low - 400, ("automation turns the pot and the firmware takes it (VCF code " + std::to_string(low) + " at 0.2, " +
+	                         std::to_string(high) + " at 0.8)").c_str());
+
+	const float knob = freq->getValue();
+	const int playing = vcf();
+	p->setButton(bsrack::kKeyPlus, true);
+	run(*p, int(kRate * 0.1));
+	p->setButton(bsrack::kKeyPlus, false);
+	run(*p, int(kRate * 0.3));
+	const int program = vcf();
+	check(freq->getValue() == knob && program != playing,
+	      ("+ recalls the next program: its own filter (VCF code " + std::to_string(playing) + " -> " + std::to_string(program) +
+	       "), the knob left where it was").c_str());
+	run(*p, int(kRate * 0.3));
+	const int still = vcf();
+	check(still == program, "and keeps it while the knob is left alone");
+	const int moved = automate(knob - 0.3f);
+	check(moved != program, ("moved, the knob takes over (VCF code " + std::to_string(moved) + ")").c_str());
+}
+
 void testPanel(const juce::File &dir, lemus::Artwork artwork)
 {
 	std::printf("Panel\n");
@@ -473,6 +565,12 @@ int main(int argc, char **argv)
 		return 0;
 	}
 	const bool panel = argc > 1 && std::strcmp(argv[1], "--panel") == 0;
+	if (argc > 1 && std::strcmp(argv[1], "--automation") == 0) { // tools: the automation checks alone
+		testAutomation();
+		std::printf("\n%s\n", g_failures == 0 ? "All checks passed." : "Some checks FAILED.");
+		return g_failures == 0 ? 0 : 1;
+	}
+	testReadouts();
 	testBoot();
 	testMidi();
 	testButtons();

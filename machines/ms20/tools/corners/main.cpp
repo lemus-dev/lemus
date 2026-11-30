@@ -140,7 +140,9 @@ const std::vector<std::pair<std::string, std::string>> &knownNoise()
 		// since the KORG35's BR 4.35 (2026-11-23): flatness 0.22-0.24 with the filters at 8x, 0.25-0.31
 		// at 16x: two self-oscillating filters and the VCOs intermodulate, more so the finer the steps
 		{"HPF 9 / LPF 10, both PEAK 10, VCOs", open},
-		{"EG 2 10 into both, sustain 10, CUTOFFs 10, PEAKs 10", alias},
+		// since the LPF's top steps at 16x (2026-11-30): flatness 0.25 at 44.1 kHz, as 16x throughout
+		// (0.26) and 32x full steps (0.23); 0.16 with 8x and the hold's quarters
+		{"EG 2 10 into both, sustain 10, CUTOFFs 10, PEAKs 10", open},
 		{"EG 2 10 into both, EG 2 all 0, PEAKs 10, CUTOFFs 5", open},
 		{"input (sweep) into EXT SIGNAL IN, LPF 10 PEAK 10, HPF 10 PEAK 10", open},
 	};

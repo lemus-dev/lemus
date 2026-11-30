@@ -367,8 +367,8 @@ int main(int argc, char **argv)
 		p.prepareToPlay(rate, 512);
 		p.setTestSignal(true);
 		run(p, 1.0, rate, 512, [](int) { return 0.0f; });
-		HardwareView view(p);
-		view.setBounds(0, 0, HardwareView::kWidth, HardwareView::kHeight);
+		rat::HardwareView view(p);
+		view.setBounds(0, 0, rat::HardwareView::kWidth, rat::HardwareView::kHeight);
 		const auto img = view.createComponentSnapshot(view.getLocalBounds(), true, 2.0f);
 		auto f = outDir.getChildFile("view-hardware.png");
 		f.deleteFile();

@@ -1,6 +1,7 @@
 // Headless test of the QuadraVerb's processor: it boots with the factory programs, the effects
-// sound, the session keeps the RAM, the unit sleeps with exact zeros and wakes, POWER, and the
-// same input gives the same output. Needs the ROM from the private folder (QV_ROM).
+// sound, the session keeps the RAM, the unit sleeps with exact zeros and wakes, POWER, the same
+// input gives the same output, the latency is the host's rate's (prepared during the boot too), and
+// NaN input passes as silence. Needs the ROM from the private folder (QV_ROM).
 #include "HardwareView.h"
 #include "PluginProcessor.h"
 #include "QVPanel.h"
@@ -9,6 +10,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <limits>
 
 namespace {
 
@@ -78,6 +80,15 @@ float rmsDb(const juce::AudioBuffer<float> &b, int from, int to)
 	return float(10 * std::log10(s / (2.0 * (to - from)) + 1e-30));
 }
 
+bool allFinite(const juce::AudioBuffer<float> &b)
+{
+	for (int ch = 0; ch < b.getNumChannels(); ++ch)
+		for (int i = 0; i < b.getNumSamples(); ++i)
+			if (!std::isfinite(b.getSample(ch, i)))
+				return false;
+	return true;
+}
+
 juce::String lcd(const QVProcessor &p, int line)
 {
 	const auto d = p.display();
@@ -92,7 +103,7 @@ juce::String lcd(const QVProcessor &p, int line)
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI gui;
-	// --snapshot out.png [rear | --artwork FOLDER] [--hover X Y] [--help]: the panel (or the rear)
+	// --snapshot out.png [rear | --artwork FOLDER] [--hover X Y] [--help] [--scale S]: the panel (or the rear)
 	// after boot, drawn headless, with the brand marks the ROM folder FOLDER has for the places
 	// panel.json lists, and nothing else; with the mouse over X, Y (view pixels) for a tooltip, or
 	// the key list (?) open
@@ -137,9 +148,13 @@ int main(int argc, char **argv)
 		for (int i = 3; i < argc; ++i)
 			if (juce::String(argv[i]) == "--help")
 				view.showHelpForTests();
-		juce::Image img(juce::Image::ARGB, view.getWidth() * 2, view.getHeight() * 2, true);
+		float scale = 2.0f; // --scale S: drawn at S screen pixels a view pixel (2 by default)
+		for (int i = 3; i + 1 < argc; ++i)
+			if (juce::String(argv[i]) == "--scale")
+				scale = juce::String(argv[i + 1]).getFloatValue();
+		juce::Image img(juce::Image::ARGB, int(std::ceil(float(view.getWidth()) * scale)), int(std::ceil(float(view.getHeight()) * scale)), true);
 		juce::Graphics g(img);
-		g.addTransform(juce::AffineTransform::scale(2.0f));
+		g.addTransform(juce::AffineTransform::scale(scale));
 		view.paintEntireComponent(g, true);
 		juce::FileOutputStream os{juce::File(snapshot)};
 		os.setPosition(0);
@@ -245,6 +260,53 @@ int main(int argc, char **argv)
 		}
 		check(spread, "mono in, stereo out: the guitar into both inputs, both outputs");
 		check(left, "mono out: the left output");
+	}
+
+	std::printf("Latency\n");
+	for (const double rate : {44100.0, 96000.0}) {
+		// prepared while the firmware boots (the unit at 48 kHz until then), as a host does right
+		// after loading: the host is told this rate's latency, and the unit runs at this rate once
+		// booted
+		QVProcessor x(&rom, &font);
+		x.setRateAndBufferSizeDetails(rate, kBlock);
+		const bool during = !x.booted();
+		x.prepareToPlay(rate, kBlock);
+		const int told = x.getLatencySamples();
+		x.waitForBoot();
+		const int unit = x.unitForTests().latency();
+		std::printf("    %.0f Hz: told %d (prepared %s the boot), the unit's %d\n", rate, told, during ? "during" : "after", unit);
+		check(x.booted() && told == unit && told == x.unitForTests().latencyAt(rate), "a prepare during the boot tells the host the unit's latency at its rate");
+		// a session load (a boot at this rate) and a prepare at another rate during it
+		const double other = rate == 44100.0 ? 96000.0 : 44100.0;
+		x.setStateInformation(state.getData(), int(state.getSize()));
+		x.setRateAndBufferSizeDetails(other, kBlock);
+		x.prepareToPlay(other, kBlock);
+		const int told2 = x.getLatencySamples();
+		x.waitForBoot();
+		std::printf("    then %.0f Hz during a session load: told %d, the unit's %d\n", other, told2, x.unitForTests().latency());
+		check(x.booted() && told2 == x.unitForTests().latency() && told2 != told, "and a rate change during a session load: the new rate's, told and run");
+	}
+
+	std::printf("Bad input\n");
+	{
+		// NaN and Inf from the host are silence: they used to stay in the input stages' filters, NaN
+		// out for good (until a reload), which a host plays as silence
+		juce::AudioBuffer<float> bad(2, kBlock);
+		for (int ch = 0; ch < 2; ++ch)
+			for (int i = 0; i < kBlock; ++i)
+				bad.setSample(ch, i, i % 3 == 0 ? std::numeric_limits<float>::quiet_NaN() : i % 3 == 1 ? std::numeric_limits<float>::infinity() : -std::numeric_limits<float>::infinity());
+		const auto during = run(a, bad);
+		const auto after = run(a, riff(int(kRate)));
+		float pk = 0;
+		for (int ch = 0; ch < 2; ++ch)
+			pk = std::max(pk, after.getMagnitude(ch, 0, after.getNumSamples()));
+		check(allFinite(during) && allFinite(after) && pk > 0.01f, "a block of NaN and Inf, then the riff: finite output, with the effects");
+		// one NaN in a block of the riff, as one bad sample from a plugin before it
+		auto one = riff(kBlock * 4);
+		one.setSample(0, 100, std::numeric_limits<float>::quiet_NaN());
+		run(a, one);
+		const auto later = run(a, riff(int(kRate)));
+		check(allFinite(later) && later.getMagnitude(0, 0, later.getNumSamples()) > 0.01f, "one NaN sample in the riff: the effects go on");
 	}
 
 	std::printf("MIDI\n");

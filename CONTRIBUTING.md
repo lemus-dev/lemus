@@ -208,6 +208,7 @@ Every round runs all of it, before and after. Tool paths are the machine's (`mac
 | `<id>plugintest` | MIDI, sync, random-settings stress, long runs, state round trip, sleep (exact zeros, wakes, sounds the same after), power, every calibration, the panel (`--panel`) |
 | `tests/host.cpp` (`lemustest_instrument`, `lemustest_fx`) | slots, audio bit-identical to the machine alone, sessions |
 | `<id>bench time` | per workload (idle, one note or hit, busy, everything, automation): CPU % at 44.1 and 48 kHz, worst block, time asleep |
+| `lemusdeadline_instrument\|fx <id> --paced` (`tests/deadline.cpp`) | the machine in Lemus played as a DAW plays it (a real-time thread in an audio work interval; notes, chords, every knob swept), at 128 and 1024 samples: each block against its deadline, the worst ones and what caused them. No block may miss |
 | `<id>bench golden DIR`, `check DIR` | renders of every workload, and the largest difference in dB against them |
 | `<id>corners` | the controls' extremes (filter tops, full resonance, both ends of the keyboard, fastest envelopes, hard modulation, sweeps and jumps) at 44.1 and 48 kHz: no implicit solve left unconverged, no broadband noise where nothing makes it, output finite and bounded |
 | `tools/spice/suite.py` | every netlist against ngspice |
@@ -251,8 +252,9 @@ improvements.md is the one tracker, and it is public: it names no one ("decided 
 - Count instructions, not just cycles: instructions are steady (±0.2 %), cycles noisy (±3 %).
 - Bit-exact first. A rewrite that moves rounding (fused multiply-adds, reordered sums) is accepted
   only after showing the difference.
-- Threads: independent voices or partitions as jobs, bit-identical to one thread. More workers can
-  cost more (the 909 went from six to two, 14 % less), because the heaviest job sets the block.
+- One thread (`RULES.md`): every machine renders on the host's audio thread, so the worst block
+  is the budget, not the average. Look for the solver's spikes (a note, a knob, a trigger) before
+  trimming the steady cost.
 - Stop when fidelity-neutral trimming is used up; write down what's left and its size.
 
 **UX rounds**
@@ -288,6 +290,7 @@ behaviour.
 - The CPU budget in improvements.md is met.
 - A UX round has run since the panel last changed, and every item holds.
 - No open item marked as a release blocker.
+- The machine follows every rule in `RULES.md`.
 - The machine's README has its numbers, its known differences and what isn't emulated.
   "Compared with <maker>'s software" is a section apart from "validated against real units".
   It names who built it, by name or handle; the machine's page on lemusdev.org says the same.
@@ -297,24 +300,8 @@ Then mark the pull request ready. The maintainers review it, listen, and do the 
 (installers, the machine's page on lemusdev.org, the announcement). After release, a round that
 changes the sound bumps `kModelVersion` and keeps the old behaviour for old sessions.
 
-## Lessons
+## Rules
 
-- Short renders miss slow instabilities: put stability workloads in fits and plugin tests.
-- An unconverged solve is silent in every check that compares: SPICE, recordings and golden
-  renders only cover where their references exist, and a golden render keeps whatever it was
-  made with. The SH-101's VCF gave up after 12 iterations at the top of FREQ with RES high, and its
-  ultrasonic self-oscillation came out as white noise; its golden renders had the noise in them.
-  Count convergence and check the corners nobody recorded (`<id>corners`).
-- Align against captures in a narrow window (±12 samples); a wide cross-correlation locks onto the
-  wrong period of a steady wave.
-- The development hosts link every machine into one binary: namespace every class and helper.
-- Defaults matter: sync on by default made the 303 play whenever the host did.
-- `LemusProcessor` calls the machine's `processBlock` under its own lock, so a machine that
-  rebuilds DSP state from the message thread must lock or check suspend in its own `processBlock`.
-  Only a paced threaded test or ASan shows it.
-- Never copy over a plugin binary a host has loaded. Install the machine's own bundles
-  (`ditto`, then `killall -9 AudioComponentRegistrar` and `auval`).
-- Swapping source files and building in the same second can leave stale objects: touch them.
-- JUCE: `setSize` last in the editor's constructor.
-- Python from `.venv` (README, "Building"); process pools, not thread pools, from a script with a
-  `__main__` guard.
+What every plugin does the same, and the traps earlier machines fell into, are in `RULES.md`. Read it
+before phase 0 and again at the ship gate. When a fix could happen in another plugin, add a rule
+there or sharpen the one that covers it; the story goes in the machine's `docs/improvements.md`.

@@ -57,10 +57,12 @@ reference, and none with isolated notes has been found yet.
   emulated: the plugin's MIDI output is MIDI OUT.
 - **A note sent with a program change** was once seen lost while the patch uploads
   (`docs/firmware.md`, "Sleep"); not seen again since the HREQ fix, not proven gone.
-- **The recompiler's first use.** Code no earlier program used costs up to 8.4 ms in one block the
-  first time it runs: 3 blocks over 2.67 ms with the plugin's warm-up, 16 programs a bank, none the
-  second time (`viruscbench <rom> spikes 128 16 1`). Warming up more at boot would change how the unit
-  starts, since the firmware keeps what it plays (`docs/firmware.md`, "The recompiler at run time").
+- **The recompiler's first use.** Code met for the first time compiles on the audio thread. An
+  instance's first boot rehearses unheard on a board that is thrown away (every knob, four programs a
+  bank) and keeps the compiled code, so what's left is code the rehearsal didn't meet: on a first pass
+  over 16 programs a bank the worst 128-sample block is 1.3 ms, none over 2.67 ms (`viruscbench <rom>
+  spikes 125 16 2`); a DSP mode not met before, past the four made ahead, about 1 ms
+  (`docs/firmware.md`, "The recompiler at run time").
 - **Windows: built, not played.** The VST3 and the standalone app build and package with MSVC and
   clang-cl (`windows-machine.yml`), and the host test passes there, but without the ROM, which the
   runner doesn't have: the Virus's own checks haven't run on Windows.
@@ -83,13 +85,15 @@ but 1024 Sounds!"). The panel's layout and colours come from photos (`docs/panel
   core at 48 kHz (M5 Max), OUT 1 only. Last measured (2026-11-11, after the idle skip): `cutoff sweep`
   5.4-5.6 %, 1,306 million instructions a second of audio; every workload 1.2-5.6 %; with every jack on
   5.6 %, 1,394 million. The bench now counts instructions too (`Minstr/s`), steady to about 1 % where
-  the time moved 3 % under load: compare those.
-- **Check set baseline:** 2026-11-11. Golden renders `build/virusc-golden-4` (six workloads at 44.1
-  and 48 kHz, bit-identical when rendered again; new with the DACs, see Done; `VIRUSC_NO_DAC=1`
-  renders golden-3);
-  `viruscplugintest` 27 checks; host test passes; `auval` passes; `viruscbench <rom> spikes 128 16 1`
-  3 blocks over 2.67 ms on the first pass, worst 8.4 ms, none on the second; all 768 flash programs
-  the same with and without the idle skip.
+  the time moved 3 % under load: compare those. 2026-11-29, with the rehearsal: `cutoff sweep` 5.5-5.7 %,
+  1,428 million; `knob sweeps` (new) 7.1-7.3 %, 1,835 million.
+- **The worst block:** `tests/deadline.cpp` at 128 samples, paced, under 100 % (2026-11-29: 42-63 %, free-running 32 %).
+- **Check set baseline:** 2026-11-29. Golden renders `build/virusc-golden-5` (seven workloads at 44.1
+  and 48 kHz: golden-4's six, rendered again identical, and `knob sweeps`; rendered with
+  `VIRUSC_COLD_BOOT=1`, the boot as before the rehearsal; `VIRUSC_NO_DAC=1` renders golden-3);
+  `viruscplugintest` 32 checks; host test passes; `auval` passes; `viruscbench <rom> spikes 125 16 2`
+  none over 2.67 ms on the first pass, worst 1.3 ms; all 768 flash programs the same with and without
+  the idle skip (2026-11-11).
 - **Oracle replay** (`tools/compare/replay.py`, against Gearmulator's Osirus console with local
   patches; private/virusc/reference): uploads identical for 768 of 768 flash programs but page A
   bytes 1-2 and the last word's stale low bytes; note bytes 768 of 768; `controllers` 50 of 50 words.
@@ -106,12 +110,26 @@ but 1024 Sounds!"). The panel's layout and colours come from photos (`docs/panel
 3. CPU: what is left of the audio path (cutoff sweep): recompiled DSP code 49 %, the 80C515 22 % (its
    timers, ADC and UART every machine cycle), the DSP's peripherals 12 %, the idle skip's checks 8 %,
    the board 7 % (cpu).
+4. CPU: the boot. 2.2 s of each boot's 2.4 s is the DSP's loader polling the host port for the 80C515's
+   words at $30032, 200 million instructions a second of the unit's time; skipped as exactly as the idle
+   loop is, an instance's first boot (two boots and the rehearsal, about 7 s) would come near 2.5 s
+   (cpu).
+5. Decided 2026-11-29: the first boot rehearses every knob and four programs a bank, as committed. First boot
+   about 7 s instead of 2.6 s, 6-9 % more instructions a second of audio, worst first-use block 1.3 ms.
+   Knobs only: 2-3 % more, A3's first patch change 7.1 ms. None: as before, EFFECTS TYPE/MIX's first move
+   past 87 over the deadline at 128 samples.
 
 Waits on data: the op-amp stage and the input converter (sharper board photos), the factory RAM (a dump of a unit never
 stored to), the sound against a real unit (recordings).
 
 ## Tried and dropped
 
+- 2026-11-29: while keeping compiled code across a reset, a write over a kept block making its address
+  volatile, the engine's rule for code patched as it runs: the boot's second loader at $30030, written
+  over blocks kept from the rehearsal, then ran an instruction at a time, the boot took 1.4 s longer and
+  the DSP's instruction count after it was 36,564 short. During the boot such writes don't count now.
+- 2026-11-29: the rehearsal with knobs only: A3's first patch change still compiled for 7.1 ms. Four
+  programs a bank were added.
 - 2026-11-11: the oracle replay as one long run through each bank. What the program before left
   (delay and reverb tails, free-running phases) moved notes by up to 24 dB of band shape against
   Osirus, which starts each program fresh. Replaced by one fresh boot per program.
@@ -127,6 +145,49 @@ None yet.
 
 ## Done
 
+- 2026-11-29, CPU round (crackles): **the recompiler meets the code at boot instead of on the audio
+  thread.** The deadline test (`tests/deadline.cpp`) found one block at 101-130 % of a 128-sample block
+  when EFFECTS TYPE/MIX was swept: on its first move past 87 the firmware patches a jump in its own
+  program (P:$2AE0F, $2AE44), and the routine it then reaches compiled on the audio thread, 43 blocks in
+  3 ms. The next worst blocks (Effects Send, Effects Delay Time, Filters Balance, Effects Intensity,
+  22-80 %) were the same thing, smaller, and so were A3's first patch change (8.6 ms) and the first
+  notes on new programs (up to 4.5 ms). Now an instance's first boot rehearses unheard on a board that
+  is then thrown away (every knob swept while notes play, the first four programs of each bank), and the
+  board that plays boots with its DSP engine, the recompiler keeping its code across the reset; four
+  spare chains for DSP modes not met yet are made at the end of the boot. Later boots take the engine of
+  the board before. Changes to the engine (README; `docs/firmware.md`, "The recompiler at run time").
+  - Exact: after the boot the board's state is a new engine's, bit for bit (the DSP's memories,
+    registers, instruction and cycle counts, the battery RAM, the 80C515); then the same frames through
+    12 s of notes, chords, every knob swept, program changes and a SysEx parameter (a new
+    `viruscplugintest` check: the slowest frame 5.75 ms with a new engine, 0.36 ms rehearsed). Golden
+    renders identical to `build/virusc-golden-5`, rendered with `VIRUSC_COLD_BOOT=1` (golden-4's six
+    workloads, identical to the 2026-11-27 renders, and a new `knob sweeps`).
+  - The worst block at 128 samples, CPU time (`lemusdeadline_instrument virusc --block 128`, after the
+    deadline test's fix a796723): free-running, 90-130 % before (EFFECTS TYPE/MIX, three runs), 32 % after
+    (two runs: a chord, Filters Env Amount); paced, 110-136 % before (four runs), 42-63 % after (four
+    runs). EFFECTS TYPE/MIX is out of the six worst after, under 11 %. Effects Send (62-80 % before),
+    Effects Delay Time (40-77 %), Filters Balance (35-61 %), Effects Intensity (22-52 %) and LFOs Rate
+    compile nothing over 0.22 ms when swept on the board now; the paced runs' worst blocks after (one an
+    Effects Send block) are this shared machine's noise, which the cold boot's paced runs show as well
+    (Master Volume 76 %, Soft Knob 2 69 %). Paced, the test doesn't wait for a firmware's boot, so the
+    rehearsed instance's notes and chords are partly before it; its knobs come after. At 1024 samples,
+    paced: 42.5 % before, 38.1 % after.
+  - `viruscbench <rom> spikes 125 16`, first pass: 3 blocks over 2.67 ms, worst 8.6 ms (A3's patch
+    change), with the warm-up chord only; none over, worst 1.29 ms (E10's first note), rehearsed.
+    Second pass 0.74 ms and 0.59 ms.
+  - What it costs: an instance's first boot about 7 s instead of 2.6 s; later boots as before. 6-9 % more
+    instructions a second of audio (one note 996 to 1,059 million, cutoff sweep 1,308 to 1,428, knob
+    sweeps 1,678 to 1,835): the kept blocks were compiled around every word the rehearsal saw patched.
+    About 19 MB more memory an instance (the spare chains).
+  - The bench gained `knob sweeps`, `spikes`' warm-up 2 (as the plugin boots) and `VIRUSC_COLD_BOOT`;
+    the board gained `stateHash` for tools.
+
+- 2026-11-28, UX (a QuadraVerb user's report; every LCD fixed on its own): **the LCD's
+  dots in whole screen pixels.** Each dot was a float rectangle, so at 100-125 % and in resized
+  windows they blurred into uneven greys. They are now drawn into an image at the screen's
+  resolution with a clear margin and put down 1:1: same-sized dots where they fit with a pixel
+  between characters and lines (the glass gap rounded to whole pixels), touching dots rounded from
+  each character's corner below that. `VC_SNAPSHOT_SCALE=S` sets the plugintest snapshot's scale.
 - 2026-11-27, Linux port: STORE TO FLASH crashed the DSP engine on Linux (x86-64 and arm64), in
   `JitBlockChain::getChildBlock` after the firmware swaps RAM in as code. `dsp56kBase/mmuarray.h`
   took its MMU path (blocks remapped from one shared default page) everywhere but macOS; it now takes

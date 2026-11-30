@@ -7,7 +7,7 @@
 #include <utility>
 
 namespace {
-juce::String knobText(float v) { return juce::String(v * 10.0f, 1); }
+juce::String knobText(float v) { return juce::String(v * 10.0f, 2); }
 
 // POWER SW, ganged with VOLUME: it clicks on just clockwise of OFF, so VOLUME under this is off.
 constexpr float kPowerOnFrom = 0.005f;

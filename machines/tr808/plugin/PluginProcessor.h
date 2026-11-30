@@ -1,7 +1,6 @@
 #pragma once
 
 #include "tr808/core/machine.h"
-#include "tr808/core/parallel.h"
 #include "tr808/core/revisions.h"
 #include "tr808/core/trimmers.h"
 #include "tr808/core/voiceboard.h"
@@ -28,9 +27,6 @@ public:
 	void releaseResources() override {}
 	bool isBusesLayoutSupported(const BusesLayout &layouts) const override;
 	void processBlock(juce::AudioBuffer<float> &, juce::MidiBuffer &) override;
-	// The host's audio workgroup (macOS): the voices' worker threads join it, so the system schedules
-	// them as it does the host's own audio threads.
-	void audioWorkgroupContextChanged(const juce::AudioWorkgroup &workgroup) override;
 
 	juce::AudioProcessorEditor *createEditor() override;
 	bool hasEditor() const override { return true; }
@@ -248,13 +244,6 @@ private:
 
 	mutable juce::SpinLock m_snapLock;
 	Snapshot m_snap;
-
-	// The voices' jobs on worker threads (core/parallel.h): a block takes about as long as its
-	// heaviest voice. Last, so it stops before the rest goes.
-	juce::SpinLock m_workgroupLock;
-	juce::AudioWorkgroup m_workgroup;
-	std::vector<juce::WorkgroupToken> m_tokens;
-	std::unique_ptr<tr808::Parallel> m_parallel;
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(TR808Processor)
 };

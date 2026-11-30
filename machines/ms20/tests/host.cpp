@@ -116,6 +116,49 @@ void testCommaLocale()
 	check(error.isEmpty() && peak(plain) > 0.01f && differences(out, plain) == 0, "and plays bit-identical to the C locale");
 }
 
+// The host's bypass (a user's stuck notes): a note held as the plugin is bypassed and let go while
+// it is, its note-off never reaching the MS-20, stops when the plugin runs again; a note played in
+// the first block after sounds; and with no bypass a held note holds.
+void testBypass()
+{
+	std::printf("\nMS-20 through the host's bypass\n");
+	auto play = [](bool bypass, bool playAfter) {
+		LemusProcessor p;
+		p.selectMachine("ms20");
+		p.setRateAndBufferSizeDetails(kRate, kBlock);
+		p.prepareToPlay(kRate, kBlock);
+		juce::AudioBuffer<float> buf(2, kBlock);
+		juce::MidiBuffer midi;
+		float last = 0;
+		const int blocks = int(3.0 * kRate) / kBlock;
+		for (int b = 0; b < blocks; ++b) {
+			buf.clear();
+			midi.clear();
+			const double t = double(b) * kBlock / kRate;
+			if (b == 0)
+				midi.addEvent(juce::MidiMessage::noteOn(1, 48, juce::uint8(100)), 0);
+			const bool bypassed = bypass && t >= 0.5 && t < 1.0;
+			if (b == int(0.75 * kRate) / kBlock)
+				midi.addEvent(juce::MidiMessage::noteOff(1, 48), 0);
+			if (playAfter && b == int(1.0 * kRate) / kBlock)
+				midi.addEvent(juce::MidiMessage::noteOn(1, 55, juce::uint8(100)), 0);
+			const juce::ScopedLock sl(p.getCallbackLock());
+			if (bypassed)
+				p.processBlockBypassed(buf, midi);
+			else
+				p.processBlock(buf, midi);
+			if (t >= 2.5)
+				last = std::max(last, buf.getMagnitude(0, 0, kBlock));
+		}
+		p.releaseResources();
+		return last;
+	};
+	const float held = play(false, false), let = play(true, false), again = play(true, true);
+	check(held < 1e-3f, "without a bypass the note-off lets the note go");
+	check(let < 1e-3f, "a note let go while bypassed stops when the plugin runs again");
+	check(again > 0.01f, "and a note played in that first block sounds");
+}
+
 } // namespace
 
 LEMUS_HOST_TEST(ms20)
@@ -124,4 +167,5 @@ LEMUS_HOST_TEST(ms20)
 	testDriver();
 	testThroughHost();
 	testSession();
+	testBypass();
 }

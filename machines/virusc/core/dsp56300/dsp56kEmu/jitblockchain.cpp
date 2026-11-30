@@ -72,6 +72,14 @@ namespace dsp56k
 		e.singleOpCache = nullptr;
 	}
 
+	void JitBlockChain::releaseSingleOpCaches()
+	{
+		m_jitCache.forEachPrivate([this](const size_t _i)
+		{
+			releaseSingleOpCache(static_cast<TWord>(_i));
+		});
+	}
+
 	void JitBlockChain::forgetLoopEnd(const TWord _loopEnd)
 	{
 		const TWord la = _loopEnd - 1;
@@ -291,6 +299,8 @@ namespace dsp56k
 
 	void JitBlockChain::destroy(JitBlockRuntimeData* _block)
 	{
+		m_jit.onBlockDestroyed(*this, _block->getPCFirst());	// Lemus, see Jit::keepCode
+
 		destroyParents(_block);
 
 		unoccupyArea(_block);
