@@ -837,11 +837,12 @@ private:
 			y += 8;
 			const bool full = check->images.size() <= 2; // a few: everything about each; more: Manage copies the rest
 			for (const auto &i : check->images) {
-				const auto mark = i.found ? kTick : i.spec.optional ? kPartly : kCross; // as the list: [~] it runs without it
+				// as the list: [~] it runs without it; an extra missing leaves it whole
+				const auto mark = i.found ? kTick : i.spec.extra ? kNone : i.spec.optional ? kPartly : kCross;
 				const auto colour = i.found ? col::ok : col::ink;
 				text(mark + " " + i.spec.name, mono(13.0f), colour, x + 12, y, w - 110);
 				const auto state = i.found ? juce::String("found") : juce::String("not found");
-				const auto stateColour = i.found ? col::ok : i.spec.optional ? col::warn : kError;
+				const auto stateColour = i.found ? col::ok : i.spec.extra ? col::muted : i.spec.optional ? col::warn : kError;
 				text(state, mono(12.0f), stateColour, x + w - 92, y + 1, 80);
 				y += 21;
 				if (i.found)
@@ -856,7 +857,7 @@ private:
 					}
 				}
 				y += text(i.spec.optional ? "Without it: " + i.spec.without + "." : juce::String("It doesn't run without it."), mono(12.0f),
-				          i.spec.optional ? col::warn : kError, x + 12, y, w - 24)
+				          i.spec.extra ? col::inkSoft : i.spec.optional ? col::warn : kError, x + 12, y, w - 24)
 				     + 6;
 			}
 			if (missing && !full)

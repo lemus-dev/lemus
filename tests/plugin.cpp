@@ -145,6 +145,10 @@ void testRomTexts()
 	for (const auto &r : findMachine(kId)->roms) {
 		if (!r.optional)
 			continue;
+		if (r.extra) { // no prompt and no mode (RomSpec::extra): what it is and what the machine does without it
+			check(r.what.isNotEmpty() && r.without.isNotEmpty() && r.mode.isEmpty(), r.name + ": an extra: what it is and what the machine does without it");
+			continue;
+		}
 		check(r.what.isNotEmpty() && r.mode.isNotEmpty() && r.without.isNotEmpty(), r.name + ": its name, its mode and what it lacks, for the bar");
 		check(r.about.contains("(IC") && r.about.endsWith(" not included: Lemus uses your own dump."),
 		      r.name + ": what it holds and where (\"" + r.about + "\")");

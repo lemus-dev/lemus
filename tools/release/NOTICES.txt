@@ -111,6 +111,19 @@ Copyright (c) Juergen Buchmueller (z80)
 Copyright (c) Wilbert Pol (z80ctc)
 
 
+The Korg M1's V50 is a port of MAME's NEC V20/V30 core (src/devices/cpu/nec),
+and its interrupt controller, timer and serial unit follow MAME's V50
+(src/devices/cpu/nec/v5x), 8259 (src/devices/machine/pic8259), 8253
+(src/devices/machine/pit8253) and 8251 (src/devices/machine/i8251), all
+licensed under the BSD 3-Clause licence (its text is above):
+
+Copyright (c) Bryan McPhail (nec)
+Copyright (c) Patrick Mackinlay (v5x)
+Copyright (c) Wilbert Pol (pic8259)
+Copyright (c) Wilbert Pol, Nathan Woods (pit8253)
+Copyright (c) smf, Robbbert (i8251)
+
+
 The Access Virus C's DSP56362 is the dsp56300 emulator
 (https://github.com/dsp56300/dsp56300), and which DSP timer drives each of
 its LFO RATE LEDs follows Gearmulator (https://github.com/dsp56300/gearmulator),

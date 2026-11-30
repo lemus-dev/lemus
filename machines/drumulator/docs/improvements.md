@@ -114,6 +114,13 @@ panel dimension.
 
 ## Done
 
+- 2026-11-30, UX, for the next version (not released): the factory tape (`Drumulator Save3.wav`) is in
+  the machine's ROM list as an extra (`RomSpec::extra`, new in host/Roms.h): the plugin's ROMs window
+  and the Plugin Manager list it, optional, and say what's missing without it (the memory starts
+  cleared), but a unit without it is whole: no reduced-mode badge, no "[~]", no first-start prompt.
+  Before, only the README and the guide named it. `website/src/data/roms.json` gets it only once a
+  Plugin Manager that reads `extra` is out: an older one would show every Drumulator without the tape
+  as "[~]". Host test: without the tape the unit loads whole.
 - 2026-11-30, accuracy round 4, the hiss: every output now hisses as the parts' data sheets say
   (`core/hiss.h`), always on and running on while the analog board sleeps, added at the host's rate
   as the SP-12's is. Each sample/hold holds 13.4 uV RMS of the level DAC's output stage's noise

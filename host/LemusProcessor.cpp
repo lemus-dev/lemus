@@ -195,10 +195,12 @@ void LemusProcessor::releaseHeld(juce::MidiBuffer &midi)
 	m_releaseMidi.clear();
 }
 
-std::vector<lemus::RomSpec> LemusProcessor::missingRoms(const lemus::MachineInfo &info)
+std::vector<lemus::RomSpec> LemusProcessor::missingRoms(const lemus::MachineInfo &info, bool extras)
 {
 	std::vector<lemus::RomSpec> missing;
 	lemus::romfolder::load(lemus::romfolder::location(info.id), info.roms, &missing);
+	if (!extras)
+		missing.erase(std::remove_if(missing.begin(), missing.end(), [](const lemus::RomSpec &r) { return r.extra; }), missing.end());
 	return missing;
 }
 
@@ -232,6 +234,8 @@ std::unique_ptr<juce::AudioProcessor> LemusProcessor::createMachine(const lemus:
 	else if (art.pack.data.isEmpty())
 		lemus::romfolder::installBlankArtwork(folder, spec);
 	auto machine = info.create(roms);
+	// a missing extra isn't a reduced mode (RomSpec::extra)
+	missing.erase(std::remove_if(missing.begin(), missing.end(), [](const lemus::RomSpec &r) { return r.extra; }), missing.end());
 	juce::StringArray without;
 	for (const auto &r : missing)
 		without.add("Without " + r.name + ": " + r.without + ".");

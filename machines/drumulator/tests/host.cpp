@@ -25,7 +25,8 @@ void testDriver()
 	std::printf("\nDrumulator driver\n");
 	const auto *m = findMachine("drumulator");
 	check(m != nullptr && m->kind == Kind::Instrument, "it is an instrument");
-	check(m != nullptr && m->roms.size() == 5 && m->roms[0].optional && !m->roms[1].optional, "the OS ROM (optional) and the four sound ROMs");
+	check(m != nullptr && m->roms.size() == 6 && m->roms[0].optional && !m->roms[1].optional && m->roms[5].optional && m->roms[5].extra,
+	      "the OS ROM (optional), the four sound ROMs and the factory tape (an extra)");
 	check(m != nullptr && m->outputs.size() == size_t(drumulator::kJacks), "an output for each channel jack and MET/TRIG");
 	check(m != nullptr && m->artwork.places.size() == 2, "two artwork places: the name and the maker's");
 	bool hashes = true;
@@ -62,6 +63,29 @@ void testThroughHost()
 	a->machineForTests().setHiss(false);
 	const auto direct = render(*a, in, notes);
 	check(differences(hosted, direct) == 0, "the same bit for bit as the machine alone");
+}
+
+// Without the factory tape, an extra (RomSpec::extra), the unit is whole: no reduced mode.
+void testWithoutTape()
+{
+	std::printf("\nDrumulator without the factory tape\n");
+	const auto dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getChildFile("lemustest-drumulator-notape");
+	dir.deleteRecursively();
+	const auto sub = dir.getChildFile("drumulator");
+	sub.createDirectory();
+	const auto from = juce::File(juce::String(LEMUS_PRIVATE_DIR) + "/roms/drumulator");
+	for (const char *f : {"drumulator_os_v3.00.12k", "32401.1e", "32412.3e", "32403.4e", "32404.5e"})
+		from.getChildFile(f).copyFileTo(sub.getChildFile(f));
+	romfolder::setOverride(dir);
+	{
+		LemusProcessor p;
+		check(p.selectMachine("drumulator") && drumulatorOf(p) != nullptr && drumulatorOf(p)->romLoaded() && p.romsWithout().empty(),
+		      "it loads whole: the tape missing is no reduced mode");
+		check(LemusProcessor::missingRoms(*findMachine("drumulator")).empty() && LemusProcessor::missingRoms(*findMachine("drumulator"), true).size() == 1,
+		      "and the tape is listed as missing only among the extras");
+	}
+	romfolder::setOverride({});
+	dir.deleteRecursively();
 }
 
 void testVoiceMode()
@@ -121,6 +145,7 @@ LEMUS_HOST_TEST(drumulator)
 		}
 	testDriver();
 	testThroughHost();
+	testWithoutTape();
 	testVoiceMode();
 	testSession();
 }

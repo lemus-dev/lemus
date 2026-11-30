@@ -1,0 +1,173 @@
+// korgm1corners ROMDIR [44100|48000 ...]: the M1 at the extremes of what it can be asked. Each case
+// is a new unit (factory programs), and passes when its output stays finite and within the MDE's
+// saturation (+12 dBFS, plus the resampler's ringing), and an idle unit's output is exact zeros once it sleeps:
+//   - every factory program under a 16-voice chord at velocity 127, the lowest and highest MIDI
+//     notes and velocity 1, then its tail;
+//   - pitch bend and the joystick (both axes) at both ends, the VALUE slider at both ends;
+//   - a program change every 50 ms while notes play.
+#include "korgm1/tools/common/roms.h"
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <string>
+#include <vector>
+
+namespace {
+
+struct Result {
+	double peak = 0;
+	bool finite = true;
+};
+
+void run(korgm1::Machine &m, double rate, double seconds, Result &r, std::vector<float> *keep = nullptr)
+{
+	const int n = int(seconds * rate);
+	std::vector<float> l(512), rr(512);
+	for (int at = 0; at < n; at += 512)
+	{
+		const int len = std::min(512, n - at);
+		m.process(l.data(), rr.data(), len);
+		for (int i = 0; i < len; ++i)
+		{
+			if (!std::isfinite(l[size_t(i)]) || !std::isfinite(rr[size_t(i)]))
+				r.finite = false;
+			r.peak = std::max({r.peak, double(std::abs(l[size_t(i)])), double(std::abs(rr[size_t(i)]))});
+			if (keep)
+			{
+				keep->push_back(l[size_t(i)]);
+				keep->push_back(rr[size_t(i)]);
+			}
+		}
+	}
+}
+
+void midi(korgm1::Machine &m, std::initializer_list<int> bytes)
+{
+	for (const int b : bytes)
+		m.midiIn(uint8_t(b));
+}
+
+} // namespace
+
+int main(int argc, char **argv)
+{
+	if (argc < 2)
+	{
+		std::fprintf(stderr, "usage: korgm1corners ROMDIR [rate ...]\n");
+		return 2;
+	}
+	const korgm1tools::RomSet roms(argv[1]);
+	if (!roms.ok)
+		return 1;
+	std::vector<double> rates;
+	for (int i = 2; i < argc; ++i)
+		rates.push_back(std::atof(argv[i]));
+	if (rates.empty())
+		rates = {44100, 48000};
+	int failed = 0;
+	// the MDE's saturation (+12 dBFS; 16 drum hits at velocity 127 reach it) and the resampler's
+	// ringing over it: past this the output is running away, not loud
+	constexpr double kLimit = 4.0 * 1.2;
+	auto report = [&](const std::string &what, const Result &r) {
+		const bool ok = r.finite && r.peak < kLimit;
+		if (!ok)
+			++failed;
+		std::printf("  %s  %-58s peak %+6.1f dBFS%s\n", ok ? "ok  " : "FAIL", what.c_str(), 20 * std::log10(r.peak + 1e-30), r.finite ? "" : "  NOT FINITE");
+	};
+	for (const double rate : rates)
+	{
+		std::printf("\n%.0f Hz\n", rate);
+		// every program, hard
+		Result all;
+		std::string worst;
+		double worstPeak = 0;
+		for (int p = 0; p < 100; ++p)
+		{
+			auto m = roms.newMachine(rate);
+			midi(*m, {0xc0, p});
+			Result r;
+			run(*m, rate, 0.2, r);
+			for (int k = 0; k < 16; ++k)
+				midi(*m, {0x90, 36 + k * 4, 127});
+			run(*m, rate, 1.0, r);
+			for (int k = 0; k < 16; ++k)
+				midi(*m, {0x80, 36 + k * 4, 64});
+			midi(*m, {0x90, 0, 127, 0x90, 127, 127, 0x90, 60, 1});
+			run(*m, rate, 0.6, r);
+			midi(*m, {0x80, 0, 64, 0x80, 127, 64, 0x80, 60, 64});
+			run(*m, rate, 0.6, r);
+			all.finite = all.finite && r.finite;
+			if (r.peak > worstPeak)
+			{
+				worstPeak = r.peak;
+				worst = std::to_string(p);
+			}
+			all.peak = std::max(all.peak, r.peak);
+		}
+		report("100 programs: 16 notes at 127, notes 0 and 127, velocity 1 (worst " + worst + ")", all);
+
+		// the controllers at their ends
+		{
+			auto m = roms.newMachine(rate);
+			Result r;
+			midi(*m, {0x90, 48, 127, 0x90, 72, 127});
+			run(*m, rate, 0.3, r);
+			for (const int bend : {0, 0x3fff, 0x2000})
+			{
+				midi(*m, {0xe0, bend & 0x7f, bend >> 7});
+				run(*m, rate, 0.3, r);
+			}
+			for (const int ch : {0, 1})
+				for (const int v : {0, 255, 128})
+				{
+					m->board().adc[size_t(ch)] = uint8_t(v);
+					run(*m, rate, 0.3, r);
+				}
+			midi(*m, {0xb0, 1, 127});
+			run(*m, rate, 0.5, r);
+			report("pitch bend, joystick X and Y, mod wheel at their ends", r);
+		}
+		{
+			// the VALUE slider at both ends on an edit page (EDIT PROG, its first parameter)
+			auto m = roms.newMachine(rate);
+			Result r;
+			m->board().switches[1] = uint8_t(0x3f & ~(1 << 3));
+			run(*m, rate, 0.2, r);
+			m->board().switches[1] = 0x3f;
+			for (const int v : {255, 0, 255})
+			{
+				m->board().adc[5] = uint8_t(v);
+				midi(*m, {0x90, 60, 100});
+				run(*m, rate, 0.4, r);
+				midi(*m, {0x80, 60, 64});
+			}
+			run(*m, rate, 0.5, r);
+			report("VALUE slider at both ends in EDIT PROG", r);
+		}
+		{
+			auto m = roms.newMachine(rate);
+			Result r;
+			for (int i = 0; i < 60; ++i)
+			{
+				midi(*m, {0xc0, (i * 37) % 100, 0x90, 40 + (i * 7) % 48, 100});
+				run(*m, rate, 0.05, r);
+			}
+			run(*m, rate, 1.0, r);
+			report("a program change every 50 ms while playing", r);
+		}
+		{
+			auto m = roms.newMachine(rate);
+			Result r;
+			std::vector<float> out;
+			run(*m, rate, 1.0, r, &out);
+			const bool zeros = std::all_of(out.end() - 4800, out.end(), [](float x) { return x == 0.0f; });
+			if (!zeros)
+				++failed;
+			std::printf("  %s  %-58s\n", zeros ? "ok  " : "FAIL", "idle: exact zeros once asleep");
+		}
+	}
+	std::printf(failed ? "\n%d failed.\n" : "\nAll passed.\n", failed);
+	return failed ? 1 : 0;
+}

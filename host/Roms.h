@@ -56,6 +56,10 @@ struct RomSpec {
 	// spec's own image comes first). Whichever is found goes under the spec's name (RomSet::find);
 	// the machine tells them apart by their bytes.
 	std::vector<RomAlternative> alternatives;
+	// An extra: an optional file the machine takes if it's there, as the unit took a tape or a
+	// cartridge (the Drumulator's factory tape). Listed with the ROMs, but the machine is whole
+	// without it: no reduced mode, no badge, no prompt, and adding it later reloads nothing.
+	bool extra = false;
 };
 
 // A spec's alternatives as the user is told them, each " · or <name> (<label>)", with its CRC and

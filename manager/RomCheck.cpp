@@ -155,6 +155,7 @@ std::optional<NeedsMap> parseNeeds(const juce::String &text)
 				s.what = r["what"].toString();
 				s.optional = bool(r["optional"]);
 				s.without = r["without"].toString();
+				s.extra = bool(r["extra"]);
 				if (const auto *alts = r["alternatives"].getArray())
 					for (const auto &a : *alts) {
 						RomAlternative alt;
@@ -215,7 +216,7 @@ RomCheck::Rom RomCheck::rom() const
 		if (!i.found) {
 			if (!i.spec.optional)
 				return Rom::Missing;
-			reduced = true;
+			reduced = reduced || !i.spec.extra; // an extra missing leaves it whole
 		}
 	return reduced ? Rom::Reduced : Rom::Ready;
 }

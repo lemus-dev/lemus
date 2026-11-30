@@ -421,6 +421,14 @@ void testRoms(const juce::File &sandbox)
 	auto c = check(n);
 	check(c.rom() == RomCheck::Rom::Missing && c.art() == RomCheck::Art::None, "an empty folder: a needed ROM missing, no artwork");
 	check(check(needs->at("pr-test-2")).rom() == RomCheck::Rom::NotNeeded, "no ROMs: not needed");
+	{
+		// an extra (RomSpec::extra, the Drumulator's factory tape): missing, the plugin is still whole
+		const auto extra = parseNeeds(juce::String(R"({"plugins": {"ro-test-5": {"machine": "test5", "roms": [
+		  {"name": "tape.wav", "size": 4, "sha1": ")") + sha("tape") + R"(", "crc32": "0", "what": "Factory tape", "optional": true, "without": "the memory starts cleared", "extra": true}]}}})");
+		check(extra && extra->count("ro-test-5") && extra->at("ro-test-5").roms.size() == 1 && extra->at("ro-test-5").roms[0].extra &&
+		          check(extra->at("ro-test-5")).rom() == RomCheck::Rom::Ready,
+		      "roms.json: an extra missing leaves the plugin ready, not reduced");
+	}
 
 	// Dropped: a loose ROM under another name, a zip with the other, artwork, and a stranger.
 	const auto drop = sandbox.getChildFile("drop");

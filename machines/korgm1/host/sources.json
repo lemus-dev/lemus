@@ -1,0 +1,7 @@
+{
+  "korgm1.lemus": {
+    "label": "lemus",
+    "plugin": "ko-digital-1",
+    "names": {"volume": "Master Volume"}
+  }
+}

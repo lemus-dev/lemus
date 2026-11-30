@@ -1,0 +1,443 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shot from '../../components/Shot.astro';
+import Num from '../../components/Num.astro';
+import panel from '../../assets/em-drums-d/panel.webp';
+import rear from '../../assets/em-drums-d/rear.webp';
+import service from '../../assets/em-drums-d/service.webp';
+
+// The plugin's view at its default size, 931 × 965: the panel y 0–925 (2.6 px a millimetre), the
+// bottom bar y 925–965. The top bar is the host's, above it, and isn't in the shots.
+const base = { w: 931, h: 965 };
+// A box by its top-left corner and size in panel millimetres (machines/drumulator/docs/panel.json) as view pixels.
+const mm = (x: number, y: number, w: number, h: number) => ({ x: x * 2.6, y: y * 2.6, w: w * 2.6, h: h * 2.6 });
+// A control by its centre and size.
+const box = (cx: number, cy: number, w: number, h: number) => mm(cx - w / 2, cy - h / 2, w, h);
+const at = {
+  name: mm(251.4, 13.3, 83.0, 12.5),
+  maker: mm(23.0, 314.0, 93.2, 12.1),
+  displays: mm(26.0, 70.0, 60.0, 22.0),
+  mix: box(144.0, 78.6, 22, 22),
+  click: box(205.0, 78.6, 22, 22),
+  songseg: box(130.0, 155.0, 14, 14),
+  keys: mm(155.0, 205.0, 150.0, 20.0),
+  slider: mm(28.0, 142.0, 15.0, 85.0),
+  sliderKeys: mm(64.0, 145.0, 18.0, 82.0),
+  runstop: box(159.1, 319.1, 23, 23),
+  pads: mm(207.0, 307.0, 128.0, 24.0),
+};
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'first-start', title: 'The first start' },
+    { id: 'roms', title: 'The ROMs' },
+    { id: 'artwork', title: 'Panel artwork' },
+    { id: 'first-sound', title: 'Your first sound' },
+  ] },
+  { id: 'panel', title: 'The panel', sub: [
+    { id: 'memory', title: 'Segments, songs and memory' },
+    { id: 'slider', title: 'The slider' },
+    { id: 'voice-mode', title: 'Voice mode' },
+  ] },
+  { id: 'rear', title: 'The rear', sub: [
+    { id: 'outputs', title: 'The outputs' },
+    { id: 'power', title: 'POWER' },
+  ] },
+  { id: 'service', title: 'SERVICE', sub: [
+    { id: 'board', title: 'The board' },
+    { id: 'trim', title: "Trimming the toms" },
+  ] },
+  { id: 'bars', title: 'The bars', sub: [
+    { id: 'top-bar', title: 'The top bar' },
+    { id: 'state', title: 'State' },
+    { id: 'bottom-bar', title: 'The bottom bar' },
+  ] },
+  { id: 'midi', title: 'MIDI and your DAW', sub: [
+    { id: 'midi-notes', title: 'MIDI notes' },
+    { id: 'midi-mode', title: "The unit's MIDI mode" },
+    { id: 'sync', title: 'SYNC' },
+    { id: 'automation', title: 'Automation and sessions' },
+  ] },
+  { id: 'keyboard', title: 'Keyboard and mouse', sub: [
+    { id: 'keys', title: 'Computer keys' },
+    { id: 'mouse', title: 'Mouse' },
+  ] },
+];
+---
+<Base title="em-drums-d user guide · Lemus" description="How to use em-drums-d: the ROMs, panel artwork, segments, songs and memory, the slider, voice mode, the outputs and POWER, SERVICE and the toms' trim, MIDI, SYNC and your DAW." current="em-drums-d">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/em-drums-d">em-drums-d</a> / User guide</nav>
+<h1><span class="nowrap">em-drums-d</span> user guide</h1>
+<p class="lede">em-drums-d runs the Drumulator's own operating system, so what you know from a Drumulator applies here, and its owner's manual covers the sequencer, the segments and songs, and the sounds. This guide covers what the plugin adds or leaves out. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+
+<h3 id="first-start">The first start</h3>
+<p>The operating system and the sounds belong to E-mu, so we can't include them, and without the sound ROMs em-drums-d has nothing to play. The first time it starts without its ROMs it asks for them. <span class="k">Locate ROM…</span> takes a file, a zip holding it, or a folder. It checks a file and copies it into the ROM folder, and a folder becomes the ROM folder.</p>
+<p>A new instance is a unit that's been on a while, so there's no power-up to wait for. With the recording of E-mu's factory tape in the ROM folder, its memory holds the factory's segments, as a unit's did when it left E-mu. Without it, the memory starts cleared, as the unit's own POOF leaves it.</p>
+
+<h3 id="roms">The ROMs</h3>
+<p>It finds them by checksum anywhere in the <a href="/support#rom">ROM folder</a>, whatever they're called. The four sound ROMs are needed, and the rest are optional.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">SHA1</th><th scope="col">Holds</th></tr></thead>
+<tbody>
+<tr><td class="mono">32401.1e</td><td class="num">16,384 bytes</td><td class="mono">2ec46910571f5474dd7c66b2b0af60c39a90463e</td><td>Sound ROM A: the ride cymbal</td></tr>
+<tr><td class="mono">32412.3e</td><td class="num">16,384 bytes</td><td class="mono">e109ee600072a41906cb9996df742cd88932272a</td><td>Sound ROM B: the mid and low toms</td></tr>
+<tr><td class="mono">32403.4e</td><td class="num">16,384 bytes</td><td class="mono">aae8551910b37f814552ad5f95dbb6f3838a2b78</td><td>Sound ROM C: the hi-hats, the snare and the clave</td></tr>
+<tr><td class="mono">32404.5e</td><td class="num">16,384 bytes</td><td class="mono">59c957edb41c6777789e6f27ffefc586af222251</td><td>Sound ROM D: the hi tom, the bass drum, the rim, the claps and the cowbell</td></tr>
+<tr><td class="mono">drumulator_os_v3.00.12k</td><td class="num">8,192 bytes</td><td class="mono">ba412a5eaafbf7a5eacd44954368edda7f8e9aaf</td><td>The operating system, 3.00, E-mu's last, with the MIDI mode (optional: without an OS it's in <a href="#voice-mode">voice mode</a>)</td></tr>
+<tr><td class="mono">drumulator_os_830405.12k</td><td class="num">8,192 bytes</td><td class="mono">6616a9865ea82ef9a654bc39c66fd9f2357760d6</td><td>The first operating system, 830405, without the MIDI mode, taken when 3.00 isn't there</td></tr>
+<tr><td class="mono">Drumulator Save3.wav</td><td class="num">4,011,640 bytes</td><td class="mono">6689301cae44974932961a9e36c3f931ffc5ac39</td><td>A recording of E-mu's factory tape: a new instance's memory loads the factory's segments from it (optional)</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The two blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={panel} base={base} alt="The panel with the two blank artwork places outlined: name at the top right, maker at the bottom left" marks={[{ ...at.name, n: 'name' }, { ...at.maker, n: 'maker' }]} caption="The two places." />
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">em-drums-d-name.svg or .png</td><td>The Drumulator logo</td><td>83.0 × 12.5 mm</td></tr>
+<tr><td class="mono">em-drums-d-maker.svg or .png</td><td>E-mu Systems, Inc.</td><td>93.2 × 12.1 mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>The plain names (<span class="mono">name.svg</span>…) in <span class="path">artwork/drumulator/</span> work too, and win over these.</p>
+
+<h3 id="first-sound">Your first sound</h3>
+<Shot src={panel} base={base} alt="RUN/STOP, the pads A to D, SONG/SEGMENT and MIX VOLUME outlined" marks={[{ ...at.runstop, n: 1 }, { ...at.pads, n: 2 }, { ...at.songseg, n: 3 }, { ...at.mix, n: 4 }]} />
+<ul>
+<li>Play MIDI notes from 36 up, and the sounds play straight away (<a href="#midi-notes">MIDI notes</a>).</li>
+<li>The pads A to D <Num n="2" /> play the four sounds they're assigned to, and RUN/STOP <Num n="1" /> starts and stops the sequencer.</li>
+<li>With the factory tape loaded, press SONG/SEGMENT <Num n="3" /> for segment mode, pick a bank and a segment on the sound keys 1-6 (bank 4, segment 5 is a busy one), and press RUN/STOP.</li>
+<li>MIX VOLUME <Num n="4" /> sets the level, as on the unit.</li>
+</ul>
+</section>
+
+<!-- ===================================================================== -->
+<section id="panel">
+<div class="eyebrow">2</div>
+<h2>The panel</h2>
+<p>It's the unit's, measured from photos. Every key goes through the operating system's own key scan, and the displays and LEDs show what it lights.</p>
+
+<h3 id="memory">Segments, songs and memory</h3>
+<ul>
+<li>Segments and songs live in the unit's battery-backed RAM, as the owner's manual describes, with the factory's segments in it at first if you have the tape.</li>
+<li>The session keeps all of it, the mode and the display included (see <a href="#automation">Automation and sessions</a>).</li>
+<li>The unit's own POOF clears it, as on a real one, and State, Reset… in the top bar makes a new instance.</li>
+<li>CASSETTE's SAVE and LOAD don't reach a tape, because the cassette interface isn't emulated.</li>
+</ul>
+
+<h3 id="slider">The slider</h3>
+<Shot src={panel} base={base} alt="The slider and TEMPO, ACCENT and LEVEL outlined" crop={{ x: 0, y: 330, w: 300, h: 300 }} marks={[{ ...at.slider, n: 1 }, { ...at.sliderKeys, n: 2 }]} />
+<p>The slider <Num n="1" /> sets TEMPO, ACCENT or LEVEL <Num n="2" />, whichever you've pressed. As on the unit, it only takes over once you move it past the value that's set, so pressing one doesn't jump it to where the slider happens to be.</p>
+
+<h3 id="voice-mode">Voice mode</h3>
+<p>Without an OS ROM the Drumulator loads in voice mode: its sound generator, played from MIDI, with no sequencer, and the panel's keys do nothing. The bottom bar says so.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="rear">
+<div class="eyebrow">3</div>
+<h2>The rear</h2>
+<p><span class="k">REAR</span> in the bottom bar turns the unit round.</p>
+<Shot src={rear} base={base} alt="The rear panel with POWER, the sync and cassette jacks, MIX OUT, MET/TRIG and the eight channel outputs, a cable in each output the DAW has on" />
+
+<h3 id="outputs">The outputs</h3>
+<ul>
+<li><span class="k">MIX OUT</span> is the plugin's main output.</li>
+<li>The eight channel jacks and MET/TRIG come after it, as extra outputs: LO TOM, H/M TOMS, CLAVE/COWB, CLAP, RIDE, HATS, SNARE/RIM, BASS and MET/TRIG. Turn them on in your DAW and REAR shows a cable in each one that's on.</li>
+<li>As on the unit, a sound stays in MIX OUT whatever is plugged in.</li>
+</ul>
+
+<h3 id="power">POWER</h3>
+<p>The POWER rocker turns the unit off and on. Off, it's silent and dark and keeps its memory, and on, the operating system starts from reset, as the unit does. A new instance or a session load doesn't need it, because the plugin starts on.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="service">
+<div class="eyebrow">4</div>
+<h2>SERVICE</h2>
+<p><span class="k">SERVICE</span> in the bottom bar opens the unit up.</p>
+<Shot src={service} base={base} alt="SERVICE: the main board with every chip labelled, the scope under it, the RT4 and RT3 trimmers with SET UP, the procedure and the parts list" />
+
+<h3 id="board">The board</h3>
+<p>The main board as you'd see it inside the opened case, with the rear jacks at the top, every chip at its place and labelled by its grid code. Point at one, on the board or in the PART list, to see its type and what it does on the schematic.</p>
+
+<h3 id="trim">Trimming the toms</h3>
+<p>RT4 and RT3 set where the low tom's and the mid and hi toms' filters sit, and they start where the service manual's procedure leaves them. To trim one as the manual does, press its SET UP. That clips the filter's test point across, so it rings, and puts the scope's probe on that tom's output. Turn the trimmer until the frequency reads 1200 Hz, then press SET UP again. A double-click puts a trimmer back where the procedure leaves it, and the session keeps both.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="bars">
+<div class="eyebrow">5</div>
+<h2>The bars</h2>
+
+<h3 id="top-bar">The top bar</h3>
+<ul>
+<li><span class="k">BETA</span> after the name means this version is a beta. About shows the version.</li>
+<li><span class="k">ROMs</span> shows the ROM folder, the ROMs and the <a href="#artwork">artwork</a>, with their full paths, and Show, Change… and Rescan for the folder.</li>
+<li><span class="k">State</span> is below, in <a href="#state">State</a>.</li>
+<li><span class="k">About</span> shows the version, the ROM folder and artwork in use, the <a href="/support#updates">update check</a>, and links to this guide, the site and the forum. A newer version shows as a button in the bar.</li>
+</ul>
+
+<h3 id="state">State</h3>
+<ul>
+<li><span class="k">Save to file…</span> saves the instance: the knobs, the slider, the trimmers and the whole unit with its memory.</li>
+<li><span class="k">Load from file…</span> loads one. The standalone app's Options menu saves and loads the same files.</li>
+<li><span class="k">Reset…</span> makes it a new instance, with the factory's segments again if you have the tape.</li>
+</ul>
+
+<h3 id="bottom-bar">The bottom bar</h3>
+<dl class="legend">
+<div><dt>SYNC</dt><dd>Clocks the unit from your DAW (<a href="#sync">SYNC</a>).</dd></div>
+<div><dt>REAR</dt><dd>The rear panel (<a href="#rear">The rear</a>).</dd></div>
+<div><dt>SERVICE</dt><dd>The main board and the toms' trimmers (<a href="#service">SERVICE</a>).</dd></div>
+<div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
+</dl>
+</section>
+
+<!-- ===================================================================== -->
+<section id="midi">
+<div class="eyebrow">6</div>
+<h2>MIDI and your DAW</h2>
+
+<h3 id="midi-notes">MIDI notes</h3>
+<p>MIDI notes play the sounds the way OS 3.00's MIDI mode maps them, straight into the sound generator, whatever the sequencer is doing. The level is the velocity divided by 8, so velocities under 8 don't play.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Notes</th><th scope="col">Sound</th></tr></thead>
+<tbody>
+<tr><td class="mono">36</td><td>Bass drum</td></tr>
+<tr><td class="mono">37</td><td>Rim</td></tr>
+<tr><td class="mono">38, 40</td><td>Snare</td></tr>
+<tr><td class="mono">39</td><td>Claps</td></tr>
+<tr><td class="mono">41, 43</td><td>Low tom</td></tr>
+<tr><td class="mono">42, 44</td><td>Closed hi-hat</td></tr>
+<tr><td class="mono">45, 47</td><td>Mid tom</td></tr>
+<tr><td class="mono">46</td><td>Open hi-hat</td></tr>
+<tr><td class="mono">48, 50</td><td>Hi tom</td></tr>
+<tr><td class="mono">49, 51</td><td>Cymbal</td></tr>
+<tr><td class="mono">56</td><td>Cowbell</td></tr>
+<tr><td class="mono">59</td><td>Clave</td></tr>
+<tr><td class="mono">60</td><td>The metronome</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="midi-mode">The unit's MIDI mode</h3>
+<p>Hold EXTERNAL CLOCK and press RUN/STOP, and the unit goes into its own MIDI mode, as the owner's manual describes for E-mu's MIDI IN board. The DAW's MIDI then goes into its MIDI IN and the operating system plays it, on the channel it's set to. ENTER leaves the mode.</p>
+
+<h3 id="sync">SYNC</h3>
+<p>SYNC (off by default) sends your DAW's transport into CLK/CASS IN as a 24 ppqn clock, and the unit follows it in its EXTERNAL CLOCK mode (press EXTERNAL CLOCK, then RUN/STOP). The operating system starts a step's sound about 0.7 ms after its clock pulse, so the plugin reports that as latency and holds MIDI notes back by as much, and both land on the DAW's grid.</p>
+
+<h3 id="automation">Automation and sessions</h3>
+<p>Six parameters can be automated: Mix Volume, Metronome Volume, Slider, Sync and the two trimmers. Everything else goes by the panel or MIDI.</p>
+<p>A session saves them and the whole unit, its memory, mode and display included, as <a href="#state">State</a> does, and the unit carries on from there when the session opens.</p>
+<p>With nothing playing the analog board sleeps. The Z-80 keeps running, so the displays and the sequencer carry on, and the hiss goes on too.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="keyboard">
+<div class="eyebrow">7</div>
+<h2>Keyboard and mouse</h2>
+
+<h3 id="keys">Computer keys</h3>
+<p>Click the panel first.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Keys</th><th scope="col">Panel</th></tr></thead>
+<tbody>
+<tr><td class="mono">Z X C V</td><td>The pads A to D</td></tr>
+<tr><td class="mono">B</td><td>RUN/STOP (and Space in the standalone app)</td></tr>
+<tr><td class="mono">1-8</td><td>The sound keys 1-8</td></tr>
+<tr><td class="mono">Q W E R T Y U I</td><td>SELECT, REPEAT, END, &lt;, &gt;, INSERT, DELETE, ENTER (Return is ENTER too)</td></tr>
+<tr><td class="mono">A, S</td><td>SONG/SEGMENT, PERC./DRUMS</td></tr>
+<tr><td class="mono">J K L</td><td>TEMPO, ACCENT, LEVEL</td></tr>
+<tr><td class="mono">O, P</td><td>CASSETTE, EXTERNAL CLOCK</td></tr>
+<tr><td class="mono">Up, Down</td><td>The slider (Shift for fine)</td></tr>
+<tr><td class="mono">?</td><td>The key list</td></tr>
+<tr><td class="mono">Escape</td><td>Closes the key list</td></tr>
+</tbody>
+</table>
+</div>
+<p>Some DAWs keep letter keys for themselves.</p>
+
+<h3 id="mouse">Mouse</h3>
+<ul>
+<li><span class="k">Knobs and the slider:</span> drag up or down, or use the mouse wheel. Shift is finer, and a double-click goes back to the default.</li>
+<li><span class="k">Keys and pads</span> stay held while the button is. A right-click holds a key until you click it again, and Escape lets go of them all.</li>
+<li><span class="k">Window:</span> drag the bottom-right corner to resize it.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.card { border: 2px solid var(--ink); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

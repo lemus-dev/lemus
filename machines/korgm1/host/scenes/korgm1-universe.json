@@ -1,0 +1,11 @@
+{
+  "name": "korgm1-universe",
+  "bpm": 90, "bars": 4, "tail": 4, "rate": 48000,
+  "notes": [
+    {"at": 0, "note": "C-3", "len": 3.5, "vel": 96}, {"at": 0, "note": "G-3", "len": 3.5, "vel": 90}, {"at": 0, "note": "E-4", "len": 3.5, "vel": 90},
+    {"at": 4, "note": "A-2", "len": 3.5, "vel": 96}, {"at": 4, "note": "E-3", "len": 3.5, "vel": 90}, {"at": 4, "note": "C-4", "len": 3.5, "vel": 90},
+    {"at": 8, "note": "F-2", "len": 3.5, "vel": 96}, {"at": 8, "note": "C-3", "len": 3.5, "vel": 90}, {"at": 8, "note": "A-3", "len": 3.5, "vel": 90},
+    {"at": 12, "note": "G-2", "len": 3.5, "vel": 96}, {"at": 12, "note": "D-3", "len": 3.5, "vel": 90}, {"at": 12, "note": "B-3", "len": 3.5, "vel": 90}
+  ],
+  "sources": [{"use": "korgm1.lemus"}]
+}

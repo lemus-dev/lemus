@@ -76,7 +76,9 @@ public:
 	bool selectMachine(const juce::String &id);
 
 	// The ROMs a machine lists that the ROM folder doesn't have, optional ones included.
-	static std::vector<lemus::RomSpec> missingRoms(const lemus::MachineInfo &info);
+	// The ROMs the folder lacks: those whose absence reduces the machine, or with `extras` the
+	// extras too (RomSpec::extra).
+	static std::vector<lemus::RomSpec> missingRoms(const lemus::MachineInfo &info, bool extras = false);
 	// True if any of `roms` is required.
 	static bool anyRequired(const std::vector<lemus::RomSpec> &roms);
 

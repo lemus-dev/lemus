@@ -1,0 +1,116 @@
+# Korg M1 (ko-digital-1)
+
+This is the Korg M1 music workstation from 1988, the keyboard with OS Rev 19 and the stock PCM. It
+runs the M1's own operating system on an emulated NEC V50 (MAME's core), and we rebuilt the custom
+chips around it from what that OS tells them to do - the tone generator (TG I and TG II), the two
+VDF filter chips and the MDE effects chip. We're not affiliated with Korg.
+
+## Status
+
+We think it's really close. Single notes sit close to recordings of a real M1, and the effects
+match KORG's own software M1. The gaps we know about are under "Known differences" below, and
+`docs/improvements.md` has the details.
+
+- **The service manual** has no checks for the M1's digital parts, so there are none to pass. We
+  built the DAC board's converter, sample-and-holds and filters from its schematic.
+- **Against a real M1** we only have free recordings, since there's no unit here. On single notes
+  from seven factory programs the harmonics sit within 0.6-2.5 dB of the real ones on five of them,
+  4.7 dB on Drop and 5.3 dB on Nimbus (two voices with their own filters and vibrato).
+  Every one of those recordings has its effects on.
+- **Against KORG Collection M1** (Korg's software M1, which we only listen to), Overdrive and
+  Distortion's harmonics sit within 0.6 dB of KORG's and Chorus 1 sweeps just as deep. There are 11
+  A/B scenes for listening, against both.
+- **CPU.** We measure at 48 kHz on an M-series Mac (`korgm1bench`), on one thread. Sixteen voices
+  take about 2.9 % of a core. With nothing playing the OS and the effects still run, at 1.6 %,
+  until the plugin goes to sleep. Played block by block the way a DAW does, no block ran late, and
+  the worst took 7.5 % of its own time at 128 samples and 12.2 % at 1024.
+
+### Known differences
+
+- **The VDF's filter** is our best guess at how the chip is built. We know what the OS writes to the
+  two chips and the tables they hold, and two one-pole stages per chip, run at twice the output
+  rate, fit the recordings. It would take dry recordings across the cutoff range to settle it.
+- **The output level** comes from Korg's demo songs, which we set to play just under the point
+  where the converter clips, because there's no real M1 here to measure. It could be a few dB off.
+- **Overdrive and Distortion** run the effects chip's own program, but we matched how hard it
+  drives them (one number) to KORG's software M1.
+- **The effects' LFO** runs at the OS's speed and depth, but its exact shape is ours.
+  Symphonic Ensemble's strongest wobble comes out at 3.5 Hz, where KORG's software M1 has 5.1 Hz.
+
+### Not emulated
+
+- The card slots, MIDI THRU, PHONES and the pedal jacks. MIDI CC 64 works the damper.
+- The keyboard's own scanning, so the 61 keys play into MIDI IN the way your DAW's notes do.
+- The chips' word widths and rounding, because the tone generator and the effects chip run in
+  floating point.
+- The INT and CARD lamps, and without a card those two keys do nothing you'd see.
+- Part tolerances, so every M1 here is the same unit.
+
+## ROMs
+
+We can't include the ROMs because Korg and Hitachi still own the copyright, so you'll need your
+own dumps. The plugin finds each one by its SHA1 anywhere in the ROM folder, and MAME's korgm1 and
+korgm1p1 sets work as they are.
+
+| Name | Size | SHA1 | CRC32 | |
+|---|---|---|---|---|
+| `rev19-ic32-880319.bin` | 65536 | `2b96e054a08bf1091310d9367e35fbcf52003a80` | `4e33fc09` | OS Rev 19, low bytes (MAME korgm1) |
+| `rev19-ic23-880219.bin` | 65536 | `8df016ae172904eb94bc782a054bd783878c6f75` | `397bce2d` | OS Rev 19, high bytes (MAME korgm1) |
+| `ic36.bin` | 524288 | `964fd245e46b4adf63b9b03b0490117b6df5e272` | `5a3adc4c` | PCM (MAME korgm1p1) |
+| `ic37.bin` | 524288 | `aa339c0972662d38773cdb533ceb0feb30b62eda` | `fe15f7ca` | PCM (MAME korgm1p1) |
+| `ic38.bin` | 524288 | `d2ecd6e7a8fdf6b52fc083628b92233a13db8198` | `14554a91` | PCM (MAME korgm1p1) |
+| `ic39.bin` | 524288 | `6cbbd8421f777f3d39644474daac2b15f9636810` | `ef8324c4` | PCM (MAME korgm1p1) |
+| `ic40.bin` | 524288 | `aa5a99ac697d673cf758eae323cbaeca0bb6f243` | `77ac122b` | PCM (MAME korgm1p1) |
+| `ic41.bin` | 524288 | `6952b5b8c2a72c3a515444f1d1841dc27fadd62a` | `e0dce6ad` | PCM (MAME korgm1p1) |
+| `ic42.bin` | 524288 | `9bda08cf5bddb733f203ed2f6622f18d9635d575` | `bf404899` | PCM (MAME korgm1p1) |
+| `ic43.bin` | 524288 | `bf87f16fa6af1a3076c19c12901b02cbefac3fce` | `77c39278` | PCM (MAME korgm1p1) |
+| `ic30.bin` | 65536 | `4759e8918961f080f2607d8213a789c7a81228d0` | `8b23ba0f` | TG II's kernel and the VDF's tables (MAME korgm1p1, IC26 and IC20 hold the same) |
+| `hd44780_a00.bin` | 4096 | `65cf075a988cdcbb316b9afdd0529b374a1a65ec` | `e459877c` | the LCD's character ROM (MAME's hd44780 device) |
+| `M1preld.syx` | 49791 | `e806bfdd9f4e6e29101414ef74a15172a32fd06c` | `a0d79d18` | the factory programs, Korg's own dump for reloading an M1 (optional) |
+
+Without `M1preld.syx` a new unit starts with the plain programs the OS sets up itself.
+
+## Artwork
+
+The panel draws no brand marks of its own, so their places stay blank until you add your own
+files, SVG or PNG, in `artwork/korgm1/` of the ROM folder (or anywhere in it as
+`ko-digital-1-<place>`).
+
+| Place | What |
+|---|---|
+| `maker` | the KORG logo on the front (31.8 x 11.1 mm) |
+| `name` | the M1 logo (49.8 x 31.3 mm) |
+| `badge` | the MUSIC WORKSTATION badge (79.9 x 12.9 mm) |
+| `rear_name` | the M1 logo on the rear (105.3 x 54.8 mm) |
+| `rear_maker` | the KORG logo on the rear (189.0 x 54.8 mm) |
+
+## Use
+
+The panel works like the M1's own. The keys, lamps, VALUE slider, joystick and LCD all go through
+the OS, and the 61 keys and your DAW's MIDI go into MIDI IN on channel 1 (the OS's default). MIDI
+OUT comes out as the plugin's MIDI output, and outputs 3 and 4 are two optional mono outputs.
+The panel opens on a close-up of the controls, and WHOLE UNIT shows the whole M1 with the joystick
+and all 61 keys. REAR turns it round so you can reach POWER, which boots it, and the LCD's CONTRAST.
+
+A saved session keeps the whole unit, so the programs, combinations, songs and global settings
+come back along with the page it was on. Only Korg's own SysEx reaches MIDI IN, so a DAW's tuning
+messages at Play don't hold up the first notes.
+
+On the computer keyboard, A W S E D F T G Y H U J K O L P ; ' play from C4 and Z and X move the
+octave. The number keys are the M1's numeric keys, the up and down arrows are UP and DOWN, and
+Page Up and Page Down are PAGE + and -. Press ? to see them all.
+
+## Tools
+
+- `korgm1plugintest [--snapshot out.png [--rear | --whole]]`: the processor headless. It boots with
+  the factory programs, plays from MIDI, keeps a session, sleeps and wakes, and stays bounded under
+  random MIDI.
+- `korgm1bench ROMDIR time | golden DIR | check DIR`: each workload's cost, and the golden renders
+  every CPU and UX change has to match bit for bit.
+- `korgm1corners ROMDIR`: every factory program at the extremes (16-voice chords at velocity 127,
+  the end keys, pitch bend, the joystick and VALUE at both ends, fast program changes).
+- `korgm1run`: the M1 headless from the command line, for renders and the OS's own state.
+- `korgm1mdegain WORDS`: an effects program's gain from each bus to each output.
+- `tools/compare/notes.py` and `kc.py`: ours against the real recordings and against KORG
+  Collection M1, note by note.
+- `tools/mde`: the effects chip's instruction set, decoded from the OS's programs (`docs/mde.md`).

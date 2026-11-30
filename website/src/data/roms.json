@@ -110,6 +110,72 @@
         }
       ]
     },
+    "em-drums-d": {
+      "machine": "drumulator",
+      "roms": [
+        {
+          "name": "drumulator_os_v3.00.12k",
+          "size": 8192,
+          "sha1": "ba412a5eaafbf7a5eacd44954368edda7f8e9aaf",
+          "crc32": "8b0ef497",
+          "what": "OS ROM",
+          "optional": true,
+          "without": "sounds only, played from MIDI, no sequencer",
+          "alternatives": [
+            {
+              "name": "drumulator_os_830405.12k",
+              "size": 8192,
+              "sha1": "6616a9865ea82ef9a654bc39c66fd9f2357760d6",
+              "crc32": "469aecfb",
+              "label": "830405, the first (no MIDI mode)"
+            }
+          ]
+        },
+        {
+          "name": "32401.1e",
+          "size": 16384,
+          "sha1": "2ec46910571f5474dd7c66b2b0af60c39a90463e",
+          "crc32": "ddbbccb7",
+          "what": "Sound ROM A (ride cymbal)",
+          "optional": false
+        },
+        {
+          "name": "32412.3e",
+          "size": 16384,
+          "sha1": "e109ee600072a41906cb9996df742cd88932272a",
+          "crc32": "ebb5d6fd",
+          "what": "Sound ROM B (mid and low toms)",
+          "optional": false
+        },
+        {
+          "name": "32403.4e",
+          "size": 16384,
+          "sha1": "aae8551910b37f814552ad5f95dbb6f3838a2b78",
+          "crc32": "0cb56bbd",
+          "what": "Sound ROM C (hi-hats, snare, clave)",
+          "optional": false
+        },
+        {
+          "name": "32404.5e",
+          "size": 16384,
+          "sha1": "59c957edb41c6777789e6f27ffefc586af222251",
+          "crc32": "30f70081",
+          "what": "Sound ROM D (hi tom, bass, rim, claps, cowbell)",
+          "optional": false
+        }
+      ],
+      "artwork": "drumulator.svg",
+      "places": [
+        {
+          "id": "name",
+          "label": "Drumulator"
+        },
+        {
+          "id": "maker",
+          "label": "E-mu Systems, Inc."
+        }
+      ]
+    },
     "ko-mono-20": {
       "machine": "ms20",
       "roms": [],

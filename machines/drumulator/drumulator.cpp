@@ -20,7 +20,11 @@ const MachineInfo &drumulator()
 		 {"32401.1e", 16384, "2ec46910571f5474dd7c66b2b0af60c39a90463e", "ddbbccb7", false, {}, "Sound ROM A (ride cymbal)"},
 		 {"32412.3e", 16384, "e109ee600072a41906cb9996df742cd88932272a", "ebb5d6fd", false, {}, "Sound ROM B (mid and low toms)"},
 		 {"32403.4e", 16384, "aae8551910b37f814552ad5f95dbb6f3838a2b78", "0cb56bbd", false, {}, "Sound ROM C (hi-hats, snare, clave)"},
-		 {"32404.5e", 16384, "59c957edb41c6777789e6f27ffefc586af222251", "30f70081", false, {}, "Sound ROM D (hi tom, bass, rim, claps, cowbell)"}},
+		 {"32404.5e", 16384, "59c957edb41c6777789e6f27ffefc586af222251", "30f70081", false, {}, "Sound ROM D (hi tom, bass, rim, claps, cowbell)"},
+		 // The factory's segments: a recording of E-mu's tape. An extra (the unit is whole without it:
+		 // a new instance's memory starts cleared, as its own POOF leaves it).
+		 {"Drumulator Save3.wav", 4011640, "6689301cae44974932961a9e36c3f931ffc5ac39", "e1ec9b9e", true, "the memory starts cleared, as the unit's own POOF leaves it",
+		  "Factory tape (E-mu's segments)", {}, {}, {}, {}, {}, true}},
 		// The panel's brand marks (optional, from the user): a file per place, each the box
 		// docs/panel.json measures. The panel is drawn at up to 10.4 px/mm (2.6 px/mm, a window twice
 		// the size, a Retina screen).
@@ -29,15 +33,10 @@ const MachineInfo &drumulator()
 		  {"maker", "emu", "E-mu Systems, Inc.", 93.2f, 12.1f}},
 		 10.4f},
 		[](const RomSet &roms) {
-			// The factory's segments: a recording of E-mu's tape, as owners pass it around (optional,
-			// and not a ROM the unit needs: without it a new instance's memory is cleared, as now).
-			static const std::vector<RomSpec> tape{
-				{"Drumulator Save3.wav", 4011640, "6689301cae44974932961a9e36c3f931ffc5ac39", "e1ec9b9e", true}};
-			const auto found = romfolder::load(romfolder::location("drumulator"), tape);
 			return std::make_unique<DrumulatorProcessor>(
 				roms.find("drumulator_os_v3.00.12k"),
 				std::array<const juce::MemoryBlock *, 4>{roms.find("32401.1e"), roms.find("32412.3e"), roms.find("32403.4e"), roms.find("32404.5e")},
-				Artwork::load(roms, drumulator().artwork), found.find("Drumulator Save3.wav"));
+				Artwork::load(roms, drumulator().artwork), roms.find("Drumulator Save3.wav"));
 		},
 		// the rear's jacks after MIX OUT, in DrumulatorProcessor's order
 		{"LO TOM", "H/M TOMS", "CLAVE/COWB", "CLAP", "RIDE", "HATS", "SNARE/RIM", "BASS", "MET/TRIG"}};

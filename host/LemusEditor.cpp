@@ -225,11 +225,16 @@ struct Entry {
 		if (!loadable())
 			return "[ ] needs ROM";
 		for (const auto &r : missing)
-			if (r.optional)
+			if (r.optional && !r.extra)
 				return "[~] " + (r.mode.isNotEmpty() ? r.mode.toLowerCase() : "without " + r.name);
 		return utf8("[\xe2\x9c\x93] ready");
 	}
-	juce::Colour statusColour() const { return !loadable() ? col::muted : missing.empty() ? col::ok : col::warn; }
+	// Reduced: an optional ROM missing (an extra missing doesn't reduce it).
+	bool reduced() const
+	{
+		return std::any_of(missing.begin(), missing.end(), [](const lemus::RomSpec &r) { return !r.extra; });
+	}
+	juce::Colour statusColour() const { return !loadable() ? col::muted : !reduced() ? col::ok : col::warn; }
 };
 
 // The picker's table columns in a row's area: name, year, ROM status.
@@ -772,7 +777,7 @@ private:
 			} else {
 				m_romMissing = true;
 				l.status = utf8("not found \xc2\xb7 CRC ") + r.crc32 + utf8(" \xc2\xb7 SHA1 ") + r.sha1 + lemus::alternativesText(r, false);
-				l.colour = col::warn;
+				l.colour = r.extra ? col::muted : col::warn; // an extra: the machine is whole without it
 			}
 			m_roms.push_back(l);
 		}
@@ -1401,7 +1406,7 @@ public:
 			                           : "This session uses the " + info->name + ", but its ROMs aren't in your ROM folder. Its settings are kept: add them and Rescan.";
 		}
 		for (const auto &m : lemus::machines())
-			m_entries.push_back({&m, LemusProcessor::missingRoms(m),
+			m_entries.push_back({&m, LemusProcessor::missingRoms(m, true),
 			                     m.artwork.name.isNotEmpty() && !lemus::romfolder::findAllArtwork(lemus::romfolder::location(m.id), m.artwork).empty()});
 
 		m_search.setFont(mono(14.0f));

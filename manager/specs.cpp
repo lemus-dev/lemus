@@ -29,6 +29,8 @@ int main()
 			o->setProperty("optional", r.optional);
 			if (r.optional)
 				o->setProperty("without", r.without);
+			if (r.extra)
+				o->setProperty("extra", true); // whole without it: no [~] (RomSpec::extra)
 			if (!r.alternatives.empty()) {
 				juce::Array<juce::var> alts;
 				for (const auto &a : r.alternatives) {

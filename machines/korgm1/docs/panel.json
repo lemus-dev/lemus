@@ -1,0 +1,1459 @@
+{
+ "source": "Source: Wikimedia Commons, \"Korg M1 (2017-02-10 22.06.29 by deepsonic).jpg\" (2048 x 723 px, CC BY 2.0), a near-orthographic top view of a whole unit. Scale from the body's outline found in the image (x 24-2020 px, y 25-688 px) against the specification's 1058 x 356 mm: 1.887 px/mm across, 1.862 px/mm deep (the depth slightly foreshortened). Every position below is that photo's pixel coordinate read off zoomed crops with a 5-px grid (tools in the private notes), about +-1 px (+-0.6 mm). Round keys from a Hough transform of the key domes; the keyboard from its edges (36 white keys over 1569 px: 23.1 mm each). Colours are the photo's medians over each surface.",
+ "units": "mm from the body's top left corner, x to the right, y towards the player",
+ "width": 1058.0,
+ "height": 356.0,
+ "colours": {
+  "body": "#24232b",
+  "cheek": "#1f1e25",
+  "legend": "#9da0aa",
+  "bezel": "#0b0a08",
+  "lcd_frame": "#3a3a3e",
+  "lcd_glass": "#1f1d17",
+  "lcd_ink": "#b8d040",
+  "lcd_unlit": "#2a2c18",
+  "key": "#212228",
+  "key_rim": "#3d3e46",
+  "lamp": "#ff4a2a",
+  "rect_key": "#16161a",
+  "white_key": "#e6e6e5",
+  "black_key": "#1e1e27",
+  "ridge": "#34343c",
+  "slot": "#020204",
+  "slider_cap": "#18181c",
+  "slider_mark": "#7aa8e8",
+  "scale": "#8a8c94"
+ },
+ "legend_cap": 1.9,
+ "body": {
+  "corner": 9.0
+ },
+ "ridges": [
+  180.8,
+  186.2,
+  191.6,
+  196.0
+ ],
+ "keyboard": {
+  "box": [
+   194.0,
+   201.4,
+   831.5,
+   146.6
+  ],
+  "opening": [
+   191.3,
+   200.3,
+   835.7,
+   155.7
+  ],
+  "white": 36,
+  "first_note": 36,
+  "black_length": 99.4,
+  "black_width_of_white": 0.58
+ },
+ "joystick": {
+  "housing": [
+   55.1,
+   234.7,
+   99.1,
+   69.8
+  ],
+  "centre": [
+   104.9,
+   269.6
+  ],
+  "travel": 9.0,
+  "adc_x": 0,
+  "adc_y": 1
+ },
+ "sliders": [
+  {
+   "id": "MASTER VOLUME",
+   "param": "volume",
+   "slot": [
+    133.5,
+    87.0,
+    12.2,
+    68.2
+   ],
+   "cap": [
+    9.0,
+    24.2
+   ],
+   "travel": [
+    99.1,
+    143.1
+   ],
+   "scale_x": [
+    129.3,
+    133.0
+   ],
+   "bars": [
+    [
+     96.7,
+     109.0
+    ],
+    [
+     140.7,
+     154.7
+    ]
+   ],
+   "ticks": [
+    111.7,
+    115.1,
+    118.4,
+    121.8,
+    125.1,
+    128.5,
+    131.8,
+    135.2,
+    138.6
+   ],
+   "label": [
+    {
+     "text": "MASTER",
+     "at": [
+      139.6,
+      88.6
+     ]
+    },
+    {
+     "text": "VOLUME",
+     "at": [
+      139.6,
+      92.4
+     ]
+    }
+   ]
+  },
+  {
+   "id": "VALUE",
+   "adc": 5,
+   "slot": [
+    352.9,
+    96.1,
+    9.5,
+    58.5
+   ],
+   "cap": [
+    7.9,
+    24.2
+   ],
+   "travel": [
+    108.2,
+    142.6
+   ],
+   "scale_x": [
+    347.1,
+    350.8
+   ],
+   "bars": [
+    [
+     96.1,
+     109.6
+    ],
+    [
+     140.7,
+     154.7
+    ]
+   ],
+   "ticks": [
+    112.2,
+    115.6,
+    118.9,
+    122.2,
+    125.6,
+    128.9,
+    132.2,
+    135.6,
+    138.9
+   ],
+   "label": [
+    {
+     "text": "VALUE",
+     "at": [
+      356.9,
+      94.0
+     ]
+    }
+   ]
+  }
+ ],
+ "round_keys": [
+  {
+   "id": "INT",
+   "c": [
+    290.1,
+    99.6
+   ],
+   "d": 10.9,
+   "switch": [
+    0,
+    2
+   ],
+   "label": {
+    "text": "INT",
+    "at": [
+     290.1,
+     89.7
+    ]
+   }
+  },
+  {
+   "id": "CARD",
+   "c": [
+    307.9,
+    99.6
+   ],
+   "d": 10.9,
+   "switch": [
+    0,
+    3
+   ],
+   "label": {
+    "text": "CARD",
+    "at": [
+     307.9,
+     89.7
+    ]
+   }
+  },
+  {
+   "id": "COMBI",
+   "c": [
+    290.1,
+    117.9
+   ],
+   "d": 10.9,
+   "switch": [
+    0,
+    4
+   ],
+   "lamp": [
+    14,
+    4
+   ],
+   "label": {
+    "text": "COMBI",
+    "at": [
+     290.1,
+     108.5
+    ]
+   }
+  },
+  {
+   "id": "EDIT COMBI",
+   "c": [
+    307.9,
+    117.9
+   ],
+   "d": 10.9,
+   "switch": [
+    0,
+    5
+   ],
+   "lamp": [
+    5,
+    4
+   ],
+   "label": {
+    "text": "EDIT COMBI",
+    "at": [
+     307.9,
+     108.5
+    ]
+   }
+  },
+  {
+   "id": "PROG",
+   "c": [
+    290.1,
+    135.6
+   ],
+   "d": 10.9,
+   "switch": [
+    1,
+    2
+   ],
+   "lamp": [
+    14,
+    5
+   ],
+   "label": {
+    "text": "PROG",
+    "at": [
+     290.1,
+     126.7
+    ]
+   }
+  },
+  {
+   "id": "EDIT PROG",
+   "c": [
+    307.9,
+    135.6
+   ],
+   "d": 10.9,
+   "switch": [
+    1,
+    3
+   ],
+   "lamp": [
+    5,
+    5
+   ],
+   "label": {
+    "text": "EDIT PROG",
+    "at": [
+     307.9,
+     126.7
+    ]
+   }
+  },
+  {
+   "id": "SEQ",
+   "c": [
+    290.1,
+    154.7
+   ],
+   "d": 10.9,
+   "switch": [
+    1,
+    4
+   ],
+   "lamp": [
+    14,
+    6
+   ],
+   "label": {
+    "text": "SEQ",
+    "at": [
+     290.1,
+     145.5
+    ]
+   }
+  },
+  {
+   "id": "GLOBAL",
+   "c": [
+    307.9,
+    154.7
+   ],
+   "d": 10.9,
+   "switch": [
+    1,
+    5
+   ],
+   "lamp": [
+    5,
+    6
+   ],
+   "label": {
+    "text": "GLOBAL",
+    "at": [
+     307.9,
+     145.5
+    ]
+   }
+  },
+  {
+   "id": "7",
+   "c": [
+    653.9,
+    98.3
+   ],
+   "d": 10.9,
+   "switch": [
+    5,
+    2
+   ],
+   "label": {
+    "text": "7",
+    "at": [
+     653.9,
+     88.6
+    ]
+   }
+  },
+  {
+   "id": "8",
+   "c": [
+    672.5,
+    98.3
+   ],
+   "d": 10.9,
+   "switch": [
+    5,
+    3
+   ],
+   "label": {
+    "text": "8",
+    "at": [
+     672.5,
+     88.6
+    ]
+   }
+  },
+  {
+   "id": "9",
+   "c": [
+    690.8,
+    98.3
+   ],
+   "d": 10.9,
+   "switch": [
+    5,
+    4
+   ],
+   "label": {
+    "text": "9",
+    "at": [
+     690.8,
+     88.6
+    ]
+   }
+  },
+  {
+   "id": "4",
+   "c": [
+    653.9,
+    116.8
+   ],
+   "d": 10.9,
+   "switch": [
+    4,
+    4
+   ],
+   "label": {
+    "text": "4",
+    "at": [
+     653.9,
+     107.4
+    ]
+   }
+  },
+  {
+   "id": "5",
+   "c": [
+    672.5,
+    116.8
+   ],
+   "d": 10.9,
+   "switch": [
+    5,
+    0
+   ],
+   "label": {
+    "text": "5",
+    "at": [
+     672.5,
+     107.4
+    ]
+   }
+  },
+  {
+   "id": "6",
+   "c": [
+    690.8,
+    116.8
+   ],
+   "d": 10.9,
+   "switch": [
+    5,
+    1
+   ],
+   "label": {
+    "text": "6",
+    "at": [
+     690.8,
+     107.4
+    ]
+   }
+  },
+  {
+   "id": "1",
+   "c": [
+    653.9,
+    135.3
+   ],
+   "d": 10.9,
+   "switch": [
+    4,
+    1
+   ],
+   "label": {
+    "text": "1",
+    "at": [
+     653.9,
+     125.9
+    ]
+   }
+  },
+  {
+   "id": "2",
+   "c": [
+    672.5,
+    135.3
+   ],
+   "d": 10.9,
+   "switch": [
+    4,
+    2
+   ],
+   "label": {
+    "text": "2",
+    "at": [
+     672.5,
+     125.9
+    ]
+   }
+  },
+  {
+   "id": "3",
+   "c": [
+    690.8,
+    135.3
+   ],
+   "d": 10.9,
+   "switch": [
+    4,
+    3
+   ],
+   "label": {
+    "text": "3",
+    "at": [
+     690.8,
+     125.9
+    ]
+   }
+  },
+  {
+   "id": "BANK HOLD",
+   "c": [
+    653.9,
+    154.1
+   ],
+   "d": 10.9,
+   "switch": [
+    3,
+    0
+   ],
+   "lamp": [
+    3,
+    4
+   ],
+   "label": {
+    "text": "BANK HOLD",
+    "at": [
+     653.9,
+     145.0
+    ]
+   }
+  },
+  {
+   "id": "0",
+   "c": [
+    672.5,
+    154.1
+   ],
+   "d": 10.9,
+   "switch": [
+    4,
+    0
+   ],
+   "label": {
+    "text": "0",
+    "at": [
+     672.5,
+     145.0
+    ]
+   }
+  },
+  {
+   "id": "COMPARE",
+   "c": [
+    690.8,
+    154.1
+   ],
+   "d": 10.9,
+   "switch": [
+    3,
+    1
+   ],
+   "lamp": [
+    3,
+    5
+   ],
+   "label": {
+    "text": "COMPARE",
+    "at": [
+     690.8,
+     145.0
+    ]
+   }
+  },
+  {
+   "id": "REC",
+   "c": [
+    709.1,
+    135.3
+   ],
+   "d": 10.9,
+   "switch": [
+    3,
+    2
+   ],
+   "lamp": [
+    3,
+    6
+   ],
+   "label": {
+    "text": "REC",
+    "at": [
+     716.5,
+     135.6
+    ],
+    "align": "left"
+   }
+  },
+  {
+   "id": "START/STOP",
+   "c": [
+    709.1,
+    154.1
+   ],
+   "d": 10.9,
+   "switch": [
+    3,
+    3
+   ],
+   "lamp": [
+    3,
+    7
+   ],
+   "label": {
+    "text": "START/STOP",
+    "at": [
+     716.5,
+     154.4
+    ],
+    "align": "left"
+   }
+  }
+ ],
+ "rect_keys": [
+  {
+   "id": "UP",
+   "box": [
+    374.7,
+    102.0,
+    15.4,
+    6.4
+   ],
+   "switch": [
+    2,
+    0
+   ],
+   "label": {
+    "text": "UP",
+    "at": [
+     382.4,
+     98.8
+    ]
+   }
+  },
+  {
+   "id": "DOWN",
+   "box": [
+    374.7,
+    115.5,
+    15.4,
+    7.0
+   ],
+   "switch": [
+    2,
+    1
+   ],
+   "label": {
+    "text": "DOWN",
+    "at": [
+     382.4,
+     113.6
+    ]
+   }
+  },
+  {
+   "id": "PAGE+",
+   "box": [
+    593.0,
+    102.0,
+    16.4,
+    6.4
+   ],
+   "switch": [
+    6,
+    5
+   ],
+   "label": {
+    "text": "PAGE +",
+    "at": [
+     601.2,
+     97.7
+    ]
+   }
+  },
+  {
+   "id": "PAGE-",
+   "box": [
+    593.0,
+    116.0,
+    16.4,
+    7.0
+   ],
+   "switch": [
+    6,
+    4
+   ],
+   "label": {
+    "text": "PAGE −",
+    "at": [
+     601.2,
+     112.5
+    ]
+   }
+  },
+  {
+   "id": "A",
+   "box": [
+    415.5,
+    142.9,
+    18.0,
+    4.3
+   ],
+   "switch": [
+    2,
+    2
+   ],
+   "label": {
+    "text": "A",
+    "at": [
+     424.5,
+     139.6
+    ]
+   }
+  },
+  {
+   "id": "B",
+   "box": [
+    434.8,
+    142.9,
+    18.0,
+    4.3
+   ],
+   "switch": [
+    2,
+    3
+   ],
+   "label": {
+    "text": "B",
+    "at": [
+     443.8,
+     139.6
+    ]
+   }
+  },
+  {
+   "id": "C",
+   "box": [
+    454.1,
+    142.9,
+    18.0,
+    4.3
+   ],
+   "switch": [
+    2,
+    4
+   ],
+   "label": {
+    "text": "C",
+    "at": [
+     463.1,
+     139.6
+    ]
+   }
+  },
+  {
+   "id": "D",
+   "box": [
+    473.3,
+    142.9,
+    18.0,
+    4.3
+   ],
+   "switch": [
+    2,
+    5
+   ],
+   "label": {
+    "text": "D",
+    "at": [
+     482.4,
+     139.6
+    ]
+   }
+  },
+  {
+   "id": "E",
+   "box": [
+    492.6,
+    142.9,
+    18.0,
+    4.3
+   ],
+   "switch": [
+    6,
+    0
+   ],
+   "label": {
+    "text": "E",
+    "at": [
+     501.6,
+     139.6
+    ]
+   }
+  },
+  {
+   "id": "F",
+   "box": [
+    511.9,
+    142.9,
+    18.0,
+    4.3
+   ],
+   "switch": [
+    6,
+    1
+   ],
+   "label": {
+    "text": "F",
+    "at": [
+     520.9,
+     139.6
+    ]
+   }
+  },
+  {
+   "id": "G",
+   "box": [
+    531.2,
+    142.9,
+    18.0,
+    4.3
+   ],
+   "switch": [
+    6,
+    2
+   ],
+   "label": {
+    "text": "G",
+    "at": [
+     540.2,
+     139.6
+    ]
+   }
+  },
+  {
+   "id": "H",
+   "box": [
+    550.5,
+    142.9,
+    18.0,
+    4.3
+   ],
+   "switch": [
+    6,
+    3
+   ],
+   "label": {
+    "text": "H",
+    "at": [
+     559.5,
+     139.6
+    ]
+   }
+  }
+ ],
+ "arrows": [
+  {
+   "dir": "up",
+   "box": [
+    393.2,
+    102.6,
+    2.6,
+    5.9
+   ]
+  },
+  {
+   "dir": "down",
+   "box": [
+    393.2,
+    116.5,
+    2.6,
+    5.4
+   ]
+  }
+ ],
+ "lcd": {
+  "bezel": [
+   341.8,
+   87.5,
+   278.7,
+   73.0
+  ],
+  "frame": [
+   404.9,
+   95.6,
+   173.8,
+   27.9
+  ],
+  "glass": [
+   413.9,
+   99.9,
+   155.8,
+   20.9
+  ],
+  "text": [
+   415.5,
+   104.2,
+   148.9,
+   11.8
+  ],
+  "columns": 40,
+  "rows": 2
+ },
+ "card_slot": {
+  "box": [
+   718.1,
+   42.4,
+   58.8,
+   8.1
+  ],
+  "label": {
+   "text": "PROG/SEQ DATA",
+   "at": [
+    748.8,
+    39.5
+   ]
+  }
+ },
+ "texts": [
+  {
+   "text": "CURSOR POSITION",
+   "at": [
+    492.3,
+    152.5
+   ],
+   "cap": 1.6
+  },
+  {
+   "text": "SEQ",
+   "at": [
+    744.0,
+    145.4
+   ],
+   "align": "left"
+  },
+  {
+   "text": "AI SYNTHESIS SYSTEM",
+   "at": [
+    1028.6,
+    145.9
+   ],
+   "align": "right",
+   "cap": 1.6
+  },
+  {
+   "text": "VARIABLE DIGITAL FILTER",
+   "at": [
+    1028.6,
+    150.4
+   ],
+   "align": "right",
+   "cap": 1.6
+  },
+  {
+   "text": "MULTI DIGITAL EFFECTOR",
+   "at": [
+    1028.6,
+    155.4
+   ],
+   "align": "right",
+   "cap": 1.6
+  },
+  {
+   "text": "8 TRACK SEQUENCER",
+   "at": [
+    1028.6,
+    160.2
+   ],
+   "align": "right",
+   "cap": 1.6
+  }
+ ],
+ "lines": [
+  {
+   "from": [
+    723.9,
+    135.7
+   ],
+   "to": [
+    740.7,
+    135.7
+   ]
+  },
+  {
+   "from": [
+    740.7,
+    135.7
+   ],
+   "to": [
+    740.7,
+    154.3
+   ]
+  },
+  {
+   "from": [
+    736.1,
+    154.3
+   ],
+   "to": [
+    740.7,
+    154.3
+   ]
+  }
+ ],
+ "line_width": 0.4,
+ "logos": [
+  {
+   "place": "maker",
+   "mark": "korg",
+   "label": "KORG logo",
+   "box": [
+    996.8,
+    33.7,
+    31.8,
+    11.1
+   ]
+  },
+  {
+   "place": "name",
+   "mark": "m1",
+   "label": "M1 logo",
+   "box": [
+    979.2,
+    88.6,
+    49.8,
+    31.3
+   ]
+  },
+  {
+   "place": "badge",
+   "mark": "music_workstation",
+   "label": "MUSIC WORKSTATION badge",
+   "box": [
+    949.1,
+    125.0,
+    79.9,
+    12.9
+   ]
+  }
+ ],
+ "rear": {
+  "width": 1058.0,
+  "height": 97.8,
+  "colour": "#1f1e24",
+  "ac_inlet": [
+   43.7,
+   42.2,
+   52.2,
+   24.5
+  ],
+  "ac_label": {
+   "text": "~ACV",
+   "at": [
+    71.6,
+    37.5
+   ]
+  },
+  "power": {
+   "box": [
+    103.3,
+    50.3,
+    16.2,
+    9.6
+   ],
+   "label": {
+    "text": "POWER",
+    "at": [
+     112.1,
+     43.7
+    ]
+   },
+   "on_off": {
+    "text": "ON  OFF",
+    "at": [
+     112.5,
+     47.3
+    ]
+   }
+  },
+  "plate": [
+   163.4,
+   40.3,
+   56.7,
+   31.1
+  ],
+  "screws": [
+   [
+    149.0,
+    54.4
+   ],
+   [
+    233.3,
+    54.1
+   ],
+   [
+    707.7,
+    40.6
+   ],
+   [
+    780.9,
+    40.6
+   ],
+   [
+    798.2,
+    45.5
+   ],
+   [
+    859.5,
+    44.7
+   ],
+   [
+    927.7,
+    44.7
+   ],
+   [
+    1008.0,
+    44.1
+   ]
+  ],
+  "card_slot": {
+   "box": [
+    398.1,
+    56.5,
+    58.3,
+    5.7
+   ],
+   "label": {
+    "text": "PCM DATA",
+    "at": [
+     425.6,
+     47.5
+    ]
+   }
+  },
+  "jacks": [
+   {
+    "id": "MIDI THRU",
+    "kind": "din",
+    "c": [
+     721.8,
+     39.9
+    ],
+    "d": 14.8,
+    "label": {
+     "text": "THRU",
+     "at": [
+      721.8,
+      53.0
+     ]
+    },
+    "tip": "MIDI THRU: not connected"
+   },
+   {
+    "id": "MIDI OUT",
+    "kind": "din",
+    "c": [
+     744.1,
+     39.9
+    ],
+    "d": 14.8,
+    "label": {
+     "text": "OUT",
+     "at": [
+      744.1,
+      53.0
+     ]
+    },
+    "tip": "MIDI OUT: the plugin's MIDI output"
+   },
+   {
+    "id": "MIDI IN",
+    "kind": "din",
+    "c": [
+     766.1,
+     39.9
+    ],
+    "d": 14.8,
+    "label": {
+     "text": "IN",
+     "at": [
+      766.1,
+      53.0
+     ]
+    },
+    "tip": "MIDI IN: your DAW's MIDI, along with the 61 keys"
+   },
+   {
+    "id": "DAMPER",
+    "kind": "jack",
+    "c": [
+     869.0,
+     44.1
+    ],
+    "d": 10.3,
+    "label": {
+     "text": "DAMPER",
+     "at": [
+      867.6,
+      35.6
+     ]
+    },
+    "tip": "DAMPER: not connected (MIDI CC 64 does it)"
+   },
+   {
+    "id": "ASSIGNABLE PEDAL/SW 2",
+    "kind": "jack",
+    "c": [
+     889.2,
+     44.1
+    ],
+    "d": 10.3,
+    "label": {
+     "text": "2",
+     "at": [
+      890.6,
+      34.9
+     ]
+    },
+    "tip": "ASSIGNABLE PEDAL/SW 2: not connected"
+   },
+   {
+    "id": "ASSIGNABLE PEDAL/SW 1",
+    "kind": "jack",
+    "c": [
+     909.4,
+     44.1
+    ],
+    "d": 10.3,
+    "label": {
+     "text": "1",
+     "at": [
+      910.0,
+      34.9
+     ]
+    },
+    "tip": "ASSIGNABLE PEDAL/SW 1: not connected"
+   },
+   {
+    "id": "OUTPUT 4",
+    "kind": "jack",
+    "c": [
+     937.8,
+     44.1
+    ],
+    "d": 10.3,
+    "label": {
+     "text": "4",
+     "at": [
+      938.5,
+      34.9
+     ]
+    },
+    "tip": "OUTPUT 4: the plugin's Out 4 bus"
+   },
+   {
+    "id": "OUTPUT 3",
+    "kind": "jack",
+    "c": [
+     958.0,
+     44.1
+    ],
+    "d": 10.3,
+    "label": {
+     "text": "3",
+     "at": [
+      959.0,
+      34.9
+     ]
+    },
+    "tip": "OUTPUT 3: the plugin's Out 3 bus"
+   },
+   {
+    "id": "OUTPUT 2/R",
+    "kind": "jack",
+    "c": [
+     977.6,
+     44.1
+    ],
+    "d": 10.3,
+    "label": {
+     "text": "2/R",
+     "at": [
+      979.1,
+      34.9
+     ]
+    },
+    "tip": "OUTPUT 2/R: the plugin's main output, right"
+   },
+   {
+    "id": "OUTPUT 1/L",
+    "kind": "jack",
+    "c": [
+     997.9,
+     44.1
+    ],
+    "d": 10.3,
+    "label": {
+     "text": "1/L",
+     "at": [
+      999.0,
+      34.9
+     ]
+    },
+    "tip": "OUTPUT 1/L: the plugin's main output, left"
+   },
+   {
+    "id": "PHONES",
+    "kind": "jack",
+    "c": [
+     1017.4,
+     44.1
+    ],
+    "d": 10.3,
+    "label": {
+     "text": "PHONES",
+     "at": [
+      1018.8,
+      34.9
+     ]
+    },
+    "tip": "PHONES: not connected"
+   }
+  ],
+  "contrast": {
+   "c": [
+    829.0,
+    44.7
+   ],
+   "d": 5.4,
+   "label": {
+    "text": "CONTRAST",
+    "at": [
+     829.2,
+     35.9
+    ]
+   }
+  },
+  "texts": [
+   {
+    "text": "MIDI",
+    "at": [
+     744.1,
+     56.3
+    ]
+   },
+   {
+    "text": "ASS.PEDAL/SW",
+    "at": [
+     898.7,
+     53.3
+    ]
+   },
+   {
+    "text": "OUTPUT",
+    "at": [
+     966.8,
+     51.9
+    ]
+   }
+  ],
+  "lines": [
+   [
+    [
+     721.0,
+     56.3
+    ],
+    [
+     738.7,
+     56.3
+    ]
+   ],
+   [
+    [
+     748.8,
+     56.3
+    ],
+    [
+     766.4,
+     56.3
+    ]
+   ],
+   [
+    [
+     936.4,
+     51.9
+    ],
+    [
+     959.7,
+     51.9
+    ]
+   ],
+   [
+    [
+     974.2,
+     51.9
+    ],
+    [
+     997.5,
+     51.9
+    ]
+   ]
+  ],
+  "logos": [
+   {
+    "place": "rear_name",
+    "mark": "rear_m1",
+    "label": "M1 (rear)",
+    "box": [
+     259.9,
+     36.2,
+     105.3,
+     54.8
+    ]
+   },
+   {
+    "place": "rear_maker",
+    "mark": "rear_korg",
+    "label": "KORG logo (rear)",
+    "box": [
+     491.0,
+     36.2,
+     189.0,
+     54.8
+    ]
+   }
+  ]
+ }
+}

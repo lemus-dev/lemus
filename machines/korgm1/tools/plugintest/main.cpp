@@ -1,0 +1,349 @@
+// Headless test of the Korg M1's processor: it boots with the factory programs, MIDI plays it,
+// a session keeps the battery RAM, it sleeps with exact zeros and wakes, the same session and MIDI
+// give the same output, and random MIDI leaves it finite and bounded. Needs the ROMs from the
+// private folder.
+//
+//   korgm1plugintest [--snapshot out.png [--rear | --whole] [--scale S]]
+//   korgm1plugintest --save-state PROGRAM FILE   a new unit's state on factory program PROGRAM
+//                                                (for scenes: private, as it holds Korg's programs)
+#include "ArtworkPlaces.h"
+#include "HardwareView.h"
+#include "PluginProcessor.h"
+
+#include <cmath>
+#include <cstdio>
+#include <random>
+
+namespace {
+
+int g_failures = 0;
+void check(bool ok, const char *what)
+{
+	std::printf("  %s  %s\n", ok ? "ok  " : "FAIL", what);
+	if (!ok)
+		++g_failures;
+}
+
+constexpr double kRate = 48000.0;
+constexpr int kBlock = 480;
+const char *const kNames[] = {"rev19-ic32-880319.bin", "rev19-ic23-880219.bin", "ic36.bin", "ic37.bin", "ic38.bin", "ic39.bin",
+                              "ic40.bin", "ic41.bin", "ic42.bin", "ic43.bin", "ic30.bin", "hd44780_a00.bin", "M1preld.syx"};
+juce::MemoryBlock g_files[13];
+
+// The artwork places' files from the private folder (korgm1/artwork/<place>.svg), for snapshots.
+lemus::Artwork privateArtwork()
+{
+	const auto spec = korgm1::artworkSpec();
+	const juce::File dir(juce::String(LEMUS_PRIVATE_DIR) + "/korgm1/artwork");
+	lemus::RomSet files;
+	for (const auto &place : spec.places)
+	{
+		juce::MemoryBlock b;
+		if (dir.getChildFile(place.id + ".svg").loadFileAsData(b))
+			files.add(lemus::ArtworkSpec::key(place.id), b);
+	}
+	return lemus::Artwork::load(files, spec);
+}
+
+std::unique_ptr<KorgM1Processor> make(bool preload = true, lemus::Artwork artwork = {})
+{
+	std::vector<const juce::MemoryBlock *> pcm;
+	for (int i = 2; i < 10; ++i)
+		pcm.push_back(&g_files[i]);
+	auto p = std::make_unique<KorgM1Processor>(&g_files[0], &g_files[1], pcm, &g_files[10], &g_files[11], preload ? &g_files[12] : nullptr,
+	                                           std::move(artwork));
+	p->setPlayConfigDetails(0, 2, kRate, kBlock);
+	p->prepareToPlay(kRate, kBlock);
+	return p;
+}
+
+// Renders `seconds`, with `events` (sample position, message) into it.
+juce::AudioBuffer<float> run(KorgM1Processor &p, double seconds, const std::vector<std::pair<int, juce::MidiMessage>> &events = {}, int channels = 2)
+{
+	const int n = int(seconds * kRate);
+	juce::AudioBuffer<float> out(channels, n);
+	out.clear();
+	juce::MidiBuffer midi;
+	for (int at = 0; at < n; at += kBlock) {
+		const int len = std::min(kBlock, n - at);
+		midi.clear();
+		for (const auto &e : events)
+			if (e.first >= at && e.first < at + len)
+				midi.addEvent(e.second, e.first - at);
+		juce::AudioBuffer<float> block(channels, len);
+		p.processBlock(block, midi);
+		for (int ch = 0; ch < channels; ++ch)
+			out.copyFrom(ch, at, block, ch, 0, len);
+	}
+	return out;
+}
+
+float peakDb(const juce::AudioBuffer<float> &b, int from, int to)
+{
+	float m = 0;
+	for (int ch = 0; ch < b.getNumChannels(); ++ch)
+		for (int i = from; i < to; ++i)
+			m = std::max(m, std::abs(b.getSample(ch, i)));
+	return 20 * std::log10(m + 1e-30f);
+}
+
+bool allZero(const juce::AudioBuffer<float> &b, int from, int to)
+{
+	for (int ch = 0; ch < b.getNumChannels(); ++ch)
+		for (int i = from; i < to; ++i)
+			if (b.getSample(ch, i) != 0.0f)
+				return false;
+	return true;
+}
+
+std::vector<std::pair<int, juce::MidiMessage>> note(double at, double len, int key, int vel = 100)
+{
+	return {{int(at * kRate), juce::MidiMessage::noteOn(1, key, juce::uint8(vel))}, {int((at + len) * kRate), juce::MidiMessage::noteOff(1, key)}};
+}
+
+} // namespace
+
+int main(int argc, char **argv)
+{
+	juce::ScopedJuceInitialiser_GUI gui;
+	const juce::File dir(juce::String(LEMUS_PRIVATE_DIR) + "/roms/korgm1");
+	for (int i = 0; i < 13; ++i)
+		dir.getChildFile(kNames[i]).loadFileAsData(g_files[i]);
+	for (int i = 0; i < 12; ++i)
+		if (g_files[i].getSize() == 0) {
+			std::printf("no %s in %s: skipped\n", kNames[i], dir.getFullPathName().toRawUTF8());
+			return 0;
+		}
+
+	if (argc > 3 && juce::String(argv[1]) == "--save-state") {
+		auto q = make();
+		run(*q, 0.3, {{0, juce::MidiMessage::programChange(1, juce::String(argv[2]).getIntValue())}});
+		run(*q, 0.5);
+		juce::MemoryBlock machineState;
+		q->getStateInformation(machineState);
+		// as the plugin saves it: the Lemus shell's ValueTree around the machine's own state
+		// (host/LemusProcessor.cpp)
+		juce::ValueTree shell("LEMUS");
+		shell.setProperty("version", 1, nullptr);
+		shell.setProperty("machine", "korgm1", nullptr);
+		shell.setProperty("state", machineState, nullptr);
+		juce::MemoryBlock state;
+		{
+			juce::MemoryOutputStream out(state, false);
+			shell.writeToStream(out);
+		}
+		juce::File(argv[3]).replaceWithData(state.getData(), state.getSize());
+		std::printf("state on program %s (%s) written to %s\n", argv[2], q->lcdLine(0).c_str(), argv[3]);
+		return 0;
+	}
+
+	std::printf("\nBoot\n");
+	auto p = make();
+	check(p->romsLoaded() && p->factoryPrograms(), "it loads with the ROMs and the factory programs");
+	run(*p, 0.5);
+	check(p->lcdLine(0).find("Universe") != std::string::npos || p->lcdLine(1).find("Universe") != std::string::npos,
+	      "program 00 is the factory's Universe on the LCD");
+	std::printf("    LCD: [%s] [%s]\n", p->lcdLine(0).c_str(), p->lcdLine(1).c_str());
+	check(p->getLatencySamples() > 0, "it reports its latency");
+	{
+		// a host's typed text comes back as the value its readout showed
+		auto *vol = p->params().getParameter("volume");
+		auto *con = p->params().getParameter("contrast");
+		check(std::abs(vol->getValueForText("5.00") - 0.5f) < 1e-6f && vol->getText(vol->getValueForText("5.00"), 16) == "5.00" &&
+		          std::abs(con->getValueForText("2.50") - 0.25f) < 1e-6f && con->getText(con->getValueForText("2.50"), 16) == "2.50",
+		      "parameter text round-trips (\"5.00\" is MASTER VOLUME half way, \"2.50\" CONTRAST a quarter)");
+	}
+	if (argc > 2 && juce::String(argv[1]) == "--snapshot") {
+		auto shown = make(true, privateArtwork());
+		run(*shown, 0.5);
+		korgm1::HardwareView view(*shown);
+		view.setBounds(0, 0, korgm1::HardwareView::kWidth, korgm1::HardwareView::kHeight);
+		view.showRear(argc > 3 && juce::String(argv[3]) == "--rear");
+		view.showWhole(argc > 3 && juce::String(argv[3]) == "--whole");
+		// the LCD as the timer would copy it
+		for (int i = 0; i < 3; ++i)
+			view.repaint();
+		float scale = 1.0f;   // --scale S: drawn at S screen pixels a view pixel (the LCD's dots follow it)
+		for (int i = 3; i + 1 < argc; ++i)
+			if (juce::String(argv[i]) == "--scale")
+				scale = juce::String(argv[i + 1]).getFloatValue();
+		juce::Image img(juce::Image::ARGB, int(std::ceil(float(korgm1::HardwareView::kWidth) * scale)), int(std::ceil(float(korgm1::HardwareView::kHeight) * scale)), true);
+		{
+			juce::Graphics g(img);
+			g.addTransform(juce::AffineTransform::scale(scale));
+			view.refreshForSnapshot();
+			view.paintEntireComponent(g, false);
+		}
+		juce::File(argv[2]).deleteFile();
+		juce::FileOutputStream os{juce::File(argv[2])};
+		juce::PNGImageFormat().writeImageToStream(img, os);
+		std::printf("    panel drawn to %s\n", argv[2]);
+	}
+
+	std::printf("\nPlaying\n");
+	{
+		auto a = run(*p, 4.0, note(0.1, 1.0, 60));
+		check(peakDb(a, int(0.1 * kRate), int(1.1 * kRate)) > -30, "MIDI plays it");
+		// Piano 16' (a short delay and a small hall): the note goes after its note-off
+		auto b = run(*p, 5.0, {{0, juce::MidiMessage::programChange(1, 1)}, {int(0.5 * kRate), juce::MidiMessage::noteOn(1, 60, juce::uint8(100))},
+		                       {int(1.5 * kRate), juce::MidiMessage::noteOff(1, 60)}});
+		check(peakDb(b, int(4.5 * kRate), int(5.0 * kRate)) < peakDb(b, int(0.5 * kRate), int(1.5 * kRate)) - 40, "a note dies away after its note-off");
+		// a host's tuning SysEx at Play (Logic and GarageBand send about 420 bytes) doesn't hold the
+		// first note back: it isn't Korg's, so it never reaches MIDI IN
+		auto onset = [](bool sysex) {
+			auto u = make();
+			run(*u, 0.5);
+			std::vector<std::pair<int, juce::MidiMessage>> ev;
+			if (sysex)
+			{
+				std::vector<uint8_t> t(418, 0x10);
+				t[0] = 0x7f, t[1] = 0x7f, t[2] = 0x08;
+				ev.push_back({0, juce::MidiMessage::createSysExMessage(t.data(), int(t.size()))});
+			}
+			ev.push_back({0, juce::MidiMessage::noteOn(1, 60, juce::uint8(100))});
+			const auto a = run(*u, 1.0, ev);
+			for (int i = 0; i < a.getNumSamples(); i++)
+				if (std::abs(a.getSample(0, i)) > 0.01f)
+					return i;
+			return -1;
+		};
+		const int plain = onset(false), after = onset(true);
+		std::printf("    first note at %.1f ms; after a 420-byte tuning SysEx at %.1f ms\n", plain * 1000.0 / kRate, after * 1000.0 / kRate);
+		check(plain >= 0 && after == plain, "a host's tuning SysEx doesn't delay the first note");
+	}
+	std::printf("\nSleep\n");
+	{
+		auto q = make();
+		run(*q, 0.5);
+		auto quiet = run(*q, 1.0);
+		check(q->asleep() && allZero(quiet, int(0.5 * kRate), quiet.getNumSamples()), "idle, it sleeps with exact zeros");
+		auto a = run(*q, 2.0, note(0.0, 0.5, 64));
+		check(!q->asleep() || peakDb(a, 0, int(0.5 * kRate)) > -30, "a note wakes it");
+		auto fresh = make();
+		run(*fresh, 0.5);
+		run(*fresh, 1.0);
+		auto b = run(*fresh, 2.0, note(0.0, 0.5, 64));
+		const float pa = peakDb(a, 0, int(0.6 * kRate)), pb = peakDb(b, 0, int(0.6 * kRate));
+		std::printf("    after sleep %.2f dB, never slept %.2f dB\n", pa, pb);
+		check(std::abs(pa - pb) < 0.5f, "and sounds as it does without sleeping (peak within 0.5 dB)");
+		auto tail = run(*q, 20.0);
+		check(q->asleep(), "it goes back to sleep once the tail has gone");
+	}
+	std::printf("\nSessions\n");
+	{
+		auto a = make();
+		auto ram = a->ram();
+		ram[0xc820 + 5 * 143] = 'Q';
+		a->setRam(ram);   // a power-on with that RAM
+		run(*a, 0.3, {{0, juce::MidiMessage::programChange(1, 27)}});
+		run(*a, 0.5);
+		juce::MemoryBlock state;
+		a->getStateInformation(state);
+		auto b = make();
+		b->setStateInformation(state.getData(), int(state.getSize()));
+		auto c = make();
+		c->setStateInformation(state.getData(), int(state.getSize()));
+		check(b->ram().size() == ram.size() && b->ram()[size_t(0xc820 + 5 * 143)] == 'Q', "a session brings back the battery RAM");
+		const auto rb = run(*b, 3.0, note(0.2, 1.0, 57));
+		const auto rc = run(*c, 3.0, note(0.2, 1.0, 57));
+		bool same = true;
+		for (int ch = 0; ch < 2; ++ch)
+			for (int i = 0; i < rb.getNumSamples(); ++i)
+				same = same && rb.getSample(ch, i) == rc.getSample(ch, i);
+		check(same, "the same session and MIDI give the same output, bit for bit");
+		run(*b, 0.1);
+		std::printf("    LCD after load: [%s] [%s]\n", b->lcdLine(0).c_str(), b->lcdLine(1).c_str());
+		check(b->lcdLine(0).find("Strings") != std::string::npos || b->lcdLine(1).find("Strings") != std::string::npos,
+		      "and the program it was on (27 Strings)");
+	}
+	std::printf("\nMIDI OUT\n");
+	{
+		auto a = make();
+		run(*a, 0.3);
+		std::vector<juce::MidiMessage> out;
+		auto pump = [&](double seconds) {
+			const int n = int(seconds * kRate);
+			for (int at = 0; at < n; at += kBlock) {
+				juce::AudioBuffer<float> block(2, kBlock);
+				juce::MidiBuffer midi;
+				a->processBlock(block, midi);
+				for (const auto m : midi)
+					out.push_back(m.getMessage());
+			}
+		};
+		// the pad: 2, then 7 (row 4 column 2, row 5 column 2)
+		a->setPanelKey(4, 2, true);
+		pump(0.1);
+		a->setPanelKey(4, 2, false);
+		pump(0.1);
+		a->setPanelKey(5, 2, true);
+		pump(0.1);
+		a->setPanelKey(5, 2, false);
+		pump(0.5);
+		bool pc = false;
+		for (const auto &m : out)
+			if (m.isProgramChange() && m.getProgramChangeNumber() == 27)
+				pc = true;
+		std::printf("    %zu messages out; LCD [%s]\n", out.size(), a->lcdLine(0).c_str());
+		check(pc, "picking program 27 on the panel sends program change 27");
+	}
+	std::printf("\nPOWER\n");
+	{
+		auto a = make();
+		run(*a, 0.3, {{0, juce::MidiMessage::programChange(1, 27)}});
+		run(*a, 0.3);
+		a->setPower(false);
+		const auto off = run(*a, 1.0, note(0.1, 0.5, 60));
+		check(!a->powered() && allZero(off, 0, off.getNumSamples()) && a->panelState().lcd[0][0] == ' ', "off: silent, the LCD dark");
+		juce::MemoryBlock state;
+		a->getStateInformation(state);
+		auto b = make();
+		b->setStateInformation(state.getData(), int(state.getSize()));
+		check(!b->powered(), "a session keeps it off");
+		a->setPower(true);
+		run(*a, 0.5);
+		const auto on = run(*a, 2.0, note(0.1, 0.5, 60));
+		check(a->powered() && peakDb(on, 0, on.getNumSamples()) > -40, "on: it boots and plays");
+		check(a->lcdLine(0).find("I00") != std::string::npos, "and comes up on program 00, as at a power-on");
+	}
+	std::printf("\nWithout the preload\n");
+	{
+		auto a = make(false);
+		check(a->romsLoaded() && !a->factoryPrograms(), "it loads, with the OS's own programs");
+		auto r = run(*a, 2.0, note(0.5, 0.5, 60));
+		check(peakDb(r, 0, r.getNumSamples()) > -60, "and plays");
+	}
+	std::printf("\nStress\n");
+	{
+		auto a = make();
+		std::mt19937 rng(1234);
+		std::vector<std::pair<int, juce::MidiMessage>> ev;
+		for (int i = 0; i < 1500; ++i) {
+			const int at = int(std::uniform_real_distribution<double>(0.0, 30.0)(rng) * kRate);
+			const int kind = int(rng() % 10), key = int(rng() % 128), val = int(rng() % 128);
+			if (kind < 5)
+				ev.push_back({at, juce::MidiMessage::noteOn(1, key, juce::uint8(std::max(1, val)))});
+			else if (kind < 8)
+				ev.push_back({at, juce::MidiMessage::noteOff(1, key)});
+			else if (kind == 8)
+				ev.push_back({at, juce::MidiMessage::pitchWheel(1, int(rng() % 16384))});
+			else
+				ev.push_back({at, rng() % 4 == 0 ? juce::MidiMessage::programChange(1, val % 100) : juce::MidiMessage::controllerEvent(1, int(rng() % 120), val)});
+		}
+		std::sort(ev.begin(), ev.end(), [](const auto &x, const auto &y) { return x.first < y.first; });
+		const auto r = run(*a, 32.0, ev);
+		bool finite = true;
+		float peak = 0;
+		for (int ch = 0; ch < 2; ++ch)
+			for (int i = 0; i < r.getNumSamples(); ++i) {
+				finite = finite && std::isfinite(r.getSample(ch, i));
+				peak = std::max(peak, std::abs(r.getSample(ch, i)));
+			}
+		std::printf("    peak %.1f dBFS\n", 20 * std::log10(peak + 1e-30f));
+		check(finite && peak < 4.0f, "30 s of random notes, bends, controllers and program changes: finite, under +12 dBFS");
+		const auto m = run(*a, 1.0, {}, 1);
+		check(std::isfinite(m.getSample(0, 100)), "a mono output works");
+	}
+	std::printf(g_failures ? "\n%d checks failed.\n" : "\nAll checks passed.\n", g_failures);
+	return g_failures ? 1 : 0;
+}

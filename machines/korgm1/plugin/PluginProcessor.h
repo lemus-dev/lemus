@@ -1,0 +1,125 @@
+// The Korg M1 as a plugin: the machine (core/machine.h) with its own OS; host MIDI into MIDI IN as
+// a serial stream; the battery RAM (programs, combinations, songs, global data) is the session's
+// state. A new instance is a unit with Korg's factory programs if the user has the preload dump,
+// else with the OS's own initialised programs.
+#pragma once
+
+#include "korgm1/core/machine.h"
+
+#include "host/Artwork.h"
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include <array>
+#include <atomic>
+#include <memory>
+#include <string>
+#include <vector>
+
+class KorgM1Processor : public juce::AudioProcessor, public lemus::ArtworkUser {
+public:
+	// os: IC32 then IC23 (64 KB each); pcm: IC36-IC43 (512 KB each); tables: IC30 (64 KB);
+	// lcdFont: the LCD's HD44780 character ROM (MAME's hd44780_a00.bin, 4 KB), which the LCD is
+	// drawn from; all needed. preload: Korg's factory dump (M1preld.syx) or null.
+	KorgM1Processor(const juce::MemoryBlock *osLow, const juce::MemoryBlock *osHigh, const std::vector<const juce::MemoryBlock *> &pcm,
+	                const juce::MemoryBlock *tables, const juce::MemoryBlock *lcdFont, const juce::MemoryBlock *preload = nullptr,
+	                lemus::Artwork artwork = {});
+	~KorgM1Processor() override = default;
+
+	void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+	void releaseResources() override {}
+	bool isBusesLayoutSupported(const BusesLayout &layouts) const override;
+	void processBlock(juce::AudioBuffer<float> &, juce::MidiBuffer &) override;
+
+	juce::AudioProcessorEditor *createEditor() override;
+	bool hasEditor() const override { return true; }
+
+	const juce::String getName() const override { return "M1"; }
+	bool acceptsMidi() const override { return true; }
+	bool producesMidi() const override { return true; }   // MIDI OUT (machine.cmake MIDI_OUT)
+	bool isMidiEffect() const override { return false; }
+	// the longest release plus the hall's 9.9 s
+	double getTailLengthSeconds() const override { return 12.0; }
+
+	int getNumPrograms() override { return 1; }
+	int getCurrentProgram() override { return 0; }
+	void setCurrentProgram(int) override {}
+	const juce::String getProgramName(int) override { return "Default"; }
+	void changeProgramName(int, const juce::String &) override {}
+
+	void getStateInformation(juce::MemoryBlock &destData) override;
+	void setStateInformation(const void *data, int sizeInBytes) override;
+
+	void setArtwork(lemus::Artwork artwork) override { m_artwork = std::move(artwork); }
+	const lemus::Artwork &artwork() const { return m_artwork; }
+
+	static constexpr int kModelVersion = 1;
+	int modelVersion() const { return m_modelVersion; }
+	juce::AudioProcessorValueTreeState &params() { return m_params; }
+	bool romsLoaded() const { return m_machine != nullptr; }
+	bool factoryPrograms() const { return !m_programs.empty(); }
+	bool asleep() const
+	{
+		const juce::SpinLock::ScopedLockType l(m_machineLock);
+		return m_machine && m_machine->asleep();
+	}
+
+	// the LCD's two lines, copied at the end of each block
+	std::string lcdLine(int line) const;
+	// the panel as the view shows it, copied at the end of each block: the LCD's character codes
+	// (two rows of 40) and its custom characters (CGRAM), the lamp rows (port C), the analog inputs
+	struct PanelState {
+		std::array<std::array<uint8_t, 40>, 2> lcd{};
+		std::array<uint8_t, 64> cgram{};
+		std::array<uint8_t, 16> lamps{};
+		std::array<uint8_t, 8> adc{};
+		bool powered = true;
+	};
+	PanelState panelState() const;
+	const std::vector<uint8_t> &lcdFont() const { return m_lcdFont; }   // 256 characters x 16 rows
+	// The panel's switches (matrix row 0-7, column 0-5), the analog inputs (joystick 0/1, VALUE
+	// slider 5), the panel keyboard's notes (into MIDI IN, velocity 0 = off): from the message
+	// thread, taken at the next block.
+	void setPanelKey(int row, int col, bool down);
+	void setAdc(int ch, uint8_t value);
+	void panelNote(int note, int velocity);
+	// The rear's POWER switch: off, the unit stops (silent, the LCD dark); on, it boots from its
+	// battery RAM as the real one does (a plugin load is not a power-on: sessions carry on).
+	bool powered() const { return m_powered.load(); }
+	void setPower(bool on);
+	std::vector<uint8_t> ram() const;
+	void setRam(const std::vector<uint8_t> &ram);   // and power on with it
+	// the whole board, as a session keeps it; restoreBoard carries on from one (no boot)
+	std::vector<uint8_t> boardState() const;
+	bool restoreBoard(const std::vector<uint8_t> &state);
+
+private:
+	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
+	std::unique_ptr<korgm1::Machine> newMachine(const std::vector<uint8_t> *ram) const;
+
+	juce::AudioProcessorValueTreeState m_params;
+	std::atomic<float> *m_volume = nullptr;
+	std::atomic<bool> m_powered{true};
+	lemus::Artwork m_artwork;
+	std::vector<uint8_t> m_os, m_tables, m_programs, m_lcdFont;
+	std::vector<int16_t> m_pcm;
+	std::unique_ptr<korgm1::Machine> m_machine;
+	mutable juce::SpinLock m_machineLock;
+	int m_modelVersion = kModelVersion;
+	double m_rate = 48000;
+
+	mutable juce::SpinLock m_lcdLock;
+	PanelState m_panel;
+	std::array<std::atomic<uint8_t>, 8> m_switches;
+	std::array<std::atomic<int>, 8> m_adcSet;   // -1: as the board has it
+	juce::SpinLock m_uiMidiLock;
+	std::vector<uint8_t> m_uiMidi;
+	uint8_t m_outStatus = 0;
+	std::vector<uint8_t> m_outData, m_outSysex;
+	// the audio thread's own buffers, sized ahead so a block allocates nothing: MIDI OUT's bytes in
+	// this block, the right side when the host gives a mono output
+	std::vector<std::pair<int, uint8_t>> m_sent;
+	std::vector<float> m_scratch;
+
+	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(KorgM1Processor)
+};
