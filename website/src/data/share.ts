@@ -1,0 +1,25 @@
+// The picture a page shows when its link is shared (og:image): its machine's panel, the same one
+// at the top of the machine's page, keyed by the page's `current`. Every other page shares the 303.
+import type { ImageMetadata } from 'astro';
+import vc from '../assets/ac-digital-vc/panel.webp';
+import quad from '../assets/al-fx-quad/panel.webp';
+import quadgt from '../assets/al-fx-quadgt/panel.webp';
+import rat from '../assets/pr-dist-r/panel.webp';
+import tr808 from '../assets/ro-drums-808/voice-mode.webp';
+import tr909 from '../assets/ro-drums-909/voice-mode.webp';
+
+export const defaultShareImage = '/media/ro-mono-303/voice-mode.png';
+
+export const shareImages: Record<string, ImageMetadata | string> = {
+  'ro-mono-303': defaultShareImage,
+  'ro-mono-101': '/media/ro-mono-101/voice-mode.png',
+  'ro-drums-808': tr808,
+  'ro-drums-909': tr909,
+  'ac-digital-vc': vc,
+  'al-fx-quad': quad,
+  'al-fx-quadgt': quadgt,
+  'pr-dist-r': rat,
+  'ob-poly-xp': '/media/ob-poly-xp/panel.png',
+  'ko-mono-20': '/media/ko-mono-20/panel.png',
+  'no-mono-bsr': '/media/no-mono-bsr/panel.png',
+};

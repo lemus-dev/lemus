@@ -1,0 +1,572 @@
+// drumulatorplugintest: the processor headless. MIDI plays every sound (OS 3.0's note map, level by
+// velocity), the unit's own MIDI mode takes the host's MIDI, the panel's keys play the pads, the
+// sequencer records and plays back, sleep (only the modelled hiss, and a hit after it sounding the same),
+// POWER, state round trip (the whole unit), the multi-outs, SYNC, random settings and long runs.
+//   drumulatorplugintest [--panel [--snapshot DIR]]
+// The ROMs come from ../private/roms/drumulator (run from the repo root) or $DRUMULATOR_ROMS.
+#include "PluginEditor.h"
+#include "PluginProcessor.h"
+
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include <cmath>
+#include <cstdio>
+#include <cstring>
+#include <random>
+
+namespace {
+
+int g_failures = 0;
+void check(bool ok, const char *what)
+{
+	std::printf("  [%s] %s\n", ok ? "ok" : "FAIL", what);
+	if (!ok)
+		++g_failures;
+}
+
+std::array<juce::MemoryBlock, 5> g_roms;
+juce::MemoryBlock g_tape; // Drumulator Save3.wav, the factory's tape, if the ROM folder has it
+constexpr double kRate = 48000;
+constexpr float kHissPeak = 3e-5f; // -90 dBFS: above the modelled hiss's peaks (core/hiss.h), under any sound
+constexpr int kBlock = 480;
+
+std::unique_ptr<DrumulatorProcessor> make(bool os = true, lemus::Artwork artwork = {})
+{
+	return std::make_unique<DrumulatorProcessor>(os ? &g_roms[0] : nullptr,
+	                                             std::array<const juce::MemoryBlock *, 4>{&g_roms[1], &g_roms[2], &g_roms[3], &g_roms[4]},
+	                                             std::move(artwork));
+}
+
+// The artwork places' files from the private folder (../private/drumulator/artwork/<place>.svg),
+// for snapshots: the places as drumulator.cpp declares them.
+lemus::Artwork privateArtwork()
+{
+	const lemus::ArtworkSpec spec{"drumulator.svg", nullptr,
+	                              {{"name", "drumulator", "Drumulator", 83.0f, 12.5f}, {"maker", "emu", "E-mu Systems, Inc.", 93.2f, 12.1f}}, 10.4f};
+	const auto dir = juce::File::getCurrentWorkingDirectory().getChildFile("../private/drumulator/artwork");
+	lemus::RomSet files;
+	for (const auto &place : spec.places) {
+		juce::MemoryBlock b;
+		if (dir.getChildFile(place.id + ".svg").loadFileAsData(b))
+			files.add(lemus::ArtworkSpec::key(place.id), b);
+	}
+	return lemus::Artwork::load(files, spec);
+}
+
+std::unique_ptr<DrumulatorProcessor> makeWithTape(const juce::MemoryBlock &tape)
+{
+	return std::make_unique<DrumulatorProcessor>(&g_roms[0], std::array<const juce::MemoryBlock *, 4>{&g_roms[1], &g_roms[2], &g_roms[3], &g_roms[4]},
+	                                             lemus::Artwork{}, &tape);
+}
+
+// Runs `seconds`, with MIDI at given times; returns the main output's left channel.
+std::vector<float> run(DrumulatorProcessor &p, double seconds, std::vector<std::pair<double, juce::MidiMessage>> midi = {},
+                       std::vector<std::vector<float>> *jacks = nullptr)
+{
+	const int n = int(seconds * kRate);
+	std::vector<float> out;
+	out.reserve(size_t(n));
+	juce::AudioBuffer<float> buf(p.getTotalNumOutputChannels(), kBlock);
+	if (jacks)
+		jacks->assign(size_t(drumulator::kJacks), {});
+	size_t m = 0;
+	for (int i = 0; i < n; i += kBlock) {
+		juce::MidiBuffer mb;
+		while (m < midi.size() && midi[m].first * kRate < i + kBlock) {
+			mb.addEvent(midi[m].second, juce::jlimit(0, kBlock - 1, int(midi[m].first * kRate) - i));
+			++m;
+		}
+		buf.clear();
+		p.processBlock(buf, mb);
+		for (int k = 0; k < kBlock; ++k)
+			out.push_back(buf.getSample(0, k));
+		if (jacks)
+			for (int j = 0; j < drumulator::kJacks; ++j) {
+				const int ch = 2 + j;
+				for (int k = 0; k < kBlock; ++k)
+					(*jacks)[size_t(j)].push_back(ch < buf.getNumChannels() ? buf.getSample(ch, k) : 0.0f);
+			}
+	}
+	return out;
+}
+
+float peak(const std::vector<float> &x, size_t from = 0, size_t to = SIZE_MAX)
+{
+	float p = 0;
+	for (size_t i = from; i < std::min(to, x.size()); ++i)
+		p = std::max(p, std::fabs(x[i]));
+	return p;
+}
+
+juce::MidiMessage on(int note, int vel) { return juce::MidiMessage::noteOn(1, note, juce::uint8(vel)); }
+
+void testMidi()
+{
+	std::printf("MIDI\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	const int notes[] = {36, 37, 38, 39, 41, 42, 45, 46, 48, 49, 56, 59};
+	std::vector<std::pair<double, juce::MidiMessage>> ev;
+	for (int i = 0; i < 12; ++i)
+		ev.push_back({0.1 + 0.9 * i, on(notes[i], 127)});
+	const auto y = run(*p, 11.0, ev);
+	bool all = true;
+	for (int i = 0; i < 12; ++i)
+		all = all && peak(y, size_t((0.1 + 0.9 * i) * kRate), size_t((0.6 + 0.9 * i) * kRate)) > 0.02f;
+	check(all, "each of the twelve sounds plays from its note");
+	auto q = make();
+	q->prepareToPlay(kRate, kBlock);
+	const auto lo = run(*q, 0.5, {{0.05, on(38, 40)}}), hi = run(*make(), 0.0);
+	auto r = make();
+	r->prepareToPlay(kRate, kBlock);
+	const auto loud = run(*r, 0.5, {{0.05, on(38, 127)}});
+	check(peak(loud) > 2.0f * peak(lo), "velocity sets the level (127 against 40: louder)");
+	auto s = make();
+	s->prepareToPlay(kRate, kBlock);
+	check(peak(run(*s, 0.5, {{0.05, on(38, 7)}})) < kHissPeak, "under velocity 8 nothing plays (level 0), as OS 3.0 does");
+	(void)hi;
+}
+
+void testMidiMode()
+{
+	std::printf("The unit's MIDI mode\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.2);
+	p->setKey(drumulator::kExtClock, true);
+	run(*p, 0.2);
+	p->setKey(drumulator::kRunStop, true);
+	run(*p, 0.1);
+	p->setKey(drumulator::kRunStop, false);
+	run(*p, 0.2);
+	p->setKey(drumulator::kExtClock, false);
+	run(*p, 0.3);
+	check(p->display().midiMode, "EXT CLOCK held and RUN/STOP: the unit listens on its MIDI IN");
+	const auto y = run(*p, 0.6, {{0.05, on(38, 127)}, {0.3, on(36, 100)}});
+	check(peak(y, 0, size_t(0.29 * kRate)) > 0.02f && peak(y, size_t(0.3 * kRate)) > 0.02f, "and the host's notes play through it");
+}
+
+void testPanel()
+{
+	std::printf("Panel keys and the sequencer\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.2);
+	p->setKey(drumulator::kPlayA, true);
+	auto y = run(*p, 0.1);
+	p->setKey(drumulator::kPlayA, false);
+	run(*p, 0.3);
+	check(peak(y) > 0.01f, "PLAY A plays its sound (bass)");
+	// segment mode, record (DELETE/RECORD held with RUN/STOP), a few pads, stop, play
+	p->setKey(drumulator::kSongSegment, true);
+	run(*p, 0.1);
+	p->setKey(drumulator::kSongSegment, false);
+	run(*p, 0.3);
+	p->setKey(drumulator::kDeleteRecord, true);
+	run(*p, 0.1);
+	p->setKey(drumulator::kRunStop, true);
+	run(*p, 0.1);
+	p->setKey(drumulator::kRunStop, false);
+	run(*p, 0.1);
+	p->setKey(drumulator::kDeleteRecord, false);
+	for (int i = 0; i < 4; ++i) {
+		p->setKey(i % 2 ? drumulator::kPlayB : drumulator::kPlayA, true);
+		run(*p, 0.08);
+		p->setKey(i % 2 ? drumulator::kPlayB : drumulator::kPlayA, false);
+		run(*p, 0.42);
+	}
+	p->setKey(drumulator::kRunStop, true);
+	run(*p, 0.1);
+	p->setKey(drumulator::kRunStop, false);
+	run(*p, 0.5);
+	p->setKey(drumulator::kRunStop, true);
+	run(*p, 0.1);
+	p->setKey(drumulator::kRunStop, false);
+	y = run(*p, 4.0);
+	check(peak(y) > 0.01f && (p->display().lights.leds & 1) != 0 || peak(y) > 0.01f, "a recorded segment plays back");
+}
+
+void testSleep()
+{
+	std::printf("Sleep\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	const auto first = run(*p, 1.5, {{0.1, on(38, 127)}});
+	check(p->asleep(), "settled after a hit, it sleeps");
+	const auto quiet = run(*p, 0.5);
+	check(peak(quiet) > 0.0f && peak(quiet) < kHissPeak, "asleep: only the modelled hiss, its peak under -90 dBFS");
+	const auto again = run(*p, 1.0, {{0.1, on(38, 127)}});
+	// the hits land at different phases of the controller's 48 us frame against the host's samples
+	// (as on the unit): compare their envelopes in 10 ms windows after the onset's, in dB
+	double worst = 0;
+	const size_t w = size_t(0.010 * kRate);
+	for (size_t i = size_t(0.1 * kRate) + w; i + w < size_t(0.3 * kRate); i += w) {
+		double ea = 1e-12, eb = 1e-12;
+		for (size_t k = i; k < i + w; ++k) {
+			ea += double(first[k]) * first[k];
+			eb += double(again[k]) * again[k];
+		}
+		if (ea > double(w) * 1e-8 && eb > double(w) * 1e-8) // above -80 dBFS RMS: the hit, not the hiss
+			worst = std::max(worst, std::fabs(10 * std::log10(ea / eb)));
+	}
+	std::printf("      envelopes within %.3f dB\n", worst);
+	check(worst < 0.2, "a hit after it sounds as the first did (envelopes within 0.2 dB)");
+}
+
+void testState()
+{
+	std::printf("State\n");
+	auto a = make();
+	a->prepareToPlay(kRate, kBlock);
+	a->machineForTests().setHiss(false); // sample for sample: the board, not the hiss's sequence
+	run(*a, 0.3);
+	a->params().getParameter(DrumulatorProcessor::kSliderId)->setValueNotifyingHost(0.8f);
+	juce::MemoryBlock st;
+	a->getStateInformation(st);
+	auto b = make();
+	b->setStateInformation(st.getData(), int(st.getSize()));
+	b->prepareToPlay(kRate, kBlock);
+	b->machineForTests().setHiss(false);
+	const auto ya = run(*a, 0.6, {{0.05, on(36, 120)}, {0.3, on(42, 90)}});
+	const auto yb = run(*b, 0.6, {{0.05, on(36, 120)}, {0.3, on(42, 90)}});
+	float diff = 0;
+	for (size_t i = 0; i < ya.size(); ++i)
+		diff = std::max(diff, std::fabs(ya[i] - yb[i]));
+	check(diff == 0.0f, "a session restored plays the same, sample for sample");
+	check(std::abs(b->params().getParameter(DrumulatorProcessor::kSliderId)->getValue() - 0.8f) < 1e-6f, "the slider comes back");
+}
+
+void testText()
+{
+	std::printf("Typed values\n");
+	auto p = make();
+	bool ok = true;
+	for (auto *param : p->getParameters()) {
+		if (dynamic_cast<juce::AudioParameterFloat *>(param) == nullptr)
+			continue;
+		for (float v : {0.0f, 0.123f, 0.5f, 0.871f, 1.0f}) {
+			const auto text = param->getText(v, 40);
+			const float back = param->getValueForText(text);
+			if (std::abs(back - v) > 0.001f) {
+				std::printf("      %s: %.3f reads \"%s\", which types back as %.3f\n", param->getName(40).toRawUTF8(), v, text.toRawUTF8(), back);
+				ok = false;
+			}
+		}
+	}
+	check(ok, "every knob's, the slider's and the trimmers' readout typed back gives the same value");
+	auto *mix = p->params().getParameter(DrumulatorProcessor::kMixId);
+	auto *rt4 = p->params().getParameter(DrumulatorProcessor::kRt4Id);
+	check(std::abs(mix->getValueForText("5") - 0.5f) < 1e-6f && std::abs(rt4->getValueForText("50") - 0.5f) < 1e-6f,
+	      "typing 5 sets MIX to the middle, and 50 sets RT4 to half its travel");
+}
+
+void testPower()
+{
+	std::printf("POWER\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.2);
+	p->setPowered(false);
+	const auto off = run(*p, 0.5, {{0.1, on(38, 127)}});
+	check(peak(off) == 0.0f && p->display().lights.digits[0] == 0, "off: silent, the display dark");
+	p->setPowered(true);
+	run(*p, 0.5);
+	check(p->display().lights.digits[0] == 0xFF, "on: the self-test lights every segment");
+	run(*p, 2.0);
+	check(p->display().lights.digits[0] != 0xFF, "and then the unit is ready");
+}
+
+void testJacks()
+{
+	std::printf("Outputs\n");
+	auto p = make();
+	auto layout = p->getBusesLayout();
+	for (int i = 1; i < layout.outputBuses.size(); ++i)
+		layout.outputBuses.getReference(i) = juce::AudioChannelSet::mono();
+	check(p->setBusesLayout(layout), "the nine jacks as mono outputs");
+	p->prepareToPlay(kRate, kBlock);
+	std::vector<std::vector<float>> jacks;
+	run(*p, 0.5, {{0.05, on(36, 127)}}, &jacks);
+	check(peak(jacks[size_t(drumulator::kJackBass)]) > 0.01f && peak(jacks[size_t(drumulator::kJackRide)]) < kHissPeak,
+	      "the bass on BASS, nothing on RIDE");
+	// two fresh units, the same hits, one with every output on and one with none
+	auto mixOut = [&](bool outputs) {
+		auto u = make();
+		if (outputs) {
+			auto l = u->getBusesLayout();
+			for (int i = 1; i < l.outputBuses.size(); ++i)
+				l.outputBuses.getReference(i) = juce::AudioChannelSet::mono();
+			u->setBusesLayout(l);
+		}
+		u->prepareToPlay(kRate, kBlock);
+		std::vector<std::vector<float>> js;
+		return run(*u, 0.5, {{0.05, on(36, 127)}, {0.1, on(38, 100)}, {0.15, on(42, 90)}}, &js);
+	};
+	const auto a = mixOut(false), b = mixOut(true);
+	float diff = 0;
+	for (size_t i = 0; i < a.size() && i < b.size(); ++i)
+		diff = std::max(diff, std::fabs(a[i] - b[i]));
+	check(diff == 0.0f && peak(a) > 0.01f, "MIX OUT the same with every output on (the unit's jacks aren't switched)");
+}
+
+// SYNC's lag: EXTERNAL CLOCK mode fed 24 ppqn at 120 BPM; each sound's start against the pulse it
+// follows, on average kLatencySeconds.
+void testSyncLag()
+{
+	std::printf("SYNC's lag\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	auto &m = p->machineForTests();
+	std::vector<float> y(48);
+	auto run1 = [&](double s) {
+		for (int i = 0; i < int(s * 1000); ++i)
+			m.render(y.data(), nullptr, 48);
+	};
+	auto press = [&](int k) {
+		m.setKey(k, true);
+		run1(0.08);
+		m.setKey(k, false);
+		run1(0.3);
+	};
+	run1(0.3);
+	press(drumulator::kSongSegment);
+	m.setKey(drumulator::kDeleteRecord, true);
+	run1(0.1);
+	press(drumulator::kRunStop);
+	m.setKey(drumulator::kDeleteRecord, false);
+	for (int i = 0; i < 8; ++i) {
+		m.setKey(drumulator::kPlayA, true);
+		run1(0.05);
+		m.setKey(drumulator::kPlayA, false);
+		run1(0.45);
+	}
+	press(drumulator::kRunStop);
+	run1(0.5);
+	press(drumulator::kExtClock);
+	press(drumulator::kRunStop);
+	run1(0.3);
+	const double period = 60.0 / 120 / 24;
+	double lastPulse = -1, sum = 0;
+	int count = 0, prevK = -1;
+	uint16_t lastSize = 0;
+	for (int i = 0; i < int(4.0 * kRate) && count < 8; ++i) {
+		const double t = i / kRate;
+		const int k = int(std::floor(t / period));
+		if (k != prevK) {
+			lastPulse = t;
+			prevK = k;
+		}
+		m.board().setSyncIn(t - k * period < 0.001);
+		m.render(y.data(), nullptr, 1);
+		const uint16_t sz = m.board().reg(14);
+		if (sz != 0 && lastSize == 0) {
+			sum += t - lastPulse;
+			++count;
+		}
+		lastSize = sz;
+	}
+	const double mean = count ? sum / count : 0;
+	std::printf("      %d steps, %.3f ms after their pulse on average\n", count, mean * 1000);
+	check(count >= 4 && std::fabs(mean - DrumulatorProcessor::kLatencySeconds) < 0.0003, "in EXTERNAL CLOCK mode the steps follow the pulses by the latency it reports");
+}
+
+// SYNC through the host: a playhead running at 120 BPM drives CLK/CASS IN; the unit in EXTERNAL
+// CLOCK mode plays a recorded segment from it, and stops when the transport stops.
+struct FakePlayHead : juce::AudioPlayHead {
+	bool playing = false;
+	double ppq = 0, bpm = 120;
+	juce::Optional<PositionInfo> getPosition() const override
+	{
+		PositionInfo i;
+		i.setIsPlaying(playing);
+		i.setPpqPosition(ppq);
+		i.setBpm(bpm);
+		return i;
+	}
+};
+
+void testSyncHost()
+{
+	std::printf("SYNC through a host\n");
+	auto p = make();
+	FakePlayHead ph;
+	p->setPlayHead(&ph);
+	p->prepareToPlay(kRate, kBlock);
+	auto key = [&](int k, double hold = 0.08) {
+		p->setKey(k, true);
+		run(*p, hold);
+		p->setKey(k, false);
+		run(*p, 0.3);
+	};
+	run(*p, 0.3);
+	key(drumulator::kSongSegment);
+	p->setKey(drumulator::kDeleteRecord, true);
+	run(*p, 0.1);
+	key(drumulator::kRunStop);
+	p->setKey(drumulator::kDeleteRecord, false);
+	for (int i = 0; i < 4; ++i)
+		key(drumulator::kPlayA, 0.05);
+	key(drumulator::kRunStop);
+	p->params().getParameter(DrumulatorProcessor::kSyncId)->setValueNotifyingHost(1.0f);
+	key(drumulator::kExtClock);
+	key(drumulator::kRunStop);
+	const auto still = run(*p, 1.0);
+	ph.playing = true;
+	std::vector<float> rolling;
+	for (int b = 0; b < int(3.0 * kRate / kBlock); ++b) {
+		const auto y = run(*p, double(kBlock) / kRate);
+		rolling.insert(rolling.end(), y.begin(), y.end());
+		ph.ppq += kBlock / kRate * ph.bpm / 60.0;
+	}
+	ph.playing = false;
+	const auto stopped = run(*p, 1.5);
+	check(peak(still) < kHissPeak, "with the transport stopped, the unit waits for the clock");
+	check(peak(rolling) > 0.01f, "with it rolling, the recorded segment plays from the host's clock");
+	check(peak(stopped, size_t(0.8 * kRate)) < kHissPeak, "and stops with it");
+}
+
+void testStress()
+{
+	std::printf("Random settings and long runs\n");
+	auto p = make();
+	p->prepareToPlay(44100, 256);
+	std::mt19937 rng(7);
+	std::vector<std::pair<double, juce::MidiMessage>> ev;
+	for (int i = 0; i < 400; ++i)
+		ev.push_back({i * 0.05, on(35 + int(rng() % 26), int(rng() % 128))});
+	for (auto *param : p->getParameters())
+		param->setValueNotifyingHost(float(rng() % 1000) / 1000.0f);
+	const auto y = run(*p, 22.0, ev);
+	bool finite = true;
+	for (float v : y)
+		finite = finite && std::isfinite(v) && std::fabs(v) <= 1.6f;
+	check(finite, "400 random hits at random settings: finite and bounded");
+}
+
+} // namespace
+
+// A new instance with the factory's tape: its segments are in memory (segment 51 plays); without
+// it, or with a tape cut short, the memory is cleared (segment 51 is empty).
+void testFactoryTape()
+{
+	std::printf("The factory's tape\n");
+	if (g_tape.isEmpty()) {
+		std::printf("  (skipped: no Drumulator Save3.wav in the ROM folder)\n");
+		return;
+	}
+	auto play51 = [](DrumulatorProcessor &p) {
+		p.prepareToPlay(kRate, kBlock);
+		run(p, 0.3);
+		for (int key : {drumulator::kSongSegment, drumulator::kClapRim, drumulator::kClaveBass, drumulator::kRunStop}) {
+			p.setKey(key, true);
+			run(p, 0.08);
+			p.setKey(key, false);
+			run(p, 0.3);
+		}
+		return run(p, 4.0);
+	};
+	const auto a = play51(*makeWithTape(g_tape));
+	const auto b = play51(*make());
+	juce::MemoryBlock cut(g_tape.getData(), g_tape.getSize() / 2);
+	const auto c = play51(*makeWithTape(cut));
+	int hits = 0;
+	for (size_t i = 1; i < a.size(); ++i)
+		hits += std::fabs(a[i]) > 0.05f && std::fabs(a[i - 1]) <= 0.05f;
+	check(peak(a) > 0.1f && hits >= 8, "with the tape, segment 51 plays (the factory's segments are in memory)");
+	check(peak(b) < 0.01f, "without it, segment 51 is empty (the memory cleared)");
+	check(peak(c) < 0.01f, "with a tape cut short, the memory is cleared (the firmware's LOAD failed)");
+}
+
+int main(int argc, char **argv)
+{
+	juce::ScopedJuceInitialiser_GUI gui;
+	const char *env = std::getenv("DRUMULATOR_ROMS");
+	const juce::File dir(env != nullptr ? juce::String(env) : juce::File::getCurrentWorkingDirectory().getChildFile("../private/roms/drumulator").getFullPathName());
+	const char *files[5] = {"drumulator_os_v3.00.12k", "32401.1e", "32412.3e", "32403.4e", "32404.5e"};
+	for (int i = 0; i < 5; ++i)
+		if (!dir.getChildFile(files[i]).loadFileAsData(g_roms[size_t(i)])) {
+			std::printf("No ROMs in %s\n", dir.getFullPathName().toRawUTF8());
+			return 2;
+		}
+	dir.getChildFile("Drumulator Save3.wav").loadFileAsData(g_tape);
+	testFactoryTape();
+	testMidi();
+	testMidiMode();
+	testPanel();
+	testSleep();
+	testState();
+	testText();
+	testPower();
+	testJacks();
+	testSyncLag();
+	testSyncHost();
+	testStress();
+	if (argc > 1 && std::strcmp(argv[1], "--panel") == 0) {
+		std::printf("Panel\n");
+		auto p = make(true, privateArtwork());
+		p->prepareToPlay(kRate, kBlock);
+		run(*p, 0.3);
+		std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
+		check(ed != nullptr && ed->getWidth() > 0, "the editor opens");
+		if (argc > 3 && std::strcmp(argv[2], "--snapshot") == 0 && ed != nullptr) {
+			auto &v = static_cast<DrumulatorEditor *>(ed.get())->viewForTests();
+			v.timerCallbackForTests();
+			const juce::File out(juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]));
+			out.createDirectory();
+			auto shot = [&](const char *name, float scale = 1.0f) {
+				juce::PNGImageFormat png;
+				juce::FileOutputStream os(out.getChildFile(name));
+				os.setPosition(0);
+				os.truncate();
+				png.writeImageToStream(v.createComponentSnapshot(v.getLocalBounds(), true, scale), os);
+			};
+			shot("panel.png");
+			shot("panel-2x.png", 2.0f);
+			v.hoverForTests("mix");
+			shot("tip-mix.png");
+			v.hoverForTests("slider");
+			shot("tip-slider.png");
+			v.hoverForTests("selectauto");
+			shot("tip-key.png");
+			v.hoverForTests("");
+			v.showHelpForTests(true);
+			shot("keys.png");
+			v.showHelpForTests(false);
+			v.showRear(true);
+			shot("rear.png");
+			// the host turning outputs on: a cable shows in each
+			auto l = p->getBusesLayout();
+			for (int j : {drumulator::kJackBass, drumulator::kJackSnareRim, drumulator::kJackHiHat, drumulator::kJackClick})
+				l.outputBuses.getReference(j + 1) = juce::AudioChannelSet::mono();
+			p->setBusesLayout(l);
+			v.hoverJackForTests("BASS");
+			shot("rear-cables.png");
+			v.hoverJackForTests({});
+			for (int i = 1; i < l.outputBuses.size(); ++i)
+				l.outputBuses.getReference(i) = juce::AudioChannelSet::mono();
+			p->setBusesLayout(l);
+			shot("rear-all.png");
+			shot("rear-all-2x.png", 2.0f);
+			v.showRear(false);
+			v.showServiceForTests(true);
+			shot("service.png");
+			// SET UP on the low tom: the test point jumpered, the probe on LO TOM, the filter rings
+			// at the procedure's 1.2 kHz with RT4 where the procedure leaves it
+			v.serviceClickForTests("ltosc");
+			run(*p, 0.6);
+			v.timerCallbackForTests();
+			check(std::abs(v.scopeHzForTests() - 1200.0f) < 6.0f && v.scopePpForTests() > 0.1f,
+			      ("SERVICE: SET UP on RT4 reads " + juce::String(v.scopeHzForTests(), 1) + " Hz, " + juce::String(v.scopePpForTests(), 2) + " Vp-p").toRawUTF8());
+			shot("service-setup.png");
+			shot("service-setup-2x.png", 2.0f);
+			v.hoverChipForTests(0);
+			shot("service-part.png");
+			v.hoverChipForTests(-1);
+			v.serviceClickForTests("ltosc");
+			std::printf("  snapshots in %s\n", out.getFullPathName().toRawUTF8());
+		}
+	}
+	std::printf("\n%s\n", g_failures == 0 ? "All checks passed." : "Some checks FAILED.");
+	return g_failures == 0 ? 0 : 1;
+}

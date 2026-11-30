@@ -1,0 +1,15 @@
+# The Drumulator's core library (no JUCE): the Z-80 and CTC (MAME's, BSD-3), the digital board, the
+# analog board, the machine.
+if(NOT TARGET lemus_drumulatorcore)
+  set(_dm ${DRUMULATOR_DIR}/core)
+  add_library(lemus_drumulatorcore STATIC ${_dm}/z80/z80.cpp ${_dm}/z80/z80ctc.cpp ${_dm}/board.cpp ${_dm}/analog.cpp ${_dm}/machine.cpp ${_dm}/tape.cpp)
+  get_filename_component(_dm_machines ${DRUMULATOR_DIR}/.. ABSOLUTE)
+  target_include_directories(lemus_drumulatorcore PUBLIC ${_dm_machines} ${_dm})
+  target_compile_features(lemus_drumulatorcore PUBLIC cxx_std_17)
+  set_target_properties(lemus_drumulatorcore PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  if(MSVC)
+    target_compile_options(lemus_drumulatorcore PRIVATE /O2 /W3)
+  else()
+    target_compile_options(lemus_drumulatorcore PRIVATE -O3 -Wall -Wextra)
+  endif()
+endif()

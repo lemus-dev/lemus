@@ -8,6 +8,8 @@ import '@fontsource/b612-mono/400.css';
 import '@fontsource/b612-mono/700.css';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
+import { getImage } from 'astro:assets';
+import { shareImages, defaultShareImage } from '../data/share';
 
 interface Props {
   title: string;
@@ -17,7 +19,10 @@ interface Props {
 const { title, description, current } = Astro.props;
 const path = Astro.url.pathname.replace(/\.html$/, '').replace(/\/index$/, '/');
 const canonical = new URL(path, Astro.site).href;
-const image = new URL('/media/ro-mono-303/voice-mode.png', Astro.site).href;
+// Shared links show the page's machine (JPEG for link previews that don't take WebP).
+const shot = shareImages[current ?? ''] ?? defaultShareImage;
+const shotSrc = typeof shot === 'string' ? shot : (await getImage({ src: shot, format: 'jpg', quality: 85 })).src;
+const image = new URL(shotSrc, Astro.site).href;
 ---
 <!doctype html>
 <html lang="en">

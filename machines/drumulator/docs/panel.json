@@ -1,0 +1,1410 @@
+{
+ "source": "Front: Wikimedia Commons 'Drumulator Vorderseite.png' (CC BY-SA 4.0, User:Superandi321), rectified onto the service manual's panel drawing (SM p.73, 300 dpi) by the printed frame's four corners. Legends: placed and sized from that drawing. Scale: the key pitch taken as 0.9 in (22.86 mm, a 0.1 in PCB multiple; the caps then measure 11.6 mm) = 5.70 drawing px/mm; no published dimension found. docs/panel.md.",
+ "pxPerMmDrawing": 5.7,
+ "originDrawingPx": [
+  310,
+  342
+ ],
+ "size": [
+  358.2,
+  355.8
+ ],
+ "colours": {
+  "panel": "#4c4e57",
+  "frame": "#e2e2e2",
+  "legend": "#ececec",
+  "cap": "#2a93cf",
+  "capEdge": "#1c6c9c",
+  "pad": "#0b0b0c",
+  "knob": "#141012",
+  "ledOn": "#ff2a1a",
+  "ledOff": "#4a0d0a",
+  "display": "#2a0604",
+  "segOn": "#ff2414",
+  "segOff": "#3a0805",
+  "rearPlate": "#969184",
+  "rearPrint": "#eeeae0"
+ },
+ "frames": [
+  {
+   "r": [
+    6.67,
+    43.51,
+    342.81,
+    304.12
+   ],
+   "radius": 4.4,
+   "line": 1.0
+  },
+  {
+   "r": [
+    11.58,
+    125.79,
+    332.98,
+    130.18
+   ],
+   "radius": 4.4,
+   "line": 1.0
+  }
+ ],
+ "lines": [
+  {
+   "from": [
+    290.2,
+    196.5
+   ],
+   "to": [
+    290.2,
+    255.6
+   ],
+   "line": 0.6
+  }
+ ],
+ "bracket": {
+  "r": [
+   296.67,
+   196.49,
+   34.21,
+   2.11
+  ],
+  "text": "CASSETTE",
+  "line": 0.6
+ },
+ "keySize": [
+  11.6,
+  11.6
+ ],
+ "padSize": [
+  21.6,
+  21.6
+ ],
+ "ledDiameter": 3.0,
+ "keys": [
+  {
+   "id": "cassette",
+   "label": "CASSETTE",
+   "c": [
+    264.46,
+    78.89
+   ]
+  },
+  {
+   "id": "extclock",
+   "label": "EXTERNAL CLOCK",
+   "c": [
+    324.33,
+    78.18
+   ]
+  },
+  {
+   "id": "tempo",
+   "label": "TEMPO",
+   "c": [
+    72.98,
+    155.02
+   ]
+  },
+  {
+   "id": "accent",
+   "label": "ACCENT",
+   "c": [
+    72.63,
+    186.21
+   ]
+  },
+  {
+   "id": "level",
+   "label": "LEVEL",
+   "c": [
+    72.56,
+    217.47
+   ]
+  },
+  {
+   "id": "songseg",
+   "label": "SONG/SEGMENT",
+   "c": [
+    130.25,
+    155.4
+   ]
+  },
+  {
+   "id": "percdrums",
+   "label": "PERC./DRUMS",
+   "c": [
+    129.88,
+    217.65
+   ]
+  },
+  {
+   "id": "selectauto",
+   "label": "SELECT / AUTO CORRECT",
+   "c": [
+    164.7,
+    155.3
+   ]
+  },
+  {
+   "id": "repeatswing",
+   "label": "REPEAT / SWING",
+   "c": [
+    187.56,
+    155.3
+   ]
+  },
+  {
+   "id": "endcopy",
+   "label": "END / COPY",
+   "c": [
+    210.42,
+    155.3
+   ]
+  },
+  {
+   "id": "measlength",
+   "label": "< / MEAS. LENGTH",
+   "c": [
+    233.28,
+    155.3
+   ]
+  },
+  {
+   "id": "seglength",
+   "label": "> / SEG. LENGTH",
+   "c": [
+    256.14,
+    155.3
+   ]
+  },
+  {
+   "id": "inserterase",
+   "label": "INSERT / ERASE",
+   "c": [
+    279.0,
+    155.3
+   ]
+  },
+  {
+   "id": "deleterecord",
+   "label": "DELETE / RECORD",
+   "c": [
+    301.86,
+    155.3
+   ]
+  },
+  {
+   "id": "enter",
+   "label": "ENTER",
+   "c": [
+    324.72,
+    155.3
+   ]
+  },
+  {
+   "id": "clavebass",
+   "label": "1 CLAVE / BASS",
+   "c": [
+    164.7,
+    217.7
+   ]
+  },
+  {
+   "id": "cowsnare",
+   "label": "2 COWBELL / SNARE",
+   "c": [
+    187.56,
+    217.7
+   ]
+  },
+  {
+   "id": "claprim",
+   "label": "3 CLAPS / RIM",
+   "c": [
+    210.42,
+    217.7
+   ]
+  },
+  {
+   "id": "hhohitom",
+   "label": "4 HI HAT OPEN / HI TOM",
+   "c": [
+    233.28,
+    217.7
+   ]
+  },
+  {
+   "id": "hhcmidtom",
+   "label": "5 HI HAT CLOSED / MID TOM",
+   "c": [
+    256.14,
+    217.7
+   ]
+  },
+  {
+   "id": "ridelotom",
+   "label": "6 CYMBAL / LO TOM",
+   "c": [
+    279.0,
+    217.7
+   ]
+  },
+  {
+   "id": "loadmet",
+   "label": "7 LOAD / MET/TRIG",
+   "c": [
+    301.86,
+    217.7
+   ]
+  },
+  {
+   "id": "savemem",
+   "label": "8 SAVE / MEM",
+   "c": [
+    324.72,
+    217.7
+   ]
+  }
+ ],
+ "pads": [
+  {
+   "id": "runstop",
+   "label": "RUN/STOP",
+   "c": [
+    159.11,
+    319.12
+   ]
+  },
+  {
+   "id": "playa",
+   "label": "A",
+   "c": [
+    219.4,
+    319.12
+   ]
+  },
+  {
+   "id": "playb",
+   "label": "B",
+   "c": [
+    253.75,
+    319.12
+   ]
+  },
+  {
+   "id": "playc",
+   "label": "C",
+   "c": [
+    288.35,
+    319.12
+   ]
+  },
+  {
+   "id": "playd",
+   "label": "D",
+   "c": [
+    322.42,
+    319.12
+   ]
+  }
+ ],
+ "leds": [
+  {
+   "id": "song",
+   "c": [
+    143.1,
+    142.9
+   ]
+  },
+  {
+   "id": "segment",
+   "c": [
+    143.1,
+    167.9
+   ]
+  },
+  {
+   "id": "perc",
+   "c": [
+    143.1,
+    205.4
+   ]
+  },
+  {
+   "id": "drums",
+   "c": [
+    143.1,
+    229.9
+   ]
+  },
+  {
+   "id": "cassette",
+   "c": [
+    264.5,
+    64.6
+   ]
+  },
+  {
+   "id": "extclock",
+   "c": [
+    324.3,
+    64.6
+   ]
+  },
+  {
+   "id": "runstop",
+   "c": [
+    158.84,
+    299.86
+   ]
+  }
+ ],
+ "displays": [
+  {
+   "id": "modestep",
+   "c": [
+    39.6,
+    79.8
+   ],
+   "size": [
+    22.5,
+    14.4
+   ],
+   "digits": 2
+  },
+  {
+   "id": "valueseg",
+   "c": [
+    72.6,
+    79.8
+   ],
+   "size": [
+    22.5,
+    14.4
+   ],
+   "digits": 2
+  }
+ ],
+ "digitHeight": 7.6,
+ "knobs": [
+  {
+   "id": "mix",
+   "label": "MIX VOLUME",
+   "c": [
+    144.0,
+    78.6
+   ],
+   "d": 20.9
+  },
+  {
+   "id": "click",
+   "label": "METRONOME VOLUME",
+   "c": [
+    205.0,
+    78.6
+   ],
+   "d": 20.9
+  }
+ ],
+ "slider": {
+  "id": "slider",
+  "slotX": 35.4,
+  "slotTop": 144.6,
+  "slotBottom": 224.2,
+  "slotWidth": 2.5,
+  "travel": [
+   154.6,
+   214.2
+  ],
+  "cap": [
+   22.0,
+   12.0
+  ]
+ },
+ "legends": [
+  {
+   "text": "MODE/STEP",
+   "c": [
+    38.51,
+    91.49
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "VALUE/SEG.",
+   "c": [
+    71.58,
+    91.49
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "MIX",
+   "c": [
+    144.21,
+    92.46
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "VOLUME",
+   "c": [
+    144.21,
+    95.96
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "METRONOME",
+   "c": [
+    204.91,
+    92.46
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "VOLUME",
+   "c": [
+    204.91,
+    95.96
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "CASSETTE",
+   "c": [
+    264.39,
+    91.49
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "EXTERNAL",
+   "c": [
+    324.39,
+    90.53
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "CLOCK",
+   "c": [
+    324.39,
+    94.04
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "TEMPO",
+   "c": [
+    73.16,
+    168.33
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "ACCENT",
+   "c": [
+    72.98,
+    199.65
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "LEVEL",
+   "c": [
+    72.98,
+    230.7
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "SONG",
+   "c": [
+    131.14,
+    142.54
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "SEGMENT",
+   "c": [
+    127.11,
+    168.33
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "PERC.",
+   "c": [
+    130.18,
+    204.91
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "DRUMS",
+   "c": [
+    130.18,
+    230.7
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "SELECT",
+   "c": [
+    164.7,
+    142.54
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "AUTO",
+   "c": [
+    164.7,
+    167.81
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "CORRECT",
+   "c": [
+    164.7,
+    171.23
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "REPEAT",
+   "c": [
+    187.56,
+    142.54
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "SWING",
+   "c": [
+    187.56,
+    168.33
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "END",
+   "c": [
+    210.42,
+    142.54
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "COPY",
+   "c": [
+    210.42,
+    168.33
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "<",
+   "c": [
+    233.28,
+    142.54
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "MEAS.",
+   "c": [
+    233.28,
+    167.81
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "LENGTH",
+   "c": [
+    233.28,
+    171.23
+   ],
+   "size": 2.8
+  },
+  {
+   "text": ">",
+   "c": [
+    256.14,
+    142.54
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "SEG.",
+   "c": [
+    256.14,
+    167.81
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "LENGTH",
+   "c": [
+    256.14,
+    171.23
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "INSERT",
+   "c": [
+    279.0,
+    142.54
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "ERASE",
+   "c": [
+    279.0,
+    168.33
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "DELETE",
+   "c": [
+    301.86,
+    142.54
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "RECORD",
+   "c": [
+    301.86,
+    168.33
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "ENTER",
+   "c": [
+    324.72,
+    142.54
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "ENTER",
+   "c": [
+    324.72,
+    168.33
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "8",
+   "c": [
+    164.7,
+    193.25
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "CLAVÉ",
+   "c": [
+    164.7,
+    204.21
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "BASS",
+   "c": [
+    164.7,
+    230.61
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "1",
+   "c": [
+    164.7,
+    243.42
+   ],
+   "size": 4.2
+  },
+  {
+   "text": "8/3",
+   "c": [
+    187.56,
+    193.25
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "COWBELL",
+   "c": [
+    187.56,
+    204.21
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "SNARE",
+   "c": [
+    187.56,
+    230.61
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "2",
+   "c": [
+    187.56,
+    243.42
+   ],
+   "size": 4.2
+  },
+  {
+   "text": "16",
+   "c": [
+    210.42,
+    193.25
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "CLAPS",
+   "c": [
+    210.42,
+    204.21
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "RIM",
+   "c": [
+    210.42,
+    230.61
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "3",
+   "c": [
+    210.42,
+    243.42
+   ],
+   "size": 4.2
+  },
+  {
+   "text": "16/3",
+   "c": [
+    233.28,
+    193.25
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "HI HAT",
+   "c": [
+    233.28,
+    201.4
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "OPEN",
+   "c": [
+    233.28,
+    204.56
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "HI TOM",
+   "c": [
+    233.28,
+    230.61
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "4",
+   "c": [
+    233.28,
+    243.42
+   ],
+   "size": 4.2
+  },
+  {
+   "text": "32",
+   "c": [
+    256.14,
+    193.25
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "HI HAT",
+   "c": [
+    256.14,
+    201.4
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "CLOSED",
+   "c": [
+    256.14,
+    204.56
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "MID TOM",
+   "c": [
+    256.14,
+    230.61
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "5",
+   "c": [
+    256.14,
+    243.42
+   ],
+   "size": 4.2
+  },
+  {
+   "text": "32/3",
+   "c": [
+    279.0,
+    193.25
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "CYMBAL",
+   "c": [
+    279.0,
+    204.21
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "LO TOM",
+   "c": [
+    279.0,
+    230.61
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "6",
+   "c": [
+    279.0,
+    243.42
+   ],
+   "size": 4.2
+  },
+  {
+   "text": "LOAD",
+   "c": [
+    301.86,
+    204.21
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "MET/TRIG",
+   "c": [
+    301.86,
+    230.61
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "7",
+   "c": [
+    301.86,
+    243.42
+   ],
+   "size": 4.2
+  },
+  {
+   "text": "SAVE",
+   "c": [
+    324.72,
+    204.21
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "MEM",
+   "c": [
+    324.72,
+    230.61
+   ],
+   "size": 2.8
+  },
+  {
+   "text": "8",
+   "c": [
+    324.72,
+    243.42
+   ],
+   "size": 4.2
+  },
+  {
+   "text": "RUN/STOP",
+   "c": [
+    158.68,
+    336.75
+   ],
+   "size": 3.4
+  },
+  {
+   "text": "A",
+   "c": [
+    218.6,
+    336.49
+   ],
+   "size": 4.4
+  },
+  {
+   "text": "B",
+   "c": [
+    252.98,
+    336.49
+   ],
+   "size": 4.4
+  },
+  {
+   "text": "C",
+   "c": [
+    286.84,
+    336.49
+   ],
+   "size": 4.4
+  },
+  {
+   "text": "D",
+   "c": [
+    321.05,
+    336.49
+   ],
+   "size": 4.4
+  }
+ ],
+ "logos": [
+  {
+   "place": "name",
+   "mark": "drumulator",
+   "box": [
+    251.4,
+    13.3,
+    83.0,
+    12.5
+   ]
+  },
+  {
+   "place": "maker",
+   "mark": "emu",
+   "box": [
+    23.0,
+    314.0,
+    93.2,
+    12.1
+   ]
+  }
+ ],
+ "rear": {
+  "source": "Wikimedia Commons 'Drumulator Hinterseite.png' (CC BY-SA 4.0), straight on; scale from the SM's rear print (SM p.73): 0.7346 photo px a drawing px, so 4.187 px/mm at 1800 px wide. Origin: the rear face's bottom-left corner's x (100 px) and its top edge (322 px).",
+  "size": [
+   390.5,
+   114.2
+  ],
+  "case": {
+   "centre": 189.7,
+   "lid": {
+    "top": -8.0,
+    "bottom": 24.0,
+    "halfTop": 178.9,
+    "halfBottom": 184.4,
+    "radius": 3.0
+   },
+   "lip": [
+    24.0,
+    30.0
+   ],
+   "pan": {
+    "top": 30.0,
+    "bottom": 107.0,
+    "halfTop": 187.0,
+    "halfBottom": 194.4
+   }
+  },
+  "plates": [
+   {
+    "r": [
+     28.2,
+     2.6,
+     155.7,
+     20.1
+    ]
+   },
+   {
+    "r": [
+     200.6,
+     2.6,
+     144.5,
+     20.1
+    ]
+   }
+  ],
+  "power": {
+   "c": [
+    43.4,
+    11.9
+   ],
+   "size": [
+    16.0,
+    14.0
+   ]
+  },
+  "jacks": [
+   {
+    "label": "RUN/STOP",
+    "c": [
+     60.9,
+     12.7
+    ],
+    "kind": "phone",
+    "use": "footswitch"
+   },
+   {
+    "label": "REPEAT",
+    "c": [
+     77.6,
+     12.7
+    ],
+    "kind": "phone",
+    "use": "footswitch"
+   },
+   {
+    "label": "GATE D",
+    "c": [
+     93.6,
+     12.7
+    ],
+    "kind": "phone",
+    "use": "gate"
+   },
+   {
+    "label": "GATE C",
+    "c": [
+     110.3,
+     12.7
+    ],
+    "kind": "phone",
+    "use": "gate"
+   },
+   {
+    "label": "GATE B",
+    "c": [
+     128.0,
+     12.7
+    ],
+    "kind": "phone",
+    "use": "gate"
+   },
+   {
+    "label": "GATE A",
+    "c": [
+     145.9,
+     12.7
+    ],
+    "kind": "phone",
+    "use": "gate"
+   },
+   {
+    "label": "CLK/CAS OUT",
+    "c": [
+     161.2,
+     12.7
+    ],
+    "kind": "rca",
+    "use": "sync"
+   },
+   {
+    "label": "CLK/CAS IN",
+    "c": [
+     174.8,
+     12.7
+    ],
+    "kind": "rca",
+    "use": "sync"
+   },
+   {
+    "label": "MIX OUT",
+    "c": [
+     210.2,
+     12.7
+    ],
+    "kind": "phone",
+    "use": "out"
+   },
+   {
+    "label": "MET/TRIG",
+    "c": [
+     226.2,
+     12.7
+    ],
+    "kind": "rca",
+    "use": "out"
+   },
+   {
+    "label": "LO TOM",
+    "c": [
+     239.5,
+     12.7
+    ],
+    "kind": "rca",
+    "use": "out"
+   },
+   {
+    "label": "H/M TOMS",
+    "c": [
+     253.1,
+     12.7
+    ],
+    "kind": "rca",
+    "use": "out"
+   },
+   {
+    "label": "CLAVE/CWB",
+    "c": [
+     266.8,
+     12.7
+    ],
+    "kind": "rca",
+    "use": "out"
+   },
+   {
+    "label": "CLAP",
+    "c": [
+     280.1,
+     12.7
+    ],
+    "kind": "rca",
+    "use": "out"
+   },
+   {
+    "label": "CYMBAL",
+    "c": [
+     293.7,
+     12.7
+    ],
+    "kind": "rca",
+    "use": "out"
+   },
+   {
+    "label": "HATS",
+    "c": [
+     307.1,
+     12.7
+    ],
+    "kind": "rca",
+    "use": "out"
+   },
+   {
+    "label": "SNARE/RIM",
+    "c": [
+     320.5,
+     12.7
+    ],
+    "kind": "rca",
+    "use": "out"
+   },
+   {
+    "label": "BASS",
+    "c": [
+     334.3,
+     12.7
+    ],
+    "kind": "rca",
+    "use": "out"
+   }
+  ],
+  "midi": {
+   "c": [
+    344.6,
+    78.3
+   ],
+   "d": 16.7
+  },
+  "labels": [
+   {
+    "text": "OFF",
+    "x": 32.7,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "ON",
+    "x": 44.6,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "RUN/STOP",
+    "x": 58.0,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "REPEAT",
+    "x": 74.5,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "GATE D",
+    "x": 92.9,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "GATE C",
+    "x": 109.6,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "GATE B",
+    "x": 128.0,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "GATE A",
+    "x": 145.4,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "CLK/CAS OUT",
+    "x": 159.5,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "CLK/CAS IN",
+    "x": 173.4,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "MIX OUT",
+    "x": 209.9,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "MET/TRIG",
+    "x": 225.7,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "LO TOM",
+    "x": 239.5,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "H/M TOMS",
+    "x": 253.1,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "CLAVE/CWB",
+    "x": 266.8,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "CLAP",
+    "x": 280.1,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "CYMBAL",
+    "x": 294.0,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "HATS",
+    "x": 307.6,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "SNARE/RIM",
+    "x": 321.0,
+    "top": 33.6,
+    "size": 2.9
+   },
+   {
+    "text": "BASS",
+    "x": 334.8,
+    "top": 33.6,
+    "size": 2.9
+   }
+  ],
+  "caution": {
+   "r": [
+    134.2,
+    84.8,
+    49.7,
+    17.9
+   ],
+   "text": "CAUTION: To prevent fire or shock hazard do not expose this instrument to rain or moisture. Do not remove cover. No user-serviceable parts inside. Refer servicing to qualified service personnel. 110/220V. 60/50 HZ. 50 WATTS MAX."
+  },
+  "fcc": {
+   "r": [
+    193.4,
+    79.5,
+    49.0,
+    24.4
+   ],
+   "text": "This equipment complies with the requirements in Part 15 of FCC Rules for a Class A computing device. Operation of this equipment in a residential area may cause unacceptable interference to radio and TV reception requiring the operator to take whatever steps are necessary to correct the interference."
+  },
+  "logos": [
+   {
+    "mark": "drumulator",
+    "box": [
+     4.8,
+     87.9,
+     117.0,
+     16.0
+    ]
+   },
+   {
+    "mark": "emu",
+    "box": [
+     238.8,
+     88.6,
+     140.9,
+     15.3
+    ]
+   }
+  ],
+  "labelPitch": 4.3
+ }
+}

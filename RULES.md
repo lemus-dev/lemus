@@ -18,6 +18,9 @@ another plugin, add a rule here or sharpen the one that covers it.
 - Space is the run key in the standalone app only; in a DAW it is the DAW's transport (ro-mono-303).
 - Panel art is sized and placed from measured photos, with the scale written in `panel.json`, never
   by eye (ob-poly-xp's rear labels).
+- Colours and legends are measured too: each face's tone from two or more photos and drawn by face
+  (a sloped face catches the light whole: a plate coloured alone looks pasted on), legends at their
+  measured cap height and printed width (al-drums-16).
 - Rear views are flat and straight on: no perspective, texture or shadows (em-drums-d).
 - A character LCD draws from the controller's character ROM, always a required ROM, with no
   stand-in font (al-fx-quadgt, ko-digital-1).
@@ -171,6 +174,9 @@ another plugin, add a rule here or sharpen the one that covers it.
   unit's state (ob-poly-1000, patch 235).
 - A time read where a level crosses a threshold between samples snaps to a whole step: interpolate
   the crossing (te-comp-2a's release read 0 ms).
+- A recording's floor between hits is usually its recording chain's: before fitting hiss to it, look
+  at its quietest stretches' spectrum (flat to 20 kHz is an interface's; em-drums-d's floor sat
+  24 dB over the unit's data-sheet hiss, relative to the same snare).
 - A mono recording of a stereo unit is one of its outputs: find which (the manual's mono hookup)
   before comparing levels or spectra (al-fx-quad2's reference is its right output).
 - Fit a sample player's rate from real hits against the ROM's own samples, not from its clock
@@ -179,6 +185,9 @@ another plugin, add a rule here or sharpen the one that covers it.
 - A machine with per-instance random seeds (hiss, drift) gives its tools a fixed-seed switch, so
   golden renders stay bit-exact, and lemus-render renders compared against each other set it too
   (mo-mono-mmd's `MOOG_SEED=0`, ko-mono-20's `MS20_SEED=0`).
+- Fitting oscillators to a line spectrum, keep a fundamental only if it is there itself with every
+  odd harmonic: a third of the true pitch explains the same peaks (ro-drums-606 read three of its
+  six metal oscillators 3x low, and two later fits compensated them).
 - After a model change that moves pitch or timbre, recheck the A/B scenes tuned before it: an old
   scene's tuning hides the change as a mismatch (mo-mono-mmd).
 - Render an A/B's "ours now" clips at the rate Lemus AB plays the live plugin at (the output
@@ -200,8 +209,9 @@ another plugin, add a rule here or sharpen the one that covers it.
 - The development hosts link every machine into one binary: namespace every class and helper, and
   give `juce_add_binary_data` the machine's own `HEADER_NAME` and `NAMESPACE` (pr-dist-r and
   te-comp-2a broke Lemus FX).
-- `long` is 32 bits on Windows: sample counters are `int64_t` (both QuadraVerbs and the M1 went
-  silent for good after hours).
+- `long` is 32 bits on Windows: sample counters, and anything shifted past bit 31, are `int64_t`
+  (both QuadraVerbs and the M1 went silent for good after hours; em-drums-d's `1L << 40` constant
+  wouldn't compile there, and its saved resampler phase changed size).
 - `vector_size(16)` members crash on clang-cl when placed 8 mod 16: add `aligned(8)` (pr-dist-r's
   first Windows build).
 - Keep `LINKER:--as-needed` in the top CMakeLists.txt: JUCE links `-latomic`, which a bare Debian or
@@ -217,6 +227,9 @@ another plugin, add a rule here or sharpen the one that covers it.
 - Swapping source files and building in the same second can leave stale objects: touch them.
 - zsh doesn't split an unquoted variable: `env $v` with "A=1 B=2" sets A to "1 B=2"; use `${=v}`
   (mo-mono-mmd's combined options measured as the first alone).
+- `lemustest_<id>` tests the plugin's shell; the machine's own `tests/host.cpp` runs only in
+  `lemustest_instrument` or `lemustest_fx`, so a round runs both (em-drums-d's hiss broke a
+  bit-for-bit check that only the instrument host ran).
 - Python from `.venv`; process pools, not thread pools, from a script with a `__main__` guard.
 - `git commit -m ... -- <paths>`, never a plain `git commit`: it takes other sessions' staged work
   (te-comp-2a's Lemus AB fix took another machine's deletion).

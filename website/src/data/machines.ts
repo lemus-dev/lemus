@@ -40,8 +40,15 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '303 bass acid sequencer roland',
     nav: true,
-    release: { version: '0.2.7', tag: 'ro-mono-303-v0.2.7', stage: 'beta', mac: 'ro-mono-303-0.2.7-mac.pkg', windows: 'ro-mono-303-0.2.7-windows.zip' },
+    release: { version: '0.2.8', tag: 'ro-mono-303-v0.2.8', stage: 'beta', mac: 'ro-mono-303-0.2.8-mac.pkg', windows: 'ro-mono-303-0.2.8-windows.zip' },
     changes: [
+      {
+        version: '0.2.8',
+        notes: [
+          'The knobs now read to two decimals in the DAW, fine enough to tune by.',
+          'If you let go of a note while the DAW had the plugin bypassed, it no longer keeps sounding after the bypass ends.',
+        ],
+      },
       {
         version: '0.2.7',
         notes: [
@@ -145,8 +152,18 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '909 drums drum machine rhythm composer roland',
     nav: true,
-    release: { version: '0.2.11', tag: 'ro-drums-909-v0.2.11', stage: 'beta', mac: 'ro-drums-909-0.2.11-mac.pkg', windows: 'ro-drums-909-0.2.11-windows.zip' },
+    release: { version: '0.2.12', tag: 'ro-drums-909-v0.2.12', stage: 'beta', mac: 'ro-drums-909-0.2.12-mac.pkg', windows: 'ro-drums-909-0.2.12-windows.zip' },
     changes: [
+      {
+        version: '0.2.12',
+        notes: [
+          "Notes no longer go missing now and then, or turn into a stray extra hit, when the DAW sends several at once. About one note in 1,200 of a busy part went missing, sometimes the kick on a loop's first beat.",
+          "Logic and GarageBand no longer hold the 909's start back about 130 ms. They send tuning data at every Play, and it no longer reaches the 909's program.",
+          "In track play with SYNC on HOST, starting the DAW mid-song after a Stop now plays from the DAW's position. Before, about half of those starts missed it.",
+          "Everything now runs on the DAW's audio thread. The plugin's own worker threads are gone, because the DAW doesn't treat them as audio work and they could miss their deadlines.",
+          'A busy kit takes about 8 % less CPU, and moving BD PITCH costs a ninth of what it did.',
+        ],
+      },
       {
         version: '0.2.11',
         notes: [
@@ -235,8 +252,15 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '808 drums drum machine rhythm composer roland',
     nav: true,
-    release: { version: '0.1.9', tag: 'ro-drums-808-v0.1.9', stage: 'beta', mac: 'ro-drums-808-0.1.9-mac.pkg', windows: 'ro-drums-808-0.1.9-windows.zip' },
+    release: { version: '0.1.10', tag: 'ro-drums-808-v0.1.10', stage: 'beta', mac: 'ro-drums-808-0.1.10-mac.pkg', windows: 'ro-drums-808-0.1.10-windows.zip' },
     changes: [
+      {
+        version: '0.1.10',
+        notes: [
+          "Everything now runs on the DAW's audio thread. The plugin's own worker threads are gone, because the DAW doesn't treat them as audio work and they could miss their deadlines.",
+          'The knobs read to two decimals, and typing a value for TEMPO or FINE sets it. Before, a typed 5 sent them to the top.',
+        ],
+      },
       {
         version: '0.1.9',
         notes: [
@@ -301,8 +325,16 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'virus c access virtual analog va synth dsp osirus',
     nav: true,
-    release: { version: '0.1.2', tag: 'ac-digital-vc-v0.1.2', stage: 'beta', mac: 'ac-digital-vc-0.1.2-mac.pkg', windows: 'ac-digital-vc-0.1.2-windows.zip' },
+    release: { version: '0.1.3', tag: 'ac-digital-vc-v0.1.3', stage: 'beta', mac: 'ac-digital-vc-0.1.3-mac.pkg', windows: 'ac-digital-vc-0.1.3-windows.zip' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          'The first move of EFFECTS TYPE/MIX, Delay Time and a few others no longer clicks. The emulated DSP compiled new code on the audio thread right then, and now it does that while a new instance starts, which takes about 7 seconds instead of 3.',
+          'If you let go of a note while the DAW had the plugin bypassed, it no longer keeps sounding after the bypass ends.',
+          "The display's dots are sharp at every size. At 100 % and 125 % and in resized windows they used to blur into uneven greys.",
+        ],
+      },
       {
         version: '0.1.2',
         notes: [
@@ -329,8 +361,15 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'quadraverb quadgt gt alesis guitar preamp amp distortion overdrive cabinet reverb delay chorus multi effects',
     nav: true,
-    release: { version: '0.1.3', tag: 'al-fx-quadgt-v0.1.3', stage: 'beta', mac: 'al-fx-quadgt-0.1.3-mac.pkg', windows: 'al-fx-quadgt-0.1.3-windows.zip' },
+    release: { version: '0.1.4', tag: 'al-fx-quadgt-v0.1.4', stage: 'beta', mac: 'al-fx-quadgt-0.1.4-mac.pkg', windows: 'al-fx-quadgt-0.1.4-windows.zip' },
     changes: [
+      {
+        version: '0.1.4',
+        notes: [
+          'On Windows it no longer goes silent for good after about 12 hours running at 48 kHz (6 at 96 kHz).',
+          "The display's dots are sharp at every size. At 100 % and 125 % and in resized windows they used to blur into uneven greys.",
+        ],
+      },
       {
         version: '0.1.3',
         notes: [
@@ -370,8 +409,15 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '101 sh101 sh-101 mono synth bass lead arpeggio sequencer roland',
     nav: true,
-    release: { version: '0.1.5', tag: 'ro-mono-101-v0.1.5', stage: 'beta', mac: 'ro-mono-101-0.1.5-mac.pkg', windows: 'ro-mono-101-0.1.5-windows.zip' },
+    release: { version: '0.1.6', tag: 'ro-mono-101-v0.1.6', stage: 'beta', mac: 'ro-mono-101-0.1.6-mac.pkg', windows: 'ro-mono-101-0.1.6-windows.zip' },
     changes: [
+      {
+        version: '0.1.6',
+        notes: [
+          'The sliders and TUNE read to two decimals, and typing a value for TUNE sets it. Before, a typed 1 sent it to the top.',
+          'If you let go of a note while the DAW had the plugin bypassed, it no longer keeps sounding after the bypass ends.',
+        ],
+      },
       {
         version: '0.1.5',
         notes: [
@@ -440,8 +486,15 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'xpander oberheim matrix-12 matrix 12 poly polyphonic analog six voice module cem3372 cem3374 filter modes fm modulation',
     nav: true,
-    release: { version: '0.1.1', tag: 'ob-poly-xp-v0.1.1', stage: 'beta', mac: 'ob-poly-xp-0.1.1-mac.pkg', windows: 'ob-poly-xp-0.1.1-windows.zip' },
+    release: { version: '0.1.2', tag: 'ob-poly-xp-v0.1.2', stage: 'beta', mac: 'ob-poly-xp-0.1.2-mac.pkg', windows: 'ob-poly-xp-0.1.2-windows.zip' },
     changes: [
+      {
+        version: '0.1.2',
+        notes: [
+          'If you let go of a note while the DAW had the plugin bypassed, it no longer keeps sounding after the bypass ends.',
+          'Its busiest moments take about 12 % less CPU, and the sound is the same to the bit.',
+        ],
+      },
       {
         version: '0.1.1',
         notes: [
@@ -461,8 +514,15 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'bass station rack novation bassstation analogue mono monophonic bass dco 24db 12db filter 1u module mn1880',
     nav: true,
-    release: { version: '0.1.1', tag: 'no-mono-bsr-v0.1.1', stage: 'beta', mac: 'no-mono-bsr-0.1.1-mac.pkg', windows: 'no-mono-bsr-0.1.1-windows.zip' },
+    release: { version: '0.1.2', tag: 'no-mono-bsr-v0.1.2', stage: 'beta', mac: 'no-mono-bsr-0.1.2-mac.pkg', windows: 'no-mono-bsr-0.1.2-windows.zip' },
     changes: [
+      {
+        version: '0.1.2',
+        notes: [
+          'The knobs read to two decimals, and typing a value sets the knob to it. Before, a typed 5 sent a knob to the top.',
+          'If you let go of a note while the DAW had the plugin bypassed, it no longer keeps sounding after the bypass ends.',
+        ],
+      },
       {
         version: '0.1.1',
         notes: [
@@ -483,8 +543,20 @@ export const machines: Machine[] = [
     withoutRom: 'not-needed',
     keywords: 'ms20 ms-20 korg korg35 klm-307 lm13600 rev 1 rev 2 semi-modular patch analogue mono monophonic filter scream esp external signal processor',
     nav: true,
-    release: { version: '0.1.0', tag: 'ko-mono-20-v0.1.0', stage: 'beta', mac: 'ko-mono-20-0.1.0-mac.pkg', windows: 'ko-mono-20-0.1.0-windows.zip' },
-    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
+    release: { version: '0.1.1', tag: 'ko-mono-20-v0.1.1', stage: 'beta', mac: 'ko-mono-20-0.1.1-mac.pkg', windows: 'ko-mono-20-0.1.1-windows.zip' },
+    changes: [
+      {
+        version: '0.1.1',
+        notes: [
+          "It now runs on the DAW's audio thread alone. Its second thread, which the DAW doesn't treat as audio work, could crackle in Logic, with a CPU spike at each note and knob turn.",
+          'No more stuck notes when a note-off goes missing, as when you let go of a key while the DAW has the plugin bypassed. Before, the note kept sounding until the plugin was reloaded.',
+          "Moving a knob costs 34-62 % less CPU, and a note's start, its costliest moment, about 15 % less.",
+          "At CUTOFF 10 with PEAK high, the LPF's scream no longer glitches. The filter runs at a finer step there now, which also makes full CUTOFF and PEAK 40 % cheaper.",
+          'The one preset is now named "Default" rather than left blank.',
+        ],
+      },
+      { version: '0.1.0', notes: ['The first release, a beta.'] },
+    ],
   },
   {
     slug: 'al-fx-quad',
@@ -495,8 +567,20 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'quadraverb quadraverb plus quad qv alesis reverb delay chorus flange leslie eq ring modulator resonator sampler multi effects',
     nav: true,
-    release: { version: '0.1.0', tag: 'al-fx-quad-v0.1.0', stage: 'beta', mac: 'al-fx-quad-0.1.0-mac.pkg', windows: 'al-fx-quad-0.1.0-windows.zip' },
-    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
+    release: { version: '0.1.1', tag: 'al-fx-quad-v0.1.1', stage: 'beta', mac: 'al-fx-quad-0.1.1-mac.pkg', windows: 'al-fx-quad-0.1.1-windows.zip' },
+    changes: [
+      {
+        version: '0.1.1',
+        notes: [
+          'INPUT now starts at 7.5, so the reverbs come out at about the level they went in. At unity (5.5) the factory programs came out 7-17 dB quieter, which could sound like nothing getting through. Saved sessions keep their setting.',
+          'On Windows it no longer goes silent for good after about 3.6 hours running.',
+          "A bad (NaN or infinite) input no longer leaves it silent until it's reloaded.",
+          "The latency it reports is right when the DAW changes the sample rate while it's still starting up.",
+          "The display's dots are sharp at every size. At 100 % and 125 % and in resized windows they used to blur into uneven greys.",
+        ],
+      },
+      { version: '0.1.0', notes: ['The first release, a beta.'] },
+    ],
   },
 ];
 

@@ -1,0 +1,1455 @@
+{
+ "source": "The board as the Ohio Sound Labs MIDI guide's overhead photograph (2016, fig. on p.10) shows it, component side, from inside the opened case (rear at the top); 2.08 photo px a mm from the rear jacks' pitch. The filter corner from polynominal.com's close-up (docs/panel.md, \"SERVICE\").",
+ "size": [
+  340.0,
+  335.1
+ ],
+ "chips": [
+  {
+   "loc": "12A",
+   "type": "TL084",
+   "pins": 14,
+   "r": [
+    227.9,
+    26.9,
+    7.7,
+    20.7
+   ],
+   "what": "tom VCF output amps (2), sync-in amp, mix summing amp"
+  },
+  {
+   "loc": "14A",
+   "type": "SSM2044",
+   "pins": 16,
+   "r": [
+    264.9,
+    23.6,
+    8.2,
+    20.7
+   ],
+   "what": "mid/hi tom VCF (channel 1)",
+   "socket": 16,
+   "corner": true
+  },
+  {
+   "loc": "16A",
+   "type": "SSM2044",
+   "pins": 16,
+   "r": [
+    301.0,
+    23.6,
+    8.2,
+    20.7
+   ],
+   "what": "lo tom VCF (channel 0)",
+   "socket": 16,
+   "corner": true
+  },
+  {
+   "loc": "9B",
+   "type": "CA3086",
+   "pins": 14,
+   "r": [
+    180.8,
+    54.8,
+    7.2,
+    20.2
+   ],
+   "what": "transistor array: power-OK / reset detector (+5OK, PWROK)"
+  },
+  {
+   "loc": "13B",
+   "type": "TL084",
+   "pins": 14,
+   "r": [
+    235.6,
+    51.0,
+    8.7,
+    22.6
+   ],
+   "what": "fixed filters, first stage: channels 2, 3, 6, 7"
+  },
+  {
+   "loc": "6C",
+   "type": "LF356",
+   "pins": 8,
+   "r": [
+    116.3,
+    76.4,
+    9.1,
+    14.4
+   ],
+   "what": "level DAC output amp -> MUXIN to the demultiplexer"
+  },
+  {
+   "loc": "7C",
+   "type": "DMX-88",
+   "pins": 16,
+   "r": [
+    134.1,
+    76.9,
+    8.7,
+    22.1
+   ],
+   "what": "8-channel analog demultiplexer: DAC output to the 8 channel sample/holds (DG508-style pinout)"
+  },
+  {
+   "loc": "9C",
+   "type": "TL084",
+   "pins": 14,
+   "r": [
+    180.8,
+    76.9,
+    8.2,
+    20.7
+   ],
+   "what": "sample/hold buffers, channels 0, 1, 3, 5"
+  },
+  {
+   "loc": "10C",
+   "type": "TL084",
+   "pins": 14,
+   "r": [
+    192.8,
+    76.9,
+    8.2,
+    22.1
+   ],
+   "what": "sample/hold buffers, channels 2, 4, 6, 7"
+  },
+  {
+   "loc": "15C",
+   "type": "TL084",
+   "pins": 14,
+   "r": [
+    281.7,
+    75.0,
+    8.7,
+    22.6
+   ],
+   "what": "fixed filters, second stage + outputs: clave/cowbell, clap, snare/rim, bass"
+  },
+  {
+   "loc": "2D",
+   "type": "LF356",
+   "pins": 8,
+   "r": [
+    39.9,
+    107.7,
+    10.1,
+    12.0
+   ],
+   "what": "I/V converter on the 6072 output; feeds level DAC VREF"
+  },
+  {
+   "loc": "3D",
+   "type": "6072",
+   "pins": 18,
+   "r": [
+    55.3,
+    104.3,
+    8.7,
+    26.0
+   ],
+   "what": "companding (mu-law) sound DAC, data SD0-7 from the sound ROMs (Am6072-type)"
+  },
+  {
+   "loc": "5D",
+   "type": "AD7523",
+   "pins": 16,
+   "r": [
+    107.7,
+    104.3,
+    9.1,
+    24.0
+   ],
+   "what": "level DAC: 8-bit multiplying DAC scaling the sample by the channel level"
+  },
+  {
+   "loc": "6D",
+   "type": "74LS04",
+   "pins": 14,
+   "r": [
+    124.0,
+    104.3,
+    9.1,
+    22.6
+   ],
+   "what": "hex inverter: MREQ, level-register ER/EW, sequencer CLK, sound ROM MA14/MA15 selects"
+  },
+  {
+   "loc": "7D",
+   "type": "74LS161",
+   "pins": 16,
+   "r": [
+    140.9,
+    104.3,
+    8.7,
+    22.6
+   ],
+   "what": "sequencer state counter (5 state cycles) -> microcode PROM A0-A2"
+  },
+  {
+   "loc": "8D",
+   "type": "74S288",
+   "pins": 16,
+   "r": [
+    158.2,
+    104.3,
+    8.7,
+    22.6
+   ],
+   "what": "32x8 microcode PROM ('programmed as uC'): WR, IOE, SOE, RQRST, DLE, AMUX, ACE, CLE"
+  },
+  {
+   "loc": "9D",
+   "type": "74LS00",
+   "pins": 14,
+   "r": [
+    175.5,
+    104.3,
+    8.7,
+    22.6
+   ],
+   "what": "quad NAND: microcode outputs gated by CLK -> -WRP, -IOE, -SOE, request-latch clear"
+  },
+  {
+   "loc": "10D",
+   "type": "74LS161",
+   "pins": 16,
+   "r": [
+    192.8,
+    104.3,
+    8.2,
+    22.6
+   ],
+   "what": "channel / time-slot counter"
+  },
+  {
+   "loc": "11D",
+   "type": "74LS74",
+   "pins": 14,
+   "r": [
+    208.2,
+    104.3,
+    8.7,
+    22.6
+   ],
+   "what": "dual D flip-flop: write-high (CSWHI) reset-request latch and its synchroniser"
+  },
+  {
+   "loc": "13D",
+   "type": "74LS145",
+   "pins": 16,
+   "r": [
+    247.6,
+    104.3,
+    8.7,
+    22.6
+   ],
+   "what": "display anode decoder, drives Q3-Q7 2N4403 via 14D"
+  },
+  {
+   "loc": "1E",
+   "type": "27128",
+   "pins": 28,
+   "r": [
+    20.7,
+    146.6,
+    18.3,
+    40.4
+   ],
+   "what": "sound ROM A, 16K (debug sound PROM goes here)",
+   "socket": 28
+  },
+  {
+   "loc": "3E",
+   "type": "27128",
+   "pins": 28,
+   "r": [
+    46.6,
+    146.6,
+    18.3,
+    40.4
+   ],
+   "what": "sound ROM, 16K",
+   "socket": 28
+  },
+  {
+   "loc": "4E",
+   "type": "27128",
+   "pins": 28,
+   "r": [
+    72.6,
+    146.6,
+    17.8,
+    40.4
+   ],
+   "what": "sound ROM, 16K (type printed '272128/(92128)')",
+   "socket": 28
+  },
+  {
+   "loc": "5E",
+   "type": "27128",
+   "pins": 28,
+   "r": [
+    98.1,
+    146.6,
+    18.3,
+    40.4
+   ],
+   "what": "sound ROM, 16K (type printed '272128/(92128)')",
+   "socket": 28
+  },
+  {
+   "loc": "7E",
+   "type": "74LS74",
+   "pins": 14,
+   "r": [
+    140.9,
+    147.1,
+    8.7,
+    20.7
+   ],
+   "what": "dual D flip-flop: sample/hold strobe SHSTB; sync/cassette out latch (CSWSYNC)"
+  },
+  {
+   "loc": "8E",
+   "type": "74LS32",
+   "pins": 14,
+   "r": [
+    158.2,
+    147.1,
+    8.7,
+    20.7
+   ],
+   "what": "quad OR: IORQ+RD for pushbutton read; CSWAD+D3 write enable of level register 10H"
+  },
+  {
+   "loc": "9E",
+   "type": "74LS161",
+   "pins": 16,
+   "r": [
+    175.5,
+    147.1,
+    8.7,
+    22.6
+   ],
+   "what": "clock divider from 5 MHz crystal: PHI 2.5 MHz (CPU), CLK 833 kHz (sequencer)"
+  },
+  {
+   "loc": "10E",
+   "type": "74LS378",
+   "pins": 16,
+   "r": [
+    192.8,
+    147.1,
+    8.2,
+    22.6
+   ],
+   "what": "current channel latch -> CNLS0-2"
+  },
+  {
+   "loc": "11E",
+   "type": "74LS157",
+   "pins": 16,
+   "r": [
+    209.6,
+    147.1,
+    8.7,
+    22.6
+   ],
+   "what": "register-file address mux RA0-3: counter vs CPU channel"
+  },
+  {
+   "loc": "12E",
+   "type": "74LS378",
+   "pins": 16,
+   "r": [
+    228.8,
+    147.1,
+    8.2,
+    20.7
+   ],
+   "what": "carry latch (one bit used, saves adder CARRY)"
+  },
+  {
+   "loc": "13E",
+   "type": "4023",
+   "pins": 14,
+   "r": [
+    247.6,
+    147.1,
+    8.7,
+    20.7
+   ],
+   "what": "triple 3-input NAND: NV RAM chip selects (A11/A12, A14, PWROK) and scratch-pad CS (A13, A14, MREQ)"
+  },
+  {
+   "loc": "15E",
+   "type": "74LS221",
+   "pins": 16,
+   "r": [
+    281.7,
+    147.1,
+    8.7,
+    20.7
+   ],
+   "what": "dual one-shot: slider pot ADC (RT5, CSWPOT) and metronome click (CSWCLICK)"
+  },
+  {
+   "loc": "13F",
+   "type": "74LS00",
+   "pins": 14,
+   "r": [
+    249.0,
+    187.0,
+    7.7,
+    20.2
+   ],
+   "what": "quad NAND: slider one-shot x CLK to CTC TRG2; pushbutton read select -CSRPB; EEPROM RDY; level register 11H write"
+  },
+  {
+   "loc": "15F",
+   "type": "74LS32",
+   "pins": 14,
+   "r": [
+    283.7,
+    187.0,
+    7.7,
+    20.2
+   ],
+   "what": "quad OR: -MEMWR / -MEMRD from MREQ+WR/RD; metronome click buffer"
+  },
+  {
+   "loc": "1H",
+   "type": "74LS377",
+   "pins": 20,
+   "r": [
+    22.1,
+    212.5,
+    9.1,
+    32.7
+   ],
+   "what": "sound memory address register MA0-MA7 (DLE)"
+  },
+  {
+   "loc": "2H",
+   "type": "74LS377",
+   "pins": 20,
+   "r": [
+    38.0,
+    212.5,
+    8.7,
+    32.7
+   ],
+   "what": "sound memory address register MA8-MA15 (DLE)"
+  },
+  {
+   "loc": "3H",
+   "type": "2114",
+   "pins": 18,
+   "r": [
+    55.3,
+    212.5,
+    9.1,
+    29.3
+   ],
+   "what": "register-file RAM: sixteen 16-bit general registers, one 4-bit slice"
+  },
+  {
+   "loc": "4H",
+   "type": "2114",
+   "pins": 18,
+   "r": [
+    72.6,
+    212.5,
+    8.2,
+    29.3
+   ],
+   "what": "register-file RAM: sixteen 16-bit general registers, one 4-bit slice"
+  },
+  {
+   "loc": "5H",
+   "type": "74LS374",
+   "pins": 20,
+   "r": [
+    106.7,
+    212.5,
+    9.1,
+    30.8
+   ],
+   "what": "sum register (adder result back to register file, SOE)"
+  },
+  {
+   "loc": "6H",
+   "type": "74LS374",
+   "pins": 20,
+   "r": [
+    124.0,
+    212.5,
+    8.7,
+    30.8
+   ],
+   "what": "sum register (adder result back to register file, SOE)"
+  },
+  {
+   "loc": "7H",
+   "type": "74LS283",
+   "pins": 16,
+   "r": [
+    140.9,
+    212.5,
+    8.7,
+    29.3
+   ],
+   "what": "16-bit adder slice, bits 0-3 (B inputs grounded, carry-in tied high: +1 increment)"
+  },
+  {
+   "loc": "8H",
+   "type": "74LS14",
+   "pins": 14,
+   "r": [
+    158.2,
+    214.4,
+    8.7,
+    24.0
+   ],
+   "what": "hex Schmitt inverter: power-on reset from +5OK, 5 MHz crystal oscillator, clock-divider reload, pushbutton-read path"
+  },
+  {
+   "loc": "9H",
+   "type": "74LS288",
+   "pins": 16,
+   "r": [
+    175.5,
+    214.4,
+    8.7,
+    25.5
+   ],
+   "what": "32x8 PROM 'programmed as log': 4-bit level to level DAC code"
+  },
+  {
+   "loc": "10H",
+   "type": "74LS670",
+   "pins": 16,
+   "r": [
+    192.8,
+    214.4,
+    8.2,
+    25.5
+   ],
+   "what": "channel level register file (4x4 dual-port), channels 0-3 (read by CNLS0-2)"
+  },
+  {
+   "loc": "11H",
+   "type": "74LS670",
+   "pins": 16,
+   "r": [
+    209.6,
+    214.4,
+    8.7,
+    25.5
+   ],
+   "what": "channel level register file (4x4 dual-port), channels 4-7"
+  },
+  {
+   "loc": "13H",
+   "type": "74LS175",
+   "pins": 16,
+   "r": [
+    249.0,
+    212.5,
+    7.7,
+    27.4
+   ],
+   "what": "CPU-written channel number latch (CSWAD, D0-D3)"
+  },
+  {
+   "loc": "15H",
+   "type": "74LS273",
+   "pins": 20,
+   "r": [
+    283.7,
+    209.1,
+    7.7,
+    36.1
+   ],
+   "what": "output latch (CSWPBL): pushbutton scan PBSEL0-2, display scan DSPSEL0-2, tom filter triggers FILT0-1"
+  },
+  {
+   "loc": "16H",
+   "type": "Z80 CPU",
+   "pins": 40,
+   "r": [
+    301.0,
+    221.2,
+    18.8,
+    60.1
+   ],
+   "what": "main CPU, 2.5 MHz PHI clock"
+  },
+  {
+   "loc": "1J",
+   "type": "74LS374",
+   "pins": 20,
+   "r": [
+    22.1,
+    246.6,
+    9.1,
+    36.5
+   ],
+   "what": "register-file input register, low byte (CSWLO)"
+  },
+  {
+   "loc": "2J",
+   "type": "74LS374",
+   "pins": 20,
+   "r": [
+    38.0,
+    248.6,
+    8.7,
+    30.8
+   ],
+   "what": "register-file input register, high byte (CSWHI)"
+  },
+  {
+   "loc": "3J",
+   "type": "2114",
+   "pins": 18,
+   "r": [
+    55.3,
+    250.5,
+    9.1,
+    27.4
+   ],
+   "what": "register-file RAM: sixteen 16-bit general registers, one 4-bit slice"
+  },
+  {
+   "loc": "4J",
+   "type": "2114",
+   "pins": 18,
+   "r": [
+    72.6,
+    250.5,
+    8.2,
+    25.5
+   ],
+   "what": "register-file RAM: sixteen 16-bit general registers, one 4-bit slice"
+  },
+  {
+   "loc": "5J",
+   "type": "74LS283",
+   "pins": 16,
+   "r": [
+    106.7,
+    250.5,
+    9.1,
+    25.5
+   ],
+   "what": "16-bit adder slice, bits 12-15 (carry out -> CARRY.D)"
+  },
+  {
+   "loc": "6J",
+   "type": "74LS283",
+   "pins": 16,
+   "r": [
+    124.0,
+    250.5,
+    8.7,
+    25.5
+   ],
+   "what": "16-bit adder slice, bits 8-11"
+  },
+  {
+   "loc": "7J",
+   "type": "74LS283",
+   "pins": 16,
+   "r": [
+    140.9,
+    250.5,
+    8.7,
+    25.5
+   ],
+   "what": "16-bit adder slice, bits 4-7"
+  },
+  {
+   "loc": "9J",
+   "type": "74LS42",
+   "pins": 16,
+   "r": [
+    175.5,
+    250.5,
+    8.7,
+    25.5
+   ],
+   "what": "pushbutton bus decoder: -BUS0..7 scan drive"
+  },
+  {
+   "loc": "10J",
+   "type": "14503",
+   "pins": 16,
+   "r": [
+    192.8,
+    250.5,
+    8.2,
+    25.5
+   ],
+   "what": "hex 3-state buffer (MC14503): sync in to D5, EEPROM ready to D4, button contacts CON0-3 to D0-D3, enabled by -CSRPB"
+  },
+  {
+   "loc": "11J",
+   "type": "ULN2803",
+   "pins": 18,
+   "r": [
+    208.7,
+    250.5,
+    8.7,
+    27.4
+   ],
+   "what": "display/LED cathode drivers CATH0-7 (120 ohm 1 W resistors)"
+  },
+  {
+   "loc": "13J",
+   "type": "74LS138",
+   "pins": 16,
+   "r": [
+    248.1,
+    250.5,
+    8.7,
+    25.5
+   ],
+   "what": "I/O write chip-select decoder: CSWLO, CSWHI, CSWAD, CSWPBL, CSWDISP, CSWPOT, CSWCLICK, CSWSYNC"
+  },
+  {
+   "loc": "14J",
+   "type": "2114",
+   "pins": 18,
+   "r": [
+    264.9,
+    250.5,
+    8.2,
+    27.4
+   ],
+   "what": "scratch-pad RAM, D0-D3"
+  },
+  {
+   "loc": "15J",
+   "type": "2114",
+   "pins": 18,
+   "r": [
+    282.7,
+    250.5,
+    8.7,
+    27.4
+   ],
+   "what": "scratch-pad RAM, D4-D7"
+  },
+  {
+   "loc": "11K",
+   "type": "74LS273",
+   "pins": 20,
+   "r": [
+    208.7,
+    283.2,
+    8.7,
+    28.8
+   ],
+   "what": "display/LED cathode latch (CSWDISP)"
+  },
+  {
+   "loc": "12K",
+   "type": "2764",
+   "pins": 28,
+   "r": [
+    221.6,
+    283.2,
+    17.3,
+    42.8
+   ],
+   "what": "program EPROM (8K)",
+   "socket": 28
+  },
+  {
+   "loc": "13K",
+   "type": "6116",
+   "pins": 24,
+   "r": [
+    247.6,
+    283.2,
+    17.3,
+    42.8
+   ],
+   "what": "non-volatile RAM 1 of 2: 2817 EEPROM or 6116 static RAM in a 28-pin socket (battery backed +5M)",
+   "socket": 28
+  },
+  {
+   "loc": "15K",
+   "type": "6116",
+   "pins": 24,
+   "r": [
+    273.1,
+    283.2,
+    17.3,
+    42.8
+   ],
+   "what": "non-volatile RAM 2 of 2: 2817 EEPROM or 6116 static RAM in a 28-pin socket (battery backed +5M)",
+   "socket": 28
+  },
+  {
+   "loc": "16K",
+   "type": "Z80 CTC",
+   "pins": 28,
+   "r": [
+    301.0,
+    283.2,
+    16.8,
+    42.8
+   ],
+   "what": "counter/timer: sync-in (TRG1), slider ADC count (TRG2), EEPROM ready (TRG3), interrupts"
+  }
+ ],
+ "caps": [
+  [
+   192.7,
+   26.1
+  ],
+  [
+   226.9,
+   26.6
+  ],
+  [
+   198.4,
+   27.8
+  ],
+  [
+   229.2,
+   40.7
+  ],
+  [
+   236.6,
+   41.0
+  ],
+  [
+   139.4,
+   45.2
+  ],
+  [
+   146.7,
+   44.9
+  ],
+  [
+   66.5,
+   59.5
+  ],
+  [
+   176.9,
+   62.1
+  ],
+  [
+   69.6,
+   67.9
+  ],
+  [
+   225.8,
+   76.2
+  ],
+  [
+   105.9,
+   78.0
+  ],
+  [
+   270.6,
+   80.5
+  ],
+  [
+   298.6,
+   82.4
+  ],
+  [
+   240.3,
+   80.9
+  ],
+  [
+   111.1,
+   82.8
+  ],
+  [
+   225.5,
+   82.2
+  ],
+  [
+   210.3,
+   84.5
+  ],
+  [
+   254.6,
+   86.2
+  ],
+  [
+   226.6,
+   87.6
+  ],
+  [
+   270.6,
+   88.5
+  ],
+  [
+   240.7,
+   91.2
+  ],
+  [
+   255.0,
+   93.1
+  ],
+  [
+   296.9,
+   94.0
+  ],
+  [
+   211.8,
+   94.8
+  ],
+  [
+   33.1,
+   96.5
+  ],
+  [
+   211.6,
+   97.1
+  ],
+  [
+   240.7,
+   96.8
+  ],
+  [
+   270.0,
+   96.8
+  ],
+  [
+   43.8,
+   99.6
+  ],
+  [
+   60.5,
+   99.9
+  ],
+  [
+   179.5,
+   100.4
+  ],
+  [
+   255.9,
+   101.7
+  ],
+  [
+   212.3,
+   103.0
+  ],
+  [
+   71.8,
+   109.6
+  ],
+  [
+   151.9,
+   109.7
+  ],
+  [
+   254.3,
+   141.0
+  ],
+  [
+   103.8,
+   145.1
+  ],
+  [
+   298.7,
+   153.4
+  ],
+  [
+   276.8,
+   153.9
+  ],
+  [
+   214.3,
+   170.6
+  ],
+  [
+   145.2,
+   171.9
+  ],
+  [
+   178.7,
+   172.9
+  ],
+  [
+   254.4,
+   183.8
+  ],
+  [
+   26.4,
+   213.6
+  ],
+  [
+   59.8,
+   214.3
+  ],
+  [
+   287.0,
+   213.1
+  ],
+  [
+   113.3,
+   215.5
+  ],
+  [
+   143.8,
+   214.6
+  ],
+  [
+   172.9,
+   213.7
+  ],
+  [
+   253.7,
+   214.6
+  ],
+  [
+   287.6,
+   247.1
+  ],
+  [
+   26.7,
+   247.7
+  ],
+  [
+   110.6,
+   248.2
+  ],
+  [
+   146.3,
+   247.5
+  ],
+  [
+   213.0,
+   248.7
+  ],
+  [
+   60.5,
+   249.1
+  ],
+  [
+   180.8,
+   250.3
+  ],
+  [
+   253.8,
+   249.5
+  ],
+  [
+   213.8,
+   281.9
+  ],
+  [
+   252.2,
+   282.5
+  ],
+  [
+   269.4,
+   295.0
+  ],
+  [
+   296.6,
+   296.4
+  ]
+ ],
+ "resistors": [
+  [
+   24.0,
+   313.0,
+   40.4,
+   313.0
+  ],
+  [
+   24.0,
+   316.1,
+   40.4,
+   316.1
+  ],
+  [
+   24.0,
+   319.2,
+   40.4,
+   319.2
+  ],
+  [
+   56.2,
+   313.0,
+   72.6,
+   313.0
+  ],
+  [
+   56.2,
+   316.1,
+   72.6,
+   316.1
+  ],
+  [
+   56.2,
+   319.2,
+   72.6,
+   319.2
+  ],
+  [
+   93.3,
+   313.0,
+   109.6,
+   313.0
+  ],
+  [
+   93.3,
+   316.1,
+   109.6,
+   316.1
+  ],
+  [
+   93.3,
+   319.2,
+   109.6,
+   319.2
+  ],
+  [
+   126.9,
+   313.0,
+   143.3,
+   313.0
+  ],
+  [
+   126.9,
+   316.1,
+   143.3,
+   316.1
+  ],
+  [
+   126.9,
+   319.2,
+   143.3,
+   319.2
+  ],
+  [
+   4.3,
+   120.7,
+   13.9,
+   120.7
+  ],
+  [
+   4.3,
+   123.6,
+   13.9,
+   123.6
+  ],
+  [
+   4.3,
+   126.4,
+   13.9,
+   126.4
+  ],
+  [
+   4.3,
+   129.3,
+   13.9,
+   129.3
+  ]
+ ],
+ "capsBig": [
+  [
+   95.7,
+   57.2,
+   7.7
+  ],
+  [
+   116.8,
+   58.7,
+   8.7
+  ],
+  [
+   10.6,
+   100.5,
+   10.1
+  ]
+ ],
+ "blueTrimmers": [
+  [
+   221.2,
+   49.5,
+   6.7,
+   24.0
+  ],
+  [
+   264.9,
+   104.3,
+   8.2,
+   22.6
+  ]
+ ],
+ "transistors": [
+  [
+   297.1,
+   108.2
+  ],
+  [
+   297.1,
+   113.9
+  ],
+  [
+   297.1,
+   119.7
+  ],
+  [
+   297.1,
+   125.5
+  ],
+  [
+   297.1,
+   131.2
+  ],
+  [
+   39.9,
+   288.0
+  ],
+  [
+   70.7,
+   288.0
+  ],
+  [
+   108.7,
+   288.0
+  ],
+  [
+   142.8,
+   288.0
+  ],
+  [
+   186.5,
+   286.5
+  ]
+ ],
+ "greyDiscs": [
+  [
+   148.6,
+   79.3
+  ],
+  [
+   148.6,
+   85.1
+  ],
+  [
+   148.6,
+   90.9
+  ],
+  [
+   148.6,
+   96.6
+  ],
+  [
+   171.6,
+   79.3
+  ],
+  [
+   171.6,
+   85.1
+  ],
+  [
+   171.6,
+   90.9
+  ],
+  [
+   171.6,
+   96.6
+  ]
+ ],
+ "diodes": [
+  [
+   9.6,
+   70.7,
+   3.4,
+   14.9
+  ],
+  [
+   17.3,
+   70.7,
+   3.4,
+   14.9
+  ],
+  [
+   25.0,
+   70.7,
+   3.4,
+   14.9
+  ],
+  [
+   32.7,
+   70.7,
+   3.4,
+   14.9
+  ],
+  [
+   40.4,
+   70.7,
+   3.4,
+   14.9
+  ]
+ ],
+ "pads": [
+  [
+   15.9,
+   289.9,
+   20.7,
+   18.8
+  ],
+  [
+   46.6,
+   289.9,
+   22.1,
+   18.8
+  ],
+  [
+   82.7,
+   289.9,
+   22.1,
+   18.8
+  ],
+  [
+   116.8,
+   289.9,
+   22.6,
+   18.8
+  ],
+  [
+   176.9,
+   291.3,
+   20.7,
+   19.2
+  ]
+ ],
+ "bigResistors": [
+  [
+   225.0,
+   252.4,
+   13.9,
+   3.8
+  ],
+  [
+   225.0,
+   258.2,
+   13.9,
+   3.8
+  ],
+  [
+   225.0,
+   263.9,
+   13.9,
+   3.8
+  ],
+  [
+   225.0,
+   269.7,
+   13.9,
+   3.8
+  ]
+ ],
+ "powerSwitch": [
+  12.5,
+  16.8,
+  12.0,
+  18.8
+ ],
+ "powerHeader": [
+  34.6,
+  22.1,
+  15.4,
+  22.1
+ ],
+ "regulators": [
+  [
+   63.9,
+   34.1,
+   12.0,
+   10.1
+  ],
+  [
+   64.9,
+   74.5,
+   9.1,
+   21.6
+  ]
+ ],
+ "heatsinkPads": [
+  74.0,
+  73.1,
+  17.8,
+  26.4
+ ],
+ "whitePart": [
+  305.8,
+  80.3,
+  7.2,
+  13.9
+ ],
+ "crystal": [
+  152.9,
+  253.8,
+  15.9,
+  15.4
+ ],
+ "slider": [
+  302.4,
+  118.8,
+  18.3,
+  97.6
+ ],
+ "battery": [
+  107.7,
+  20.7,
+  53.4,
+  14.4
+ ],
+ "lines": [
+  [
+   13.0,
+   138.5,
+   299.0,
+   138.5
+  ],
+  [
+   13.0,
+   207.2,
+   299.0,
+   207.2
+  ],
+  [
+   13.0,
+   246.2,
+   299.0,
+   246.2
+  ],
+  [
+   13.0,
+   283.7,
+   299.0,
+   283.7
+  ]
+ ],
+ "corner": {
+  "origin": [
+   289.2,
+   34.1
+  ],
+  "scale": 1.097
+ },
+ "rearOffset": -16.7,
+ "panelMirror": [
+  346.4,
+  -18.9
+ ]
+}

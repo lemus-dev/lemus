@@ -165,7 +165,7 @@ const rhythms = [
 <div><dt>Fitted values</dt><dd>Two lie outside their parts' tolerances: the cymbal's R125 (3.55 kΩ against the printed 2.2) and the rim shot's R318 (165 kΩ against 220).</dd></div>
 <div><dt>The toms' diodes</dt><dd>The 1S188FM germanium diodes have no data sheet. Their model is a guess that a real unit's accents bear out.</dd></div>
 <div><dt>Service-note checks</dt><dd>11 of 56 fail. The accents of the snare and toms read 14–15 V against the notes' 10–12: the archive.org unit accents its toms as the model does, and Reverb's its snare. The rim shot reads 3.9 and 17.9 V against 3 and 10, the peak to peak of a spiky wave; its accent by RMS is within 0.4 dB of a real unit's. The mid conga's 2.1 V is R253 as printed. The maracas' 4.2 V is the measured unit's hotter noise. The cowbell and closed hat accent less than the table; a real unit's accents agree with the model's. The cymbal decays in 355 ms against 800: the calibrated unit takes 380.</dd></div>
-<div><dt>CPU</dt><dd>The voices run on worker threads beside the host's. On one core of an Apple M5 Max at 48 kHz, the audio thread carries about 10 % for a kit and 15 % with every voice going.</dd></div>
+<div><dt>CPU</dt><dd>Everything runs on the host's audio thread. On one core of an Apple M5 Max at 48 kHz, it takes about 13 % for a kit and 31 % with every voice going.</dd></div>
 </dl>
 <div class="not">
 <h3 class="h3">Not emulated</h3>

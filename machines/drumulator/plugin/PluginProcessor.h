@@ -1,0 +1,171 @@
+// The Drumulator as a plugin: the machine (core/machine.h) at the host's rate. The panel's two
+// knobs and the slider are parameters; its keys and pads go to the key matrix. MIX OUT is the main
+// output, the eight channel jacks and MET/TRIG OUT the outputs after it. MIDI notes play the
+// sounds with OS 3.0's own note map and velocity levels; while the unit's MIDI mode listens (EXT
+// CLOCK held, RUN/STOP), the host's MIDI goes into its MIDI IN instead. With SYNC on, the host's
+// transport is a 24 ppqn clock into CLK/CASS IN (the unit's EXTERNAL CLOCK mode takes it). The
+// whole unit is saved with the session: a plugin load is not a power-on; the rear's POWER is.
+#pragma once
+
+#include "drumulator/core/machine.h"
+
+#include "host/Artwork.h"
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include <array>
+#include <atomic>
+#include <vector>
+
+class DrumulatorProcessor : public juce::AudioProcessor, public lemus::ArtworkUser {
+public:
+	// program: the OS EPROM (8 KB), or null for voice mode; sound: the four sound ROMs (1E 3E 4E 5E);
+	// tape: a recording of the factory's tape (a WAV), or null: with it a new instance's memory
+	// holds the factory's segments, without it the memory is cleared (Machine::factoryState).
+	DrumulatorProcessor(const juce::MemoryBlock *program, std::array<const juce::MemoryBlock *, 4> sound, lemus::Artwork artwork = {},
+	                    const juce::MemoryBlock *tape = nullptr);
+	~DrumulatorProcessor() override = default;
+
+	void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+	void releaseResources() override {}
+	bool isBusesLayoutSupported(const BusesLayout &layouts) const override;
+	void processBlock(juce::AudioBuffer<float> &, juce::MidiBuffer &) override;
+
+	juce::AudioProcessorEditor *createEditor() override;
+	bool hasEditor() const override { return true; }
+
+	const juce::String getName() const override { return "Drumulator"; }
+	bool acceptsMidi() const override { return true; }
+	bool producesMidi() const override { return false; }
+	bool isMidiEffect() const override { return false; }
+	// The ride, the longest sound (16,372 samples at 20,833 Hz), and the filters after it.
+	double getTailLengthSeconds() const override { return 0.9; }
+
+	int getNumPrograms() override { return 1; }
+	int getCurrentProgram() override { return 0; }
+	void setCurrentProgram(int) override {}
+	const juce::String getProgramName(int) override { return {}; }
+	void changeProgramName(int, const juce::String &) override {}
+
+	void getStateInformation(juce::MemoryBlock &destData) override;
+	void setStateInformation(const void *data, int sizeInBytes) override;
+
+	void setArtwork(lemus::Artwork artwork) override { m_artwork = std::move(artwork); }
+	const lemus::Artwork &artwork() const { return m_artwork; }
+
+	// The model version a session is saved with, so old projects keep their sound: a change that
+	// changes the sound bumps it and keeps the old behaviour for older sessions.
+	static constexpr int kModelVersion = 1;
+	int modelVersion() const { return m_modelVersion; }
+	juce::AudioProcessorValueTreeState &params() { return m_params; }
+	bool romLoaded() const { return m_hasProgram; }
+
+	// The panel's keys and pads (drumulator::Key), queued for the audio thread.
+	void setKey(int key, bool down);
+	// POWER (rear).
+	bool powered() const { return m_powered.load(); }
+	void setPowered(bool on);
+	// The rear's channel jacks (drumulator::Jack), the plugin's outputs after the main one, each
+	// playing while the host has it on. As on the unit, the sound stays in MIX OUT either way.
+	static constexpr const char *kJackNames[drumulator::kJacks] = {"LO TOM", "H/M TOMS", "CLAVE/COWB", "CLAP", "RIDE",
+	                                                                "HATS", "SNARE/RIM", "BASS", "MET/TRIG"};
+	// Whether the host has the jack's output on.
+	bool outputOn(int jack) const;
+	bool asleep() const { return m_asleep.load(std::memory_order_relaxed); }
+	bool synced() const;
+
+	// What the panel shows, copied at the end of each block.
+	struct Display {
+		drumulator::Machine::Display lights;
+		std::array<bool, drumulator::kKeyCount> keys{};
+		bool midiMode = false; // the unit listening on its MIDI IN
+	};
+	Display display() const;
+
+	// MIDI note -> the firmware's sound number (0 clave .. 11 low tom), 12 the metronome, -1 none:
+	// OS 3.0's table (0x18A3, notes 35-60), the same without the program ROM.
+	int soundForNote(int note) const;
+	// A MIDI note played from the panel or a tool, at the next block.
+	void playNote(int note, int velocity);
+
+	drumulator::Machine &machineForTests() { return m_machine; }
+
+	// With SYNC, the firmware starts a step's sound 0.5-0.85 ms after CLK/CASS IN's pulse, 0.7 ms on
+	// average (EXTERNAL CLOCK mode, tools/plugintest): reported as latency on top of the resampler's,
+	// so the host lines the steps up with its grid, and MIDI notes (which skip the sequencer) are
+	// held back by as much, so they stay on it too.
+	static constexpr double kLatencySeconds = 0.0007;
+
+	static constexpr const char *kMixId = "mix", *kClickId = "metronome", *kSliderId = "slider", *kSyncId = "sync";
+	// SERVICE: the board's adjustments (SM p.18): the tom filters' IF trimmers RT4 (low tom) and RT3
+	// (mid/hi toms), their wipers 0-1, by default where the SM's procedure leaves them. Host
+	// parameters, saved with the session.
+	static constexpr const char *kRt4Id = "rt4", *kRt3Id = "rt3";
+	// The test points LT OSC and MT OSC jumpered (the procedure: the filter resonates). Not saved.
+	void setOscJumper(int tom, bool on) { m_jumper[size_t(tom & 1)] = on; }
+	bool oscJumper(int tom) const { return m_jumper[size_t(tom & 1)].load(); }
+	static double factoryTrim();
+	// SERVICE's scope: the jack its probe is on (-1 off, 0..kJacks-1 a channel jack, kJacks MIX OUT;
+	// a jack is rendered for it whether the host has its output on or not). Its samples, in volts,
+	// go into a ring the editor reads: readProbe copies the newest n (oldest first). Not saved.
+	void setProbe(int jack) { m_probe = jack; }
+	int probe() const { return m_probe.load(); }
+	static constexpr int kProbeRing = 1 << 14;
+	void readProbe(float *out, int n) const;
+	double sampleRate() const { return m_rate; }
+
+private:
+	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
+	void handleMidi(const juce::MidiMessage &m);
+	void applyControls();
+
+	lemus::Artwork m_artwork;
+	juce::AudioProcessorValueTreeState m_params;
+	int m_modelVersion = kModelVersion;
+	drumulator::Machine m_machine;
+	bool m_hasProgram = false;
+	std::array<int8_t, 26> m_noteMap{};
+	std::atomic<float> *m_mix = nullptr, *m_click = nullptr, *m_slider = nullptr, *m_sync = nullptr;
+	std::atomic<float> *m_rt4 = nullptr, *m_rt3 = nullptr;
+	std::array<std::atomic<bool>, 2> m_jumper{};
+	std::array<bool, 2> m_jumperApplied{};
+	std::atomic<int> m_probe{-1};
+	std::array<float, kProbeRing> m_probeRing{};
+	std::atomic<uint32_t> m_probeWrite{0};
+	double m_rate = 0;
+	std::atomic<bool> m_powered{true}, m_powerChange{false}, m_asleep{false};
+	std::vector<float> m_mixBuf;
+	std::array<std::vector<float>, drumulator::kJacks> m_jackBufs;
+
+	// SYNC: the host's position as a 24 ppqn clock (pulses 1 ms long)
+	static constexpr int64_t kNoTick = -(int64_t(1) << 40);
+	int64_t m_lastTick = kNoTick;
+	int m_syncHigh = 0; // samples left of the pulse
+	bool m_wasPlaying = false;
+
+	// The host's MIDI, held back by kLatencySeconds until due.
+	struct HeldMidi {
+		int64_t due; // samples since prepareToPlay
+		juce::MidiMessage msg;
+	};
+	std::vector<HeldMidi> m_heldMidi;
+	int64_t m_samples = 0;
+	int m_hold = 0;
+
+	struct KeyEvent {
+		int key;
+		bool down;
+	};
+	juce::SpinLock m_queueLock;
+	std::vector<KeyEvent> m_queue;
+	std::vector<std::pair<int, int>> m_uiNotes;
+	std::vector<uint8_t> m_pendingState;
+	std::atomic<bool> m_haveState{false};
+	juce::SpinLock m_stateLock;
+	std::vector<uint8_t> m_stateCopy;
+
+	mutable juce::SpinLock m_displayLock;
+	Display m_display;
+
+	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(DrumulatorProcessor)
+};

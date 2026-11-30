@@ -103,6 +103,14 @@ text is above):
 Copyright (c) AJR
 
 
+The E-mu Drumulator's Z-80 and its Z80 CTC are ports of MAME's Z80 core
+(src/devices/cpu/z80) and Z80 CTC (src/devices/machine/z80ctc), licensed under
+the BSD 3-Clause licence (its text is above):
+
+Copyright (c) Juergen Buchmueller (z80)
+Copyright (c) Wilbert Pol (z80ctc)
+
+
 The Access Virus C's DSP56362 is the dsp56300 emulator
 (https://github.com/dsp56300/dsp56300), and which DSP timer drives each of
 its LFO RATE LEDs follows Gearmulator (https://github.com/dsp56300/gearmulator),

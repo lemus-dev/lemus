@@ -1,0 +1,12 @@
+{
+  "drumulator.lemus": {
+    "label": "lemus",
+    "plugin": "em-drums-d",
+    "names": {
+      "mix": "Mix Volume",
+      "metronome": "Metronome Volume",
+      "slider": "Slider",
+      "sync": "Sync"
+    }
+  }
+}
