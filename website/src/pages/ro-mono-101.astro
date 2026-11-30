@@ -1,22 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
-import MachineTop from '../components/MachineTop.astro';
-import SampleList from '../components/SampleList.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
 import { bySlug } from '../data/machines';
 
 const m = bySlug('ro-mono-101');
-
-// The strip under the header: the page's sections, the one being read underlined.
-const sections = [
-  { id: 'download', label: 'Download' },
-  { id: 'hear', label: 'Hear it' },
-  { id: 'accuracy', label: 'In numbers' },
-  { id: 'differences', label: 'Differences' },
-  { id: 'made', label: 'How it was made' },
-  { id: 'roland', label: "Roland's software" },
-  { id: 'rom', label: 'ROM' },
-  { id: 'artwork', label: 'Artwork' },
-];
 
 // A scale for the In numbers chart: where a value sits, as a percentage of the axis.
 const at = (v: number, min: number, max: number) => `${((v - min) / (max - min)) * 100}%`;
@@ -30,66 +22,38 @@ const row = (i: number) => i * 28;
 const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 ---
 <Base title="ro-mono-101 · Lemus" description="ro-mono-101 emulates the Roland SH-101: its original sequencer and arpeggio firmware on an emulated CPU, and its synth board modelled part by part. Free for macOS and Windows." current="ro-mono-101">
+<PluginTop machine={m}>
+<Fragment slot="data">
+<div><dt class="lbl">ROM image</dt><dd><span class="mono">tmp80c49p-6-7301.ic6</span>, not included</dd></div>
+</Fragment>
+</PluginTop>
 
-<nav slot="sub" class="onpage" aria-label="On this page">
-<div class="frame sheet">
-<div class="col">
-<ol>
-{sections.map((s) => <li><a href={`#${s.id}`} class:list={{ red: s.id === 'differences' }}>{s.label}</a></li>)}
-</ol>
-</div>
-</div>
-</nav>
+<Panel src="/media/ro-mono-101/voice-mode.png" alt="ro-mono-101 in voice mode: the SH-101 panel with its sliders, switches, buttons, bender and 32 keys, its brand marks' places left blank, and the plugin bar with SYNC and ?" width={1200} height={691} caption={"ro-mono-101 as it opens without its ROM image, in voice mode."} />
 
-<MachineTop machine={m}>
-<SampleList heading="At real units' settings" plugin="ro-mono-101" tracks={[
+<section id="hear" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="ro-mono-101" tracks={[
   { src: '/media/ro-mono-101/env-saw.m4a', title: 'ENV sweep', detail: 'RES 0, ENV 10, A/D/S/R 10' },
   { src: '/media/ro-mono-101/env-selfosc.m4a', title: 'Self-oscillation', detail: 'RES 10, ENV 10, A/D/S/R 10' },
   { src: '/media/ro-mono-101/ping.m4a', title: 'Ping', detail: 'FREQ 5, RES 10, ENV 5' },
   { src: '/media/ro-mono-101/portamento.m4a', title: 'Portamento', detail: 'PORTAMENTO 10, switch ON' },
 ]} />
-<Fragment slot="data">
-<div><dt class="lbl">ROM image</dt><dd><span class="mono">tmp80c49p-6-7301.ic6</span>, not included</dd></div>
-</Fragment>
-</MachineTop>
-
-<section class="sheet">
-<div class="col sec">
-<figure class="panel">
-<div class="mount">
-<div class="pin">
-<img src="/media/ro-mono-101/voice-mode.png" alt="ro-mono-101 in voice mode: the SH-101 panel with its sliders, switches, buttons, bender and 32 keys, its brand marks' places left blank, and the plugin bar with SYNC and ?" width="1200" height="691">
-<span class="leader" style="left: 66.5%; top: -24px; height: calc(26% + 24px)" aria-hidden="true"></span>
-<span class="target" style="left: 66.5%; top: 26%" aria-hidden="true"></span>
-<span class="balloon" style="left: 66.5%; top: -56px" aria-hidden="true">A2</span>
-<span class="leader" style="left: 28%; top: 42%; height: calc(58% + 24px)" aria-hidden="true"></span>
-<span class="target" style="left: 28%; top: 42%" aria-hidden="true"></span>
-<span class="balloon" style="left: 28%; top: calc(100% + 24px)" aria-hidden="true">A1</span>
-</div>
-</div>
-<figcaption class="caption">
-<div class="row"><span class="key">A1</span><span><strong>Sequencer and arpeggio.</strong> The CPU, IC6, runs its original program from <span class="mono">tmp80c49p-6-7301.ic6</span>.</span></div>
-<div class="row"><span class="key">A2</span><span><strong>Synth board.</strong> Modelled part by part from the service notes.</span></div>
-<div class="row"><span class="fig">FIG. 1</span><span>Voice mode: the panel with its brand marks' places left blank, and the plugin bar with SYNC and ?.</span></div>
-</figcaption>
-</figure>
+<p class="note">These are ro-mono-101 alone, with no effects, at the settings read off videos of three real units: <a href={video('eStzYAZoOAI')}>Friendly Noise's</a> for the ENV sweeps (the unit ro-mono-101 is calibrated to), <a href={video('6NqaegXGbtE')}>Failed Muso's</a> for the ping, the filter alone with the sources off, and <a href={video('PFXO4ZRsVC4')}>Once Upon a Synth's</a> for the portamento. The ping's video gives FREQ, RES and ENV; DECAY and SUSTAIN are inferred from the recording. For the portamento, FREQ is 3.8 where the video reads 2.6: that unit is about 1.2 octaves brighter than ro-mono-101 at the same settings.</p>
 </div>
 </section>
 
-<section id="accuracy" class="sheet">
+<section id="made" class="sheet">
 <div class="col sec">
-<div class="numbers-head">
-<h2 class="h2 tap">In numbers</h2>
-<p class="dim">Checked against recordings of nine real SH-101s, an ngspice simulation of the transcribed schematic and the service notes' own checks. Method: <a href="#made">How it was made</a>.</p>
-<p class="dim small">The clips at the top: ro-mono-101 alone, with no effects, at the settings read off videos of three real units: <a href={video('eStzYAZoOAI')}>Friendly Noise's</a> for the ENV sweeps (the unit ro-mono-101 is calibrated to), <a href={video('6NqaegXGbtE')}>Failed Muso's</a> for the ping, the filter alone with the sources off, and <a href={video('PFXO4ZRsVC4')}>Once Upon a Synth's</a> for the portamento. The ping's video gives FREQ, RES and ENV; DECAY and SUSTAIN are inferred from the recording. For the portamento, FREQ is 3.8 where the video reads 2.6: that unit is about 1.2 octaves brighter than ro-mono-101 at the same settings.</p>
-</div>
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">Checked against recordings of nine real SH-101s, an ngspice simulation of the transcribed schematic and the service notes' own checks.</p>
 
 <div class="numbers">
 <div class="measure">
 <div class="figure">
 <div class="big">7.28</div>
 <div class="what">octaves swept by ENV 10; the real unit's, 7.27</div>
-<div class="dim small">Friendly Noise's unit, which ro-mono-101 is calibrated to. Against a second unit, in two takes: each within 0.11 octave. Roland's SH-101 software sweeps 7.65; the schematic as transcribed, 7.7 or more (<a href="#differences">Differences</a>).</div>
+<div class="dim small">Friendly Noise's unit, which ro-mono-101 is calibrated to. Against a second unit, in two takes: each within 0.11 octave. Roland's SH-101 software sweeps 7.65; the schematic as transcribed, 7.7 or more (<a href="#accuracy">Accuracy</a>).</div>
 </div>
 <div class="chart dots" aria-hidden="true">
 <span class="drop" style={`left: ${oct(7.28)}; top: ${row(0) + 8}px`}></span>
@@ -125,12 +89,56 @@ const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 </div>
 </div>
 </div>
+
+<ol class="steps">
+<li>
+<div class="step-n">01</div>
+<div class="step">
+<h3 class="h3">Schematic and SPICE</h3>
+<p class="dim">The synth board was transcribed from the service notes' schematic and modelled part by part: portamento, the pitch summer and the bender board, the CEM3340 VCO and the 4013 sub-oscillator, the noise source and the mixer, the MODULATOR, the IR3109 VCF with its resonance loop, the discrete ENV generator, the BA662A VCA, the output stage and jack board A's mute. Each block was compared with an ngspice simulation of the same transcription in 28 checks: against the VCF with the IR3109 at transistor level, the model is within 0.09 dB small-signal and self-oscillates within 6 cents up to 1 kHz. Then every block was joined into one circuit. All 34 of the service notes' adjustments and specifications pass.</p>
+</div>
+</li>
+<li>
+<div class="step-n">02</div>
+<div class="step">
+<h3 class="h3">Real boards</h3>
+<p class="dim">Part values were read from the parts list of a dismantled unit (Din Sync), photos of six other units' boards and the service notes' own board diagram. They corrected four of the modulator's resistors to 100k (R169, R188, R31 and R35), and put R196 on S6's side of R197, which is why a real unit's VCA fades with the ENV to the end. A real unit's square LFO swings 0.74 of its triangle, as R31 at 100k gives.</p>
+</div>
+</li>
+<li>
+<div class="step-n">03</div>
+<div class="step">
+<h3 class="h3">Calibration to real units</h3>
+<p class="dim">The service notes trim the unit but leave values open: the IR3109 has no data sheet of its own, the ENV pots are ±20 %, and the schematic's ENV sweeps too far (<a href="#accuracy">Accuracy</a>). The Real unit calibration, the one ro-mono-101 plays, takes them from recordings: Friendly Noise's unit, its sliders read off 1080p video, for where FREQ 0 sits and the ENV's sweep and times; another unit for the portamento. The first column is the unit as the service notes trim it, with nominal parts and the data sheets' values.</p>
+<div class="table-box">
+<table class="table fitted">
+<thead><tr><th scope="col">Part</th><th scope="col">Service notes</th><th scope="col" class="fit">Real unit</th></tr></thead>
+<tbody>
+<tr><td>VCO tuning, A4</td><td class="num dim">442 Hz</td><td class="num fit">440 Hz</td></tr>
+<tr><td>IR3109 expo slope</td><td class="num dim">19.0 mV/oct</td><td class="num fit">20.8 mV/oct, measured on an original chip</td></tr>
+<tr><td>IR3109 expo current</td><td class="num dim">2.4 µA</td><td class="num fit">5.0 µA</td></tr>
+<tr><td>ENV's weight at the cutoff</td><td class="num dim">1.0</td><td class="num fit">0.82</td></tr>
+<tr><td>ENV pots</td><td class="num dim">nominal</td><td class="num fit">0.9 × nominal</td></tr>
+<tr><td>Portamento τ at 10</td><td class="num dim">0.66 s</td><td class="num fit">0.78 s, another unit's</td></tr>
+<tr class="total"><td>ENV 10's sweep</td><td class="num">7.7 octaves or more</td><td class="num fit">7.28 octaves; the unit's 7.27</td></tr>
+</tbody>
+</table>
+</div>
+<p class="dim small">Then nine real units, per unit and per event, in 105 measurements: 60 within their limits, 4 known gaps (<a href="#accuracy">Accuracy</a>), 41 for information. A second unit needs the same ENV weight; the portamento's top matches another within 0.01 s; the square and subs against the saw are within 1 dB on every note of three units; the noise's colour fits three. Twelve of the recordings, A/B against ro-mono-101 at the same settings, changed nothing: every difference heard was a setting or timing misread, the recording, or unit spread.</p>
+</div>
+</li>
+<li>
+<div class="step-n">04</div>
+<div class="step">
+<h3 class="h3">The firmware</h3>
+<p class="dim">The TMP80C49P-6-7301's program runs from reset on an emulated MCS-48 (ported from MAME's core) with the SH-101's key matrix, switch columns, 6-bit DAC and sample-and-holds, sample by sample at the host rate, so its 1.1–3.7 ms loop is the hardware's. The 100-step sequencer, the arpeggio, note priority and KEY TRANSPOSE are the original program's. A self-test runs the ROM through the service notes' test-mode table, the sequence format, PLAY, the arpeggio, key priority, KEY TRANSPOSE, the clock and RANDOM.</p>
+</div>
+</li>
+</ol>
 </div>
 </section>
 
-<section id="differences" class="sheet">
-<div class="col sec">
-<h2 class="h2 tap red">What is still different</h2>
+<Fold id="accuracy" heading="Accuracy" summary="We know of 5 places where ours still differs from a real one." open big>
 <dl class="diffs">
 <div><dt>The ENV's depth</dt><dd>As transcribed, the schematic can't sweep less than 7.7 octaves at ENV 10 while KYBD tracks. Two real units sweep about 7.2, Roland's software 7.65. ro-mono-101 scales the ENV's weight at the cutoff to 0.82 of the schematic's to match. The measurement, the tracking, the chip's law, the parts on that path and the VCA switch are ruled out; the cause isn't known.</dd></div>
 <div><dt>Units differ</dt><dd>In FREQ and RES. The service notes trim the filter's keyboard tracking, not where its cutoff sits. Once Upon a Synth's unit is about 1.2 octaves brighter than ro-mono-101 at the same settings, loopop's lower and more resonant. AutomaticGainsay's FREQ reads 5–8 % steeper per division, and its top RES reading sits 0.4 division past ours.</dd></div>
@@ -149,65 +157,11 @@ const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 </div>
 <a href="https://lemus.discourse.group" class="btn red">The forum</a>
 </div>
-</div>
-</section>
+</Fold>
 
-<section id="made" class="sheet">
-<div class="col sec">
-<h2 class="h2 tap">How it was made</h2>
-<ol class="steps">
-<li>
-<div class="step-n">01</div>
-<div class="step">
-<h3 class="h3">Schematic and SPICE</h3>
-<p class="dim">The synth board was transcribed from the service notes' schematic and modelled part by part: portamento, the pitch summer and the bender board, the CEM3340 VCO and the 4013 sub-oscillator, the noise source and the mixer, the MODULATOR, the IR3109 VCF with its resonance loop, the discrete ENV generator, the BA662A VCA, the output stage and jack board A's mute. Each block was compared with an ngspice simulation of the same transcription in 28 checks: against the VCF with the IR3109 at transistor level, the model is within 0.09 dB small-signal and self-oscillates within 6 cents up to 1 kHz. Then every block was joined into one circuit (<a href="#accuracy">In numbers</a>). All 34 of the service notes' adjustments and specifications pass.</p>
-</div>
-</li>
-<li>
-<div class="step-n">02</div>
-<div class="step">
-<h3 class="h3">Real boards</h3>
-<p class="dim">Part values were read from the parts list of a dismantled unit (Din Sync), photos of six other units' boards and the service notes' own board diagram. They corrected four of the modulator's resistors to 100k (R169, R188, R31 and R35), and put R196 on S6's side of R197, which is why a real unit's VCA fades with the ENV to the end. A real unit's square LFO swings 0.74 of its triangle, as R31 at 100k gives.</p>
-</div>
-</li>
-<li>
-<div class="step-n">03</div>
-<div class="step">
-<h3 class="h3">Calibration to real units</h3>
-<p class="dim">The service notes trim the unit but leave values open: the IR3109 has no data sheet of its own, the ENV pots are ±20 %, and the schematic's ENV sweeps too far (<a href="#differences">Differences</a>). The Real unit calibration, the one ro-mono-101 plays, takes them from recordings: Friendly Noise's unit, its sliders read off 1080p video, for where FREQ 0 sits and the ENV's sweep and times; another unit for the portamento. The first column is the unit as the service notes trim it, with nominal parts and the data sheets' values.</p>
-<div class="table-box">
-<table class="table fitted">
-<thead><tr><th scope="col">Part</th><th scope="col">Service notes</th><th scope="col" class="fit">Real unit</th></tr></thead>
-<tbody>
-<tr><td>VCO tuning, A4</td><td class="num dim">442 Hz</td><td class="num fit">440 Hz</td></tr>
-<tr><td>IR3109 expo slope</td><td class="num dim">19.0 mV/oct</td><td class="num fit">20.8 mV/oct, measured on an original chip</td></tr>
-<tr><td>IR3109 expo current</td><td class="num dim">2.4 µA</td><td class="num fit">5.0 µA</td></tr>
-<tr><td>ENV's weight at the cutoff</td><td class="num dim">1.0</td><td class="num fit">0.82</td></tr>
-<tr><td>ENV pots</td><td class="num dim">nominal</td><td class="num fit">0.9 × nominal</td></tr>
-<tr><td>Portamento τ at 10</td><td class="num dim">0.66 s</td><td class="num fit">0.78 s, another unit's</td></tr>
-<tr class="total"><td>ENV 10's sweep</td><td class="num">7.7 octaves or more</td><td class="num fit">7.28 octaves; the unit's 7.27</td></tr>
-</tbody>
-</table>
-</div>
-<p class="dim small">Then nine real units, per unit and per event, in 105 measurements: 60 within their limits, 4 known gaps (<a href="#differences">Differences</a>), 41 for information. A second unit needs the same ENV weight; the portamento's top matches another within 0.01 s; the square and subs against the saw are within 1 dB on every note of three units; the noise's colour fits three. Twelve of the recordings, A/B against ro-mono-101 at the same settings, changed nothing: every difference heard was a setting or timing misread, the recording, or unit spread.</p>
-</div>
-</li>
-<li>
-<div class="step-n">04</div>
-<div class="step">
-<h3 class="h3">The firmware</h3>
-<p class="dim">The TMP80C49P-6-7301's program runs from reset on an emulated MCS-48 (ported from MAME's core) with the SH-101's key matrix, switch columns, 6-bit DAC and sample-and-holds, sample by sample at the host rate, so its 1.1–3.7 ms loop is the hardware's. The 100-step sequencer, the arpeggio, note priority and KEY TRANSPOSE are the original program's. A self-test runs the ROM through the service notes' test-mode table, the sequence format, PLAY, the arpeggio, key priority, KEY TRANSPOSE, the clock and RANDOM.</p>
-</div>
-</li>
-</ol>
-</div>
-</section>
-
-<section id="roland" class="sheet">
-<div class="col sec">
+<Fold id="roland" heading="Roland's SH-101 software" summary="Not a reference, but the obvious comparison: 205 tests, each rendered through Roland's SH-101 plug-in and through ro-mono-101 at the same settings, compared by log-spectral distance.">
 <div class="text">
-<h2 class="h2 tap">Roland's SH-101 software</h2>
-<p class="dim">Not a reference, but the obvious comparison: 205 tests, each rendered through Roland's SH-101 plug-in and through ro-mono-101 at the same settings, compared by log-spectral distance. ro-mono-101 plays the Real unit calibration above. A second calibration, fitted to Roland's plug-in, is kept for this comparison; it isn't in the plugin.</p>
+<p class="dim">ro-mono-101 plays the Real unit calibration above. A second calibration, fitted to Roland's plug-in, is kept for this comparison; it isn't in the plugin.</p>
 </div>
 <div class="table-box">
 <table class="table versus">
@@ -232,80 +186,24 @@ const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 </table>
 </div>
 <p class="dim small">Measured with Roland's SH-101 plug-in 1.2.0.</p>
-</div>
-</section>
+</Fold>
 
-<section id="rom" class="sheet">
-<div class="col sec brief">
-<h2 class="h2 tap">ROM image and voice mode</h2>
-<p class="dim">The sequencer, arpeggio and keyboard program is in the CPU's 2 KB mask ROM, Roland's copyrighted work, so it isn't included. MAME has no SH-101 set; the image ro-mono-101 takes, <span class="mono">tmp80c49p-6-7301.ic6</span>, is the dump published with the SH101_Disassembled project on GitHub. With it, ro-mono-101 runs the program on an emulated CPU. Without it, ro-mono-101 runs in voice mode: the same synth board over MIDI, with no sequencer or arpeggio. <a href="/ro-mono-101/guide#first-start">The ROM and voice mode</a></p>
-</div>
-</section>
+<RomArtwork machine={m} heading="ROM image and voice mode">
+<p>The sequencer, arpeggio and keyboard program is in the CPU's 2 KB mask ROM, Roland's copyrighted work, so it isn't included. MAME has no SH-101 set; the image ro-mono-101 takes, <span class="mono">tmp80c49p-6-7301.ic6</span>, is the dump published with the SH101_Disassembled project on GitHub. With it, ro-mono-101 runs the program on an emulated CPU. Without it, ro-mono-101 runs in voice mode: the same synth board over MIDI, with no sequencer or arpeggio. <a href="/ro-mono-101/guide#first-start">The ROM and voice mode</a></p>
+</RomArtwork>
 
-<section id="artwork" class="sheet">
-<div class="col sec brief last">
-<h2 class="h2 tap">Panel artwork</h2>
-<p class="dim">Roland's logo and the SH-101 logo are trademarks, so their two places on the panel are blank. Each place takes an SVG or PNG file of your own, named <span class="mono">ro-mono-101-maker</span> and <span class="mono">ro-mono-101-model</span>, in the ROM folder: drawn yourself, or generated with an AI tool such as Claude or ChatGPT. <a href="/ro-mono-101/guide#artwork">Panel artwork</a></p>
-</div>
-</section>
-
+<Changes machine={m} />
 </Base>
 
-<script>
-// Underline the strip's link for the section being read: the last whose top has passed under the
-// strip, or the last of all at the foot of the page.
-const links = [...document.querySelectorAll<HTMLAnchorElement>('.onpage a')];
-const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
-const strip = document.querySelector<HTMLElement>('.onpage ol')!;
-let current = -2;
-function mark() {
-  let i = -1;
-  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 80) i = j; });
-  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) i = targets.length - 1;
-  if (i === current) return;
-  current = i;
-  links.forEach((a, j) => { if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
-  // Bring the link into view along the strip only. scrollIntoView would also scroll the page, up
-  // by the scroll padding, since the stuck strip sits inside it.
-  const a = links[i];
-  if (!a) return;
-  const r = a.getBoundingClientRect(), s = strip.getBoundingClientRect();
-  if (r.left < s.left) strip.scrollLeft += r.left - s.left;
-  else if (r.right > s.right) strip.scrollLeft += r.right - s.right;
-}
-let frame = 0;
-const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
-addEventListener('scroll', later, { passive: true });
-addEventListener('resize', later);
-mark();
-</script>
-
 <style>
-:global(html) { scroll-padding-top: 64px; }
-
-.onpage { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--rule); }
-.onpage ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 30px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
-.onpage ol::-webkit-scrollbar { display: none; }
-.onpage a { display: inline-flex; align-items: center; min-height: 46px; box-sizing: border-box; padding-top: 3px; border-bottom: 3px solid transparent; color: var(--ink2); text-decoration: none; font-size: 15px; font-weight: 500; }
-.onpage a:hover { color: var(--ink); }
-.onpage a[aria-current] { color: var(--ink); border-bottom-color: var(--wire); }
-.onpage a.red[aria-current] { border-bottom-color: var(--red); }
-
-.panel { margin: 0; display: flex; flex-direction: column; gap: 16px; }
-.panel .mount { padding: 58px 24px; }
-.pin { position: relative; }
-.panel .balloon { width: 34px; height: 34px; font-size: 12px; }
-.caption strong { color: var(--ink); font-weight: 600; }
-.caption .mono { font-size: 13px; color: var(--ink); }
-
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
 .text { display: flex; flex-direction: column; gap: 18px; min-width: 0; max-width: 48em; }
 .text p { margin: 0; }
 .small { font-size: 15px; }
 .mono { font-size: 0.9em; color: var(--ink); }
 
-.numbers-head { display: flex; flex-direction: column; gap: 18px; }
-.numbers-head p { margin: 0; font-size: 16px; }
-.numbers { display: flex; flex-direction: column; margin-top: -8px; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
 .measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
 .measure + .measure { border-top: 1px solid var(--rule); }
 .figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -330,6 +228,18 @@ mark();
 .dots .label.left { transform: translateX(calc(-100% - 12px)); }
 .drop { bottom: 32px; border-left: 1px dashed var(--rule); }
 
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
+.steps > li + li { border-top: 1px solid var(--rule); }
+.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
+.step p { margin: 0; max-width: 52em; }
+.fitted { min-width: 600px; }
+.fitted .fit { color: var(--red); font-weight: 700; }
+.fitted .total td { background: var(--paper2); border-top: 2px solid var(--ink); font-weight: 600; }
+.fitted .total .num { font-size: 16px; font-weight: 700; }
+
 .diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
 .diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
 .diffs > div + div { border-top: 1px solid var(--rule); }
@@ -344,17 +254,8 @@ mark();
 .help .h3 { font-size: 28px; font-weight: 700; letter-spacing: 0; }
 .help p { margin: 0; font-size: 16px; }
 
-.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
-.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
-.steps > li + li { border-top: 1px solid var(--rule); }
-.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
-.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
-.step p { margin: 0; max-width: 52em; }
-.fitted { min-width: 600px; }
-.fitted .fit { color: var(--red); font-weight: 700; }
-.fitted .total td { background: var(--paper2); border-top: 2px solid var(--ink); font-weight: 600; }
-.fitted .total .num { font-size: 16px; font-weight: 700; }
+/* Roland's software, in its fold: the paragraphs that sat straight in the section. */
+:global(.fold-body) > p { margin: 0; max-width: 52em; }
 .versus { min-width: 980px; }
 .versus tbody th { font-weight: 400; }
 .versus .ours { background: var(--tint); color: var(--wire-text); font-weight: 700; }
@@ -362,8 +263,4 @@ mark();
 .beyond { min-width: 760px; }
 .beyond tbody th { font-weight: 600; }
 .beyond thead .mono { font-family: var(--mono); font-size: 14px; letter-spacing: 0; text-transform: none; }
-.sec > p { margin: 0; max-width: 52em; }
-.brief { gap: 18px; }
-.brief p { margin: 0; max-width: 46em; }
-.last { padding-bottom: 96px; }
 </style>

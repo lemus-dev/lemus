@@ -1,0 +1,151 @@
+// The HR-16 (or HR-16:B) as a plugin: the machine (core/machine.h) at the host's rate. The VOLUME and
+// data sliders are parameters; the panel's keys and pads go to the key matrix. OUT 1 is the main
+// output, OUT 2 a stereo output after it (off until the host turns it on: as on the unit, what the
+// mix sends there isn't heard on OUT 1). The host's MIDI goes into MIDI IN as bytes on the line, and
+// what the unit sends comes out. With SYNC on, the host's transport is MIDI clock, Start, Stop and
+// Song Position into MIDI IN. The whole unit is saved with the session: a plugin load is not a
+// power-on; the rear's POWER is.
+#pragma once
+
+#include "hr16/core/machine.h"
+
+#include "host/Artwork.h"
+
+#include <juce_audio_processors/juce_audio_processors.h>
+
+#include <array>
+#include <atomic>
+#include <memory>
+#include <vector>
+
+namespace hr16 {
+enum class Model { Hr16, Hr16b };
+// The panel's places for the user's brand marks, each the box docs/panel.json measures for it
+// (HardwareView.cpp).
+std::vector<lemus::ArtworkPlace> artworkPlaces(Model model);
+} // namespace hr16
+
+class Hr16Processor : public juce::AudioProcessor, public lemus::ArtworkUser {
+public:
+	// program: the 27C256 firmware EPROM as read; u16, u15: the sound mask ROMs; lcdFont: the HD44780's
+	// character ROM (MAME's hd44780_a00.bin), which the LCD is drawn from. All are needed.
+	Hr16Processor(hr16::Model model, const juce::MemoryBlock *program, const juce::MemoryBlock *u16, const juce::MemoryBlock *u15,
+	              const juce::MemoryBlock *lcdFont, lemus::Artwork artwork = {});
+	~Hr16Processor() override = default;
+
+	void prepareToPlay(double sampleRate, int samplesPerBlock) override;
+	void releaseResources() override {}
+	bool isBusesLayoutSupported(const BusesLayout &layouts) const override;
+	void processBlock(juce::AudioBuffer<float> &, juce::MidiBuffer &) override;
+
+	juce::AudioProcessorEditor *createEditor() override;
+	bool hasEditor() const override { return true; }
+
+	const juce::String getName() const override { return m_model == hr16::Model::Hr16b ? "HR-16:B" : "HR-16"; }
+	bool acceptsMidi() const override { return true; }
+	bool producesMidi() const override { return true; }
+	bool isMidiEffect() const override { return false; }
+	// The longest sound played at the lowest tune (docs/improvements.md, "Tail"), and the filters.
+	double getTailLengthSeconds() const override { return 6.0; }
+
+	int getNumPrograms() override { return 1; }
+	int getCurrentProgram() override { return 0; }
+	void setCurrentProgram(int) override {}
+	const juce::String getProgramName(int) override { return "Default"; }
+	void changeProgramName(int, const juce::String &) override {}
+
+	void getStateInformation(juce::MemoryBlock &destData) override;
+	void setStateInformation(const void *data, int sizeInBytes) override;
+
+	void setArtwork(lemus::Artwork artwork) override { m_artwork = std::move(artwork); }
+	const lemus::Artwork &artwork() const { return m_artwork; }
+
+	// The model version a session is saved with, so old projects keep their sound: a change that
+	// changes the sound bumps it and keeps the old behaviour for older sessions.
+	static constexpr int kModelVersion = 1;
+	int modelVersion() const { return m_modelVersion; }
+	juce::AudioProcessorValueTreeState &params() { return m_params; }
+	hr16::Model model() const { return m_model; }
+	bool romLoaded() const { return m_machine != nullptr && m_machine->board().hasProgram() && m_lcdFont.size() == 4096; }
+	// The firmware's version as it prints it at power-on ("2.00", "1.09").
+	const juce::String &firmware() const { return m_firmware; }
+	// The HD44780's character ROM: 16 bytes a character code, rows 0-7 of a 5 x 8 character in bits
+	// 4-0 (empty: none loaded).
+	const std::vector<uint8_t> &lcdFont() const { return m_lcdFont; }
+
+	// The panel's keys (hr16::Key) and pads (kPadBase + hr16::Pad, with a velocity), queued for the
+	// audio thread.
+	static constexpr int kPadBase = 100;
+	void setKey(int key, bool down, float velocity = 1.0f);
+	// POWER (rear).
+	bool powered() const { return m_powered.load(); }
+	void setPowered(bool on);
+	// Whether the host has OUT 2 on.
+	bool out2On() const;
+	bool asleep() const { return m_asleep.load(std::memory_order_relaxed); }
+	bool synced() const;
+
+	// What the panel shows, copied at the end of each block.
+	struct Display {
+		uint8_t text[2][16]{};
+		uint8_t cgram[64]{};
+		bool on = false;
+		int cursor = -1; // 0-31, -1 none
+		bool blink = false, underline = false;
+		uint8_t leds = 0xff; // the LED latch, active low (bit 0: PATT high, SONG low)
+		std::array<bool, hr16::kKeyCount> keys{};
+		std::array<bool, hr16::kPadCount> pads{};
+	};
+	Display display() const;
+
+	hr16::Machine &machineForTests() { return *m_machine; }
+
+	// The most panel pixels a millimetre the editor draws (its largest window on a Retina screen).
+	static constexpr float kSharpPxPerMm = 10.4f;
+
+	static constexpr const char *kVolumeId = "volume", *kSliderId = "slider", *kSyncId = "sync";
+
+private:
+	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
+	void applyControls();
+	void midiIn(const juce::MidiMessage &m);
+	void takeMidiOut(juce::MidiBuffer &midi);
+
+	hr16::Model m_model;
+	lemus::Artwork m_artwork;
+	juce::AudioProcessorValueTreeState m_params;
+	int m_modelVersion = kModelVersion;
+	std::unique_ptr<hr16::Machine> m_machine;
+	std::vector<uint8_t> m_lcdFont;
+	juce::String m_firmware;
+	std::atomic<float> *m_volume = nullptr, *m_slider = nullptr, *m_sync = nullptr;
+	double m_rate = 48000;
+	std::atomic<bool> m_powered{true}, m_powerChange{false}, m_asleep{false};
+	std::array<std::vector<float>, hr16::Dm3ag::kOutputs> m_bufs;
+
+	// SYNC: the host's transport as MIDI clock (24 ppqn), Start/Stop and Song Position
+	static constexpr int64_t kNoTick = -(int64_t(1) << 40);
+	int64_t m_lastTick = kNoTick;
+	bool m_wasPlaying = false;
+
+	// MIDI out as the UART sends it: bytes not yet whole messages, and the last status
+	std::vector<uint8_t> m_midiOut;
+	uint8_t m_midiStatus = 0;
+
+	struct KeyEvent {
+		int key;
+		bool down;
+		float velocity;
+	};
+	juce::SpinLock m_queueLock;
+	std::vector<KeyEvent> m_queue;
+	std::vector<uint8_t> m_pendingState;
+	std::atomic<bool> m_haveState{false};
+	juce::SpinLock m_stateLock;
+	std::vector<uint8_t> m_stateCopy;
+
+	mutable juce::SpinLock m_displayLock;
+	Display m_display;
+
+	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(Hr16Processor)
+};

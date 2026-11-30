@@ -1,0 +1,1137 @@
+{
+ "about": "The HR-16's top panel in mm, origin the case's top-left corner, measured by tools/panel/measure.py from two straight-on photos (docs/panel.md): scale from the LCD's 3.55 mm character pitch. Rows and columns of keys are the means of the measured ones.",
+ "size": [
+  263.7,
+  320.0
+ ],
+ "models": {
+  "hr16": {
+   "case": "#545458",
+   "upper": "#8f9093",
+   "vents": "#8a8b8e",
+   "hood_lip": "#a3a4a7",
+   "hood_shadow": "#18181a",
+   "hood_inner": "#a1a2a5",
+   "rear_plate": "#616263",
+   "key": "#b4ad97",
+   "key_ink": "#1b1b1b",
+   "key_play": "#3e9c6a",
+   "key_record": "#bf434d",
+   "key_stop": "#a9a9a1",
+   "pad": "#c8c9c1",
+   "strip": "#e3d8c6",
+   "legend": "#e9e9e6",
+   "pad_legend": "#a9afb8",
+   "tagline": "#ececec",
+   "slot": "#121213",
+   "slider_cap": "#1d1d1e"
+  },
+  "hr16b": {
+   "case": "#1c1c1d",
+   "upper": "#222224",
+   "vents": "#262628",
+   "hood_lip": "#29292b",
+   "hood_shadow": "#070707",
+   "hood_inner": "#28282a",
+   "rear_plate": "#333334",
+   "key": "#cfcfc8",
+   "key_ink": "#1b1b1b",
+   "key_play": "#4a9e6b",
+   "key_record": "#d9545f",
+   "key_stop": "#cfcfc8",
+   "pad": "#141415",
+   "strip": "#a5a9a4",
+   "legend": "#e6e6e3",
+   "pad_legend": "#e6e6e3",
+   "tagline": "#e6e6e3",
+   "slot": "#060606",
+   "slider_cap": "#111112"
+  }
+ },
+ "lcd": {
+  "opening": [
+   100.8,
+   131.0,
+   74.3,
+   26.8
+  ],
+  "glass": [
+   105.7,
+   136.4,
+   64.5,
+   16.0
+  ],
+  "pitch": 3.55,
+  "char": [
+   2.95,
+   5.55
+  ],
+  "row_pitch": 5.95,
+  "lit": "#9aa86f",
+  "ink": "#1d2614",
+  "off": "#5f6a49"
+ },
+ "led": {
+  "size": [
+   7.9,
+   2.6
+  ],
+  "on": "#ff3324",
+  "off": "#2a2422"
+ },
+ "keys": [
+  {
+   "key": 3,
+   "name": "QUANT",
+   "legend": [
+    "QUANT"
+   ],
+   "c": [
+    23.9,
+    134.8
+   ],
+   "size": [
+    13.2,
+    7.4
+   ]
+  },
+  {
+   "key": 4,
+   "name": "LENGTH",
+   "legend": [
+    "LENGTH"
+   ],
+   "c": [
+    42.4,
+    134.8
+   ],
+   "size": [
+    13.2,
+    7.4
+   ]
+  },
+  {
+   "key": 5,
+   "name": "PATT",
+   "legend": [
+    "PATT"
+   ],
+   "c": [
+    61.1,
+    134.8
+   ],
+   "size": [
+    13.2,
+    7.4
+   ]
+  },
+  {
+   "key": 0,
+   "name": "COPY",
+   "legend": [
+    "COPY"
+   ],
+   "c": [
+    23.9,
+    147.8
+   ],
+   "size": [
+    13.2,
+    7.4
+   ]
+  },
+  {
+   "key": 1,
+   "name": "OFFSET",
+   "legend": [
+    "OFFSET"
+   ],
+   "c": [
+    42.4,
+    147.8
+   ],
+   "size": [
+    13.2,
+    7.4
+   ]
+  },
+  {
+   "key": 2,
+   "name": "SWING",
+   "legend": [
+    "SWING"
+   ],
+   "c": [
+    61.1,
+    147.8
+   ],
+   "size": [
+    13.2,
+    7.4
+   ]
+  },
+  {
+   "key": 8,
+   "name": "DELETE",
+   "legend": [
+    "DELETE"
+   ],
+   "c": [
+    23.9,
+    160.7
+   ],
+   "size": [
+    13.2,
+    7.4
+   ]
+  },
+  {
+   "key": 9,
+   "name": "INSERT",
+   "legend": [
+    "INSERT"
+   ],
+   "c": [
+    42.4,
+    160.7
+   ],
+   "size": [
+    13.2,
+    7.4
+   ]
+  },
+  {
+   "key": 10,
+   "name": "SONG",
+   "legend": [
+    "SONG"
+   ],
+   "c": [
+    61.1,
+    160.7
+   ],
+   "size": [
+    13.2,
+    7.4
+   ]
+  },
+  {
+   "key": 16,
+   "name": "ERASE",
+   "legend": [
+    "ERASE"
+   ],
+   "c": [
+    23.9,
+    173.6
+   ],
+   "size": [
+    13.2,
+    7.4
+   ]
+  },
+  {
+   "key": 17,
+   "name": "TAPE",
+   "legend": [
+    "TAPE"
+   ],
+   "c": [
+    42.4,
+    173.6
+   ],
+   "size": [
+    13.2,
+    7.4
+   ]
+  },
+  {
+   "key": 18,
+   "name": "FILL",
+   "legend": [
+    "FILL"
+   ],
+   "c": [
+    61.1,
+    173.6
+   ],
+   "size": [
+    13.2,
+    7.4
+   ]
+  },
+  {
+   "key": 11,
+   "name": "1",
+   "legend": [
+    "1"
+   ],
+   "c": [
+    106.2,
+    173.6
+   ],
+   "size": [
+    9.7,
+    7.6
+   ],
+   "digit": true
+  },
+  {
+   "key": 12,
+   "name": "2",
+   "legend": [
+    "2"
+   ],
+   "c": [
+    122.0,
+    173.6
+   ],
+   "size": [
+    9.7,
+    7.6
+   ],
+   "digit": true
+  },
+  {
+   "key": 13,
+   "name": "3",
+   "legend": [
+    "3"
+   ],
+   "c": [
+    137.8,
+    173.6
+   ],
+   "size": [
+    9.7,
+    7.6
+   ],
+   "digit": true
+  },
+  {
+   "key": 14,
+   "name": "4",
+   "legend": [
+    "4"
+   ],
+   "c": [
+    153.7,
+    173.6
+   ],
+   "size": [
+    9.7,
+    7.6
+   ],
+   "digit": true
+  },
+  {
+   "key": 15,
+   "name": "5",
+   "legend": [
+    "5"
+   ],
+   "c": [
+    169.5,
+    173.6
+   ],
+   "size": [
+    9.7,
+    7.6
+   ],
+   "digit": true
+  },
+  {
+   "key": 19,
+   "name": "6",
+   "legend": [
+    "6"
+   ],
+   "c": [
+    106.2,
+    186.5
+   ],
+   "size": [
+    9.7,
+    7.6
+   ],
+   "digit": true
+  },
+  {
+   "key": 20,
+   "name": "7",
+   "legend": [
+    "7"
+   ],
+   "c": [
+    122.0,
+    186.5
+   ],
+   "size": [
+    9.7,
+    7.6
+   ],
+   "digit": true
+  },
+  {
+   "key": 21,
+   "name": "8",
+   "legend": [
+    "8"
+   ],
+   "c": [
+    137.8,
+    186.5
+   ],
+   "size": [
+    9.7,
+    7.6
+   ],
+   "digit": true
+  },
+  {
+   "key": 22,
+   "name": "9",
+   "legend": [
+    "9"
+   ],
+   "c": [
+    153.7,
+    186.5
+   ],
+   "size": [
+    9.7,
+    7.6
+   ],
+   "digit": true
+  },
+  {
+   "key": 23,
+   "name": "0",
+   "legend": [
+    "0"
+   ],
+   "c": [
+    169.5,
+    186.5
+   ],
+   "size": [
+    9.7,
+    7.6
+   ],
+   "digit": true
+  },
+  {
+   "key": 27,
+   "name": "- (down)",
+   "legend": [
+    "−",
+    "<"
+   ],
+   "c": [
+    114.2,
+    199.6
+   ],
+   "size": [
+    25.3,
+    7.9
+   ],
+   "wide": true
+  },
+  {
+   "key": 28,
+   "name": "+ (up)",
+   "legend": [
+    ">",
+    "+"
+   ],
+   "c": [
+    161.7,
+    199.6
+   ],
+   "size": [
+    25.4,
+    7.9
+   ],
+   "wide": true
+  },
+  {
+   "key": 6,
+   "name": "MIDI/UTIL",
+   "legend": [
+    "MIDI/",
+    "UTIL"
+   ],
+   "c": [
+    216.5,
+    148.3
+   ],
+   "size": [
+    13.1,
+    7.6
+   ]
+  },
+  {
+   "key": 7,
+   "name": "TEMPO",
+   "legend": [
+    "TEMPO"
+   ],
+   "c": [
+    216.5,
+    161.4
+   ],
+   "size": [
+    13.1,
+    7.6
+   ]
+  },
+  {
+   "key": 31,
+   "name": "MIX",
+   "legend": [
+    "MIX"
+   ],
+   "c": [
+    216.5,
+    174.3
+   ],
+   "size": [
+    13.1,
+    7.6
+   ]
+  },
+  {
+   "key": 30,
+   "name": "TUNE",
+   "legend": [
+    "TUNE"
+   ],
+   "c": [
+    216.5,
+    187.2
+   ],
+   "size": [
+    13.1,
+    7.6
+   ]
+  },
+  {
+   "key": 29,
+   "name": "VOICE",
+   "legend": [
+    "VOICE"
+   ],
+   "c": [
+    216.5,
+    200.3
+   ],
+   "size": [
+    13.1,
+    7.6
+   ]
+  },
+  {
+   "key": 24,
+   "name": "PLAY",
+   "legend": [
+    "PLAY"
+   ],
+   "c": [
+    26.9,
+    199.7
+   ],
+   "size": [
+    18.2,
+    10.4
+   ],
+   "colour": "key_play",
+   "big": true
+  },
+  {
+   "key": 25,
+   "name": "STOP/CONTINUE",
+   "legend": [
+    "STOP/",
+    "CONTINUE"
+   ],
+   "c": [
+    52.2,
+    199.7
+   ],
+   "size": [
+    18.2,
+    10.4
+   ],
+   "colour": "key",
+   "big": true
+  },
+  {
+   "key": 26,
+   "name": "RECORD",
+   "legend": [
+    "RECORD"
+   ],
+   "c": [
+    77.4,
+    199.7
+   ],
+   "size": [
+    18.2,
+    10.4
+   ],
+   "colour": "key_record",
+   "big": true
+  }
+ ],
+ "leds": [
+  {
+   "led": "patt",
+   "c": [
+    78.0,
+    131.9
+   ]
+  },
+  {
+   "led": "song",
+   "c": [
+    77.5,
+    157.9
+   ]
+  },
+  {
+   "led": "play",
+   "c": [
+    27.7,
+    188.7
+   ]
+  },
+  {
+   "led": "record",
+   "c": [
+    77.7,
+    188.7
+   ]
+  },
+  {
+   "led": "midi",
+   "c": [
+    200.0,
+    145.3
+   ]
+  },
+  {
+   "led": "tempo",
+   "c": [
+    200.0,
+    158.3
+   ]
+  },
+  {
+   "led": "mix",
+   "c": [
+    199.9,
+    171.4
+   ]
+  },
+  {
+   "led": "tune",
+   "c": [
+    199.9,
+    184.3
+   ]
+  },
+  {
+   "led": "voice",
+   "c": [
+    199.9,
+    197.0
+   ]
+  }
+ ],
+ "pads": [
+  {
+   "pad": 8,
+   "name": "TOM 1",
+   "box": [
+    18.7,
+    244.3,
+    23.4,
+    15.3
+   ]
+  },
+  {
+   "pad": 9,
+   "name": "TOM 2",
+   "box": [
+    47.8,
+    244.3,
+    23.4,
+    15.3
+   ]
+  },
+  {
+   "pad": 10,
+   "name": "TOM 3",
+   "box": [
+    77.0,
+    244.3,
+    23.4,
+    15.3
+   ]
+  },
+  {
+   "pad": 11,
+   "name": "TOM 4",
+   "box": [
+    106.2,
+    244.3,
+    23.4,
+    15.3
+   ]
+  },
+  {
+   "pad": 12,
+   "name": "RIDE",
+   "box": [
+    135.1,
+    244.3,
+    23.4,
+    15.3
+   ]
+  },
+  {
+   "pad": 13,
+   "name": "CRASH",
+   "box": [
+    164.2,
+    244.3,
+    23.4,
+    15.3
+   ]
+  },
+  {
+   "pad": 14,
+   "name": "PERC 1",
+   "box": [
+    193.1,
+    244.3,
+    23.4,
+    15.3
+   ]
+  },
+  {
+   "pad": 15,
+   "name": "PERC 2",
+   "box": [
+    221.9,
+    244.3,
+    23.4,
+    15.3
+   ]
+  },
+  {
+   "pad": 0,
+   "name": "KICK",
+   "box": [
+    18.7,
+    287.1,
+    23.4,
+    15.3
+   ]
+  },
+  {
+   "pad": 1,
+   "name": "SNARE",
+   "box": [
+    47.8,
+    287.1,
+    23.4,
+    15.3
+   ]
+  },
+  {
+   "pad": 2,
+   "name": "CLOSED HAT",
+   "box": [
+    77.0,
+    287.1,
+    23.4,
+    15.3
+   ]
+  },
+  {
+   "pad": 3,
+   "name": "MID HAT",
+   "box": [
+    106.2,
+    287.1,
+    23.4,
+    15.3
+   ]
+  },
+  {
+   "pad": 4,
+   "name": "OPEN HAT",
+   "box": [
+    135.1,
+    287.1,
+    23.4,
+    15.3
+   ]
+  },
+  {
+   "pad": 5,
+   "name": "CLAPS",
+   "box": [
+    164.2,
+    287.1,
+    23.4,
+    15.3
+   ]
+  },
+  {
+   "pad": 6,
+   "name": "PERC 3",
+   "box": [
+    193.1,
+    287.1,
+    23.4,
+    15.3
+   ]
+  },
+  {
+   "pad": 7,
+   "name": "PERC 4",
+   "box": [
+    221.9,
+    287.1,
+    23.4,
+    15.3
+   ]
+  }
+ ],
+ "pad_label_dy": 2.6,
+ "pad_label_cap": 1.7,
+ "strips": [
+  [
+   18.3,
+   230.8,
+   226.3,
+   9.8
+  ],
+  [
+   19.7,
+   273.5,
+   226.3,
+   10.2
+  ]
+ ],
+ "plates": {
+  "vents": [
+   17.0,
+   0.0,
+   230.0,
+   9.8
+  ],
+  "top": [
+   17.0,
+   13.9,
+   214.4,
+   101.8
+  ],
+  "mid": [
+   17.0,
+   116.4,
+   212.1,
+   100.1
+  ],
+  "pads": [
+   17.0,
+   218.2,
+   228.7,
+   100.1
+  ],
+  "hood": [
+   100.8,
+   112.7,
+   74.3,
+   14.2
+  ],
+  "hood_bands": [
+   3.9,
+   4.4
+  ],
+  "fold": 115.7,
+  "shade": {
+   "about": "Each face's level at its back and front edges against its colour: the museum photo's even light along the left rail (upper face 120 falling to 114 at the fold, lower face 70 to 60).",
+   "upper": [
+    1.03,
+    0.97
+   ],
+   "lower": [
+    1.06,
+    0.9
+   ]
+  },
+  "rail_left": [
+   0,
+   0,
+   17.0,
+   320.0
+  ],
+  "rail_right": [
+   247.0,
+   0,
+   16.7,
+   320.0
+  ]
+ },
+ "sliders": [
+  {
+   "id": "volume",
+   "name": "VOLUME",
+   "x": 239.2,
+   "y": [
+    31.6,
+    100.1
+   ],
+   "bracket_x": 229.9,
+   "label_y": 66.0,
+   "cap": [
+    10.6,
+    6.0
+   ]
+  },
+  {
+   "id": "slider",
+   "name": "SELECT",
+   "x": 239.2,
+   "y": [
+    131.3,
+    199.5
+   ],
+   "bracket_x": 229.9,
+   "label_y": 165.4,
+   "cap": [
+    10.6,
+    6.0
+   ]
+  }
+ ],
+ "legend_cap": 1.8,
+ "key_legend": {
+  "about": "Measured on the sharp photo (7.2 px/mm): cap heights, and Helvetica Neue Bold Italic squeezed to the printed widths (14 keys, 3 % spread); weight thickens the strokes to the print's.",
+  "cap": 2.45,
+  "digit_cap": 3.15,
+  "two_line_cap": 2.2,
+  "two_line_pitch": 3.2,
+  "mark_cap": 3.0,
+  "squeeze": 0.655,
+  "weight": 0.10
+ },
+ "logos": [
+  {
+   "place": "name",
+   "box": [
+    19.7,
+    15.6,
+    211.3,
+    12.9
+   ]
+  },
+  {
+   "place": "maker",
+   "box": [
+    22.25,
+    100.7,
+    40.4,
+    7.15
+   ]
+  }
+ ],
+ "tagline": {
+  "text": "HIGH SAMPLE RATE/16 BIT DRUM MACHINE",
+  "box": {
+   "hr16": [
+    103.5,
+    22.4,
+    126.2,
+    6.1
+   ],
+   "hr16b": [
+    134.5,
+    22.4,
+    95.8,
+    6.1
+   ]
+  }
+ },
+ "rear": {
+  "about": "The rear, drawn flat (no perspective): the jacks' order, labels and spacing from hr16-rear-afz6618034.jpg at 7.53 px/mm (its housing, 1,845 px, taken as 245 mm: the case's 263.7 mm less the top's overhang each side; approximate, docs/panel.md).",
+  "size": [
+   263.7,
+   44.0
+  ],
+  "housing": [
+   9.35,
+   3.0,
+   245.0,
+   39.0
+  ],
+  "plate": [
+   11.0,
+   5.0,
+   241.7,
+   35.0
+  ],
+  "jack_y": 20.5,
+  "label_y": [
+   29.5,
+   34.0
+  ],
+  "label_cap": 2.0,
+  "jacks": [
+   {
+    "name": "OUTPUT 1 L",
+    "x": 30.9,
+    "kind": "phone",
+    "d": 13.5,
+    "label": "L",
+    "out": 0
+   },
+   {
+    "name": "OUTPUT 1 R",
+    "x": 52.6,
+    "kind": "phone",
+    "d": 13.5,
+    "label": "R",
+    "out": 1
+   },
+   {
+    "name": "OUTPUT 2 L",
+    "x": 74.8,
+    "kind": "phone",
+    "d": 13.5,
+    "label": "L",
+    "out": 2
+   },
+   {
+    "name": "OUTPUT 2 R",
+    "x": 96.9,
+    "kind": "phone",
+    "d": 13.5,
+    "label": "R",
+    "out": 3
+   },
+   {
+    "name": "TAPE OUT",
+    "x": 116.6,
+    "kind": "mini",
+    "d": 8.0,
+    "label": "OUT"
+   },
+   {
+    "name": "TAPE IN",
+    "x": 131.6,
+    "kind": "mini",
+    "d": 8.0,
+    "label": "IN"
+   },
+   {
+    "name": "START/STOP",
+    "x": 149.4,
+    "kind": "phone",
+    "d": 13.5,
+    "label": "START/",
+    "foot": true,
+    "label2": "STOP"
+   },
+   {
+    "name": "MIDI OUT",
+    "x": 172.7,
+    "kind": "din",
+    "d": 16.6,
+    "label": "OUT"
+   },
+   {
+    "name": "MIDI IN",
+    "x": 195.2,
+    "kind": "din",
+    "d": 16.6,
+    "label": "IN"
+   },
+   {
+    "name": "POWER 9V AC",
+    "x": 215.2,
+    "kind": "power",
+    "d": 9.0,
+    "label": "9V  AC"
+   },
+   {
+    "name": "ON/OFF",
+    "x": 231.8,
+    "kind": "switch",
+    "d": 6.0,
+    "label": "ON/OFF",
+    "power": true
+   }
+  ],
+  "groups": [
+   {
+    "text": "OUTPUT 1",
+    "from": 30.85,
+    "to": 52.55
+   },
+   {
+    "text": "OUTPUT 2",
+    "from": 74.85,
+    "to": 96.95
+   },
+   {
+    "text": "TAPE",
+    "from": 116.65,
+    "to": 131.55
+   },
+   {
+    "text": "MIDI",
+    "from": 172.65,
+    "to": 195.25,
+    "bracket": true
+   }
+  ],
+  "power_label": {
+   "text": "POWER",
+   "x": 214.5,
+   "y": 12.5
+  },
+  "logo": {
+   "place": "maker",
+   "box": [
+    16.0,
+    7.2,
+    30.0,
+    5.3
+   ]
+  },
+  "notice": {
+   "lines": [
+    "NO USER SERVICEABLE PARTS INSIDE.",
+    "REFER SERVICING TO QUALIFIED",
+    "SERVICE PERSONNEL."
+   ],
+   "x": 123.0,
+   "y": [
+    7.3,
+    9.6,
+    11.9
+   ],
+   "cap": 1.15
+  }
+ },
+ "badge": [
+  18.7,
+  98.8,
+  47.5,
+  10.9
+ ]
+}

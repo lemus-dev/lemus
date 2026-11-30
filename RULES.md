@@ -24,6 +24,8 @@ another plugin, add a rule here or sharpen the one that covers it.
 - Rear views are flat and straight on: no perspective, texture or shadows (em-drums-d).
 - A character LCD draws from the controller's character ROM, always a required ROM, with no
   stand-in font (al-fx-quadgt, ko-digital-1).
+- What the unit prints is drawn as printed or left out: never our own wording in its place (the
+  HR-16:B's instruction card under its lid: left closed, al-drums-16).
 
 ### Readouts
 
@@ -211,7 +213,8 @@ another plugin, add a rule here or sharpen the one that covers it.
   te-comp-2a broke Lemus FX).
 - `long` is 32 bits on Windows: sample counters, and anything shifted past bit 31, are `int64_t`
   (both QuadraVerbs and the M1 went silent for good after hours; em-drums-d's `1L << 40` constant
-  wouldn't compile there, and its saved resampler phase changed size).
+  wouldn't compile there, and its saved resampler phase changed size). Grep a machine for `long`
+  before its first Windows build (al-drums-16 had the same resampler and constant).
 - `vector_size(16)` members crash on clang-cl when placed 8 mod 16: add `aligned(8)` (pr-dist-r's
   first Windows build).
 - Keep `LINKER:--as-needed` in the top CMakeLists.txt: JUCE links `-latomic`, which a bare Debian or

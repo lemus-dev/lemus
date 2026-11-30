@@ -1,0 +1,31 @@
+---
+// Two short boxes near the foot of a plugin's page: its ROM images (the page's own text, in the
+// slot) and its panel artwork (the same for every machine, with a link to the guide's places).
+import type { Machine } from '../data/machines';
+
+interface Props {
+  machine: Machine;
+  heading?: string; // the page's own, e.g. "ROM image and voice mode"
+}
+const { machine: m, heading } = Astro.props;
+---
+<section class="sheet">
+<div class="col boxes">
+<div id="rom" class="box tapbox">
+<h2 class="box-h">{heading ?? (m.withoutRom === 'not-needed' ? 'ROM' : 'ROM images')}</h2>
+<slot />
+</div>
+<div id="artwork" class="box">
+<h2 class="box-h">Panel artwork</h2>
+<p>Makers' logos and model names are trademarks, so their places on the panel are blank. Each place takes an SVG or PNG file of your own in the ROM folder, drawn yourself or made with an AI tool such as Claude or ChatGPT.</p>
+<p><a href={`/${m.slug}/guide#artwork`}>Panel artwork in the guide</a></p>
+</div>
+</div>
+</section>
+
+<style>
+.boxes { padding-bottom: 32px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(360px, 100%), 1fr)); gap: 24px; }
+.box { --tap-y: 36px; border: 2px solid var(--ink); padding: 22px 26px 24px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.box-h { margin: 0; font-family: var(--display); font-weight: 700; font-size: 32px; line-height: 1; text-transform: uppercase; }
+.box :global(p) { margin: 0; font-size: 16px; }
+</style>

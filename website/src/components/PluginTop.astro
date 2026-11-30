@@ -1,0 +1,147 @@
+---
+// The top of a plugin's page, the same on every one: its name, the downloads, the beta note and
+// the data sheet (the page adds its own rows in the "data" slot). After a download starts, once
+// per visitor, a dialog says it has started, how to open the unsigned installer, and offers the
+// mailing list.
+import MailForm from './MailForm.astro';
+import { assetOf, downloadLinks, platforms, sourceOf, type Machine } from '../data/machines';
+
+interface Props {
+  machine: Machine;
+  lede?: string; // instead of "<emulates> emulation"
+}
+const { machine: m, lede } = Astro.props;
+const links = downloadLinks(m);
+// A Linux build, once a release has one (an optional `linux` file name next to mac and windows).
+const linuxFile = m.release ? (m.release as { linux?: string }).linux : undefined;
+const downloads: { os: string; label: string; href: string; file?: string }[] = m.release
+  ? [
+      { os: 'mac', label: 'Download for macOS', href: links.mac, file: m.release.mac },
+      { os: 'windows', label: 'Download for Windows', href: links.windows, file: m.release.windows },
+      ...(linuxFile ? [{ os: 'linux', label: 'Download for Linux', href: assetOf(m.release, linuxFile), file: linuxFile }] : []),
+    ]
+  : [];
+// The page's own data rows; when one of them is about the ROM, the generic ROM row stays out.
+const data = Astro.slots.has('data') ? await Astro.slots.render('data') : '';
+const ownRom = /<dt[^>]*>\s*ROM/i.test(data);
+const rom = m.withoutRom === 'voice'
+  ? { mark: '', cls: '', text: 'Your own, for the firmware. Without one it plays in voice mode.' }
+  : m.withoutRom === 'not-needed'
+  ? { mark: '[✓]', cls: 'ok', text: 'None needed' }
+  : { mark: '', cls: '', text: 'Your own, needed to run it' };
+---
+<section class="sheet">
+<div class="col top">
+<div class="title">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/#plugins">Plugins</a> / {m.slug}</nav>
+<h1 class="name">{m.slug}</h1>
+<p class="lede">{lede ?? `${m.emulates} emulation`}</p>
+
+<div id="download" class="dl">
+{m.release ? (
+<div class="buttons">
+{downloads.map((d, i) => <a href={d.href} class:list={['btn', { ghost: i > 0 }]} data-dl={d.os} data-file={d.file}>{d.label}</a>)}
+</div>
+) : (
+<p class="partial unreleased">Not available for download yet. The first release, a beta, is being prepared.</p>
+)}
+{m.release && (
+<div class="meta">
+<span class="version">{m.release.version}{m.release.stage && ` ${m.release.stage}`}</span>
+<a href={`/${m.slug}/guide`}>User guide</a>
+<a href="#changes">Changes</a>
+<a href={sourceOf(m.release)}>Source (GNU AGPLv3)</a>
+</div>
+)}
+{m.release?.stage && <p class="beta">Expect bugs, and changes before 1.0. The installers aren't signed yet, so macOS and Windows warn before opening them. <a href="/download#installing">Installing</a></p>}
+</div>
+</div>
+
+<div class="data">
+<div class="data-head">Data</div>
+<dl>
+<div><dt class="lbl">Emulates</dt><dd>{m.emulates} ({m.year}), {m.type}</dd></div>
+{!ownRom && <div><dt class="lbl">ROM</dt><dd>{rom.mark && <><span class="mono tick">{rom.mark}</span> </>}{rom.text}{m.withoutRom !== 'not-needed' && <> <a href="#rom">ROM images</a></>}</dd></div>}
+<Fragment set:html={data} />
+<div><dt class="lbl">Formats</dt><dd>{platforms.map(([os, formats]) => `${os} (${m.standalone === false ? formats.replace(/, standalone$/, '') : formats})`).join(', ')}</dd></div>
+</dl>
+</div>
+</div>
+</section>
+
+{m.release && (
+<dialog class="got" data-got aria-labelledby="got-title">
+<form method="dialog" class="close-form"><button class="close" aria-label="Close"><svg aria-hidden="true" width="16" height="16" viewBox="0 0 14 14"><path d="M2 2L12 12M12 2L2 12" stroke="currentColor" stroke-width="2"></path></svg></button></form>
+<h2 id="got-title" class="got-h">{m.slug} is downloading</h2>
+<p>If <span class="mono" data-got-file></span> didn't start, <a href="#" data-got-again>download it again</a>.</p>
+{m.release.stage && <p><span data-got-warn></span> <a href="/download#installing">Installing</a></p>}
+<div class="got-mail">
+<h3 class="got-h3">New versions by email</h3>
+<p class="dim">{m.release.stage ? `It's ${m.release.stage === 'alpha' ? 'an' : 'a'} ${m.release.stage}, so there'll be fixes. ` : ''}We send an email when a plugin comes out or gets an update, and nothing else.</p>
+<MailForm id="got-email" />
+</div>
+</dialog>
+)}
+
+<script>
+// After a download starts: the dialog, once per visitor (it never comes back after it is closed).
+const SEEN = 'lemus-download-dialog';
+const WARN: Record<string, string> = {
+  mac: "It isn't signed yet, so macOS warns you the first time you open it.",
+  windows: "It isn't signed yet, so Windows warns you the first time you run it.",
+  linux: "It isn't signed yet.",
+};
+const dialog = document.querySelector<HTMLDialogElement>('[data-got]');
+if (dialog) {
+  for (const a of document.querySelectorAll<HTMLAnchorElement>('[data-dl]')) {
+    a.addEventListener('click', () => {
+      try { if (localStorage.getItem(SEEN)) return; localStorage.setItem(SEEN, '1'); } catch { return; }
+      dialog.querySelector('[data-got-file]')!.textContent = a.dataset.file ?? '';
+      dialog.querySelector<HTMLAnchorElement>('[data-got-again]')!.href = a.href;
+      const warn = dialog.querySelector('[data-got-warn]');
+      if (warn) warn.textContent = WARN[a.dataset.dl ?? 'mac'];
+      // after the browser has taken the download
+      setTimeout(() => dialog.showModal(), 300);
+    });
+  }
+  // a click on the dimmed page closes it
+  dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+}
+</script>
+
+<style>
+.top { padding-block: 52px 56px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px 64px; align-items: start; }
+@media (min-width: 980px) { .top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.title { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.title p { margin: 0; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+.name { margin: 0; font-family: var(--mono); font-weight: 700; font-size: clamp(38px, 4.8vw, 62px); line-height: 1; letter-spacing: -0.035em; white-space: nowrap; }
+.lede { font-size: 21px; line-height: 1.4; color: var(--ink2); }
+.dl { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
+.buttons { display: flex; flex-wrap: wrap; gap: 12px; }
+.unreleased { font-size: 16px; font-weight: 600; white-space: normal; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; font-size: 15px; }
+.version { padding: 0 8px; border: 1.5px solid var(--amber); color: var(--amber); font: 13px var(--mono); }
+.tick { color: var(--green); }
+.beta { font-size: 15px; color: var(--ink2); max-width: 34em; }
+
+.data { border: 2px solid var(--ink); min-width: 0; }
+.data-head { padding: 9px 16px; border-bottom: 2px solid var(--ink); background: var(--paper2); font-family: var(--display); font-weight: 700; font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; }
+.data dl { margin: 0; display: flex; flex-direction: column; font-size: 16px; }
+.data dl > :global(div) { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--rule); }
+.data dl > :global(div:last-child) { border-bottom: 0; }
+.data :global(dt) { padding-top: 3px; }
+.data :global(dd) { margin: 0; }
+.data :global(.mono) { font-size: 14px; }
+
+.got { width: min(540px, calc(100vw - 32px)); box-sizing: border-box; margin-top: 14vh; padding: 26px 28px 28px; border: 2px solid var(--ink); background: var(--paper); color: var(--ink); box-shadow: 8px 8px 0 rgba(22, 26, 38, 0.25); }
+.got::backdrop { background: rgba(22, 26, 38, 0.55); }
+.got[open] { display: flex; flex-direction: column; gap: 10px; }
+.got p { margin: 0; font-size: 16px; }
+.got .mono { font-size: 14px; }
+.close-form { position: absolute; top: 10px; right: 10px; margin: 0; }
+.close { width: 44px; height: 44px; border: 0; background: none; color: var(--ink); cursor: pointer; display: grid; place-items: center; }
+.got-h { margin: 0; padding-right: 44px; font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1.05; text-transform: uppercase; }
+.got-mail { margin-top: 8px; padding-top: 16px; border-top: 1px solid var(--rule); display: flex; flex-direction: column; gap: 8px; }
+.got-h3 { margin: 0; font-family: var(--display); font-weight: 700; font-size: 22px; letter-spacing: 0.03em; text-transform: uppercase; }
+</style>

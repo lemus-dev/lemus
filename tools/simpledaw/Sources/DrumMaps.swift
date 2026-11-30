@@ -14,7 +14,15 @@ enum DrumMaps {
 		DrumKit(lanes: lanes.map { DrumLane(name: $0.0, note: $0.1) }, normal: normal, accent: accent)
 	}
 
+	// machines/hr16 docs/firmware.md: the firmware's default note map, the same on both models (the
+	// kick on 35, before General MIDI); in the firmware's drum order.
+	private static let hr16 = kit([("KICK", 35), ("SNARE", 38), ("CLOSED HAT", 42), ("MID HAT", 44), ("OPEN HAT", 46),
+	                               ("CLAPS", 39), ("PERC 3", 67), ("PERC 4", 68), ("TOM 1", 48), ("TOM 2", 45),
+	                               ("TOM 3", 41), ("TOM 4", 63), ("RIDE", 51), ("CRASH", 49), ("PERC 1", 65), ("PERC 2", 62)])
+
 	static let kits: [String: DrumKit] = [
+		"al-drums-16": hr16,
+		"al-drums-16b": hr16,
 		// machines/tr909/plugin/PluginProcessor.cpp voiceOfNote; velocity sets the accent DAC
 		// directly, 50 = the sequencer's normal level and 80 its accent (README).
 		"ro-drums-909": kit([("BD", 36), ("SD", 38), ("LT", 43), ("MT", 47), ("HT", 50), ("RIM", 37), ("CLAP", 39),

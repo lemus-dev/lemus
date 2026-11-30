@@ -1,21 +1,15 @@
 ---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import Base from '../layouts/Base.astro';
-import MachineTop from '../components/MachineTop.astro';
-import SampleList from '../components/SampleList.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
 import { bySlug } from '../data/machines';
-
 const m = bySlug('ko-digital-1');
-
-// The strip under the header: the page's sections, the one being read underlined.
-const sections = [
-  { id: 'download', label: 'Download' },
-  { id: 'hear', label: 'Hear it' },
-  { id: 'accuracy', label: 'In numbers' },
-  { id: 'differences', label: 'Differences' },
-  { id: 'made', label: 'How it was made' },
-  { id: 'rom', label: 'ROMs' },
-  { id: 'artwork', label: 'Artwork' },
-];
 
 const clips = [
   { file: 'piano', title: "Piano 8'", detail: 'house chords, our own' },
@@ -23,61 +17,39 @@ const clips = [
   { file: 'universe', title: 'Universe', detail: 'four held chords' },
   { file: 'lore', title: 'Lore', detail: 'chords and a melody' },
 ];
+import rearShot from '../assets/ko-digital-1/rear.png';
+const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
+// Small copies for the view thumbnails.
+const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
+const thumb = {rearShot: await small(rearShot)};
 ---
 <Base title="ko-digital-1 · Lemus" description="ko-digital-1 emulates the Korg M1: its own operating system on an emulated NEC V50, the custom tone generator, filter and effects chips rebuilt from what that OS tells them to do, and the DAC board from the schematic. Free for macOS and Windows." current="ko-digital-1">
-
-<nav slot="sub" class="onpage" aria-label="On this page">
-<div class="frame sheet">
-<div class="col">
-<ol>
-{sections.map((s) => <li><a href={`#${s.id}`} class:list={{ red: s.id === 'differences' }}>{s.label}</a></li>)}
-</ol>
-</div>
-</div>
-</nav>
-
-<MachineTop machine={m}>
-<SampleList heading="Four factory programs" plugin="ko-digital-1" tracks={clips.map((c) => ({ src: `/media/ko-digital-1/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
+<PluginTop machine={m}>
 <Fragment slot="data">
 <div><dt class="lbl">ROM images</dt><dd>the OS, the PCM, <span class="mono">ic30.bin</span> and the LCD's character ROM, not included</dd></div>
+<div><dt class="lbl">Firmware</dt><dd>Korg's operating system Rev 19 runs unmodified on an emulated NEC V50. The LCD, the keys, VALUE, the programs, the combinations and the sequencer are all its own.</dd></div>
 <div><dt class="lbl">Outputs</dt><dd>OUTPUT 1/L and 2/R, with 3 and 4 as two mono outputs, and MIDI OUT</dd></div>
+<div><dt class="lbl">MASTER VOLUME</dt><dd>After the DAC board</dd></div>
+<div><dt class="lbl">CPU</dt><dd>2.9 % of one core at 48 kHz, sixteen voices playing. Apple M-series. With nothing playing the voices and the effects chip sleep, and the OS carries on.</dd></div>
 </Fragment>
-</MachineTop>
+</PluginTop>
 
-<section class="sheet">
+<Panel src="/media/ko-digital-1/panel.png" alt="ko-digital-1: the M1's whole top panel with MASTER VOLUME, the mode keys, the LCD with VALUE and the cursor keys, the numeric keys, the joystick and the 61 keys, its brand marks' places left blank, and the bar with WHOLE UNIT, REAR and ?" width={3174} height={1148} caption={"The whole M1, keys and joystick included, on program 100, Universe."} views={[
+  { label: 'Back', src: rear.src, thumb: thumb.rearShot, alt: 'ko-digital-1 with REAR on: the M1\'s back panel with POWER, the outputs, the pedal jacks and MIDI', width: 3174, height: 1148, caption: "REAR on the plugin's bar turns the M1 round, for POWER, the LCD's CONTRAST and the jacks." },
+]} />
+
+<section id="hear" class="sheet">
 <div class="col sec">
-<figure class="panel">
-<div class="mount">
-<div class="pin">
-<img src="/media/ko-digital-1/panel.png" alt="ko-digital-1: the M1's whole top panel with MASTER VOLUME, the mode keys, the LCD with VALUE and the cursor keys, the numeric keys, the joystick and the 61 keys, its brand marks' places left blank, and the bar with WHOLE UNIT, REAR and ?" width="3174" height="1148">
-<span class="leader" style="left: 45.5%; top: -24px; height: calc(22.9% + 24px)" aria-hidden="true"></span>
-<span class="target" style="left: 45.5%; top: 22.9%" aria-hidden="true"></span>
-<span class="balloon" style="left: 45.5%; top: -56px" aria-hidden="true">A1</span>
-<span class="leader" style="left: 13.2%; top: -24px; height: calc(22.7% + 24px)" aria-hidden="true"></span>
-<span class="target" style="left: 13.2%; top: 22.7%" aria-hidden="true"></span>
-<span class="balloon" style="left: 13.2%; top: -56px" aria-hidden="true">A2</span>
-<span class="leader" style="left: 4%; top: 96.5%; height: calc(3.5% + 24px)" aria-hidden="true"></span>
-<span class="target" style="left: 4%; top: 96.5%" aria-hidden="true"></span>
-<span class="balloon" style="left: 4%; top: calc(100% + 24px)" aria-hidden="true">A3</span>
-</div>
-</div>
-<figcaption class="caption">
-<div class="row"><span class="key">A1</span><span><strong>Firmware.</strong> Korg's operating system Rev 19 runs unmodified on an emulated NEC V50. The LCD, the keys, VALUE, the programs, the combinations and the sequencer are all its own.</span></div>
-<div class="row"><span class="key">A2</span><span><strong>The output.</strong> MASTER VOLUME comes after the DAC board, which we built from Korg's schematic: the PCM54 converter with its three gain ranges, the sample-and-holds and the filters.</span></div>
-<div class="row"><span class="key">A3</span><span><strong>The bar.</strong> WHOLE UNIT shows the joystick and all 61 keys, and REAR turns the M1 round for POWER and the LCD's CONTRAST.</span></div>
-<div class="row"><span class="fig">FIG. 1</span><span>The whole unit with its brand marks' places left blank.</span></div>
-</figcaption>
-</figure>
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="ko-digital-1" tracks={clips.map((c) => ({ src: `/media/ko-digital-1/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
+<p class="note">These are Korg's factory programs playing parts we wrote, rendered by the plugin as a new instance with every setting its own.</p>
 </div>
 </section>
 
-<section id="accuracy" class="sheet">
+<section id="made" class="sheet">
 <div class="col sec">
-<div class="numbers-head">
-<h2 class="h2 tap">In numbers</h2>
-<p class="dim">Single notes against recordings of a real M1, and the effects against KORG's own software M1. Method: <a href="#made">How it was made</a>.</p>
-<p class="dim small">The clips at the top are Korg's factory programs playing parts we wrote, rendered by the plugin as a new instance with every setting its own.</p>
-</div>
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">Single notes against recordings of a real M1, and the effects against KORG's own software M1.</p>
 
 <div class="numbers">
 <div class="measure">
@@ -101,36 +73,8 @@ const clips = [
 <div class="dim small">We decoded the effects chip's instructions from the programs the OS loads into it, so every effect is Korg's own code. The EQ, the hall, the delays and the choruses do what their parameters say, and Chorus 1 sweeps as deep as KORG's.</div>
 </div>
 </div>
-<div class="measure">
-<div class="figure">
-<div class="big">2.9 %</div>
-<div class="what">of one core at 48 kHz, sixteen voices playing</div>
-<div class="dim small">Apple M-series. With nothing playing the voices and the effects chip sleep, and the OS carries on.</div>
 </div>
-</div>
-</div>
-</div>
-</section>
 
-<section id="differences" class="sheet">
-<div class="col sec">
-<h2 class="h2 tap red">What is still different</h2>
-<dl class="diffs">
-<div><dt>The VDF filter</dt><dd>It's our best guess at how the chip is built. We know what the OS writes to the two filter chips and the tables they hold, and two one-pole stages per chip, run at twice the output rate, fit the recordings. It would take dry recordings across the cutoff range to settle it.</dd></div>
-<div><dt>Output level</dt><dd>There's no real M1 here to measure, so we set it from Korg's demo songs, which play just under the point where the converter clips. It could be a few dB off.</dd></div>
-<div><dt>Overdrive and Distortion</dt><dd>They run the effects chip's own program, but we matched how hard the chip drives them (one number) to KORG's software M1.</dd></div>
-<div><dt>The effects' LFO</dt><dd>It runs at the OS's speed and depth, but its exact shape is ours. Symphonic Ensemble's strongest wobble comes out at 3.5 Hz, where KORG's software M1 has 5.1 Hz.</dd></div>
-</dl>
-<div class="not">
-<h3 class="h3">Not emulated</h3>
-<p class="dim">The card slots, MIDI THRU, PHONES and the pedal jacks (MIDI CC 64 works the damper). The keyboard's own scanning, so the 61 keys play into MIDI IN as your DAW's notes do. The chips' word widths and rounding, since we run the tone generator and the effects chip in floating point. The INT and CARD lamps.</p>
-</div>
-</div>
-</section>
-
-<section id="made" class="sheet">
-<div class="col sec">
-<h2 class="h2 tap">How it was made</h2>
 <ol class="steps">
 <li>
 <div class="step-n">01</div>
@@ -164,117 +108,46 @@ const clips = [
 </div>
 </section>
 
-<section id="rom" class="sheet">
-<div class="col sec brief">
-<h2 class="h2 tap">ROM images</h2>
-<p class="dim">The operating system and the sounds belong to Korg, so we can't include them. ko-digital-1 needs the two OS ROMs (<span class="mono">rev19-ic32-880319.bin</span> and <span class="mono">rev19-ic23-880219.bin</span>), the eight PCM ROMs (<span class="mono">ic36.bin</span> to <span class="mono">ic43.bin</span>), <span class="mono">ic30.bin</span> and the LCD's character ROM (<span class="mono">hd44780_a00.bin</span>). MAME's korgm1 and korgm1p1 sets work as they are. Korg's own factory reload, <span class="mono">M1preld.syx</span>, gives a new instance the factory programs. <a href="/ko-digital-1/guide#roms">The ROMs</a></p>
+<Fold id="accuracy" heading="Accuracy" summary="We know of 4 places where ours still differs from a real one." open big>
+<dl class="diffs">
+<div><dt>The VDF filter</dt><dd>It's our best guess at how the chip is built. We know what the OS writes to the two filter chips and the tables they hold, and two one-pole stages per chip, run at twice the output rate, fit the recordings. It would take dry recordings across the cutoff range to settle it.</dd></div>
+<div><dt>Output level</dt><dd>There's no real M1 here to measure, so we set it from Korg's demo songs, which play just under the point where the converter clips. It could be a few dB off.</dd></div>
+<div><dt>Overdrive and Distortion</dt><dd>They run the effects chip's own program, but we matched how hard the chip drives them (one number) to KORG's software M1.</dd></div>
+<div><dt>The effects' LFO</dt><dd>It runs at the OS's speed and depth, but its exact shape is ours. Symphonic Ensemble's strongest wobble comes out at 3.5 Hz, where KORG's software M1 has 5.1 Hz.</dd></div>
+</dl>
+<div class="not">
+<h3 class="h3">Not emulated</h3>
+<p class="dim">The card slots, MIDI THRU, PHONES and the pedal jacks (MIDI CC 64 works the damper). The keyboard's own scanning, so the 61 keys play into MIDI IN as your DAW's notes do. The chips' word widths and rounding, since we run the tone generator and the effects chip in floating point. The INT and CARD lamps.</p>
 </div>
-</section>
+</Fold>
 
-<section id="artwork" class="sheet">
-<div class="col sec brief last">
-<h2 class="h2 tap">Panel artwork</h2>
-<p class="dim">KORG's logo, the M1 logo and the MUSIC WORKSTATION badge are trademarks, so their places on the panel are blank, three on the front and two on the rear. Each place takes an SVG or PNG file of your own, named <span class="mono">ko-digital-1-maker</span>, <span class="mono">ko-digital-1-name</span> and so on, in the ROM folder. Draw them yourself or generate them with an AI tool such as Claude or ChatGPT. <a href="/ko-digital-1/guide#artwork">Panel artwork</a></p>
-</div>
-</section>
+<RomArtwork machine={m} heading="ROM images">
+<p>The operating system and the sounds belong to Korg, so we can't include them. ko-digital-1 needs the two OS ROMs (<span class="mono">rev19-ic32-880319.bin</span> and <span class="mono">rev19-ic23-880219.bin</span>), the eight PCM ROMs (<span class="mono">ic36.bin</span> to <span class="mono">ic43.bin</span>), <span class="mono">ic30.bin</span> and the LCD's character ROM (<span class="mono">hd44780_a00.bin</span>). MAME's korgm1 and korgm1p1 sets work as they are. Korg's own factory reload, <span class="mono">M1preld.syx</span>, gives a new instance the factory programs. <a href="/ko-digital-1/guide#roms">The ROMs</a></p>
+</RomArtwork>
 
+<Changes machine={m} />
 </Base>
 
-<script>
-// Underline the strip's link for the section being read: the last whose top has passed under the
-// strip, or the last of all at the foot of the page.
-const links = [...document.querySelectorAll<HTMLAnchorElement>('.onpage a')];
-const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
-const strip = document.querySelector<HTMLElement>('.onpage ol')!;
-let current = -2;
-function mark() {
-  let i = -1;
-  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 80) i = j; });
-  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) i = targets.length - 1;
-  if (i === current) return;
-  current = i;
-  links.forEach((a, j) => { if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
-  // Bring the link into view along the strip only. scrollIntoView would also scroll the page, up
-  // by the scroll padding, since the stuck strip sits inside it.
-  const a = links[i];
-  if (!a) return;
-  const r = a.getBoundingClientRect(), s = strip.getBoundingClientRect();
-  if (r.left < s.left) strip.scrollLeft += r.left - s.left;
-  else if (r.right > s.right) strip.scrollLeft += r.right - s.right;
-}
-let frame = 0;
-const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
-addEventListener('scroll', later, { passive: true });
-addEventListener('resize', later);
-mark();
-</script>
-
 <style>
-:global(html) { scroll-padding-top: 64px; }
-
-.onpage { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--rule); }
-.onpage ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 30px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
-.onpage ol::-webkit-scrollbar { display: none; }
-.onpage a { display: inline-flex; align-items: center; min-height: 46px; box-sizing: border-box; padding-top: 3px; border-bottom: 3px solid transparent; color: var(--ink2); text-decoration: none; font-size: 15px; font-weight: 500; }
-.onpage a:hover { color: var(--ink); }
-.onpage a[aria-current] { color: var(--ink); border-bottom-color: var(--wire); }
-.onpage a.red[aria-current] { border-bottom-color: var(--red); }
-
-
-
-.panel { margin: 0; display: flex; flex-direction: column; gap: 16px; }
-.panel .mount { padding: 58px 24px; }
-.pin { position: relative; }
-.pin img { display: block; width: 100%; height: auto; }
-.panel .balloon { width: 34px; height: 34px; font-size: 12px; }
-.caption strong { color: var(--ink); font-weight: 600; }
-.caption .mono { font-size: 13px; color: var(--ink); }
-
-.text { display: flex; flex-direction: column; gap: 18px; min-width: 0; max-width: 48em; }
-.text p { margin: 0; }
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
 .small { font-size: 15px; }
-.tiny { font-size: 13px; }
 .mono { font-size: 0.9em; color: var(--ink); }
 
-.numbers-head { display: flex; flex-direction: column; gap: 18px; }
-.numbers-head p { margin: 0; font-size: 16px; }
-.numbers { display: flex; flex-direction: column; margin-top: -8px; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
 .measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
 .measure + .measure { border-top: 1px solid var(--rule); }
 .figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .big { font: 700 56px/1 var(--display); font-variant-numeric: tabular-nums; }
 .what { font-weight: 500; }
-.chart { flex: 2 1 420px; min-width: 0; position: relative; height: 96px; margin-top: 8px; font: 11px/16px var(--mono); color: var(--ink2); }
-.chart > * { position: absolute; }
-.axis { left: 0; right: 0; top: 40px; border-top: 1.5px solid var(--ink); }
-.tick { top: 40px; height: 7px; border-left: 1px solid var(--ink); }
-.tick-label { top: 50px; transform: translateX(-50%); font-size: 10px; white-space: nowrap; }
-.bar { left: 0; top: 37px; height: 6px; background: var(--wire); }
-.dot { top: 35px; width: 11px; height: 11px; box-sizing: border-box; transform: translateX(-50%); border-radius: 50%; border: 1.5px solid var(--ink); background: var(--paper); }
-.dot.ours { top: 33px; width: 15px; height: 15px; border: 0; background: var(--wire); box-shadow: 0 0 0 2px var(--paper); }
-.label { white-space: nowrap; }
-.label.ours { font-weight: 700; color: var(--wire-text); }
-.label.to-end { transform: translateX(-100%); }
-.label.above { top: 10px; transform: translateX(-50%); }
-.label.below { top: 72px; }
-.label.above.from, .label.below.from { transform: translateX(-12px); }
-.label.below.to { transform: translateX(calc(-100% + 12px)); }
-.range { height: 104px; margin-top: 4px; }
-.range .axis, .range .tick { top: 74px; }
-.range .tick-label { top: 84px; }
-.zero { top: 0; height: 74px; border-left: 1px dashed var(--rule); }
-.span { height: 10px; box-sizing: border-box; border: 1.5px solid var(--ink); background-image: repeating-linear-gradient(-45deg, var(--hatch) 0 1px, transparent 1px 5px); }
-.span.ours { border: 0; background: var(--wire); }
 
-.service-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 28px; }
-.service-head .text { flex: 1 1 480px; max-width: 46em; }
-.stamp { border: 4px double var(--green); color: var(--green); padding: 12px 20px 14px; display: flex; flex-direction: column; gap: 2px; max-width: 100%; box-sizing: border-box; }
-.count { font: 700 44px/1.05 var(--display); white-space: nowrap; }
-.spec { margin-left: 8px; font-family: var(--display); font-weight: 700; font-size: 21px; letter-spacing: 0.1em; text-transform: uppercase; }
-.checks { font-size: 15px; color: var(--ink); }
-.shot { margin: 0; display: flex; flex-direction: column; gap: 14px; }
-.shot .mount { padding: 24px; }
-.shot img { display: block; width: 100%; height: auto; }
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
+.steps > li + li { border-top: 1px solid var(--rule); }
+.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
+.step p { margin: 0; max-width: 52em; }
 
 .diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
 .diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
@@ -285,24 +158,4 @@ mark();
 .not { max-width: 62em; display: flex; flex-direction: column; gap: 8px; }
 .not .h3 { font-size: 26px; letter-spacing: 0.02em; }
 .not p { margin: 0; font-size: 16px; }
-
-.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
-.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
-.steps > li + li { border-top: 1px solid var(--rule); }
-.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
-.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
-.step p { margin: 0; max-width: 52em; }
-.fitted { min-width: 600px; }
-.fitted .fit { color: var(--red); font-weight: 700; }
-.versus { min-width: 860px; }
-.revisions { min-width: 860px; }
-.revisions td.num { white-space: nowrap; }
-.versus tbody th { font-weight: 400; }
-.versus .ours { background: var(--tint); color: var(--wire-text); font-weight: 700; }
-.versus .ours th { font-weight: 700; font-size: 15px; color: var(--wire-text); }
-.sec > p { margin: 0; max-width: 52em; }
-.brief { gap: 18px; }
-.brief p { margin: 0; max-width: 46em; }
-.last { padding-bottom: 96px; }
 </style>

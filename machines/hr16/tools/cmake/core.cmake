@@ -1,0 +1,18 @@
+# The HR-16's core library (no JUCE): the 80C31 (MAME's, BSD-3), the board, the DM3AG, the audio
+# path after the DAC, the machine. Shared by hr16 and hr16b (machines/hr16b includes this file).
+if(NOT TARGET lemus_hr16core)
+  set(_hr ${HR16_DIR}/core)
+  add_library(lemus_hr16core STATIC ${_hr}/i8031.cpp ${_hr}/board.cpp ${_hr}/dm3ag.cpp ${_hr}/analog.cpp ${_hr}/machine.cpp)
+  get_filename_component(_hr_machines ${HR16_DIR}/.. ABSOLUTE)
+  target_include_directories(lemus_hr16core PUBLIC ${_hr_machines} ${_hr})
+  target_compile_features(lemus_hr16core PUBLIC cxx_std_17)
+  set_target_properties(lemus_hr16core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  if(MSVC)
+    target_compile_options(lemus_hr16core PRIVATE /O2 /W3)
+  else()
+    target_compile_options(lemus_hr16core PRIVATE -O3 -Wall -Wextra)
+  endif()
+  # the tools' default ROM folder: the private one beside the repo (MAME's names)
+  get_filename_component(_hr_roms ${LEMUS_PRIVATE_DIR}/roms ABSOLUTE)
+  target_compile_definitions(lemus_hr16core PUBLIC LEMUS_HR16_PRIVATE_ROMS="${_hr_roms}")
+endif()

@@ -1,8 +1,13 @@
 ---
 import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import Base from '../layouts/Base.astro';
-import MachineTop from '../components/MachineTop.astro';
-import SampleList from '../components/SampleList.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
 import { bySlug } from '../data/machines';
 import voiceModeShot from '../assets/ro-drums-909/voice-mode.webp';
 import serviceShot from '../assets/ro-drums-909/service.webp';
@@ -14,82 +19,56 @@ const service = await getImage({ src: serviceShot, format: 'webp', quality: 85 }
 // The real unit: a video of a TR-909 playing its factory song. Linked, never hosted.
 const video = 'https://www.youtube.com/watch?v=od-erpCKbtc';
 
-// The strip under the header: the page's sections, the one being read underlined.
-const sections = [
-  { id: 'download', label: 'Download' },
-  { id: 'hear', label: 'Hear it' },
-  { id: 'accuracy', label: 'In numbers' },
-  { id: 'service', label: 'Service' },
-  { id: 'revisions', label: 'Board revisions' },
-  { id: 'differences', label: 'Differences' },
-  { id: 'made', label: 'How it was made' },
-  { id: 'roland', label: "Roland's software" },
-  { id: 'rom', label: 'ROMs' },
-  { id: 'artwork', label: 'Artwork' },
-];
-
 // A scale for the In numbers charts: where a value sits, as a percentage of the axis.
 const at = (v: number, min: number, max: number) => `${((v - min) / (max - min)) * 100}%`;
 const width = (from: number, to: number, min: number, max: number) => `${((to - from) / (max - min)) * 100}%`;
 const ticks = (min: number, max: number, step: number, label: (v: number) => string) =>
   Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => min + i * step).map((v) => ({ left: at(v, min, max), label: label(v) }));
 const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' ¢';
+import rearShot from '../assets/ro-drums-909/rear.webp';
+const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
+// Small copies for the view thumbnails.
+const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
+const thumb = {rearShot: await small(rearShot), serviceShot: await small(serviceShot), voiceModeShot: await small(voiceModeShot)};
 ---
 <Base title="ro-drums-909 · Lemus" description="ro-drums-909 emulates the Roland TR-909 Rhythm Composer: its original sequencer firmware on an emulated CPU, and its voicing board modelled part by part. Free for macOS and Windows." current="ro-drums-909">
-
-<nav slot="sub" class="onpage" aria-label="On this page">
-<div class="frame sheet">
-<div class="col">
-<ol>
-{sections.map((s) => <li><a href={`#${s.id}`} class:list={{ red: s.id === 'differences' }}>{s.label}</a></li>)}
-</ol>
-</div>
-</div>
-</nav>
-
-<MachineTop machine={m}>
-<SampleList heading="Factory song and patterns" plugin="ro-drums-909" link={{ href: video, text: 'A real TR-909 playing the song, on YouTube' }} tracks={[
-  { src: '/media/ro-drums-909/factory-song.m4a', title: 'Factory song', detail: 'TRACK 1, TEMPO 110.3' },
-  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ src: `/media/ro-drums-909/factory-pattern-${n}.m4a`, title: `Pattern ${n}` })),
-]} />
+<PluginTop machine={m}>
 <Fragment slot="data">
 <div><dt class="lbl">ROM images</dt><dd><span class="mono">tr909_v4.ic609</span> and the hi-hat, crash and ride ROMs, not included</dd></div>
 <div><dt class="lbl">Outputs</dt><dd>Master L and R, ten MULTI OUTs</dd></div>
+<div><dt class="lbl">SERVICE</dt><dd>The voicing board and the switch board, every part where the service notes draw it, with the clap's trimmer TM, the parts units differ in (where the kick settles), the circuit, EARLY, MIDDLE or LATE (<a href="#revisions">Board revisions</a>), and a scope on any pin of any part. <a href="/ro-drums-909/guide#service">SERVICE in the guide</a></dd></div>
 </Fragment>
-</MachineTop>
+</PluginTop>
 
-<section class="sheet">
+<Panel src={voiceMode.src} thumb={thumb.voiceModeShot} alt="ro-drums-909 in voice mode: the TR-909 panel with its knobs, keys and display, its brand marks' places left blank, and the plugin bar with SYNC, REAR and SERVICE" width={1215} height={771} caption={"ro-drums-909 as it opens without its ROM image, in voice mode."} views={[
+  { label: 'Inside', src: service.src, thumb: thumb.serviceShot, alt: 'ro-drums-909 with SERVICE on: the TR-909\'s voicing board above its switch board, every part drawn where the service notes put it, and on the right the scope, the peak-to-peak and HAND CLAP LEVEL readouts, the trimmer TM with TEST, the PARTS row, and the circuit, EARLY, MIDDLE or LATE', width: 2430, height: 1542, caption: "SERVICE on the plugin's bar takes the panel off, to the voicing board above the switch board. On the right are the scope, the trimmer <span class=\"mono\">TM</span>, the parts units differ in, and the circuit, EARLY, MIDDLE or LATE." },
+  { label: 'Back', src: rear.src, thumb: thumb.rearShot, alt: 'ro-drums-909 with REAR on: the TR-909\'s back panel with the cartridge slot, MASTER OUT, the MULTI OUT jacks, the sync, tape and MIDI jacks, and POWER', width: 2430, height: 1542, caption: "REAR on the plugin's bar turns the 909 round. A cable in a MULTI OUT jack takes that voice out of the main mix to a plugin output of its own." },
+]} />
+
+<section id="hear" class="sheet">
 <div class="col sec">
-<figure class="panel">
-<div class="mount">
-<div class="pin">
-<img src={voiceMode.src} alt="ro-drums-909 in voice mode: the TR-909 panel with its knobs, keys and display, its brand marks' places left blank, and the plugin bar with SYNC, REAR and SERVICE" width="1215" height="771">
-<span class="leader" style="left: 45.5%; top: -24px; height: calc(43% + 24px)" aria-hidden="true"></span>
-<span class="target" style="left: 45.5%; top: 43%" aria-hidden="true"></span>
-<span class="balloon" style="left: 45.5%; top: -56px" aria-hidden="true">A2</span>
-<span class="leader" style="left: 54.8%; top: 83%; height: calc(17% + 24px)" aria-hidden="true"></span>
-<span class="target" style="left: 54.8%; top: 83%" aria-hidden="true"></span>
-<span class="balloon" style="left: 54.8%; top: calc(100% + 24px)" aria-hidden="true">A1</span>
-</div>
-</div>
-<figcaption class="caption">
-<div class="row"><span class="key">A1</span><span><strong>Sequencer.</strong> The CPU, a uPD7811, runs its original program from <span class="mono">tr909_v4.ic609</span>.</span></div>
-<div class="row"><span class="key">A2</span><span><strong>Voices.</strong> The voicing board, modelled part by part from the service notes; the hi-hat, crash and ride play their samples from their own ROMs.</span></div>
-<div class="row"><span class="fig">FIG. 1</span><span>Voice mode: the panel with its brand marks' places left blank, and the plugin bar with SYNC, REAR and SERVICE.</span></div>
-</figcaption>
-</figure>
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="ro-drums-909" link={{ href: video, text: 'A real TR-909 playing the song, on YouTube' }} tracks={[
+  { src: '/media/ro-drums-909/factory-song.m4a', title: 'Factory song', detail: 'TRACK 1, TEMPO 110.3' },
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map((n) => ({ src: `/media/ro-drums-909/factory-pattern-${n}.m4a`, title: `Pattern ${n}` })),
+]} />
+<p class="note">With the version 1.0 program ROM, a new instance holds the factory patterns. Every knob at its default, in mono, with no effects: each pattern four times at the default tempo, 120.6 BPM, and the song, track 1, at its stored tempo, 110.3 BPM (TEMPO with TRACK 1). The song runs 65 measures.</p>
 </div>
 </section>
 
-<section id="accuracy" class="sheet">
+<section id="made" class="sheet">
 <div class="col sec">
-<div class="numbers-head">
-<h2 class="h2 tap">In numbers</h2>
-<p class="dim">Measured against AudioRealism's recordings of a late TR-909 on a fine grid of knob settings, the unit it is calibrated to. Method: <a href="#made">How it was made</a>.</p>
-<p class="dim small">The clips at the top: with the version 1.0 program ROM, a new instance holds the factory patterns. Every knob at its default, in mono, with no effects: each pattern four times at the default tempo, 120.6 BPM, and the song, track 1, at its stored tempo, 110.3 BPM (TEMPO with TRACK 1). The song runs 65 measures.</p>
-</div>
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">Measured against AudioRealism's recordings of a late TR-909 on a fine grid of knob settings, the unit it is calibrated to.</p>
 
 <div class="numbers">
+<div class="measure">
+<div class="figure">
+<div class="big">62 / 75</div>
+<div class="what">service-note checks pass</div>
+<div class="dim small">e.g. the master out's 6 Vp-p. The other 13: <a href="#accuracy">Accuracy</a></div>
+</div>
+</div>
 <div class="measure">
 <div class="figure">
 <div class="big">±28 ¢</div>
@@ -152,81 +131,7 @@ const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + 
 </div>
 </div>
 </div>
-</div>
-</section>
 
-<section id="service" class="sheet">
-<div class="col sec">
-<div class="service-head">
-<div class="text">
-<h2 class="h2 tap">Take the panel off</h2>
-<p class="dim">The voicing board and the switch board, every part where the service notes draw it, with the clap's trimmer TM, the parts units differ in (where the kick settles), the circuit, EARLY, MIDDLE or LATE (<a href="#revisions">Board revisions</a>), and a scope on any pin of any part. <a href="/ro-drums-909/guide#service">SERVICE in the guide</a></p>
-</div>
-<div class="stamp">
-<div><span class="count">62 / 75</span> <span class="spec">Pass</span></div>
-<div class="checks">service-note checks</div>
-<div class="dim tiny">e.g. the master out's 6 Vp-p. The other 13: <a href="#differences">Differences</a></div>
-</div>
-</div>
-<figure class="shot">
-<div class="mount">
-<img src={service.src} alt="ro-drums-909 with SERVICE on: the TR-909's voicing board above its switch board, every part drawn where the service notes put it, and on the right the scope, the peak-to-peak and HAND CLAP LEVEL readouts, the trimmer TM with TEST, the PARTS row, and the circuit, EARLY, MIDDLE or LATE" width="2430" height="1542" loading="lazy">
-</div>
-<figcaption class="caption"><div class="row"><span class="fig">FIG. 2</span><span>SERVICE: the voicing board above the switch board. On the right, the scope, the trimmer <span class="mono">TM</span>, the parts units differ in, and the circuit, EARLY, MIDDLE or LATE.</span></div></figcaption>
-</figure>
-</div>
-</section>
-
-<section id="revisions" class="sheet">
-<div class="col sec">
-<div class="text">
-<h2 class="h2 tap">Board revisions</h2>
-<p class="dim">Roland changed the TR-909 during production. The service notes list each change by the first serial number to have it (SN p.7). SERVICE’s circuit setting is the unit’s age, each with every part as it then was: EARLY, the first units (360100–371499), with R495 on the bass drum and every early part; MIDDLE (371500–381499), with R495 gone; LATE (426700 up, the default), the measured unit. Side by side, the bass drum tells all three apart: EARLY’s attack is softer, and EARLY’s and MIDDLE’s TUNE range is shorter. The changes between MIDDLE and LATE also make the hats and cymbals quieter and darker, the rim shot’s high ring and the toms’ attack stronger. Saved with the session. <a href="/ro-drums-909/guide#service">SERVICE in the guide</a></p>
-</div>
-<div class="table-box">
-<table class="table revisions">
-<thead><tr><th scope="col">From serial</th><th scope="col">Parts</th><th scope="col">Change</th><th scope="col">What it does</th><th scope="col">Modelled</th></tr></thead>
-<tbody>
-<tr><td class="num">371500</td><td>R495 (bass drum)</td><td>150 kΩ from Q6’s base to ground removed</td><td>Surface-mounted on earlier boards (SN p.11)</td><td>Yes</td></tr>
-<tr><td class="num">381500</td><td>C9 (bass drum)</td><td>0.22 µF → 0.33 µF</td><td>“For expanding the TUNE range”</td><td>Yes</td></tr>
-<tr><td class="num">381500</td><td>C87, R306, R312 (tape)</td><td>C87 removed; R306 4.7 kΩ → 47 kΩ; R312 470 kΩ → 4.7 MΩ</td><td>Tape LOAD</td><td class="dim">No: the tape interface isn’t emulated</td></tr>
-<tr><td class="num">392600</td><td>R442, R440 (crash, ride)</td><td>33 kΩ → 10 kΩ</td><td>The sample clocks’ TUNE range</td><td>Yes</td></tr>
-<tr><td class="num">393000</td><td>D701 (power supply)</td><td>RD6.8JB2 → RD5.6JB2</td><td>The reset at a brown-out</td><td class="dim">No: the supply isn’t modelled</td></tr>
-<tr><td class="num">415300</td><td>R417 (rim shot)</td><td>12 kΩ → 3.3 kΩ</td><td>“For giving the voice more realistic sound”</td><td>Yes</td></tr>
-<tr><td class="num">415300</td><td>C134 (hi-hat)</td><td>10 µF → 0.01 µF</td><td>“For rolling off unnecessary lower frequencies”</td><td>Yes</td></tr>
-<tr><td class="num">415300</td><td>R392, R393, R495, C600 (TRIG OUT)</td><td>22 kΩ and 10 kΩ → 1 MΩ; a jumper → R495 1 kΩ; C600 0.1 µF added</td><td>Keeps the rim shot’s TRIG OUT pulse out of TAPE SYNC</td><td>Yes</td></tr>
-<tr><td class="num">415300</td><td>C500–C512 (jack board)</td><td>0.01 µF to ground at each jack added</td><td>“Noise is high in OUTPUT”</td><td>Yes</td></tr>
-<tr><td class="num">426700</td><td>C54, R194 (tom noise)</td><td>0.0022 µF → 0.0047 µF; 47 kΩ → 100 kΩ</td><td>“To emphasize attack of TOM TOMs”</td><td>Yes</td></tr>
-</tbody>
-</table>
-</div>
-<p class="dim small">The program ROM changed too: group A, with no version label (SN 360100–393899); Ver. 1, an EPROM or a mask ROM (SN 403900 on); Ver. 2, which fixes STOP/CONTINUE under MIDI clock. ro-drums-909 runs version 4.0 at every serial number. A version 1.0 ROM only makes the factory patterns, which 4.0 dropped (<a href="/ro-drums-909/guide#factory">the guide</a>).</p>
-</div>
-</section>
-
-<section id="differences" class="sheet">
-<div class="col sec">
-<h2 class="h2 tap red">What is still different</h2>
-<dl class="diffs">
-<div><dt>The bass drum</dt><dd>Its second harmonic is perhaps 3–6 dB strong against three units, and DECAY 0 a little short: down 20 dB at 93 ms, against 106.</dd></div>
-<div><dt>The clap</dt><dd>Its fourth tooth is a spike where three units have a full tooth, and with it the tail at 60–250 ms differs. A fourth unit has that tooth 3–12 dB down: units differ.</dd></div>
-<div><dt>The rim shot</dt><dd>Its output is taken from IC50a rather than the drawn IC50b: five units' waveforms say so.</dd></div>
-<div><dt>Snare and toms</dt><dd>The snare's pitch bend is 3–10 % high in its first milliseconds. The toms' far tail is up to 0.14 octave short at −40 dB.</dd></div>
-<div><dt>Units differ</dt><dd>The calibration is one unit's, the measured unit. Units differ most in where the kick settles: 49.35 Hz here, 52.3–52.7 Hz on two other units, 54.19 Hz with the printed C14 and R27; PARTS in SERVICE sets it. Another unit's toms sit 14–92 cents higher, and the unit in the video takes its crash a semitone below the lowest CRASH TUNE here. Earlier boards are EARLY and MIDDLE in SERVICE (<a href="#revisions">Board revisions</a>), with the measured unit's other parts. Two fitted values lie outside their parts' tolerances: the bass drum's R44 (36k, standing for the click's real cause) and the cymbal clocks' 4011UB gates (1.72 times their typical drive).</dd></div>
-<div><dt>The top octave</dt><dd>The snare and clap are 0.4–1.2 dB low at 10–16 kHz at their jacks, against the board run at 384 kHz. The hi-hat, crash and ride are 0.5–0.7 dB low at 15–20 kHz, against ngspice.</dd></div>
-<div><dt>Service-note checks</dt><dd>13 of 75 fail. The snare's supply peaks at 4.1 V where the notes draw 5. The low tom's and closed hat's accents span about 8 and 6.5 dB where the notes' traces span 5.8 and 4.7. The hats' positive peaks are 1.2–1.5 times their negative ones against the traces' 1.9–2.0; the AudioRealism unit's agree with ro-drums-909's. The snare's snappy noise bursts as its trigger ends, which the traces don't show; the AudioRealism unit's burst is the same size. At the measured unit's TM the clap reads 4.1 Vp-p, against the adjustment's 2.</dd></div>
-<div><dt>CPU</dt><dd>Everything runs on the host's audio thread. A busy kit takes about 40 % of one core of an Apple M5 Max at 48 kHz, and every voice at once comes near a full audio block.</dd></div>
-</dl>
-<div class="not">
-<h3 class="h3">Not emulated</h3>
-<p class="dim">The tape interface (SAVE, LOAD, VERIFY, TAPE SYNC's input), the cartridge, TRIGGER OUT as a plugin output, the clock, start, stop and song select on MIDI out, the analog voices' own power-on transients (they start at their operating points), and the supply rails' ramp.</p>
-</div>
-</div>
-</section>
-
-<section id="made" class="sheet">
-<div class="col sec">
-<h2 class="h2 tap">How it was made</h2>
 <ol class="steps">
 <li>
 <div class="step-n">01</div>
@@ -267,12 +172,52 @@ const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + 
 </div>
 </section>
 
-<section id="roland" class="sheet">
+
+<section id="revisions" class="sheet">
 <div class="col sec">
 <div class="text">
-<h2 class="h2 tap">Roland's TR-909 software</h2>
-<p class="dim">Its renders measured against the same real unit, at the same knob settings.</p>
+<h2 class="h2 tap">Board revisions</h2>
+<p class="dim">Roland changed the TR-909 during production. The service notes list each change by the first serial number to have it (SN p.7). SERVICE’s circuit setting is the unit’s age, each with every part as it then was: EARLY, the first units (360100–371499), with R495 on the bass drum and every early part; MIDDLE (371500–381499), with R495 gone; LATE (426700 up, the default), the measured unit. Side by side, the bass drum tells all three apart: EARLY’s attack is softer, and EARLY’s and MIDDLE’s TUNE range is shorter. The changes between MIDDLE and LATE also make the hats and cymbals quieter and darker, the rim shot’s high ring and the toms’ attack stronger. Saved with the session. <a href="/ro-drums-909/guide#service">SERVICE in the guide</a></p>
 </div>
+<div class="table-box">
+<table class="table revisions">
+<thead><tr><th scope="col">From serial</th><th scope="col">Parts</th><th scope="col">Change</th><th scope="col">What it does</th><th scope="col">Modelled</th></tr></thead>
+<tbody>
+<tr><td class="num">371500</td><td>R495 (bass drum)</td><td>150 kΩ from Q6’s base to ground removed</td><td>Surface-mounted on earlier boards (SN p.11)</td><td>Yes</td></tr>
+<tr><td class="num">381500</td><td>C9 (bass drum)</td><td>0.22 µF → 0.33 µF</td><td>“For expanding the TUNE range”</td><td>Yes</td></tr>
+<tr><td class="num">381500</td><td>C87, R306, R312 (tape)</td><td>C87 removed; R306 4.7 kΩ → 47 kΩ; R312 470 kΩ → 4.7 MΩ</td><td>Tape LOAD</td><td class="dim">No: the tape interface isn’t emulated</td></tr>
+<tr><td class="num">392600</td><td>R442, R440 (crash, ride)</td><td>33 kΩ → 10 kΩ</td><td>The sample clocks’ TUNE range</td><td>Yes</td></tr>
+<tr><td class="num">393000</td><td>D701 (power supply)</td><td>RD6.8JB2 → RD5.6JB2</td><td>The reset at a brown-out</td><td class="dim">No: the supply isn’t modelled</td></tr>
+<tr><td class="num">415300</td><td>R417 (rim shot)</td><td>12 kΩ → 3.3 kΩ</td><td>“For giving the voice more realistic sound”</td><td>Yes</td></tr>
+<tr><td class="num">415300</td><td>C134 (hi-hat)</td><td>10 µF → 0.01 µF</td><td>“For rolling off unnecessary lower frequencies”</td><td>Yes</td></tr>
+<tr><td class="num">415300</td><td>R392, R393, R495, C600 (TRIG OUT)</td><td>22 kΩ and 10 kΩ → 1 MΩ; a jumper → R495 1 kΩ; C600 0.1 µF added</td><td>Keeps the rim shot’s TRIG OUT pulse out of TAPE SYNC</td><td>Yes</td></tr>
+<tr><td class="num">415300</td><td>C500–C512 (jack board)</td><td>0.01 µF to ground at each jack added</td><td>“Noise is high in OUTPUT”</td><td>Yes</td></tr>
+<tr><td class="num">426700</td><td>C54, R194 (tom noise)</td><td>0.0022 µF → 0.0047 µF; 47 kΩ → 100 kΩ</td><td>“To emphasize attack of TOM TOMs”</td><td>Yes</td></tr>
+</tbody>
+</table>
+</div>
+<p class="dim small">The program ROM changed too: group A, with no version label (SN 360100–393899); Ver. 1, an EPROM or a mask ROM (SN 403900 on); Ver. 2, which fixes STOP/CONTINUE under MIDI clock. ro-drums-909 runs version 4.0 at every serial number. A version 1.0 ROM only makes the factory patterns, which 4.0 dropped (<a href="/ro-drums-909/guide#factory">the guide</a>).</p>
+</div>
+</section>
+
+<Fold id="accuracy" heading="Accuracy" summary="We know of 8 places where ours still differs from a real one." open big>
+<dl class="diffs">
+<div><dt>The bass drum</dt><dd>Its second harmonic is perhaps 3–6 dB strong against three units, and DECAY 0 a little short: down 20 dB at 93 ms, against 106.</dd></div>
+<div><dt>The clap</dt><dd>Its fourth tooth is a spike where three units have a full tooth, and with it the tail at 60–250 ms differs. A fourth unit has that tooth 3–12 dB down: units differ.</dd></div>
+<div><dt>The rim shot</dt><dd>Its output is taken from IC50a rather than the drawn IC50b: five units' waveforms say so.</dd></div>
+<div><dt>Snare and toms</dt><dd>The snare's pitch bend is 3–10 % high in its first milliseconds. The toms' far tail is up to 0.14 octave short at −40 dB.</dd></div>
+<div><dt>Units differ</dt><dd>The calibration is one unit's, the measured unit. Units differ most in where the kick settles: 49.35 Hz here, 52.3–52.7 Hz on two other units, 54.19 Hz with the printed C14 and R27; PARTS in SERVICE sets it. Another unit's toms sit 14–92 cents higher, and the unit in the video takes its crash a semitone below the lowest CRASH TUNE here. Earlier boards are EARLY and MIDDLE in SERVICE (<a href="#revisions">Board revisions</a>), with the measured unit's other parts. Two fitted values lie outside their parts' tolerances: the bass drum's R44 (36k, standing for the click's real cause) and the cymbal clocks' 4011UB gates (1.72 times their typical drive).</dd></div>
+<div><dt>The top octave</dt><dd>The snare and clap are 0.4–1.2 dB low at 10–16 kHz at their jacks, against the board run at 384 kHz. The hi-hat, crash and ride are 0.5–0.7 dB low at 15–20 kHz, against ngspice.</dd></div>
+<div><dt>Service-note checks</dt><dd>13 of 75 fail. The snare's supply peaks at 4.1 V where the notes draw 5. The low tom's and closed hat's accents span about 8 and 6.5 dB where the notes' traces span 5.8 and 4.7. The hats' positive peaks are 1.2–1.5 times their negative ones against the traces' 1.9–2.0; the AudioRealism unit's agree with ro-drums-909's. The snare's snappy noise bursts as its trigger ends, which the traces don't show; the AudioRealism unit's burst is the same size. At the measured unit's TM the clap reads 4.1 Vp-p, against the adjustment's 2.</dd></div>
+<div><dt>CPU</dt><dd>Everything runs on the host's audio thread. A busy kit takes about 40 % of one core of an Apple M5 Max at 48 kHz, and every voice at once comes near a full audio block.</dd></div>
+</dl>
+<div class="not">
+<h3 class="h3">Not emulated</h3>
+<p class="dim">The tape interface (SAVE, LOAD, VERIFY, TAPE SYNC's input), the cartridge, TRIGGER OUT as a plugin output, the clock, start, stop and song select on MIDI out, the analog voices' own power-on transients (they start at their operating points), and the supply rails' ramp.</p>
+</div>
+</Fold>
+
+<Fold id="roland" heading="Roland's TR-909 software" summary={'Its renders measured against the same real unit, at the same knob settings.'}>
 <div class="table-box">
 <table class="table versus">
 <caption>Against the real unit. ¢ = cents.</caption>
@@ -286,85 +231,24 @@ const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + 
 </div>
 <p class="dim">Roland's software also places the clap's fourth burst 3–5 ms late, and its rim shot's tail is half as long. ro-drums-909 was calibrated on this unit; Roland's software wasn't.</p>
 <p class="dim small">Measured with Roland's TR-909 software 1.1.3: single-knob sweeps around its default kit, at 48 kHz, MIDI velocity 127.</p>
-</div>
-</section>
+</Fold>
 
-<section id="rom" class="sheet">
-<div class="col sec brief">
-<h2 class="h2 tap">ROM images and voice mode</h2>
-<p class="dim">The sequencer program and the hi-hat's, crash's and ride's samples are in ROMs, Roland's copyrighted work, so they aren't included. With the images from MAME's tr909 set, ro-drums-909 runs the program, <span class="mono">tr909_v4.ic609</span>, on an emulated CPU, and plays the samples from their ROMs. Without the program ROM, it runs in voice mode: the same voices over MIDI, with no sequencer. Without a sample ROM, that voice is silent. The version 1.0 program ROM gives a new instance the factory patterns. <a href="/ro-drums-909/guide#roms">The ROMs and voice mode</a></p>
-</div>
-</section>
+<RomArtwork machine={m} heading="ROM images and voice mode">
+<p>The sequencer program and the hi-hat's, crash's and ride's samples are in ROMs, Roland's copyrighted work, so they aren't included. With the images from MAME's tr909 set, ro-drums-909 runs the program, <span class="mono">tr909_v4.ic609</span>, on an emulated CPU, and plays the samples from their ROMs. Without the program ROM, it runs in voice mode: the same voices over MIDI, with no sequencer. Without a sample ROM, that voice is silent. The version 1.0 program ROM gives a new instance the factory patterns. <a href="/ro-drums-909/guide#roms">The ROMs and voice mode</a></p>
+</RomArtwork>
 
-<section id="artwork" class="sheet">
-<div class="col sec brief last">
-<h2 class="h2 tap">Panel artwork</h2>
-<p class="dim">Roland's logo and the model names are trademarks, so their places are blank: three on the top panel and one on the rear. Each place takes an SVG or PNG file of your own, named <span class="mono">ro-drums-909-maker</span> and so on, in the ROM folder: drawn yourself, or generated with an AI tool such as Claude or ChatGPT. <a href="/ro-drums-909/guide#artwork">Panel artwork</a></p>
-</div>
-</section>
-
+<Changes machine={m} />
 </Base>
 
-<script>
-// Underline the strip's link for the section being read: the last whose top has passed under the
-// strip, or the last of all at the foot of the page.
-const links = [...document.querySelectorAll<HTMLAnchorElement>('.onpage a')];
-const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
-const strip = document.querySelector<HTMLElement>('.onpage ol')!;
-let current = -2;
-function mark() {
-  let i = -1;
-  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 80) i = j; });
-  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) i = targets.length - 1;
-  if (i === current) return;
-  current = i;
-  links.forEach((a, j) => { if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
-  // Bring the link into view along the strip only. scrollIntoView would also scroll the page, up
-  // by the scroll padding, since the stuck strip sits inside it.
-  const a = links[i];
-  if (!a) return;
-  const r = a.getBoundingClientRect(), s = strip.getBoundingClientRect();
-  if (r.left < s.left) strip.scrollLeft += r.left - s.left;
-  else if (r.right > s.right) strip.scrollLeft += r.right - s.right;
-}
-let frame = 0;
-const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
-addEventListener('scroll', later, { passive: true });
-addEventListener('resize', later);
-mark();
-</script>
-
 <style>
-:global(html) { scroll-padding-top: 64px; }
-
-.onpage { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--rule); }
-.onpage ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 30px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
-.onpage ol::-webkit-scrollbar { display: none; }
-.onpage a { display: inline-flex; align-items: center; min-height: 46px; box-sizing: border-box; padding-top: 3px; border-bottom: 3px solid transparent; color: var(--ink2); text-decoration: none; font-size: 15px; font-weight: 500; }
-.onpage a:hover { color: var(--ink); }
-.onpage a[aria-current] { color: var(--ink); border-bottom-color: var(--wire); }
-.onpage a.red[aria-current] { border-bottom-color: var(--red); }
-
-
-
-.panel { margin: 0; display: flex; flex-direction: column; gap: 16px; }
-.panel .mount { padding: 58px 24px; }
-.pin { position: relative; }
-.pin img { display: block; width: 100%; height: auto; }
-.panel .balloon { width: 34px; height: 34px; font-size: 12px; }
-.caption strong { color: var(--ink); font-weight: 600; }
-.caption .mono { font-size: 13px; color: var(--ink); }
-
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
 .text { display: flex; flex-direction: column; gap: 18px; min-width: 0; max-width: 48em; }
 .text p { margin: 0; }
-.out { align-self: start; color: var(--wire-text); border-color: var(--wire); }
 .small { font-size: 15px; }
-.tiny { font-size: 13px; }
 .mono { font-size: 0.9em; color: var(--ink); }
 
-.numbers-head { display: flex; flex-direction: column; gap: 18px; }
-.numbers-head p { margin: 0; font-size: 16px; }
-.numbers { display: flex; flex-direction: column; margin-top: -8px; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
 .measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
 .measure + .measure { border-top: 1px solid var(--rule); }
 .figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -392,15 +276,7 @@ mark();
 .span { height: 10px; box-sizing: border-box; border: 1.5px solid var(--ink); background-image: repeating-linear-gradient(-45deg, var(--hatch) 0 1px, transparent 1px 5px); }
 .span.ours { border: 0; background: var(--wire); }
 
-.service-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 28px; }
-.service-head .text { flex: 1 1 480px; max-width: 46em; }
-.stamp { border: 4px double var(--green); color: var(--green); padding: 12px 20px 14px; display: flex; flex-direction: column; gap: 2px; max-width: 100%; box-sizing: border-box; }
-.count { font: 700 44px/1.05 var(--display); white-space: nowrap; }
-.spec { margin-left: 8px; font-family: var(--display); font-weight: 700; font-size: 21px; letter-spacing: 0.1em; text-transform: uppercase; }
-.checks { font-size: 15px; color: var(--ink); }
-.shot { margin: 0; display: flex; flex-direction: column; gap: 14px; }
-.shot .mount { padding: 24px; }
-.shot img { display: block; width: 100%; height: auto; }
+.caption .mono { font-size: 13px; color: var(--ink); }
 
 .diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
 .diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
@@ -427,8 +303,5 @@ mark();
 .versus tbody th { font-weight: 400; }
 .versus .ours { background: var(--tint); color: var(--wire-text); font-weight: 700; }
 .versus .ours th { font-weight: 700; font-size: 15px; color: var(--wire-text); }
-.sec > p { margin: 0; max-width: 52em; }
-.brief { gap: 18px; }
-.brief p { margin: 0; max-width: 46em; }
-.last { padding-bottom: 96px; }
+#revisions .sec > p { margin: 0; max-width: 52em; }
 </style>

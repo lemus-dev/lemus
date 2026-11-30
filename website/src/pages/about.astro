@@ -1,0 +1,131 @@
+---
+import Base from '../layouts/Base.astro';
+---
+<Base title="About · Lemus" description="How Lemus emulates a machine: the original firmware on an emulated CPU, the circuits modelled part by part from the service notes and checked against SPICE, and calibration to recordings of real units." current="about">
+<section id="how" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">How a machine is emulated</h2>
+
+<figure class="flow">
+<div class="mount diagram">
+<svg class="dg" role="img" aria-labelledby="dg-title" viewBox="0 0 1100 330" width="1100" height="330">
+<title id="dg-title">The user's ROM image feeds A1, the firmware, which sends CV and gate to A2, the circuits; their audio is the plugin's output. Recordings of real units feed A3, calibration, which sets fitted values in A2. A2 is compared with a SPICE simulation of the same circuit.</title>
+
+<rect class="term" x="0.75" y="60.75" width="148.5" height="38.5" rx="19.25"></rect>
+<text class="t-term" x="75" y="86">ROM IMAGE</text>
+<text class="t-sub" x="75" y="124">the user's own</text>
+<circle class="node" cx="150" cy="80" r="4"></circle>
+<path class="wire" d="M150 80H232"></path>
+<path class="head" d="M230 75L240 80L230 85Z"></path>
+
+<rect class="block" x="241" y="21" width="218" height="118"></rect>
+<text class="t-des" x="254" y="42">A1</text>
+<path class="flag" d="M439 27L449.5 45H428.5Z"></path><text class="t-flag" x="439" y="42">1</text>
+<text class="t-block" x="254" y="80">FIRMWARE</text>
+<text class="t-sub l" x="254" y="106">The original program</text>
+<text class="t-sub l" x="254" y="123">on an emulated CPU</text>
+
+<text class="t-net" x="560" y="70">CV/GATE</text>
+<path class="wire" d="M460 80H652"></path>
+<path class="head" d="M650 75L660 80L650 85Z"></path>
+
+<rect class="block" x="661" y="21" width="218" height="118"></rect>
+<text class="t-des" x="674" y="42">A2</text>
+<path class="flag" d="M859 27L869.5 45H848.5Z"></path><text class="t-flag" x="859" y="42">2</text>
+<text class="t-block" x="674" y="80">CIRCUITS</text>
+<text class="t-sub l" x="674" y="106">Modelled part by part</text>
+<text class="t-sub l" x="674" y="123">from the service notes</text>
+
+<text class="t-net" x="915" y="70">AUDIO</text>
+<path class="wire" d="M880 80H942"></path>
+<path class="head" d="M940 75L950 80L940 85Z"></path>
+<rect class="term" x="950.75" y="60.75" width="148.5" height="38.5" rx="19.25"></rect>
+<text class="t-term" x="1025" y="86">PLUGIN OUT</text>
+<text class="t-sub" x="1025" y="124">AU, VST3, standalone</text>
+
+<path class="wire dashed" d="M880 118H910V250H950"></path>
+<text class="t-net l" x="918" y="186">COMPARED</text>
+<rect class="term dashed" x="950.75" y="230.75" width="148.5" height="38.5" rx="19.25"></rect>
+<text class="t-term" x="1025" y="256">SPICE</text>
+<text class="t-sub" x="1025" y="294">the same circuit, simulated</text>
+
+<path class="wire" d="M770 190V148"></path>
+<path class="head" d="M765 150L770 140L775 150Z"></path>
+<text class="t-net l" x="782" y="170">FITTED VALUES</text>
+
+<rect class="term" x="420.75" y="230.75" width="168.5" height="38.5" rx="19.25"></rect>
+<text class="t-term" x="505" y="256">RECORDINGS</text>
+<text class="t-sub" x="505" y="294">of real units</text>
+<circle class="node" cx="590" cy="250" r="4"></circle>
+<path class="wire" d="M590 250H652"></path>
+<path class="head" d="M650 245L660 250L650 255Z"></path>
+
+<rect class="block" x="661" y="191" width="218" height="118"></rect>
+<text class="t-des" x="674" y="212">A3</text>
+<path class="flag" d="M859 197L869.5 215H848.5Z"></path><text class="t-flag" x="859" y="212">3</text>
+<text class="t-block" x="674" y="250">CALIBRATION</text>
+<text class="t-sub l" x="674" y="276">Fitted to real units,</text>
+<text class="t-sub l" x="674" y="293">within tolerance</text>
+</svg>
+</div>
+<figcaption class="caption"><div class="row"><span class="fig">FIG. 1</span><span>The firmware drives the circuit model. Calibration sets what the schematic leaves open.</span></div></figcaption>
+</figure>
+
+<ol class="notes">
+<li>
+<span class="flag-n" aria-hidden="true"><svg width="28" height="26" viewBox="0 0 22 20"><path d="M11 1.5L20.5 18.5H1.5Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path></svg><span>1</span></span>
+<div>
+<h3 class="h3">Firmware</h3>
+<p>If a machine has a CPU, its original program runs unmodified on an emulated processor, from the user's own ROM image.</p>
+</div>
+</li>
+<li>
+<span class="flag-n" aria-hidden="true"><svg width="28" height="26" viewBox="0 0 22 20"><path d="M11 1.5L20.5 18.5H1.5Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path></svg><span>2</span></span>
+<div>
+<h3 class="h3">Circuits</h3>
+<p>Analog circuits are modelled part by part from the service notes, and each block is checked against a SPICE simulation of the same circuit.</p>
+</div>
+</li>
+<li>
+<span class="flag-n" aria-hidden="true"><svg width="28" height="26" viewBox="0 0 22 20"><path d="M11 1.5L20.5 18.5H1.5Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path></svg><span>3</span></span>
+<div>
+<h3 class="h3">Calibration</h3>
+<p>What the schematic leaves open, such as trimmer settings and transistor gain, is fitted to recordings of real units, within each part's tolerance.</p>
+</div>
+</li>
+</ol>
+</div>
+</section>
+
+</Base>
+
+<style>
+.flow { margin: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.diagram { overflow-x: auto; padding: 40px 30px; }
+.dg { display: block; width: 100%; min-width: 820px; max-width: 1100px; height: auto; }
+.dg .wire { fill: none; stroke: var(--wire); stroke-width: 2; }
+.dg .dashed { stroke-dasharray: 6 4; }
+.dg .head, .dg .node { fill: var(--wire); }
+.dg .block { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
+.dg .term { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
+.dg .flag { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; }
+.dg text { fill: var(--ink); }
+.dg .t-term { font: 600 16px var(--display); letter-spacing: 0.06em; text-anchor: middle; }
+.dg .t-sub { font: 13px var(--body); fill: var(--ink2); text-anchor: middle; }
+.dg .t-sub.l { text-anchor: start; }
+.dg .t-des { font: 700 12px var(--mono); }
+.dg .t-flag { font: 700 10px var(--mono); text-anchor: middle; }
+.dg .t-block { font: 700 28px var(--display); }
+.dg .t-net { font: 700 11px var(--mono); letter-spacing: 0.06em; fill: var(--wire-text); text-anchor: middle; }
+.dg .t-net.l { text-anchor: start; }
+
+.notes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 28px 44px; }
+.notes li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 14px; align-items: start; }
+.notes li > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.notes p { margin: 0; font-size: 16px; color: var(--ink2); }
+.flag-n { display: inline-grid; place-items: center; width: 28px; height: 26px; font: 700 11px/1 var(--mono); }
+.flag-n > * { grid-area: 1 / 1; }
+.flag-n span { padding-top: 8px; }
+
+.sec { padding-bottom: 96px; }
+</style>

@@ -1,0 +1,123 @@
+---
+// A plugin page's clips in one player: play, the previous and next clip, the clip's name and
+// settings, how far it has got, and a numbered button per clip to jump to it.
+interface Track {
+  src: string;
+  title: string;
+  detail?: string; // what it plays, or the knob settings it was played at
+}
+interface Props {
+  plugin: string;
+  tracks: Track[];
+  link?: { href: string; text: string }; // the real unit, elsewhere
+}
+const { plugin, tracks, link } = Astro.props;
+const first = tracks[0];
+---
+<div class="player" data-player data-plugin={plugin} data-tracks={JSON.stringify(tracks)}>
+<div class="deck">
+<div class="controls">
+<button type="button" class="step" data-prev aria-label="Previous clip"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M9 2L4 7L9 12" fill="none" stroke="currentColor" stroke-width="2"></path></svg></button>
+<button type="button" class="play" data-play aria-label={`Play ${plugin}: ${first.title}`}>
+<svg class="i-play" aria-hidden="true" width="20" height="22" viewBox="0 0 14 16"><path d="M1.5 1L13 8L1.5 15Z" fill="currentColor"></path></svg>
+<svg class="i-pause" aria-hidden="true" width="18" height="20" viewBox="0 0 14 16"><path d="M2 1h3.5v14H2zM8.5 1H12v14H8.5z" fill="currentColor"></path></svg>
+</button>
+<button type="button" class="step" data-next aria-label="Next clip"><svg aria-hidden="true" width="14" height="14" viewBox="0 0 14 14"><path d="M5 2L10 7L5 12" fill="none" stroke="currentColor" stroke-width="2"></path></svg></button>
+</div>
+<div class="now" aria-live="polite">
+<span class="pos" data-pos>1 / {tracks.length}</span>
+<span class="t" data-title>{first.title}</span>
+<span class="d" data-detail>{first.detail}</span>
+</div>
+</div>
+<div class="progress" aria-hidden="true"><span class="line"><span class="fill" data-fill></span></span><span class="time" data-time>0:00</span></div>
+{tracks.length > 1 && (
+<ol class="chips">
+{tracks.map((t, i) => (
+<li><button type="button" class="chip" data-i={i} aria-current={i === 0 ? 'true' : undefined}><span class="n">{i + 1}</span>{t.title}</button></li>
+))}
+</ol>
+)}
+{link && <a class="real" href={link.href}>{link.text}<svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square"><path d="M6 3h7v7M13 3L4 12"></path></svg></a>}
+<audio preload="none" src={first.src}></audio>
+</div>
+
+<script>
+const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
+
+for (const box of document.querySelectorAll<HTMLElement>('[data-player]')) {
+  const plugin = box.dataset.plugin!;
+  const tracks: { src: string; title: string; detail?: string }[] = JSON.parse(box.dataset.tracks!);
+  const audio = box.querySelector('audio')!;
+  const play = box.querySelector<HTMLButtonElement>('[data-play]')!;
+  const fill = box.querySelector<HTMLElement>('[data-fill]')!;
+  const time = box.querySelector<HTMLElement>('[data-time]')!;
+  const chips = [...box.querySelectorAll<HTMLButtonElement>('.chip')];
+  let i = 0;
+
+  const show = () => {
+    const t = tracks[i];
+    box.classList.toggle('playing', !audio.paused);
+    play.setAttribute('aria-label', `${audio.paused ? 'Play' : 'Pause'} ${plugin}: ${t.title}`);
+    box.querySelector('[data-pos]')!.textContent = `${i + 1} / ${tracks.length}`;
+    box.querySelector('[data-title]')!.textContent = t.title;
+    box.querySelector('[data-detail]')!.textContent = t.detail ?? '';
+    chips.forEach((c, j) => (j === i ? c.setAttribute('aria-current', 'true') : c.removeAttribute('aria-current')));
+  };
+  const tick = () => {
+    const d = audio.duration;
+    fill.style.width = d ? `${(audio.currentTime / d) * 100}%` : '0';
+    time.textContent = d ? `${clock(audio.currentTime)} / ${clock(d)}` : clock(audio.currentTime);
+  };
+  const go = (k: number, start: boolean) => {
+    i = (k + tracks.length) % tracks.length;
+    audio.src = tracks[i].src;
+    fill.style.width = '0';
+    time.textContent = '0:00';
+    if (start) audio.play();
+    show();
+  };
+
+  play.addEventListener('click', () => (audio.paused ? audio.play() : audio.pause()));
+  box.querySelector('[data-prev]')!.addEventListener('click', () => go(i - 1, !audio.paused));
+  box.querySelector('[data-next]')!.addEventListener('click', () => go(i + 1, !audio.paused));
+  chips.forEach((c, j) => c.addEventListener('click', () => (j === i ? (audio.paused ? audio.play() : audio.pause()) : go(j, true))));
+  // one clip at a time across the page
+  audio.addEventListener('play', () => document.querySelectorAll('audio').forEach((a) => a !== audio && a.pause()));
+  audio.addEventListener('play', show);
+  audio.addEventListener('pause', show);
+  audio.addEventListener('ended', () => { audio.currentTime = 0; show(); });
+  audio.addEventListener('timeupdate', tick);
+  audio.addEventListener('loadedmetadata', tick);
+}
+</script>
+
+<style>
+.player { border: 2px solid var(--ink); min-width: 0; display: flex; flex-direction: column; }
+.deck { display: flex; flex-wrap: wrap; align-items: center; gap: 18px 28px; padding: 22px 24px 18px; }
+.controls { display: flex; align-items: center; gap: 10px; }
+.step { width: 44px; height: 44px; padding: 0; border: 2px solid var(--ink); border-radius: 50%; background: none; color: var(--ink); display: grid; place-items: center; cursor: pointer; }
+.step:hover { border-color: var(--wire-text); color: var(--wire-text); }
+.play { width: 68px; height: 68px; padding: 0; border: 2px solid var(--ink); border-radius: 50%; background: var(--ink); color: var(--paper); display: grid; place-items: center; cursor: pointer; }
+.play:hover { background: var(--wire-text); border-color: var(--wire-text); }
+.playing .play { background: var(--wire); border-color: var(--wire-text); color: var(--ink); }
+.i-play { margin-left: 4px; }
+.i-pause, .playing .i-play { display: none; }
+.playing .i-pause { display: block; }
+.now { flex: 1 1 300px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.pos { font: 13px var(--mono); color: var(--ink2); }
+.t { font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1.1; text-transform: uppercase; }
+.d { font-size: 16px; color: var(--ink2); }
+.d:empty { display: none; }
+.progress { display: flex; align-items: center; gap: 16px; padding: 0 24px 20px; }
+.line { position: relative; flex: 1; height: 2px; background: var(--rule); }
+.fill { position: absolute; left: 0; top: -1px; height: 4px; width: 0; background: var(--wire); }
+.time { font: 13px var(--mono); color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.chips { list-style: none; margin: 0; padding: 14px 24px 16px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 8px; }
+.chip { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--rule); background: none; color: var(--ink); font: inherit; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; text-align: left; }
+.chip:hover { border-color: var(--ink); }
+.chip[aria-current] { background: var(--ink); border-color: var(--ink); color: var(--paper); }
+.n { font: 12px var(--mono); color: var(--ink2); }
+.chip[aria-current] .n { color: #a9c1ff; }
+.real { display: inline-flex; align-items: center; gap: 8px; padding: 12px 24px; border-top: 1px solid var(--rule); font-size: 15px; }
+</style>

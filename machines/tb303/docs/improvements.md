@@ -23,13 +23,35 @@ agreed before it ships.
   (`tools/compare/dinsync.py`).
 - **Resonant peak.** 145 / 135 cents from Din Sync's on average (retakes 95 / 43); the sets with the
   other knobs at 25 % about 250 cents high.
-- **Accented low notes: a notch the model doesn't have.** acidvoice's accented A#1s at CUT OFF 0
-  (eight notes, all alike): the 5th harmonic (291 Hz) 16 dB under ours, the 10th-11th 7-8 dB under,
-  the 3rd, 6th and 12th within 2-6 dB. Din Sync's accented C2 at CUT OFF 0 dips at the 4th-5th
-  harmonic where ours dips at the 6th. Plain notes match, and so do accented A#2s. Something about
-  3 ms long in every cycle of an accent, or a once-a-cycle wobble of the VCA's gain; nothing in the
-  circuit as transcribed is that strong (`docs/model.md`, "Open points"). Ruled out: Tried and
-  dropped, 2026-10-12. Waits on data.
+- **CUT OFF against two measured units: ours as shipped sits 6-9 semitones high except at mid.**
+  #275000's L3-L7 (RESONANCE full, ENV MOD 0; `tools/compare/owner.py ring`), the resonant peak per
+  note, ours (FULL CUT OFF 2.3 kHz) against his: tick 0 +630 to +720 cents, 3 +570 to +770, 5 +46
+  to +200, 8 +770 to +910, 10 +775 to +810. Fitted (`owner.py cutoff`): TM3's ring 365 Hz (2.74
+  ms; the measured unit 400), CUT OFF's share at mid 0.163 and the A-taper's shape 0.68 between
+  the exponential curve and two segments (the measured unit 1): 79 cents RMS, ticks 5-10 within
+  ±40, tick 0 −125 and tick 3 +180 (no law of the two blends gets both); his full CUT OFF **1.45
+  kHz** (`tb303render --fullcutoff`), Din Sync's fitted unit 1.35. With the plugin's own SERVICE
+  settings only (TM3 2.74 ms, FULL CUT OFF 1.45 kHz, the shipped shape): −165 to +262 cents at
+  every tick. At full CUT OFF and ENV MOD (E1, a 1.31 s note) his and Din Sync's notes fall
+  together within ~100 cents from 300 ms to 1.2 s, ours ~800 cents above both; at every knob at
+  5 (E2) the three are within ~100-280 cents.
+- **ACCENT above half: ours 2.5-4.3 dB short on both measured units.** The accent's lift (an
+  accented note's first 150 ms against a plain C2's; `owner.py accent`), #275000 at CUT OFF,
+  RESONANCE and ENV MOD 0 (A#1, C2, G2): ticks 0 / 3 / 5 / 8 / 10 −1.6..−2.8 / −0.7..−1.6 /
+  +1.4..+2.2 / +8.6..+9.2 / +10.2..+11.4 dB, ours −1.2..−2.1 / −0.1..−1.0 / +0.8..+1.4 /
+  +5.7..+6.3 / +8.5..+9.9. Din Sync's set A5 (C2, all 0) at 25 / 50 / 75 / 100 %: 0.0 / +3.5 /
+  +10.6 / +13.9, ours +0.5 / +2.4 / +6.3 / +10.5. Both units rise steeply between half and three
+  quarters, ours later and less. Not the VCA's swing (1.0 instead of 0.2 moves only the top: +1.2
+  dB at 100 %), VOLUME, the MEG's peak (scales every position alike), pin 1 or C13. VR7 is 50k B
+  in the parts list. SPICE of the schematic agreed with ours at half ACCENT (+4.1 dB, 2026-10-07):
+  next, SPICE at 75 % and 100 %, then the path from VR7's wiper through R119, C36, R120 and D27 to
+  pin 1.
+- **Accented low notes: acidvoice's notch isn't in #275000.** acidvoice's accented A#1s at CUT
+  OFF 0: the 5th harmonic (291 Hz) 16 dB under ours, the 10th-11th 7-8 dB under (Din Sync's
+  accented C2 dips at the 4th-5th harmonic, ours at the 6th). #275000's A1-A5 (the same A#1, CUT
+  OFF, RESONANCE and ENV MOD 0, ACCENT 0 to 10): no notch; its harmonics follow its plain notes',
+  ours above his by a steady tilt (+2 dB at the 4th, +5 at the 10th: CUT OFF 0 brighter, above).
+  Unit or recording, not the model.
 - **The VCA's swing.** Fitted, not explained: the BA662's output saturating at a fifth of the
   reverse-engineered chip's swing (~±1 V about its bias) gives Din Sync's loud accents' peak against
   RMS 14.4 dB (real 14.1) and their spikes +10.4 dB (real +10.9); acidvoice's accents 5.9 / 12.5 dB at
@@ -49,7 +71,9 @@ agreed before it ships.
   position. The plugin ships VR3 CUT OFF at 2.3 kHz, a typical unit's (Whittle: ~2.5 kHz). One
   two-segment law sets the top and the whole upper half: at 2.5 kHz, CUT OFF 60 % (RESONANCE full,
   no env mod) rings ~1040 Hz where acidvoice's unit rings ~700 Hz at 60 % (the fitted law: 622 Hz;
-  ours at 54 % matches it). Waits on data.
+  ours at 54 % matches it). Two measured units now agree low (Din Sync's 1.35 kHz, #275000's
+  1.45 kHz: "CUT OFF against two measured units", above); the shipped 2.3 kHz rests on Whittle's
+  typical figure and the RE-303's 2.0 kHz (a replica).
 - **Against SPICE of the schematic** (`docs/model.md`, "SPICE"): the square's 4-8 kHz content
   +2.8 dB at C5 (junction capacitances soften the real edges); full CUT OFF with full RESONANCE
   ~3.5 dB of spectral distance (the self-oscillation threshold); with Q21 at the top of its F rank
@@ -74,7 +98,8 @@ agreed before it ships.
   none (unit-specific). Q32's β (the 2SC945's rank isn't known) sets how long the VEG holds.
 - **Pitch.** No gap: A 110.03 Hz, low C to high C 2.0006 : 1 (`tools/service/check.py`). Din Sync's
   unit plays C2 + 5 cents (TUNING not stated); acidvoice's octave is ~2.03 : 1 (its TM5 out of trim,
-  which SERVICE's TM5 can set).
+  which SERVICE's TM5 can set); #275000, uncalibrated, C1-C4 at −5.5 / −5.3 / −3.4 / −1.4 cents
+  with TUNING at 5, octaves 1200.2-1201.9 cents (`owner.py pitch`), drifting ~3 cents between takes.
 - **The MEG's discharge isn't solved to convergence.** C62's current into DECAY and the diode string
   is four damped fixed-point steps a sample, a fixed count: it comes out 2-5 % under the string's own
   solution over most of the MEG's fall (C62 from its top down to ~3 V), so the MEG falls a few %
@@ -113,7 +138,7 @@ the peak at CUT OFF 0 and full RESONANCE +7.4 against +11.0 dB.
 | acidvoice.com's RE-303 (a replica of the TB-303's boards; sent 2026-11-10) | `private/tb303/reference/acidvoice-re303/`; A/B scenes in `private/tb303/reference/scenes/acidvoice-re303/` | one 16-step pattern (A1-E3, three accents, four ties, no slides) at 130 BPM, at 16 knob settings, saw and square: 32 clips, 24-bit, 44.1 kHz | the five knobs from a drawing per setting (clock positions, good to about half a tick); TUNING read from the clips (10-32 cents flat, varying by clip); VOLUME unknown |
 | ADSR Sounds' TB-303 (YouTube, 2016) | `private/tb303/reference/shootout/adsr-303/` | 12 two-bar takes, cut and transcribed step by step; AAC 128 kb/s | knobs "closed", "half", "open" only; not compared yet |
 | Whittle's unit(s) (Devil Fish docs) | `private/tb303/docs/papers/forums/` (S10 in `docs/research.md`) | published figures: release ~16 ms, typical full CUT OFF ~2.5 kHz, 4 ms delay and 3 ms attack | as published |
-| Owners' recordings | none yet; lemusdev.org/ro-mono-303/record lists the takes | | |
+| TB-303 #275000 (an owner's, sent 2026-11-30; uncalibrated, no known mods) | `private/tb303/reference/owner-275000/` (`<take>-<bpm>.wav`); A/B scenes in `private/tb303/reference/scenes/owner-275000/` | lemusdev.org/ro-mono-303/record's 17 takes (L1-L7, E1-E2, A1-A7, S1), each at 120 and 40 BPM over DIN sync, 4 passes; 32-bit float, 44.1 kHz. The input gain moved twice (L1-L2, L3-A3, A4-S1: levels compare within a group); E1, L6 and L7 clip at the interface (negative peaks); no knob photos, no noise take | the page's knob ticks; TUNING at 5 (plays C2 −5 cents); VOLUME not stated |
 | Roland's TB-303 software (not a real unit) | `private/tb303/reference/roland-vst/` | 61 test renders (Simple Saw), the plugin state | same MIDI and pot positions as the model |
 | SPICE of the transcribed schematic | `tools/spice/` (community models in `private/tb303/reference/spice/`) | every block and the whole voice, typical parts and both ends of their spread | |
 | BA662 sources | `private/tb303/reference/ba662/` | Open Music Labs' reverse engineering, Alfa AS662 and Rohm BA6110 data | |
@@ -195,21 +220,29 @@ No paid sets, and no real unit here to measure.
     note's pitch that moves, not a beat), a few kelvin over a session as slow random walks pulled
     back to tuned, checked against a long held note of a warmed-up unit if a recording has one.
     Added 2026-11-24; not scheduled yet.
+17. **Decision: FULL CUT OFF's default** (accuracy). Both measured units top out at 1.35-1.45 kHz
+    and #275000's whole range sits with them (above); the plugin ships 2.3 kHz, Whittle's typical
+    figure. Options: the default to 1.45 kHz with TM3 at 2.74 ms (#275000, the plugin's own
+    settings, sessions before it keep 2.3 by `kModelVersion`), or to the measured unit's 1.35 kHz,
+    or as it is. A/B scenes 415-427 (`private/tb303/reference/scenes/owner-275000/`).
+18. **CUT OFF's pot law against both units** (accuracy): one law for Din Sync's four positions and
+    #275000's five ticks (the shape between the A curve and two segments, CUT OFF's own share at
+    mid), and why #275000's ticks 0 and 3 sit −125 and +180 cents from any blend; a CUT OFF-only
+    shape (the shared one moves ENV MOD's law too) behind `kModelVersion`.
+19. **ACCENT above half** (accuracy): SPICE at 75 % and 100 % ACCENT against both units' lift (above),
+    then the VR7-to-pin-1 path.
+20. **#275000's E2 and S1 note by note** (accuracy), once 17-19 are settled: the filter envelope at
+    every knob 5 (within 100-280 cents now) and the bass line.
 
 No release blockers: sleep, the model version, artwork places and the plugin name are in, and the
 ship gate's checks (`tools/service/check.py`, `tb303bench time`) exist. Any item above that changes
 the sound bumps `kModelVersion` first.
 
 Waits on data:
-- **CUT OFF's top and upper half across units:** Din Sync's unit ~1.35 kHz, Whittle's typical
-  ~2.5 kHz; the plugin ships 2.3 kHz. acidvoice.com's full-CUT-OFF clip isn't used as a data point:
-  those recordings may be distorted (2026-10-14). Would settle it: owners' takes at known
-  settings from several units (the record page's filter range, L3-L7: CUT OFF on five ticks,
-  RESONANCE full).
-- **The notch on accented low notes:** single accented low notes, CUT OFF, RESONANCE and ENV MOD at
-  0, ACCENT 25/50/75/100 %, at two or three pitches, from any unit (the record page's A1-A5).
-- **How typical Din Sync's unit is:** a second unit at known settings (the record page's E1 and E2
-  compare with Din Sync's all-100 % and all-50 % notes).
+- **CUT OFF's top across more units:** two measured units agree (1.35 and 1.45 kHz); a third
+  unit's L3-L7, ideally one calibrated to the service notes, would say whether Whittle's ~2.5 kHz
+  is a calibrated unit's (acidvoice.com's full-CUT-OFF clip isn't used: those recordings may be
+  distorted, 2026-10-14).
 - **The VCA's swing and pin 1:** an original BA662's output stage and pin 1 measured, or Rohm's
   data.
 - **TM1 and TM2's values, TM3's travel:** a clear photo of a board's trimmers.
@@ -249,6 +282,16 @@ Waits on data:
   it looks, per computer. Don't offer again.
 
 ## Done
+
+- 2026-11-30, accuracy round: a fourth unit, TB-303 #275000 (an owner's recordings of the record
+  page's 17 takes at 120 and 40 BPM). No change to the sound; what it found waits on decisions
+  (plan 17-20). `tools/compare/owner.py` (grid, pitch, ring, cutoff, harm, sweep, env, accent):
+  each take cut on its step grid (every note within ~10 ms of it), each note measured on its own,
+  against tb303render at the same knobs and the unit's pitch (TM4 −3.1 cents, TM5 1.00105). Found:
+  CUT OFF 6-9 semitones high against it except at mid, its full CUT OFF 1.45 kHz beside Din Sync's
+  1.35 (the two units within ~100 cents through a full-ENV MOD note); ACCENT 2.5-4.3 dB short above
+  half on both units; acidvoice's notch not in it; pitch no gap. A/B scenes 415-427 (his take,
+  ro-mono-303 as it ships, and at his TM3 and FULL CUT OFF). Check set unchanged (no code change).
 
 - 2026-11-29, UX (Chris's rule): the knobs read their 0-10 scale to two decimals (a tenth was too
   coarse to tune by, ko-mono-20's VCO 2 PITCH); TEMPO's BPM and the trimmers keep theirs.

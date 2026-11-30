@@ -1,0 +1,96 @@
+---
+// The plugin's panel, mounted on graph paper, under the top of its page, with a line saying what
+// it shows. Where the page has pictures of the plugin's other views (SERVICE, REAR), thumbnails
+// under the picture switch between them, labelled in plain words (Front, Inside, Back) so they
+// aren't mistaken for the plugin's own bar in the screenshot. No callouts: the guide explains the
+// controls.
+interface View {
+  label: string; // under the thumbnail: Inside, Back
+  src: string;
+  thumb?: string; // a small copy for the thumbnail; the picture itself when absent
+  alt: string;
+  width: number;
+  height: number;
+  caption: string; // HTML, under the picture while it's shown
+}
+interface Props {
+  src: string;
+  thumb?: string;
+  alt: string;
+  width: number;
+  height: number;
+  caption: string; // HTML
+  maxWidth?: number; // px, for a picture that would be too big at the column's width
+  views?: View[];
+}
+const { src, thumb, alt, width, height, caption, maxWidth, views = [] } = Astro.props;
+const all: View[] = [{ label: 'Front', src, thumb, alt, width, height, caption }, ...views];
+---
+<section class="sheet">
+<div class="col shot" data-views>
+<figure class="fig">
+<div class="mount" id="view-pic" role={all.length > 1 ? 'tabpanel' : undefined}>
+{all.map((v, i) => (
+<img src={v.src} alt={v.alt} width={v.width} height={v.height} loading={i ? 'lazy' : undefined} hidden={i > 0} data-view={i} style={maxWidth && i === 0 ? `max-width: ${maxWidth}px; margin-inline: auto` : undefined}>
+))}
+</div>
+<div class="below">
+{all.length > 1 && (
+<div class="thumbs" role="tablist" aria-label="View">
+{all.map((v, i) => (
+<button type="button" role="tab" class="thumb" aria-controls="view-pic" aria-selected={i === 0 ? 'true' : 'false'} data-show={i}>
+<span class="tpic"><img src={v.thumb ?? v.src} alt="" loading="lazy" decoding="async"></span>
+<span class="tl">{v.label}</span>
+</button>
+))}
+</div>
+)}
+{all.map((v, i) => <figcaption class="cap" data-cap={i} hidden={i > 0} set:html={v.caption}></figcaption>)}
+</div>
+</figure>
+</div>
+</section>
+
+<script>
+for (const box of document.querySelectorAll<HTMLElement>('[data-views]')) {
+  const tabs = [...box.querySelectorAll<HTMLButtonElement>('[data-show]')];
+  const show = (b: HTMLButtonElement) => {
+    const i = b.dataset.show!;
+    for (const el of box.querySelectorAll<HTMLElement>('[data-view], [data-cap]')) el.hidden = (el.dataset.view ?? el.dataset.cap) !== i;
+    for (const t of tabs) t.setAttribute('aria-selected', String(t === b));
+  };
+  tabs.forEach((b, k) => {
+    b.addEventListener('click', () => show(b));
+    b.addEventListener('keydown', (e) => {
+      const d = e.key === 'ArrowRight' ? 1 : e.key === 'ArrowLeft' ? -1 : 0;
+      if (!d) return;
+      const t = tabs[(k + d + tabs.length) % tabs.length];
+      t.focus(); show(t);
+    });
+  });
+}
+</script>
+
+<style>
+.shot { padding-bottom: 56px; }
+.fig { margin: 0; display: flex; flex-direction: column; gap: 14px; }
+.mount { padding: 28px; }
+.mount img[hidden], .cap[hidden] { display: none; }
+.below { display: flex; flex-wrap: wrap; align-items: flex-start; gap: 14px 28px; }
+.thumbs { display: flex; gap: 12px; flex: none; }
+.thumb { width: 132px; padding: 0; border: 0; background: none; color: var(--ink2); font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 6px; text-align: left; }
+.tpic { height: 82px; box-sizing: border-box; border: 1.5px solid var(--rule); background: var(--paper2); padding: 6px; display: grid; place-items: center; }
+.tpic img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; }
+.tl { font-size: 14px; font-weight: 500; }
+.thumb:hover .tpic { border-color: var(--ink); }
+.thumb:hover .tl { color: var(--ink); }
+.thumb[aria-selected='true'] .tpic { border: 2.5px solid var(--wire); padding: 5px; background: var(--tint); }
+.thumb[aria-selected='true'] .tl { color: var(--ink); font-weight: 700; }
+.cap { flex: 1 1 320px; margin: 0; max-width: 52em; font-size: 15px; line-height: 1.5; color: var(--ink2); }
+.cap :global(.mono) { font: 13px var(--mono); color: var(--ink); }
+@media (max-width: 760px) {
+  .mount { padding: 12px; }
+  .thumb { width: 96px; }
+  .tpic { height: 62px; }
+}
+</style>

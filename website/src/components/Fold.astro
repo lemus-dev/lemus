@@ -1,0 +1,45 @@
+---
+// A section of a plugin's page in a box that opens and closes: its heading, one line saying what's
+// in it, Show/Hide. Accuracy, Changes and the vendor-software comparisons use it.
+interface Props {
+  id: string;
+  heading: string;
+  summary: string;
+  open?: boolean;
+  big?: boolean; // the larger heading (Accuracy)
+}
+const { id, heading, summary, open = false, big = false } = Astro.props;
+---
+<section id={id} class="sheet">
+<div class="col fold-col">
+<details class:list={['fold', 'tapbox', { big }]} open={open}>
+<summary>
+<span class="fold-h">{heading}</span>
+<span class="fold-s">{summary}</span>
+<span class="fold-t" aria-hidden="true"><span class="when-closed">Show</span><span class="when-open">Hide</span><svg width="14" height="14" viewBox="0 0 14 14"><path d="M2 5L7 10L12 5" fill="none" stroke="currentColor" stroke-width="2"></path></svg></span>
+</summary>
+<div class="fold-body"><slot /></div>
+</details>
+</div>
+</section>
+
+<style>
+.fold-col { padding-bottom: 32px; }
+.fold { --tap-y: 36px; border: 2px solid var(--ink); }
+.fold.big { --tap-y: 44px; }
+summary { list-style: none; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 24px; padding: 20px 26px; cursor: pointer; }
+summary::-webkit-details-marker { display: none; }
+summary:hover .fold-t { color: var(--ink); }
+.fold-h { font-family: var(--display); font-weight: 700; font-size: 32px; line-height: 1; text-transform: uppercase; }
+.big .fold-h { font-size: 40px; }
+.big summary { padding-block: 24px; }
+.fold-s { flex: 1 1 340px; font-size: 17px; line-height: 1.45; }
+.fold-t { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; font-family: var(--display); font-weight: 600; font-size: 16px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--wire-text); }
+.fold-t svg { transition: transform 0.15s; }
+.fold[open] .fold-t svg { transform: rotate(180deg); }
+.when-open, .fold[open] .when-closed { display: none; }
+.fold[open] .when-open { display: inline; }
+.fold-body > :global(p) { margin: 0; max-width: 52em; }
+.fold-body { border-top: 2px solid var(--ink); padding: 24px 26px 28px; display: flex; flex-direction: column; gap: 24px; }
+@media (max-width: 760px) { summary, .fold-body { padding-inline: 18px; } }
+</style>

@@ -1,0 +1,10 @@
+* HR-16 output stage, one output (docs/circuit.md): a buffer with gain 1 + Rf/Rg on the hold capacitor,
+* then an equal-component unity-gain Sallen-Key low-pass. Values from the service manual's parts list (an inference:
+* no schematic is public). tools/spice/suite.py writes its AC deck from these parts.
+* in   the hold capacitor (driven by the 4052 from the DAC)
+* R55  in_f  a    5.6k
+* R56  a     b    5.6k
+* C30  a     out  2200p   (feedback, to the op-amp's output)
+* C31  b     0    2200p
+* U20  the buffer: Rf 1k, Rg 2k: gain 1.5
+* U21  a follower on b: the Sallen-Key's unity gain

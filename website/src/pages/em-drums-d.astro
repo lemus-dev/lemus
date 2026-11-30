@@ -1,8 +1,13 @@
 ---
 import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import Base from '../layouts/Base.astro';
-import MachineTop from '../components/MachineTop.astro';
-import SampleList from '../components/SampleList.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
 import { bySlug } from '../data/machines';
 import panelShot from '../assets/em-drums-d/panel.webp';
 import serviceShot from '../assets/em-drums-d/service.webp';
@@ -11,74 +16,44 @@ const m = bySlug('em-drums-d');
 const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
 const service = await getImage({ src: serviceShot, format: 'webp', quality: 85 });
 
-// The strip under the header: the page's sections, the one being read underlined.
-const sections = [
-  { id: 'download', label: 'Download' },
-  { id: 'hear', label: 'Hear it' },
-  { id: 'accuracy', label: 'In numbers' },
-  { id: 'differences', label: 'Differences' },
-  { id: 'made', label: 'How it was made' },
-  { id: 'rom', label: 'ROMs' },
-  { id: 'artwork', label: 'Artwork' },
-];
-
 const clips = [
   { file: 'seg45', title: 'Segment 45', detail: 'toms, ride, rim and clave' },
   { file: 'seg16', title: 'Segment 16', detail: 'toms, cowbell and claps' },
   { file: 'seg51', title: 'Segment 51', detail: 'snare, bass and hats with a low tom' },
   { file: 'seg52', title: 'Segment 52', detail: 'hats, bass and clave' },
 ];
+import rearShot from '../assets/em-drums-d/rear.webp';
+const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
+// Small copies for the view thumbnails.
+const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
+const thumb = {panelShot: await small(panelShot), rearShot: await small(rearShot), serviceShot: await small(serviceShot)};
 ---
 <Base title="em-drums-d · Lemus" description="em-drums-d emulates the E-mu Drumulator: its own operating system on an emulated Z-80, the sound generator reading its twelve 8-bit sounds, and the analog board from the service manual. Free for macOS and Windows." current="em-drums-d">
-
-<nav slot="sub" class="onpage" aria-label="On this page">
-<div class="frame sheet">
-<div class="col">
-<ol>
-{sections.map((s) => <li><a href={`#${s.id}`} class:list={{ red: s.id === 'differences' }}>{s.label}</a></li>)}
-</ol>
-</div>
-</div>
-</nav>
-
-<MachineTop machine={m}>
-<SampleList heading="E-mu's factory segments" plugin="em-drums-d" tracks={clips.map((c) => ({ src: `/media/em-drums-d/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
+<PluginTop machine={m}>
 <Fragment slot="data">
 <div><dt class="lbl">ROM images</dt><dd>the four sound ROMs, and <span class="mono">drumulator_os_v3.00.12k</span> for the whole unit, not included</dd></div>
 <div><dt class="lbl">Outputs</dt><dd>MIX OUT, the eight channel outputs and MET/TRIG</dd></div>
+<div><dt class="lbl">CPU</dt><dd>2.2 % of one core at 48 kHz, a kit playing. Apple M5 Max. With nothing playing the analog board sleeps, and the hiss carries on.</dd></div>
 </Fragment>
-</MachineTop>
+</PluginTop>
 
-<section class="sheet">
+<Panel src={panel.src} thumb={thumb.panelShot} alt="em-drums-d: the Drumulator's top panel with its two displays, MIX VOLUME and METRONOME VOLUME, the slider, the blue keys, RUN/STOP and the pads A to D, its brand marks' places left blank, and the bar with SYNC, REAR and SERVICE" width={931} height={965} caption={"The Drumulator's top panel, with its two displays, the slider and the pads."} views={[
+  { label: 'Inside', src: service.src, thumb: thumb.serviceShot, alt: 'SERVICE: the Drumulator\'s main board drawn from above with every chip labelled by its grid code, the scope under it, the RT4 and RT3 trimmers with SET UP, the procedure and the list of parts', width: 931, height: 965, caption: "SERVICE on the plugin's bar shows the main board as you'd see it inside the case, every chip by its grid code, with a scope and the service manual's procedure for trimming the toms." },
+  { label: 'Back', src: rear.src, thumb: thumb.rearShot, alt: 'em-drums-d with REAR on: the Drumulator\'s back panel with POWER, the switches, the clock and gate jacks, the individual outputs with cables in them, and the footswitch socket', width: 1862, height: 1930, caption: "REAR on the plugin's bar turns the Drumulator round, to its individual outputs and the other jacks." },
+]} />
+
+<section id="hear" class="sheet">
 <div class="col sec">
-<figure class="panel">
-<div class="mount">
-<div class="pin">
-<img src={panel.src} alt="em-drums-d: the Drumulator's top panel with its two displays, MIX VOLUME and METRONOME VOLUME, the slider, the blue keys, RUN/STOP and the pads A to D, its brand marks' places left blank, and the bar with SYNC, REAR and SERVICE" width="931" height="965">
-<span class="leader" style="left: 11.1%; top: -24px; height: calc(21% + 24px)" aria-hidden="true"></span>
-<span class="target" style="left: 11.1%; top: 21%" aria-hidden="true"></span>
-<span class="balloon" style="left: 11.1%; top: -56px" aria-hidden="true">A1</span>
-<span class="leader" style="left: 40.2%; top: -24px; height: calc(21% + 24px)" aria-hidden="true"></span>
-<span class="target" style="left: 40.2%; top: 21%" aria-hidden="true"></span>
-<span class="balloon" style="left: 40.2%; top: -56px" aria-hidden="true">A2</span>
-</div>
-</div>
-<figcaption class="caption">
-<div class="row"><span class="key">A1</span><span><strong>Firmware.</strong> E-mu's operating system 3.00 runs unmodified on an emulated Z-80. The displays, the keys, the sequencer, the songs and segments and the MIDI mode are its own.</span></div>
-<div class="row"><span class="key">A2</span><span><strong>Analog board.</strong> MIX VOLUME and METRONOME VOLUME work the service manual's mixer, after the sample/holds, the channel filters and the toms' SSM2044 filters.</span></div>
-<div class="row"><span class="fig">FIG. 1</span><span>The panel with its brand marks' places left blank, and the bar with SYNC, REAR and SERVICE.</span></div>
-</figcaption>
-</figure>
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="em-drums-d" tracks={clips.map((c) => ({ src: `/media/em-drums-d/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
+<p class="note">These are E-mu's factory segments, loaded from a recording of the factory's tape by the unit's own LOAD and played at MIX VOLUME 7.5, as rendered.</p>
 </div>
 </section>
 
-<section id="accuracy" class="sheet">
+<section id="made" class="sheet">
 <div class="col sec">
-<div class="numbers-head">
-<h2 class="h2 tap">In numbers</h2>
-<p class="dim">Each sound against recordings of real units, the fixed filters against ngspice and the service manual's own checks. Method: <a href="#made">How it was made</a>.</p>
-<p class="dim small">The clips at the top are E-mu's factory segments, loaded from a recording of the factory's tape by the unit's own LOAD and played at MIX VOLUME 7.5, as rendered.</p>
-</div>
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">Each sound against recordings of real units, the fixed filters against ngspice and the service manual's own checks.</p>
 
 <div class="numbers">
 <div class="measure">
@@ -102,38 +77,8 @@ const clips = [
 <div class="dim small">The clave and cowbell, claps, snare and rim, and bass filters, each run on the same parts as ngspice runs them.</div>
 </div>
 </div>
-<div class="measure">
-<div class="figure">
-<div class="big">2.2 %</div>
-<div class="what">of one core at 48 kHz, a kit playing</div>
-<div class="dim small">Apple M5 Max. With nothing playing the analog board sleeps, and the hiss carries on.</div>
 </div>
-</div>
-</div>
-</div>
-</section>
 
-<section id="differences" class="sheet">
-<div class="col sec">
-<h2 class="h2 tap red">What is still different</h2>
-<dl class="diffs">
-<div><dt>The level steps</dt><dd>Nobody has dumped the PROM that holds them, so ours come from one unit's LEVEL slider sweep, 2.31 dB a step. Every level we could hear in recordings sits within 0.4 dB of that.</dd></div>
-<div><dt>Hats and ride</dt><dd>They match the real ones band by band within 1.5 dB, but every recording of them we have went through a lossy encode, so we couldn't compare their waveforms.</dd></div>
-<div><dt>The toms' filters</dt><dd>They trim the way the service manual says, but parts of our SSM2044 (its fourth pole, how hard its input can be driven and its gain) are our choice, since no recording we have pins them down.</dd></div>
-<div><dt>Microcode</dt><dd>The sound generator's PROM hasn't been dumped, so it runs from the service manual's description of it.</dd></div>
-<div><dt>Hiss</dt><dd>It comes from the parts' data sheets. In every recording we have, the noise of the gear it went through is louder than the Drumulator's.</dd></div>
-<div><dt>Panel size</dt><dd>We couldn't find a published dimension, so we took the keys as 0.9 in apart, and everything on the panel scales with that.</dd></div>
-</dl>
-<div class="not">
-<h3 class="h3">Not emulated</h3>
-<p class="dim">The cassette interface (the factory's segments load from the tape's recording at the start, but you can't save or load your own), CLK/CASS OUT, the external computer interface, the pad programmer and hum.</p>
-</div>
-</div>
-</section>
-
-<section id="made" class="sheet">
-<div class="col sec">
-<h2 class="h2 tap">How it was made</h2>
 <ol class="steps">
 <li>
 <div class="step-n">01</div>
@@ -161,126 +106,54 @@ const clips = [
 <div class="step">
 <h3 class="h3">The real units</h3>
 <p class="dim">Six free recordings of real Drumulators gave us each sound's hits to line up against ours, and a unit's LEVEL slider sweep gave the level steps. SERVICE on the bar shows the main board as you'd see it inside the case, every chip by its grid code, with a scope and the service manual's procedure for trimming the toms.</p>
-<figure class="shot">
-<div class="mount"><img src={service.src} alt="SERVICE: the Drumulator's main board drawn from above with every chip labelled by its grid code, the scope under it, the RT4 and RT3 trimmers with SET UP, the procedure and the list of parts" width="931" height="965" loading="lazy"></div>
-</figure>
 </div>
 </li>
 </ol>
 </div>
 </section>
 
-<section id="rom" class="sheet">
-<div class="col sec brief">
-<h2 class="h2 tap">ROM images</h2>
-<p class="dim">The operating system and the sounds belong to E-mu, so we can't include them. em-drums-d needs the four sound ROMs (<span class="mono">32401.1e</span>, <span class="mono">32412.3e</span>, <span class="mono">32403.4e</span> and <span class="mono">32404.5e</span>), and with the OS ROM as well (<span class="mono">drumulator_os_v3.00.12k</span>, or the first OS) the whole unit runs. Without the OS it plays its sounds from MIDI, with no sequencer. A recording of E-mu's factory tape (<span class="mono">Drumulator Save3.wav</span>) gives a new instance the factory's segments. <a href="/em-drums-d/guide#roms">The ROMs</a></p>
+<Fold id="accuracy" heading="Accuracy" summary="We know of 6 places where ours still differs from a real one." open big>
+<dl class="diffs">
+<div><dt>The level steps</dt><dd>Nobody has dumped the PROM that holds them, so ours come from one unit's LEVEL slider sweep, 2.31 dB a step. Every level we could hear in recordings sits within 0.4 dB of that.</dd></div>
+<div><dt>Hats and ride</dt><dd>They match the real ones band by band within 1.5 dB, but every recording of them we have went through a lossy encode, so we couldn't compare their waveforms.</dd></div>
+<div><dt>The toms' filters</dt><dd>They trim the way the service manual says, but parts of our SSM2044 (its fourth pole, how hard its input can be driven and its gain) are our choice, since no recording we have pins them down.</dd></div>
+<div><dt>Microcode</dt><dd>The sound generator's PROM hasn't been dumped, so it runs from the service manual's description of it.</dd></div>
+<div><dt>Hiss</dt><dd>It comes from the parts' data sheets. In every recording we have, the noise of the gear it went through is louder than the Drumulator's.</dd></div>
+<div><dt>Panel size</dt><dd>We couldn't find a published dimension, so we took the keys as 0.9 in apart, and everything on the panel scales with that.</dd></div>
+</dl>
+<div class="not">
+<h3 class="h3">Not emulated</h3>
+<p class="dim">The cassette interface (the factory's segments load from the tape's recording at the start, but you can't save or load your own), CLK/CASS OUT, the external computer interface, the pad programmer and hum.</p>
 </div>
-</section>
+</Fold>
 
-<section id="artwork" class="sheet">
-<div class="col sec brief last">
-<h2 class="h2 tap">Panel artwork</h2>
-<p class="dim">E-mu's logo and the Drumulator logo are trademarks, so their two places on the panel are blank. Each place takes an SVG or PNG file of your own, named <span class="mono">em-drums-d-maker</span> and <span class="mono">em-drums-d-name</span>, in the ROM folder. Draw them yourself or generate them with an AI tool such as Claude or ChatGPT. <a href="/em-drums-d/guide#artwork">Panel artwork</a></p>
-</div>
-</section>
+<RomArtwork machine={m} heading="ROM images">
+<p>The operating system and the sounds belong to E-mu, so we can't include them. em-drums-d needs the four sound ROMs (<span class="mono">32401.1e</span>, <span class="mono">32412.3e</span>, <span class="mono">32403.4e</span> and <span class="mono">32404.5e</span>), and with the OS ROM as well (<span class="mono">drumulator_os_v3.00.12k</span>, or the first OS) the whole unit runs. Without the OS it plays its sounds from MIDI, with no sequencer. A recording of E-mu's factory tape (<span class="mono">Drumulator Save3.wav</span>) gives a new instance the factory's segments. <a href="/em-drums-d/guide#roms">The ROMs</a></p>
+</RomArtwork>
 
+<Changes machine={m} />
 </Base>
 
-<script>
-// Underline the strip's link for the section being read: the last whose top has passed under the
-// strip, or the last of all at the foot of the page.
-const links = [...document.querySelectorAll<HTMLAnchorElement>('.onpage a')];
-const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
-const strip = document.querySelector<HTMLElement>('.onpage ol')!;
-let current = -2;
-function mark() {
-  let i = -1;
-  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 80) i = j; });
-  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) i = targets.length - 1;
-  if (i === current) return;
-  current = i;
-  links.forEach((a, j) => { if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
-  // Bring the link into view along the strip only. scrollIntoView would also scroll the page, up
-  // by the scroll padding, since the stuck strip sits inside it.
-  const a = links[i];
-  if (!a) return;
-  const r = a.getBoundingClientRect(), s = strip.getBoundingClientRect();
-  if (r.left < s.left) strip.scrollLeft += r.left - s.left;
-  else if (r.right > s.right) strip.scrollLeft += r.right - s.right;
-}
-let frame = 0;
-const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
-addEventListener('scroll', later, { passive: true });
-addEventListener('resize', later);
-mark();
-</script>
-
 <style>
-:global(html) { scroll-padding-top: 64px; }
-
-.onpage { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--rule); }
-.onpage ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 30px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
-.onpage ol::-webkit-scrollbar { display: none; }
-.onpage a { display: inline-flex; align-items: center; min-height: 46px; box-sizing: border-box; padding-top: 3px; border-bottom: 3px solid transparent; color: var(--ink2); text-decoration: none; font-size: 15px; font-weight: 500; }
-.onpage a:hover { color: var(--ink); }
-.onpage a[aria-current] { color: var(--ink); border-bottom-color: var(--wire); }
-.onpage a.red[aria-current] { border-bottom-color: var(--red); }
-
-
-
-.panel { margin: 0; display: flex; flex-direction: column; gap: 16px; }
-.panel .mount { padding: 58px 24px; }
-.pin { position: relative; }
-.pin img { display: block; width: 100%; height: auto; }
-.panel .balloon { width: 34px; height: 34px; font-size: 12px; }
-.caption strong { color: var(--ink); font-weight: 600; }
-.caption .mono { font-size: 13px; color: var(--ink); }
-
-.text { display: flex; flex-direction: column; gap: 18px; min-width: 0; max-width: 48em; }
-.text p { margin: 0; }
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
 .small { font-size: 15px; }
-.tiny { font-size: 13px; }
 .mono { font-size: 0.9em; color: var(--ink); }
 
-.numbers-head { display: flex; flex-direction: column; gap: 18px; }
-.numbers-head p { margin: 0; font-size: 16px; }
-.numbers { display: flex; flex-direction: column; margin-top: -8px; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
 .measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
 .measure + .measure { border-top: 1px solid var(--rule); }
 .figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .big { font: 700 56px/1 var(--display); font-variant-numeric: tabular-nums; }
 .what { font-weight: 500; }
-.chart { flex: 2 1 420px; min-width: 0; position: relative; height: 96px; margin-top: 8px; font: 11px/16px var(--mono); color: var(--ink2); }
-.chart > * { position: absolute; }
-.axis { left: 0; right: 0; top: 40px; border-top: 1.5px solid var(--ink); }
-.tick { top: 40px; height: 7px; border-left: 1px solid var(--ink); }
-.tick-label { top: 50px; transform: translateX(-50%); font-size: 10px; white-space: nowrap; }
-.bar { left: 0; top: 37px; height: 6px; background: var(--wire); }
-.dot { top: 35px; width: 11px; height: 11px; box-sizing: border-box; transform: translateX(-50%); border-radius: 50%; border: 1.5px solid var(--ink); background: var(--paper); }
-.dot.ours { top: 33px; width: 15px; height: 15px; border: 0; background: var(--wire); box-shadow: 0 0 0 2px var(--paper); }
-.label { white-space: nowrap; }
-.label.ours { font-weight: 700; color: var(--wire-text); }
-.label.to-end { transform: translateX(-100%); }
-.label.above { top: 10px; transform: translateX(-50%); }
-.label.below { top: 72px; }
-.label.above.from, .label.below.from { transform: translateX(-12px); }
-.label.below.to { transform: translateX(calc(-100% + 12px)); }
-.range { height: 104px; margin-top: 4px; }
-.range .axis, .range .tick { top: 74px; }
-.range .tick-label { top: 84px; }
-.zero { top: 0; height: 74px; border-left: 1px dashed var(--rule); }
-.span { height: 10px; box-sizing: border-box; border: 1.5px solid var(--ink); background-image: repeating-linear-gradient(-45deg, var(--hatch) 0 1px, transparent 1px 5px); }
-.span.ours { border: 0; background: var(--wire); }
 
-.service-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 28px; }
-.service-head .text { flex: 1 1 480px; max-width: 46em; }
-.stamp { border: 4px double var(--green); color: var(--green); padding: 12px 20px 14px; display: flex; flex-direction: column; gap: 2px; max-width: 100%; box-sizing: border-box; }
-.count { font: 700 44px/1.05 var(--display); white-space: nowrap; }
-.spec { margin-left: 8px; font-family: var(--display); font-weight: 700; font-size: 21px; letter-spacing: 0.1em; text-transform: uppercase; }
-.checks { font-size: 15px; color: var(--ink); }
-.shot { margin: 0; display: flex; flex-direction: column; gap: 14px; }
-.shot .mount { padding: 24px; }
-.shot img { display: block; width: 100%; height: auto; }
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
+.steps > li + li { border-top: 1px solid var(--rule); }
+.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
+.step p { margin: 0; max-width: 52em; }
 
 .diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
 .diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
@@ -291,24 +164,4 @@ mark();
 .not { max-width: 62em; display: flex; flex-direction: column; gap: 8px; }
 .not .h3 { font-size: 26px; letter-spacing: 0.02em; }
 .not p { margin: 0; font-size: 16px; }
-
-.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
-.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
-.steps > li + li { border-top: 1px solid var(--rule); }
-.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
-.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
-.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
-.step p { margin: 0; max-width: 52em; }
-.fitted { min-width: 600px; }
-.fitted .fit { color: var(--red); font-weight: 700; }
-.versus { min-width: 860px; }
-.revisions { min-width: 860px; }
-.revisions td.num { white-space: nowrap; }
-.versus tbody th { font-weight: 400; }
-.versus .ours { background: var(--tint); color: var(--wire-text); font-weight: 700; }
-.versus .ours th { font-weight: 700; font-size: 15px; color: var(--wire-text); }
-.sec > p { margin: 0; max-width: 52em; }
-.brief { gap: 18px; }
-.brief p { margin: 0; max-width: 46em; }
-.last { padding-bottom: 96px; }
 </style>

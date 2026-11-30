@@ -1,267 +1,127 @@
 ---
 import Base from '../layouts/Base.astro';
 import MailForm from '../components/MailForm.astro';
-import { machines, platforms } from '../data/machines';
----
-<Base title="Lemus · Emulations of legacy music equipment" description="Lemus is an independent project that emulates electronic music equipment no longer in production: synthesizers, drum machines and effects. Each machine is a free plugin for macOS and Windows." current="home">
+import { getImage } from 'astro:assets';
+import { platforms } from '../data/machines';
+import { byGroup, cardImages, cardClips } from '../data/cards';
 
+// Each card's panel picture: a URL, made a WebP when it's an imported image.
+const pictures: Record<string, string> = {};
+for (const g of byGroup) for (const m of g.items) {
+  const img = cardImages[m.slug] ?? '/media/ro-mono-303/voice-mode.png';
+  pictures[m.slug] = typeof img === 'string' ? img : (await getImage({ src: img, format: 'webp', width: 720, quality: 82 })).src;
+}
+---
+<Base title="Lemus · Emulations of legacy music equipment" description="Lemus is an independent project that makes free plugins of synths, drum machines and effects that aren't made any more. Each one runs its original firmware if it has any, and its circuits are modelled from the schematics. For macOS and Windows." current="home">
 <section class="sheet">
 <div class="col hero">
-<div class="intro">
 <h1 class="h1">Emulations of legacy music equipment.</h1>
-<p class="lede">Lemus is an independent project emulating synthesizers, drum machines and effects no longer in production. It documents their hardware and recreates it in software. Each machine is a free plugin.</p>
-<div class="buttons">
-<a href="/download" class="btn">Download</a>
-<a href="/ro-mono-303" class="btn ghost slug">ro-mono-303</a>
-</div>
+<p class="lede">Lemus is an independent project that makes free plugins of synths, drum machines and effects that aren't made any more. Each one runs its original firmware if it has any, and we model its circuits from the schematics.</p>
+<div class="buttons"><a href="/download" class="btn">Download</a></div>
 <div class="platforms">{platforms.map(([os, formats]) => <span>{os}: {formats}</span>)}</div>
 </div>
+</section>
 
-<figure class="panel">
-<div class="mount">
-<div class="pin">
-<img src="/media/ro-mono-303/voice-mode.png" alt="ro-mono-303 in voice mode: the TB-303 panel with knobs, switches and keys, its brand marks' places left blank" width="1200" height="640">
-<span class="leader" style="left: 40.8%; top: -22px; height: calc(15% + 22px)" aria-hidden="true"></span>
-<span class="target" style="left: 40.8%; top: 15%" aria-hidden="true"></span>
-<span class="balloon" style="left: 40.8%; top: -52px" aria-hidden="true">A2</span>
-<span class="leader" style="left: 59%; top: 74%; height: calc(26% + 22px)" aria-hidden="true"></span>
-<span class="target" style="left: 59%; top: 74%" aria-hidden="true"></span>
-<span class="balloon" style="left: 59%; top: calc(100% + 20px)" aria-hidden="true">A1</span>
+<div id="plugins">
+{byGroup.filter((g) => g.items.length).map((g) => (
+<section class="sheet">
+<div class="col sec group">
+<h2 class="h2 tap">{g.title}</h2>
+<ul class="cards">
+{g.items.map((m) => (
+<li class="card">
+<div class="pic mount">
+<a href={`/${m.slug}`} tabindex="-1" aria-hidden="true" class="pic-link"><img src={pictures[m.slug]} alt="" loading="lazy"></a>
+{cardClips[m.slug] && (
+<button type="button" class="play" data-clip={cardClips[m.slug].src} aria-label={`Play ${m.slug}: ${cardClips[m.slug].title}`}>
+<svg class="i-play" aria-hidden="true" width="14" height="16" viewBox="0 0 14 16"><path d="M1.5 1L13 8L1.5 15Z" fill="currentColor"></path></svg>
+<svg class="i-pause" aria-hidden="true" width="13" height="15" viewBox="0 0 14 16"><path d="M2 1h3.5v14H2zM8.5 1H12v14H8.5z" fill="currentColor"></path></svg>
+</button>
+)}
 </div>
+<div class="txt">
+<a href={`/${m.slug}`} class="slug">{m.slug}</a>
+<span class="what">{m.emulates} <span class="dim">({m.year})</span></span>
+{cardClips[m.slug] && <span class="clip">{cardClips[m.slug].title}</span>}
 </div>
-<figcaption class="caption">
-<div class="row"><span class="key">A1</span><span><strong>Sequencer.</strong> The original firmware, run from the ROM image. Without it, voice mode.</span></div>
-<div class="row"><span class="key">A2</span><span><strong>Voice.</strong> Modelled part by part from the service notes.</span></div>
-<div class="row small"><span class="fig">FIG. 1</span><span>ro-mono-303 in voice mode. The brand marks' places are left blank.</span></div>
-</figcaption>
-</figure>
+</li>
+))}
+</ul>
 </div>
 </section>
+))}
+</div>
 
 <section id="mailing-list" class="sheet">
 <div class="col band-wrap">
 <div class="band tapbox">
 <div class="band-text">
 <h2 class="band-h">Release announcements by email</h2>
-<p>Nothing else is sent. <a href="/support#mailing-list">Mailing list</a></p>
+<p>We send one when a plugin comes out or gets an update, and nothing else. <a href="/support#mailing-list">Mailing list</a></p>
 </div>
 <MailForm id="mail-home" />
 </div>
 </div>
 </section>
-
-<section id="how" class="sheet">
-<div class="col sec">
-<h2 class="h2 tap">How a machine is emulated</h2>
-
-<figure class="flow">
-<div class="mount diagram">
-<svg class="dg" role="img" aria-labelledby="dg-title" viewBox="0 0 1100 330" width="1100" height="330">
-<title id="dg-title">The user's ROM image feeds A1, the firmware, which sends CV and gate to A2, the circuits; their audio is the plugin's output. Recordings of real units feed A3, calibration, which sets fitted values in A2. A2 is compared with a SPICE simulation of the same circuit.</title>
-
-<rect class="term" x="0.75" y="60.75" width="148.5" height="38.5" rx="19.25"></rect>
-<text class="t-term" x="75" y="86">ROM IMAGE</text>
-<text class="t-sub" x="75" y="124">the user's own</text>
-<circle class="node" cx="150" cy="80" r="4"></circle>
-<path class="wire" d="M150 80H232"></path>
-<path class="head" d="M230 75L240 80L230 85Z"></path>
-
-<rect class="block" x="241" y="21" width="218" height="118"></rect>
-<text class="t-des" x="254" y="42">A1</text>
-<path class="flag" d="M439 27L449.5 45H428.5Z"></path><text class="t-flag" x="439" y="42">1</text>
-<text class="t-block" x="254" y="80">FIRMWARE</text>
-<text class="t-sub l" x="254" y="106">The original program</text>
-<text class="t-sub l" x="254" y="123">on an emulated CPU</text>
-
-<text class="t-net" x="560" y="70">CV/GATE</text>
-<path class="wire" d="M460 80H652"></path>
-<path class="head" d="M650 75L660 80L650 85Z"></path>
-
-<rect class="block" x="661" y="21" width="218" height="118"></rect>
-<text class="t-des" x="674" y="42">A2</text>
-<path class="flag" d="M859 27L869.5 45H848.5Z"></path><text class="t-flag" x="859" y="42">2</text>
-<text class="t-block" x="674" y="80">CIRCUITS</text>
-<text class="t-sub l" x="674" y="106">Modelled part by part</text>
-<text class="t-sub l" x="674" y="123">from the service notes</text>
-
-<text class="t-net" x="915" y="70">AUDIO</text>
-<path class="wire" d="M880 80H942"></path>
-<path class="head" d="M940 75L950 80L940 85Z"></path>
-<rect class="term" x="950.75" y="60.75" width="148.5" height="38.5" rx="19.25"></rect>
-<text class="t-term" x="1025" y="86">PLUGIN OUT</text>
-<text class="t-sub" x="1025" y="124">AU, VST3, standalone</text>
-
-<path class="wire dashed" d="M880 118H910V250H950"></path>
-<text class="t-net l" x="918" y="186">COMPARED</text>
-<rect class="term dashed" x="950.75" y="230.75" width="148.5" height="38.5" rx="19.25"></rect>
-<text class="t-term" x="1025" y="256">SPICE</text>
-<text class="t-sub" x="1025" y="294">the same circuit, simulated</text>
-
-<path class="wire" d="M770 190V148"></path>
-<path class="head" d="M765 150L770 140L775 150Z"></path>
-<text class="t-net l" x="782" y="170">FITTED VALUES</text>
-
-<rect class="term" x="420.75" y="230.75" width="168.5" height="38.5" rx="19.25"></rect>
-<text class="t-term" x="505" y="256">RECORDINGS</text>
-<text class="t-sub" x="505" y="294">of real units</text>
-<circle class="node" cx="590" cy="250" r="4"></circle>
-<path class="wire" d="M590 250H652"></path>
-<path class="head" d="M650 245L660 250L650 255Z"></path>
-
-<rect class="block" x="661" y="191" width="218" height="118"></rect>
-<text class="t-des" x="674" y="212">A3</text>
-<path class="flag" d="M859 197L869.5 215H848.5Z"></path><text class="t-flag" x="859" y="212">3</text>
-<text class="t-block" x="674" y="250">CALIBRATION</text>
-<text class="t-sub l" x="674" y="276">Fitted to real units,</text>
-<text class="t-sub l" x="674" y="293">within tolerance</text>
-</svg>
-</div>
-<figcaption class="caption"><div class="row"><span class="fig">FIG. 2</span><span>The firmware drives the circuit model. Calibration sets what the schematic leaves open.</span></div></figcaption>
-</figure>
-
-<ol class="notes">
-<li>
-<span class="flag-n" aria-hidden="true"><svg width="28" height="26" viewBox="0 0 22 20"><path d="M11 1.5L20.5 18.5H1.5Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path></svg><span>1</span></span>
-<div>
-<h3 class="h3">Firmware</h3>
-<p>If a machine has a CPU, its original program runs unmodified on an emulated processor, from the user's own ROM image.</p>
-</div>
-</li>
-<li>
-<span class="flag-n" aria-hidden="true"><svg width="28" height="26" viewBox="0 0 22 20"><path d="M11 1.5L20.5 18.5H1.5Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path></svg><span>2</span></span>
-<div>
-<h3 class="h3">Circuits</h3>
-<p>Analog circuits are modelled part by part from the service notes, and each block is checked against a SPICE simulation of the same circuit.</p>
-</div>
-</li>
-<li>
-<span class="flag-n" aria-hidden="true"><svg width="28" height="26" viewBox="0 0 22 20"><path d="M11 1.5L20.5 18.5H1.5Z" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"></path></svg><span>3</span></span>
-<div>
-<h3 class="h3">Calibration</h3>
-<p>What the schematic leaves open, such as trimmer settings and transistor gain, is fitted to recordings of real units, within each part's tolerance.</p>
-</div>
-</li>
-</ol>
-</div>
-</section>
-
-<section id="plugins" class="sheet">
-<div class="col sec machines">
-<div class="text">
-<h2 class="h2 tap">Supported machines</h2>
-<p>A plugin is named for its maker, type and model: <span class="mono">ro-mono-303</span> is a Roland mono synth, model 303.</p>
-</div>
-<div class="table-box">
-<table class="table parts">
-<thead>
-<tr><th scope="col" class="item">Item</th><th scope="col">Plugin</th><th scope="col">Emulates</th><th scope="col">Type</th><th scope="col">Status</th><th scope="col">Without ROM</th><th scope="col"><span class="sr">Links</span></th></tr>
-</thead>
-<tbody>
-{machines.map((m, i) => (
-<tr>
-<td class="item"><span class="ball">{i + 1}</span></td>
-<td class="mono plugin">{m.slug}</td>
-<td>{m.emulates} ({m.year})</td>
-<td>{m.type}</td>
-<td><span class={m.status === 'working' ? 'ok' : 'partial'}>{m.status}</span></td>
-<td>{m.withoutRom === 'voice'
-  ? <span class="partial"><span class="mono">[~]</span> voice mode</span>
-  : m.withoutRom === 'not-needed'
-  ? <span class="ok"><span class="mono">[✓]</span> no ROM needed</span>
-  : <span class="missing"><span class="mono">[✗]</span> ROM missing</span>}</td>
-<td class="links"><a href={`/${m.slug}`}>Details</a><a href="/download">Download</a></td>
-</tr>
-))}
-<tr>
-<td colspan="7" class="more"><span>More machines are in development. Each one is released when it passes the same checks. <a href="#mailing-list">Release announcements by email</a></span></td>
-</tr>
-</tbody>
-</table>
-</div>
-<p class="foot">Without its ROM image, a machine marked <span class="partial mono">[~]</span> plays its voice over MIDI; one marked <span class="missing mono">[✗]</span> doesn't run. One marked <span class="ok mono">[✓]</span> has no ROM.</p>
-</div>
-</section>
-
-<section id="rom" class="sheet">
-<div class="col sec brief">
-<h2 class="h2 tap">ROM images</h2>
-<p class="dim">A machine's firmware is its maker's copyrighted work, so Lemus doesn't include it. A machine with a CPU runs its original program from your own ROM image; MAME sets work as they are. <a href="/support#rom">ROM images</a></p>
-</div>
-</section>
-
-<section id="artwork" class="sheet">
-<div class="col sec brief last">
-<h2 class="h2 tap">Panel artwork</h2>
-<p class="dim">Makers' logos and model names are trademarks, so their places on the panel are blank. Each place takes an SVG or PNG file of your own in the ROM folder: drawn yourself, or generated with an AI tool such as Claude or ChatGPT. <a href="/support#artwork">Panel artwork</a></p>
-</div>
-</section>
-
 </Base>
 
-<style>
-.hero { padding-block: 72px 64px; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 440px), 1fr)); gap: 56px; align-items: center; }
-.intro { display: flex; flex-direction: column; gap: 28px; min-width: 0; }
-.lede { margin: 0; color: var(--ink2); font-size: 19px; line-height: 1.55; max-width: 31em; }
-.buttons { display: flex; flex-wrap: wrap; gap: 12px; }
-.platforms { display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--ink2); }
-.panel { margin: 0; display: flex; flex-direction: column; gap: 16px; min-width: 0; }
-.panel .mount { padding: 54px 20px; }
-.pin { position: relative; }
-.caption strong { color: var(--ink); font-weight: 600; }
-.caption .small { font-size: 13px; }
+<script>
+// One audio element for every card: a card's button plays its clip, another card's stops it.
+const audio = new Audio();
+audio.preload = 'none';
+let current: HTMLButtonElement | null = null;
+const show = () => {
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.card .play')) {
+    const on = b === current && !audio.paused;
+    b.closest('.card')!.classList.toggle('playing', on);
+    b.setAttribute('aria-label', b.getAttribute('aria-label')!.replace(/^(Play|Pause)/, on ? 'Pause' : 'Play'));
+  }
+};
+for (const b of document.querySelectorAll<HTMLButtonElement>('.card .play')) {
+  b.addEventListener('click', () => {
+    if (b === current) { audio.paused ? audio.play() : audio.pause(); return; }
+    current = b;
+    audio.src = b.dataset.clip!;
+    audio.play();
+  });
+}
+audio.addEventListener('play', show);
+audio.addEventListener('pause', show);
+audio.addEventListener('ended', () => { audio.currentTime = 0; show(); });
+</script>
 
-.band-wrap { padding-bottom: 88px; }
+<style>
+.hero { padding-block: 72px 56px; display: flex; flex-direction: column; gap: 24px; max-width: 980px; }
+.lede { margin: 0; font-size: 20px; line-height: 1.5; max-width: 36em; }
+.buttons { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 4px; }
+.platforms { display: flex; flex-wrap: wrap; gap: 4px 28px; font: 13px var(--mono); color: var(--ink2); }
+
+.group { padding-block: 48px 64px; gap: 28px; }
+.cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 24px; }
+.card { border: 1.5px solid var(--ink); display: flex; flex-direction: column; min-width: 0; }
+.pic { position: relative; aspect-ratio: 16 / 10; border: 0; border-bottom: 1.5px solid var(--ink); }
+.pic-link { position: absolute; inset: 18px 18px 22px; display: flex; align-items: center; justify-content: center; }
+.pic img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; box-shadow: 0 0 0 1.5px var(--ink); }
+.play { position: absolute; right: 10px; bottom: 10px; width: 44px; height: 44px; padding: 0; border: 2px solid var(--wire-text); border-radius: 50%; background: var(--paper); color: var(--wire-text); display: grid; place-items: center; cursor: pointer; }
+.play:hover { background: var(--wire-text); color: var(--paper); }
+.playing .play { background: var(--wire); color: var(--ink); }
+.i-play { margin-left: 3px; }
+.i-pause, .playing .i-play { display: none; }
+.playing .i-pause { display: block; }
+.txt { padding: 14px 16px 16px; display: flex; flex-direction: column; gap: 2px; }
+.slug { font: 700 17px var(--mono); color: var(--ink); text-decoration: none; }
+.slug::after { content: ''; position: absolute; inset: 0; }
+.card { position: relative; }
+.card .play { z-index: 1; }
+.slug:hover { color: var(--wire-text); }
+.what { font-size: 16px; line-height: 1.4; }
+.clip { display: none; font: 12px var(--mono); color: var(--wire-text); }
+.playing .clip { display: block; }
+
+.band-wrap { padding-block: 16px 88px; }
 .band { --tap-y: 38px; border: 2px solid var(--ink); background: var(--tint); padding: 22px 24px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 48px; }
 .band-text { flex: 1 1 360px; display: flex; flex-direction: column; gap: 6px; min-width: 0; }
 .band-h { margin: 0; font-family: var(--display); font-weight: 700; font-size: 32px; line-height: 1.1; text-transform: uppercase; }
 .band p { margin: 0; font-size: 15px; color: var(--ink2); max-width: 36em; }
 .band :global(form) { flex: 1 1 400px; max-width: 540px; }
-
-.flow { margin: 0; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
-.diagram { overflow-x: auto; padding: 40px 30px; }
-.dg { display: block; width: 100%; min-width: 820px; max-width: 1100px; height: auto; }
-.dg .wire { fill: none; stroke: var(--wire); stroke-width: 2; }
-.dg .dashed { stroke-dasharray: 6 4; }
-.dg .head, .dg .node { fill: var(--wire); }
-.dg .block { fill: var(--paper); stroke: var(--ink); stroke-width: 2; }
-.dg .term { fill: var(--paper); stroke: var(--ink); stroke-width: 1.5; }
-.dg .flag { fill: none; stroke: var(--ink); stroke-width: 1.4; stroke-linejoin: round; }
-.dg text { fill: var(--ink); }
-.dg .t-term { font: 600 16px var(--display); letter-spacing: 0.06em; text-anchor: middle; }
-.dg .t-sub { font: 13px var(--body); fill: var(--ink2); text-anchor: middle; }
-.dg .t-sub.l { text-anchor: start; }
-.dg .t-des { font: 700 12px var(--mono); }
-.dg .t-flag { font: 700 10px var(--mono); text-anchor: middle; }
-.dg .t-block { font: 700 28px var(--display); }
-.dg .t-net { font: 700 11px var(--mono); letter-spacing: 0.06em; fill: var(--wire-text); text-anchor: middle; }
-.dg .t-net.l { text-anchor: start; }
-
-.notes { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 300px), 1fr)); gap: 28px 44px; }
-.notes li { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 14px; align-items: start; }
-.notes li > div { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
-.notes p { margin: 0; font-size: 16px; color: var(--ink2); }
-.flag-n { display: inline-grid; place-items: center; width: 28px; height: 26px; font: 700 11px/1 var(--mono); }
-.flag-n > * { grid-area: 1 / 1; }
-.flag-n span { padding-top: 8px; }
-
-.text { display: flex; flex-direction: column; gap: 16px; }
-.text p { margin: 0; color: var(--ink2); max-width: 40em; }
-.text .mono { font-size: 15px; color: var(--ink); }
-.parts { min-width: 900px; }
-.parts td { padding-block: 14px; vertical-align: middle; }
-.parts .item { width: 56px; text-align: center; }
-.ball { display: inline-flex; align-items: center; justify-content: center; width: 30px; height: 30px; box-sizing: border-box; border: 1.5px solid var(--ink); border-radius: 50%; font: 700 13px var(--mono); }
-.plugin { font-weight: 700; font-size: 15px; }
-.parts span.mono { font-size: 13px; }
-.links { text-align: right; white-space: nowrap; font-family: var(--display); font-weight: 600; font-size: 17px; letter-spacing: 0.06em; text-transform: uppercase; }
-.links a { display: inline-flex; align-items: center; min-height: 44px; text-underline-offset: 4px; }
-.links a + a { margin-left: 22px; }
-.parts td.more { color: var(--ink2); background-image: repeating-linear-gradient(-45deg, var(--hatch) 0 1px, transparent 1px 9px); }
-.more > span { background: var(--paper); padding: 2px 8px; }
-.foot { margin: 0; color: var(--ink2); font-size: 15px; max-width: 46em; }
-.foot .mono { font-size: 13px; }
-.machines { gap: 28px; }
-.brief { gap: 18px; }
-.brief p { margin: 0; max-width: 46em; }
-.last { padding-bottom: 96px; }
 </style>

@@ -50,6 +50,8 @@ jobs:
             {"plugin": "al-fx-quad", "machine": "qv", "toolset": "ClangCL", "targets": "plugin_qv_VST3 plugin_qv_Standalone lemustest_qv lemustest_fx", "tests": "lemustest_qv lemustest_fx", "package": "windows"},
             {"plugin": "em-drums-d", "machine": "drumulator", "toolset": "ClangCL", "targets": "plugin_drumulator_VST3 plugin_drumulator_Standalone lemustest_drumulator", "tests": "lemustest_drumulator", "package": "windows"},
             {"plugin": "ko-digital-1", "machine": "korgm1", "toolset": "ClangCL", "targets": "plugin_korgm1_VST3 plugin_korgm1_Standalone lemustest_korgm1", "tests": "lemustest_korgm1", "package": "windows"},
+            {"plugin": "al-drums-16", "machine": "hr16", "toolset": "ClangCL", "targets": "plugin_hr16_VST3 plugin_hr16_Standalone lemustest_hr16", "tests": "lemustest_hr16", "package": "windows"},
+            {"plugin": "al-drums-16b", "machine": "hr16b", "toolset": "ClangCL", "targets": "plugin_hr16b_VST3 plugin_hr16b_Standalone lemustest_hr16b", "tests": "lemustest_hr16b", "package": "windows"},
             {"plugin": "pr-dist-r", "machine": "rat", "toolset": "ClangCL", "targets": "plugin_rat_VST3 lemustest_rat lemustest_fx ratplugintest", "tests": "lemustest_rat lemustest_fx ratplugintest", "package": "windows"},
             {"plugin": "lemus-plugin-manager", "machine": "tb303", "toolset": "", "configure": "-DLEMUS_TOOLS=OFF", "targets": "lemus_manager lemustest_manager", "tests": "lemustest_manager", "package": "manager-windows"}
           ]'

@@ -1,11 +1,14 @@
 ---
-import { machines } from '../data/machines';
+// The site's header: the name, the Plugins menu (the same groups and order as the home page's
+// cards), About, Contribute, Support and Download.
+import { byGroup } from '../data/cards';
 
 interface Props {
   current?: string;
 }
 const { current } = Astro.props;
 const at = (page: string) => (current === page ? 'page' : undefined);
+const onPlugin = byGroup.some((g) => g.items.some((m) => m.slug === current));
 ---
 <header class="site">
 <div class="frame sheet">
@@ -13,10 +16,24 @@ const at = (page: string) => (current === page ? 'page' : undefined);
 <div class="col bar">
 <a href="/" class="word">Lemus</a>
 <nav aria-label="Main">
-<a href="/#plugins">Plugins</a>
-<a href="/#how">About</a>
-{machines.filter((m) => m.nav).map((m) => <a href={`/${m.slug}`} class="slug" aria-current={at(m.slug)}>{m.slug}</a>)}
-<a href="/contribute">Contribute</a>
+<div class="menu" data-menu>
+<button type="button" class="menu-btn" aria-expanded="false" aria-controls="plugin-menu" aria-current={onPlugin ? 'page' : undefined}>Plugins<svg aria-hidden="true" width="12" height="12" viewBox="0 0 14 14"><path d="M2 5L7 10L12 5" fill="none" stroke="currentColor" stroke-width="2"></path></svg></button>
+<div id="plugin-menu" class="panel" hidden>
+{byGroup.map((g) => (
+<div class="group">
+<div class="lbl">{g.title}</div>
+<ul>
+{g.items.map((m) => (
+<li><a href={`/${m.slug}`} aria-current={at(m.slug)}><span class="slug">{m.slug}</span><span class="what">{m.emulates} ({m.year})</span></a></li>
+))}
+</ul>
+</div>
+))}
+<a class="all" href="/#plugins">All plugins</a>
+</div>
+</div>
+<a href="/about" aria-current={at('about')}>About</a>
+<a href="/contribute" aria-current={at('contribute')}>Contribute</a>
 <a href="/support" aria-current={at('support')}>Support</a>
 <a href="/download" class="btn small">Download</a>
 </nav>
@@ -24,14 +41,53 @@ const at = (page: string) => (current === page ? 'page' : undefined);
 </div>
 </header>
 
+<script>
+for (const menu of document.querySelectorAll<HTMLElement>('[data-menu]')) {
+  const button = menu.querySelector<HTMLButtonElement>('.menu-btn')!;
+  const panel = menu.querySelector<HTMLElement>('.panel')!;
+  const set = (open: boolean) => {
+    panel.hidden = !open;
+    button.setAttribute('aria-expanded', String(open));
+  };
+  button.addEventListener('click', () => set(panel.hidden));
+  document.addEventListener('click', (e) => { if (!menu.contains(e.target as Node)) set(false); });
+  menu.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape' && !panel.hidden) { set(false); button.focus(); }
+  });
+  menu.addEventListener('focusout', (e) => { if (!menu.contains(e.relatedTarget as Node | null) && e.relatedTarget) set(false); });
+}
+</script>
+
 <style>
-.site { border-bottom: 1.5px solid var(--ink); }
+.site { border-bottom: 1.5px solid var(--ink); position: relative; z-index: 20; }
 .site .rail { align-items: flex-start; padding-top: 23px; }
-.bar { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 28px; padding-block: 14px; }
+.bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 48px; padding-block: 14px; }
 .word { min-height: 44px; display: inline-flex; align-items: center; color: var(--ink); text-decoration: none; font-family: var(--display); font-weight: 700; font-size: 30px; line-height: 1; letter-spacing: 0.1em; text-transform: uppercase; }
-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 28px; font-size: 16px; font-weight: 500; }
-nav a:not(.btn) { padding: 11px 0; color: var(--ink2); text-decoration: none; }
-nav a:not(.btn):hover { color: var(--ink); }
-nav a[aria-current='page'] { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--wire); text-decoration-thickness: 3px; text-underline-offset: 7px; }
-nav .slug { font-family: var(--mono); font-size: 14px; }
+nav { flex: 1 1 auto; display: flex; flex-wrap: wrap; align-items: center; gap: 2px 28px; font-size: 16px; font-weight: 500; }
+nav > .btn { margin-left: auto; }
+nav > a:not(.btn), .menu-btn { display: inline-flex; align-items: center; min-height: 44px; padding: 0; color: var(--ink2); text-decoration: none; }
+nav > a:not(.btn):hover, .menu-btn:hover { color: var(--ink); }
+nav > a[aria-current='page'], .menu-btn[aria-current='page'] { color: var(--ink); font-weight: 700; text-decoration: underline; text-decoration-color: var(--wire); text-decoration-thickness: 3px; text-underline-offset: 7px; }
+
+.menu { position: relative; }
+.menu-btn { gap: 7px; border: 0; background: none; font: inherit; cursor: pointer; }
+.menu-btn svg { transition: transform 0.15s; }
+.menu-btn[aria-expanded='true'] { color: var(--ink); }
+.menu-btn[aria-expanded='true'] svg { transform: rotate(180deg); }
+.panel { position: absolute; left: -18px; top: calc(100% + 12px); z-index: 30; width: 780px; max-width: calc(100vw - 32px); box-sizing: border-box; background: var(--paper); border: 2px solid var(--ink); box-shadow: 6px 6px 0 rgba(22, 26, 38, 0.12); display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); }
+.panel[hidden] { display: none; }
+.group { padding: 14px 0 10px; min-width: 0; }
+.group + .group { border-left: 1px solid var(--rule); }
+.group .lbl { padding: 0 18px 6px; }
+.group ul { list-style: none; margin: 0; padding: 0; }
+.group a { display: flex; flex-direction: column; padding: 7px 18px; color: var(--ink); text-decoration: none; line-height: 1.3; }
+.group a:hover { background: var(--tint); }
+.group a[aria-current='page'] { background: var(--paper2); }
+.slug { font: 700 14px var(--mono); }
+.what { font-size: 14px; color: var(--ink2); }
+.all { grid-column: 1 / -1; border-top: 1px solid var(--rule); padding: 10px 18px; font-size: 15px; }
+@media (max-width: 760px) {
+  .panel { position: fixed; left: 16px; right: 16px; top: 76px; width: auto; max-height: calc(100vh - 92px); overflow-y: auto; }
+  .group + .group { border-left: 0; border-top: 1px solid var(--rule); }
+}
 </style>

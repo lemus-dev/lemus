@@ -1,0 +1,39 @@
+// What the home page's cards and the header's Plugins menu show for each machine: its group, its
+// panel picture and the clip its card plays. The rest comes from machines.ts.
+import type { ImageMetadata } from 'astro';
+import { machines, type Machine } from './machines';
+import { shareImages } from './share';
+import drumulator from '../assets/em-drums-d/panel.webp';
+
+export type Group = 'synth' | 'drums' | 'fx';
+export const groups: [Group, string][] = [['synth', 'Synths'], ['drums', 'Drum machines'], ['fx', 'Effects']];
+
+export const groupOf = (m: Machine): Group =>
+  /drum/.test(m.type) ? 'drums' : /effect|pedal|preamp|reverb|delay|compressor|distortion/.test(m.type) ? 'fx' : 'synth';
+
+// The panel each card shows: the picture at the top of the machine's page.
+export const cardImages: Record<string, ImageMetadata | string> = { ...shareImages, 'em-drums-d': drumulator };
+
+// The first clip on each machine's page.
+export const cardClips: Record<string, { src: string; title: string }> = {
+  'ro-mono-303': { src: '/media/ro-mono-303/acidvoice-303_100.m4a', title: 'Cut off 100 %' },
+  'ro-drums-909': { src: '/media/ro-drums-909/factory-song.m4a', title: 'Factory song' },
+  'ro-drums-808': { src: '/media/ro-drums-808/rock.m4a', title: 'Rock' },
+  'ac-digital-vc': { src: '/media/ac-digital-vc/pad-e73.m4a', title: 'PowerStrnJ' },
+  'al-fx-quadgt': { src: '/media/al-fx-quadgt/dry.m4a', title: 'The guitar, dry' },
+  'ro-mono-101': { src: '/media/ro-mono-101/env-saw.m4a', title: 'ENV sweep' },
+  'pr-dist-r': { src: '/media/pr-dist-r/guitar-crunch.m4a', title: 'Guitar, crunch' },
+  'ob-poly-xp': { src: '/media/ob-poly-xp/strings.m4a', title: 'STRINGS1' },
+  'no-mono-bsr': { src: '/media/no-mono-bsr/demo.m4a', title: 'The built-in demo' },
+  'ko-mono-20': { src: '/media/ko-mono-20/bass.m4a', title: 'Bass' },
+  'al-fx-quad': { src: '/media/al-fx-quad/dry.m4a', title: 'The line, dry' },
+  'em-drums-d': { src: '/media/em-drums-d/seg45.m4a', title: 'Segment 45' },
+  'ko-digital-1': { src: '/media/ko-digital-1/piano.m4a', title: "Piano 8'" },
+};
+
+// Released machines by group, oldest machine first.
+export const byGroup = groups.map(([g, title]) => ({
+  group: g,
+  title,
+  items: machines.filter((m) => m.release && m.nav && groupOf(m) === g).sort((a, b) => a.year - b.year),
+}));

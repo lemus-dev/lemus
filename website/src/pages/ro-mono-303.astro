@@ -1,23 +1,14 @@
 ---
 import Base from '../layouts/Base.astro';
-import MachineTop from '../components/MachineTop.astro';
-import SampleList from '../components/SampleList.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
 import { bySlug } from '../data/machines';
 
 const m = bySlug('ro-mono-303');
-
-// The strip under the header: the page's sections, the one being read underlined.
-const sections = [
-  { id: 'download', label: 'Download' },
-  { id: 'hear', label: 'Hear it' },
-  { id: 'accuracy', label: 'In numbers' },
-  { id: 'service', label: 'Service' },
-  { id: 'differences', label: 'Differences' },
-  { id: 'made', label: 'How it was made' },
-  { id: 'roland', label: "Roland's software" },
-  { id: 'rom', label: 'ROM' },
-  { id: 'artwork', label: 'Artwork' },
-];
 
 // A scale for the In numbers charts: where a value sits, as a percentage of the axis.
 const at = (v: number, min: number, max: number) => `${((v - min) / (max - min)) * 100}%`;
@@ -26,60 +17,42 @@ const ticks = (min: number, max: number, step: number, label: (v: number) => str
 const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' ¢';
 ---
 <Base title="ro-mono-303 · Lemus" description="ro-mono-303 emulates the Roland TB-303 Bass Line: its original sequencer firmware on an emulated CPU, and its voice circuit modelled part by part. Free for macOS and Windows." current="ro-mono-303">
+<PluginTop machine={m}>
+<Fragment slot="data">
+<div><dt class="lbl">ROM image</dt><dd><span class="mono">d650c-133.ic8</span>, not included</dd></div>
+<div><dt class="lbl">SERVICE</dt><dd>The main board and switch board, every part where the service notes draw it, with the six trimmers and a scope, frequency counter and meter on each one's test point, and the part units differ in (CUT OFF's pot). <a href="/ro-mono-303/guide#service">SERVICE in the guide</a></dd></div>
+</Fragment>
+</PluginTop>
 
-<nav slot="sub" class="onpage" aria-label="On this page">
-<div class="frame sheet">
-<div class="col">
-<ol>
-{sections.map((s) => <li><a href={`#${s.id}`} class:list={{ red: s.id === 'differences' }}>{s.label}</a></li>)}
-</ol>
-</div>
-</div>
-</nav>
+<Panel src="/media/ro-mono-303/voice-mode.png" alt="ro-mono-303 in voice mode: the TB-303 panel with knobs, switches and keys, its brand marks' places left blank, and the plugin bar with SYNC and SERVICE" width={1200} height={640} caption={"ro-mono-303 as it opens without its ROM image, in voice mode."} views={[
+  { label: 'Inside', src: '/media/ro-mono-303/service.webp', alt: 'ro-mono-303 with SERVICE on: the TB-303\'s main board and switch board, TM3 FREQ highlighted, the scope on TP6 with the service notes\' adjustment under it, a frequency counter on the VCO, a meter on CV OUT, the six trimmers, all green: in spec, and under them the PARTS row, VR3 CUT OFF', width: 2400, height: 1216, caption: "SERVICE on the plugin's bar takes the panel off. Here <span class=\"mono\">TM3</span> FREQ is selected, so the scope is on <span class=\"mono\">TP6</span>, the filter, with the service notes' adjustment under it. Green on a trimmer's track means it's in spec, and PARTS under the trimmers has CUT OFF's pot, where units differ." },
+]} />
 
-<MachineTop machine={m}>
-<SampleList heading="Accent test" plugin="ro-mono-303" link={{ href: 'https://www.acidvoice.com/tb-3-vs-tb-303.htm', text: 'The real TB-303 on acidvoice.com' }} tracks={[
+<section id="hear" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="ro-mono-303" link={{ href: 'https://www.acidvoice.com/tb-3-vs-tb-303.htm', text: 'The real TB-303 on acidvoice.com' }} tracks={[
   { src: '/media/ro-mono-303/acidvoice-303_100.m4a', title: 'Cut off 100 %', detail: 'RESONANCE 100 %, ACCENT 100 %' },
   { src: '/media/ro-mono-303/acidvoice-303_60.m4a', title: 'Cut off 60 %', detail: 'RESONANCE 100 %, ACCENT 100 %' },
   { src: '/media/ro-mono-303/acidvoice-303_0_0.m4a', title: 'Cut off 0 %', detail: 'RESONANCE 0 %, ACCENT 100 %' },
 ]} />
-<Fragment slot="data">
-<div><dt class="lbl">ROM image</dt><dd><span class="mono">d650c-133.ic8</span>, not included</dd></div>
-</Fragment>
-</MachineTop>
-
-<section class="sheet">
-<div class="col sec">
-<figure class="panel">
-<div class="mount">
-<div class="pin">
-<img src="/media/ro-mono-303/voice-mode.png" alt="ro-mono-303 in voice mode: the TB-303 panel with knobs, switches and keys, its brand marks' places left blank, and the plugin bar with SYNC and SERVICE" width="1200" height="640">
-<span class="leader" style="left: 40.8%; top: -24px; height: calc(15% + 24px)" aria-hidden="true"></span>
-<span class="target" style="left: 40.8%; top: 15%" aria-hidden="true"></span>
-<span class="balloon" style="left: 40.8%; top: -56px" aria-hidden="true">A2</span>
-<span class="leader" style="left: 59%; top: 74%; height: calc(26% + 24px)" aria-hidden="true"></span>
-<span class="target" style="left: 59%; top: 74%" aria-hidden="true"></span>
-<span class="balloon" style="left: 59%; top: calc(100% + 24px)" aria-hidden="true">A1</span>
-</div>
-</div>
-<figcaption class="caption">
-<div class="row"><span class="key">A1</span><span><strong>Sequencer.</strong> The CPU, IC8, runs its original program from <span class="mono">d650c-133.ic8</span>.</span></div>
-<div class="row"><span class="key">A2</span><span><strong>Voice.</strong> Modelled part by part from the service notes.</span></div>
-<div class="row"><span class="fig">FIG. 1</span><span>Voice mode: the panel with its brand marks' places left blank, and the plugin bar with SYNC and SERVICE.</span></div>
-</figcaption>
-</figure>
+<p class="note">acidvoice.com has recordings of a real TB-303 playing an accent test at three knob settings; these are ro-mono-303 playing the same pattern at the same settings, with no effects. It is set to match that unit: VR3 CUT OFF in SERVICE at <span class="mono">2.05 kHz</span> and DECAY <span class="mono">65 %</span> (the site doesn't give DECAY). At 100 %, RESONANCE is 98 %, matched to that unit by ear; at 60 %, CUT OFF is 51 %, where its filter sits where that unit's does at 60 %.</p>
 </div>
 </section>
 
-<section id="accuracy" class="sheet">
+<section id="made" class="sheet">
 <div class="col sec">
-<div class="numbers-head">
-<h2 class="h2 tap">In numbers</h2>
-<p class="dim">Measured note by note against 400 notes recorded from a real TB-303. Method: <a href="#made">How it was made</a>.</p>
-<p class="dim small">The clips at the top: acidvoice.com has recordings of a real TB-303 playing an accent test at three knob settings; these are ro-mono-303 playing the same pattern at the same settings, with no effects. It is set to match that unit: VR3 CUT OFF in SERVICE at <span class="mono">2.05 kHz</span> and DECAY <span class="mono">65 %</span> (the site doesn't give DECAY). At 100 %, RESONANCE is 98 %, matched to that unit by ear; at 60 %, CUT OFF is 51 %, where its filter sits where that unit's does at 60 %.</p>
-</div>
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">Measured note by note against 400 notes recorded from a real TB-303.</p>
 
 <div class="numbers">
+<div class="measure">
+<div class="figure">
+<div class="big">16 / 16</div>
+<div class="what">service-note checks in spec</div>
+<div class="dim small">e.g. two octaves at 4.0005 : 1, spec 4 : 1 ± 0.5 %</div>
+</div>
+</div>
 <div class="measure">
 <div class="figure">
 <div class="big">4.89</div>
@@ -133,54 +106,7 @@ const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + 
 </div>
 </div>
 </div>
-</div>
-</section>
 
-<section id="service" class="sheet">
-<div class="col sec">
-<div class="service-head">
-<div class="text">
-<h2 class="h2 tap">Take the panel off</h2>
-<p class="dim">The main board and switch board, every part where the service notes draw it, with the six trimmers and a scope, frequency counter and meter on each one's test point, and the part units differ in (CUT OFF's pot). <a href="/ro-mono-303/guide#service">SERVICE in the guide</a></p>
-</div>
-<div class="stamp">
-<div><span class="count">16 / 16</span> <span class="spec">In spec</span></div>
-<div class="checks">service-note checks</div>
-<div class="dim tiny">e.g. two octaves at 4.0005 : 1, spec 4 : 1 ± 0.5 %</div>
-</div>
-</div>
-<figure class="shot">
-<div class="mount">
-<img src="/media/ro-mono-303/service.webp" alt="ro-mono-303 with SERVICE on: the TB-303's main board and switch board, TM3 FREQ highlighted, the scope on TP6 with the service notes' adjustment under it, a frequency counter on the VCO, a meter on CV OUT, the six trimmers, all green: in spec, and under them the PARTS row, VR3 CUT OFF" width="2400" height="1216" loading="lazy">
-</div>
-<figcaption class="caption"><div class="row"><span class="fig">FIG. 2</span><span><span class="mono">TM3</span> FREQ selected: the scope goes to <span class="mono">TP6</span>, the filter, with the service notes' adjustment under it. Green on a trimmer's track is the service notes' spec. Under the trimmers, PARTS has CUT OFF's pot, where units differ.</span></div></figcaption>
-</figure>
-</div>
-</section>
-
-<section id="differences" class="sheet">
-<div class="col sec">
-<h2 class="h2 tap red">What is still different</h2>
-<dl class="diffs">
-<div><dt>Accented low notes</dt><dd>Low in CUT OFF, both real units lose a band around 260–330 Hz on accented notes, up to 16 dB on one harmonic, that ro-mono-303 keeps. Plain notes match.</dd></div>
-<div><dt>The accent's sweep</dt><dd>Fitted to one unit at one setting, ACCENT and RESONANCE full. There its accents peak within −70 to +30 cents of the real ones.</dd></div>
-<div><dt>Loud accents</dt><dd>Both real units flatten their loudest accents; the BA662 VCA chip, as reverse engineered, doesn't. Its output is limited to match, but why the real chip does this isn't known.</dd></div>
-<div><dt>The start of a note</dt><dd>Against Din Sync's unit, brightness in the first 0.1 s is about 25 % off. Two takes of that unit differ by about 2 %.</dd></div>
-<div><dt>Units differ</dt><dd>With CUT OFF and RESONANCE full, Din Sync's unit tops out at about 1.4 kHz; Whittle gives about 2.5 kHz as typical. VR3 CUT OFF in SERVICE (1.2 to 3 kHz, 2.3 kHz by default) and the trimmers cover the spread.</dd></div>
-</dl>
-<div id="help" class="help">
-<div class="help-text">
-<h3 class="h3">Own a TB-303?</h3>
-<p>Recordings of real units close these gaps and go into blind A/B tests here, published under CC BY 4.0 with your name.</p>
-</div>
-<a href="/ro-mono-303/record" class="btn red">What to record</a>
-</div>
-</div>
-</section>
-
-<section id="made" class="sheet">
-<div class="col sec">
-<h2 class="h2 tap">How it was made</h2>
 <ol class="steps">
 <li>
 <div class="step-n">01</div>
@@ -217,12 +143,25 @@ const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + 
 </div>
 </section>
 
-<section id="roland" class="sheet">
-<div class="col sec">
-<div class="text">
-<h2 class="h2 tap">Roland's TB-303 software</h2>
-<p class="dim">Measured against the same 400 real notes, with the same MIDI and knob positions, using its "Simple Saw" patch with no drive or delay.</p>
+
+<Fold id="accuracy" heading="Accuracy" summary="We know of 5 places where ours still differs from a real one." open big>
+<dl class="diffs">
+<div><dt>Accented low notes</dt><dd>Low in CUT OFF, both real units lose a band around 260–330 Hz on accented notes, up to 16 dB on one harmonic, that ro-mono-303 keeps. Plain notes match.</dd></div>
+<div><dt>The accent's sweep</dt><dd>Fitted to one unit at one setting, ACCENT and RESONANCE full. There its accents peak within −70 to +30 cents of the real ones.</dd></div>
+<div><dt>Loud accents</dt><dd>Both real units flatten their loudest accents; the BA662 VCA chip, as reverse engineered, doesn't. Its output is limited to match, but why the real chip does this isn't known.</dd></div>
+<div><dt>The start of a note</dt><dd>Against Din Sync's unit, brightness in the first 0.1 s is about 25 % off. Two takes of that unit differ by about 2 %.</dd></div>
+<div><dt>Units differ</dt><dd>With CUT OFF and RESONANCE full, Din Sync's unit tops out at about 1.4 kHz; Whittle gives about 2.5 kHz as typical. VR3 CUT OFF in SERVICE (1.2 to 3 kHz, 2.3 kHz by default) and the trimmers cover the spread.</dd></div>
+</dl>
+<div id="help" class="help">
+<div class="help-text">
+<h3 class="h3">Own a TB-303?</h3>
+<p>Recordings of real units close these gaps and go into blind A/B tests here, published under CC BY 4.0 with your name.</p>
 </div>
+<a href="/ro-mono-303/record" class="btn red">What to record</a>
+</div>
+</Fold>
+
+<Fold id="roland" heading="Roland's TB-303 software" summary={'Measured against the same 400 real notes, with the same MIDI and knob positions, using its "Simple Saw" patch with no drive or delay.'}>
 <div class="table-box">
 <table class="table versus">
 <caption>Mean difference from the real unit, saw / square. Lower is closer. ¢ = cents.</caption>
@@ -236,84 +175,24 @@ const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + 
 </div>
 <p class="dim">Note by note, ro-mono-303 is the closer of the two on 70–89 % of notes, depending on the measure. ro-mono-303 was calibrated on these recordings; Roland's software wasn't.</p>
 <p class="dim small">Measured with Roland's TB-303 software 1.0.9, KEYBOARD on, POSITION LOCK off.</p>
-</div>
-</section>
+</Fold>
 
-<section id="rom" class="sheet">
-<div class="col sec brief">
-<h2 class="h2 tap">ROM image and voice mode</h2>
-<p class="dim">The sequencer is a program in the CPU's 2 KB mask ROM, Roland's copyrighted work, so it isn't included. With the ROM image, <span class="mono">d650c-133.ic8</span> from MAME's tb303 set, ro-mono-303 runs it on an emulated CPU. Without it, ro-mono-303 runs in voice mode: the same voice over MIDI, with no sequencer. <a href="/ro-mono-303/guide#first-start">The ROM and voice mode</a></p>
-</div>
-</section>
+<RomArtwork machine={m} heading="ROM image and voice mode">
+<p>The sequencer is a program in the CPU's 2 KB mask ROM, Roland's copyrighted work, so it isn't included. With the ROM image, <span class="mono">d650c-133.ic8</span> from MAME's tb303 set, ro-mono-303 runs it on an emulated CPU. Without it, ro-mono-303 runs in voice mode: the same voice over MIDI, with no sequencer. <a href="/ro-mono-303/guide#first-start">The ROM and voice mode</a></p>
+</RomArtwork>
 
-<section id="artwork" class="sheet">
-<div class="col sec brief last">
-<h2 class="h2 tap">Panel artwork</h2>
-<p class="dim">Roland's logo and the model names are trademarks, so their four places on the panel are blank. Each place takes an SVG or PNG file of your own, named <span class="mono">ro-mono-303-maker</span> and so on, in the ROM folder: drawn yourself, or generated with an AI tool such as Claude or ChatGPT. <a href="/ro-mono-303/guide#artwork">Panel artwork</a></p>
-</div>
-</section>
-
+<Changes machine={m} />
 </Base>
 
-<script>
-// Underline the strip's link for the section being read: the last whose top has passed under the
-// strip, or the last of all at the foot of the page.
-const links = [...document.querySelectorAll<HTMLAnchorElement>('.onpage a')];
-const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
-const strip = document.querySelector<HTMLElement>('.onpage ol')!;
-let current = -2;
-function mark() {
-  let i = -1;
-  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 80) i = j; });
-  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) i = targets.length - 1;
-  if (i === current) return;
-  current = i;
-  links.forEach((a, j) => { if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current'); });
-  // Bring the link into view along the strip only. scrollIntoView would also scroll the page, up
-  // by the scroll padding, since the stuck strip sits inside it.
-  const a = links[i];
-  if (!a) return;
-  const r = a.getBoundingClientRect(), s = strip.getBoundingClientRect();
-  if (r.left < s.left) strip.scrollLeft += r.left - s.left;
-  else if (r.right > s.right) strip.scrollLeft += r.right - s.right;
-}
-let frame = 0;
-const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
-addEventListener('scroll', later, { passive: true });
-addEventListener('resize', later);
-mark();
-</script>
-
 <style>
-:global(html) { scroll-padding-top: 64px; }
-
-.onpage { position: sticky; top: 0; z-index: 10; background: var(--paper); border-bottom: 1px solid var(--rule); }
-.onpage ol { list-style: none; margin: 0; padding: 0; display: flex; gap: 30px; overflow-x: auto; white-space: nowrap; scrollbar-width: none; }
-.onpage ol::-webkit-scrollbar { display: none; }
-.onpage a { display: inline-flex; align-items: center; min-height: 46px; box-sizing: border-box; padding-top: 3px; border-bottom: 3px solid transparent; color: var(--ink2); text-decoration: none; font-size: 15px; font-weight: 500; }
-.onpage a:hover { color: var(--ink); }
-.onpage a[aria-current] { color: var(--ink); border-bottom-color: var(--wire); }
-.onpage a.red[aria-current] { border-bottom-color: var(--red); }
-
-
-
-.panel { margin: 0; display: flex; flex-direction: column; gap: 16px; }
-.panel .mount { padding: 58px 24px; }
-.pin { position: relative; }
-.panel .balloon { width: 34px; height: 34px; font-size: 12px; }
-.caption strong { color: var(--ink); font-weight: 600; }
-.caption .mono { font-size: 13px; color: var(--ink); }
-
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
 .text { display: flex; flex-direction: column; gap: 18px; min-width: 0; max-width: 48em; }
 .text p { margin: 0; }
-.out { align-self: start; color: var(--wire-text); border-color: var(--wire); }
 .small { font-size: 15px; }
-.tiny { font-size: 13px; }
 .mono { font-size: 0.9em; color: var(--ink); }
 
-.numbers-head { display: flex; flex-direction: column; gap: 18px; }
-.numbers-head p { margin: 0; font-size: 16px; }
-.numbers { display: flex; flex-direction: column; margin-top: -8px; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
 .measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
 .measure + .measure { border-top: 1px solid var(--rule); }
 .figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
@@ -340,14 +219,7 @@ mark();
 .span { height: 10px; box-sizing: border-box; border: 1.5px solid var(--ink); background-image: repeating-linear-gradient(-45deg, var(--hatch) 0 1px, transparent 1px 5px); }
 .span.ours { border: 0; background: var(--wire); }
 
-.service-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: end; gap: 28px; }
-.service-head .text { flex: 1 1 480px; max-width: 46em; }
-.stamp { border: 4px double var(--green); color: var(--green); padding: 12px 20px 14px; display: flex; flex-direction: column; gap: 2px; max-width: 100%; box-sizing: border-box; }
-.count { font: 700 44px/1.05 var(--display); white-space: nowrap; }
-.spec { margin-left: 8px; font-family: var(--display); font-weight: 700; font-size: 21px; letter-spacing: 0.1em; text-transform: uppercase; }
-.checks { font-size: 15px; color: var(--ink); }
-.shot { margin: 0; display: flex; flex-direction: column; gap: 14px; }
-.shot .mount { padding: 24px; }
+.caption .mono { font-size: 13px; color: var(--ink); }
 
 .diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
 .diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
@@ -375,8 +247,4 @@ mark();
 .versus tbody th { font-weight: 400; }
 .versus .ours { background: var(--tint); color: var(--wire-text); font-weight: 700; }
 .versus .ours th { font-weight: 700; font-size: 15px; color: var(--wire-text); }
-.sec > p { margin: 0; max-width: 52em; }
-.brief { gap: 18px; }
-.brief p { margin: 0; max-width: 46em; }
-.last { padding-bottom: 96px; }
 </style>

@@ -1,0 +1,11 @@
+{
+  "hr16.lemus": {
+    "label": "al-drums-16",
+    "plugin": "al-drums-16",
+    "names": {
+      "volume": "Volume",
+      "slider": "Select",
+      "sync": "Sync"
+    }
+  }
+}
