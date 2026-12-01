@@ -29,6 +29,8 @@ export const cardClips: Record<string, { src: string; title: string }> = {
   'al-fx-quad': { src: '/media/al-fx-quad/dry.m4a', title: 'The line, dry' },
   'em-drums-d': { src: '/media/em-drums-d/seg45.m4a', title: 'Segment 45' },
   'ko-digital-1': { src: '/media/ko-digital-1/piano.m4a', title: "Piano 8'" },
+  'al-drums-16': { src: '/media/al-drums-16/demo-song.m4a', title: 'The demo song' },
+  'al-drums-16b': { src: '/media/al-drums-16b/demo-song.m4a', title: 'The demo song' },
 };
 
 // Released machines by group, oldest machine first.

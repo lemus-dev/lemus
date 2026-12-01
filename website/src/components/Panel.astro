@@ -80,7 +80,7 @@ for (const box of document.querySelectorAll<HTMLElement>('[data-views]')) {
 .thumbs { display: flex; gap: 12px; flex: none; }
 .thumb { width: 132px; padding: 0; border: 0; background: none; color: var(--ink2); font: inherit; cursor: pointer; display: flex; flex-direction: column; gap: 6px; text-align: left; }
 .tpic { height: 82px; box-sizing: border-box; border: 1.5px solid var(--rule); background: var(--paper2); padding: 6px; display: grid; place-items: center; }
-.tpic img { display: block; max-width: 100%; max-height: 100%; width: auto; height: auto; }
+.tpic img { display: block; max-width: 100%; max-height: 67px; width: auto; height: auto; } /* 82 px less the border and padding: a percentage doesn't resolve in the grid cell, and tall views overflowed */
 .tl { font-size: 14px; font-weight: 500; }
 .thumb:hover .tpic { border-color: var(--ink); }
 .thumb:hover .tl { color: var(--ink); }
@@ -92,5 +92,6 @@ for (const box of document.querySelectorAll<HTMLElement>('[data-views]')) {
   .mount { padding: 12px; }
   .thumb { width: 96px; }
   .tpic { height: 62px; }
+  .tpic img { max-height: 47px; }
 }
 </style>

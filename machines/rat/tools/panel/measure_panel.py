@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Measure the 1984 ProCo RAT "White Face" from photos and write docs/panel.json.
 
-Usage (from the machine folder):  ../../.venv/bin/python -I tools/panel/measure_panel.py [--overlay OUT.png] [--rect OUT.png]
+Usage (from the machine folder):  ../../.venv/bin/python -I tools/panel/measure_panel.py [--overlay OUT.png] [--rect OUT.png] [--rear-rect OUT.png]
 
 Photos (private/docs/photos/whiteface/, sellers' photos, reference only; sources.md there):
 - top_orig1984_rv103889534.jpg: a 1984 original (serial RT-024885, pots dated 1984 week 31), shot
@@ -41,6 +41,8 @@ TOP = "top_orig1984_rv103889534.jpg"
 GUT = "gut_orig1984_rv102019119.jpg"
 FRONT = "front_orig1985_rv87589066.jpg"
 SIDE = "side_orig_rv99143823.jpg"
+FOOT = "top_orig1985_rv98217840.jpg"    # a close top view: the footswitch's rings
+REAR = "rear_orig1985_rv87589066.jpg"   # the rear face from above and behind: IN / +9V / OUT
 OUT = os.path.join(ROOT, "docs/panel.json")
 
 F35 = 26.0                      # EXIF FocalLengthIn35mmFormat of TOP
@@ -327,9 +329,226 @@ def front_face(width_mm):
             "note": "the face spans the top plate's width; z from the top plate's front bend down to the base"}
 
 
+def footswitch_rings():
+    """The footswitch's rings, from FOOT's close top view, as fractions of the nut's outer radius
+    (the bezel the top photo measures): the nut's outer edge fitted as a circle, then median radial
+    profiles over the two rear quadrants, which the plunger (leaning to the front) leaves clear.
+    Outwards from the plunger: the bushing's bright chrome ring, a dark groove, the nut's satin face,
+    its knurled edge."""
+    g = ndimage.gaussian_filter(np.asarray(load(FOOT).convert("L")).astype(float), 1.2)
+    at_ = lambda x, y: ndimage.map_coordinates(g, [np.atleast_1d(y), np.atleast_1d(x)], order=1)   # noqa: E731
+    gx, gy, rg = 1392.0, 2190.0, 190.0                    # a guess at the nut's centre and radius, px
+    pts = []
+    for deg in np.arange(0, 360, 2):
+        t_ = math.radians(deg)
+        rr = np.arange(1.4 * rg, 0.7 * rg, -0.5)          # from the plate inwards
+        p_ = at_(gx + rr * math.sin(t_), gy - rr * math.cos(t_))
+        hit = np.where(p_ > np.median(p_[:20]) + 60)[0]
+        if len(hit):
+            pts.append((gx + rr[hit[0]] * math.sin(t_), gy - rr[hit[0]] * math.cos(t_)))
+    A = np.array(pts)
+    c = [gx, gy, rg]
+    for _ in range(4):
+        f = lambda c_: np.hypot(A[:, 0] - c_[0], A[:, 1] - c_[1]) - c_[2]   # noqa: E731
+        c = optimize.least_squares(f, c, loss="soft_l1", f_scale=2).x
+        A = A[np.abs(f(c)) < max(3.0, 2.5 * np.median(np.abs(f(c))))]
+    cx, cy, R = c
+    fr = np.arange(0.0, 1.0, 0.005)
+
+    def cross(prof, i0, i1, level):
+        step = 1 if i1 > i0 else -1
+        for i in range(i0, i1, step):
+            if (prof[i] - level) * (prof[i + step] - level) <= 0:
+                return float(fr[i] + (level - prof[i]) / (prof[i + step] - prof[i]) * (fr[i + step] - fr[i]))
+
+    quads = []
+    for a0, a1 in ((0, 90), (270, 360)):
+        prof = np.median([at_(cx + fr * R * math.sin(math.radians(d)), cy - fr * R * math.cos(math.radians(d)))
+                          for d in np.arange(a0, a1, 1.0)], axis=0)
+        ix = lambda f_: int(round(f_ / 0.005))   # noqa: E731
+        gi = ix(0.66) + int(np.argmin(prof[ix(0.66):ix(0.80)]))           # the groove's bottom
+        bi = ix(0.58) + int(np.argmax(prof[ix(0.58):gi]))                 # the bushing's brightest
+        face = float(np.median(prof[gi + ix(0.04):ix(0.88)]))
+        ki = ix(0.88) + int(np.argmax(prof[ix(0.88):ix(0.995)]))           # the knurl's brightest
+        quads.append({"bushing_out": cross(prof, bi, gi, (prof[bi] + prof[gi]) / 2),
+                      "groove_out": cross(prof, gi, ki, (prof[gi] + face) / 2),
+                      "knurl_in": cross(prof, gi + ix(0.04), ki, (face + prof[ki]) / 2),
+                      "levels": [round(float(prof[bi])), round(float(prof[gi])), round(face), round(float(prof[ki]))]})
+    mean = lambda k: round(float(np.mean([q[k] for q in quads])), 3)   # noqa: E731
+    return {"source": FOOT, "nut_r_px": round(float(R), 1), "bushing_r_frac": mean("bushing_out"),
+            "groove_r_frac": mean("groove_out"), "knurl_r_frac": mean("knurl_in"),
+            "levels_bushing_groove_face_knurl": [q["levels"] for q in quads],
+            "per_quadrant": [{k: round(v, 3) for k, v in q.items() if k != "levels"} for q in quads],
+            "note": "radii as fractions of the nut's outer radius (bezel_d / 2); grey levels of the rear quadrants"}
+
+def homography(src, dst):
+    """The 3 x 3 homography taking the four points `src` to `dst` (DLT)."""
+    A = []
+    for (x, y), (u, v) in zip(src, dst):
+        A.append([x, y, 1, 0, 0, 0, -u * x, -u * y, -u])
+        A.append([0, 0, 0, x, y, 1, -v * x, -v * y, -v])
+    h = np.linalg.svd(np.array(A, float))[2][-1]
+    return (h / h[-1]).reshape(3, 3)
+
+
+def apply_h(H, pts):
+    p = np.c_[np.asarray(pts, float), np.ones(len(pts))] @ H.T
+    return p[:, :2] / p[:, 2:]
+
+
+def circle_fit(A, c0):
+    A = np.asarray(A, float)
+    c = list(c0)
+    for _ in range(3):
+        f = lambda c_: np.hypot(A[:, 0] - c_[0], A[:, 1] - c_[1]) - c_[2]   # noqa: E731
+        c = optimize.least_squares(f, c, loss="soft_l1", f_scale=2).x
+        A = A[np.abs(f(c)) < max(3.0, 2.5 * np.median(np.abs(f(c))))]
+    return c, len(A), float(np.sqrt((f(c) ** 2).mean()))
+
+
+def rear_face(width_mm, height_mm):
+    """The rear face, from REAR: taken from above and behind, so it is rectified by a homography
+    that takes the printed legend box's corners (its stroke centre lines, fitted) to a rectangle.
+    The rectangle's aspect comes from the shell: the rear face is the same U-shell as the front, as
+    tall from the top plate's bend to the base (height_mm, the front face's) between the cheeks'
+    outer faces (width_mm apart, as on the top). Then, on the rectified face (20 px/mm; x from the
+    left cheek's outer face as seen from behind, y down from the bend): the box, its dividers and
+    strokes, the legends' ink boxes, and each jack's washer (the +9V jack: its nut), fitted as a
+    circle over its upper half (nothing standing proud of the face shows past it there) and the
+    hole's width across."""
+    im = load(REAR)
+    g = ndimage.gaussian_filter(np.asarray(im.convert("L")).astype(float), 1.0)
+
+    def peak_near(prof, i0, i1):
+        seg = prof[i0:i1]
+        j = int(np.argmax(seg))
+        if seg[j] < 120:
+            return None
+        half = (seg[j] + np.median(seg)) / 2
+        lo = hi = j
+        while lo > 0 and seg[lo - 1] > half:
+            lo -= 1
+        while hi < len(seg) - 1 and seg[hi + 1] > half:
+            hi += 1
+        w = seg[lo:hi + 1] - half
+        return i0 + float((np.arange(lo, hi + 1) * w).sum() / w.sum())
+
+    def fit_line(samples):
+        P_ = np.array([s_ for s_ in samples if s_[1] is not None])
+        m, b = np.polyfit(P_[:, 0], P_[:, 1], 1)
+        keep = np.abs(P_[:, 1] - (m * P_[:, 0] + b)) < 3
+        return np.polyfit(P_[keep, 0], P_[keep, 1], 1)
+
+    # the box's lines: y = m x + b (top, bottom); x = m y + b (left, the dividers, right); guesses from the photo
+    hl = [fit_line([(x, peak_near(g[:, int(x) - 2:int(x) + 3].mean(1), int(y0 + (x - 600) * 0.0213) - 40, int(y0 + (x - 600) * 0.0213) + 40))
+                    for x in np.linspace(640, 2180, 40)]) for y0 in (1882, 2123)]
+    vl = [fit_line([(y, peak_near(g[int(y) - 2:int(y) + 3, :].mean(0), int(x0 + (y - 1950) * sl) - 40, int(x0 + (y - 1950) * sl) + 40))
+                    for y in np.linspace(1920, 2100, 25)]) for x0, sl in ((568, 0.14), (1125, 0.034), (1680, -0.05), (2247, -0.15))]
+
+    def corner(h, v):
+        y = (h[0] * v[1] + h[1]) / (1 - h[0] * v[0])
+        return [v[0] * y + v[1], y]
+    src = [corner(hl[0], vl[0]), corner(hl[0], vl[3]), corner(hl[1], vl[3]), corner(hl[1], vl[0])]
+    H1 = homography(src, [[0, 0], [1000, 0], [1000, 1000], [0, 1000]])
+
+    def cross(prof, i0, i1, lo, hi):
+        lvl = (lo + hi) / 2
+        st = 1 if i1 > i0 else -1
+        for i in range(i0, i1, st):
+            if (prof[i] - lvl) * (prof[i + st] - lvl) <= 0:
+                return i + (lvl - prof[i]) / (prof[i + st] - prof[i]) * st
+    g2 = ndimage.gaussian_filter(g, 1.0)
+    cheeks = []                       # the cheeks' outer faces, in rows clear of the foam the pedal stands on
+    for y in (1780, 1820, 1860, 1900, 1940, 1980, 2020):
+        row = g2[y - 4:y + 5, :].mean(0)
+        cheeks.append((cross(row, 20, 300, np.median(row[0:40]), np.median(row[150:250])), y,
+                       cross(row, 2950, 2650, np.median(row[2900:2960]), np.median(row[2730:2745]))))
+    C_ = np.array(cheeks)
+    ul = float(np.median(apply_h(H1, C_[:, :2])[:, 0]))
+    ur = float(np.median(apply_h(H1, C_[:, [2, 1]])[:, 0]))
+    ends = []                         # the bend's highlight; the base's lit edge after the dark band over it
+    for x in range(650, 2350, 100):
+        col = g2[:, x - 15:x + 16].mean(1)
+        yt = 1615 + int(np.argmax(col[1615:1700]))
+        dk = 2560 + int(np.argmin(col[2560:2680]))
+        ends.append((x, yt, cross(col, dk, dk + 140, col[dk], np.median(col[dk + 90:dk + 140]))))
+    E_ = np.array(ends)
+    vt = float(np.median(apply_h(H1, E_[:, :2])[:, 1]))
+    vb = float(np.median(apply_h(H1, E_[:, [0, 2]])[:, 1]))
+    s_u = (ur - ul) / width_mm                                   # box units a mm across
+    aspect = height_mm / width_mm * (ur - ul) / (vb - vt)        # the box's height / width
+    P_ = 20.0
+    # the rectified face: photo point = H^-1 (face mm * P)
+    S_ = np.array([[P_ / s_u, 0, -ul * P_ / s_u], [0, P_ * aspect / s_u, -vt * P_ * aspect / s_u], [0, 0, 1]])
+    Hf = S_ @ H1
+    Hi = np.linalg.inv(Hf)
+    Wp, Hp = int(width_mm * P_) + 40, int(height_mm * P_) + 60
+    yy, xx = np.mgrid[0:Hp, 0:Wp]
+    q = np.c_[xx.ravel(), yy.ravel(), np.ones(xx.size)] @ Hi.T
+    R = ndimage.map_coordinates(g, [q[:, 1] / q[:, 2], q[:, 0] / q[:, 2]], order=1).reshape(Hp, Wp)
+    mm2 = lambda pt: apply_h(Hf, [pt])[0] / P_   # noqa: E731
+    tl, tr, br, bl = (mm2(c_) for c_ in src)
+    box = {"x0": (tl[0] + bl[0]) / 2, "x1": (tr[0] + br[0]) / 2, "y0": (tl[1] + tr[1]) / 2, "y1": (bl[1] + br[1]) / 2}
+    divs = [float((mm2(corner(hl[0], vl[i]))[0] + mm2(corner(hl[1], vl[i]))[0]) / 2) for i in (1, 2)]
+
+    def hm(prof):
+        on = np.where(prof > (np.median(prof) + prof.max()) / 2)[0]
+        return (on[-1] - on[0] + 1) / P_ if len(on) else None
+    sw = [hm(R[int((yl - 1) * P_):int((yl + 1) * P_), int(xm * P_)]) for xm in np.linspace(box["x0"] + 3, box["x1"] - 3, 12) for yl in (box["y0"], box["y1"])]
+    sw += [hm(R[int(ym * P_), int((xl - 1) * P_):int((xl + 1) * P_)]) for xl in (box["x0"], *divs, box["x1"]) for ym in np.linspace(box["y0"] + 2, box["y1"] - 2, 6)]
+    labels = []
+    for (a_, b_), text in zip(((box["x0"], divs[0]), (divs[0], divs[1]), (divs[1], box["x1"])), ("IN", "+ 9V", "OUT")):   # as printed: a gap after the +
+        x0_, x1_, y0_, y1_ = int((a_ + 0.8) * P_), int((b_ - 0.8) * P_), int((box["y0"] + 0.8) * P_), int((box["y1"] - 0.8) * P_)
+        ys_, xs_ = np.nonzero(ndimage.binary_opening(ndimage.gaussian_filter(R[y0_:y1_, x0_:x1_], 1.0) > 120, np.ones((2, 2))))
+        labels.append({"text": text, "x0": round((xs_.min() + x0_) / P_, 2), "x1": round((xs_.max() + 1 + x0_) / P_, 2),
+                       "y0": round((ys_.min() + y0_) / P_, 2), "y1": round((ys_.max() + 1 + y0_) / P_, 2)})
+    jacks = []
+    Rs = ndimage.gaussian_filter(R, 1.0)
+    oy = int((box["y1"] + 1) * P_)
+    lab, n = ndimage.label(ndimage.binary_fill_holes(ndimage.binary_closing(Rs[oy:] > 50, np.ones((7, 7)))))
+    sizes = ndimage.sum(np.ones_like(lab), lab, range(1, n + 1))
+    big = sorted((np.argsort(-sizes)[:3] + 1), key=lambda i: ndimage.center_of_mass(lab == i)[1])
+    for i, name in zip(big, ("in", "dc", "out")):
+        sl_ = ndimage.find_objects((lab == i).astype(int))[0]
+        cy, cx = (sl_[0].start + sl_[0].stop) / 2 + oy, (sl_[1].start + sl_[1].stop) / 2
+        r0 = (sl_[1].stop - sl_[1].start) / 2
+        pts = []
+        for deg in np.arange(-100, 100.1, 2):
+            t_ = math.radians(deg)
+            rr = np.arange(1.25 * r0, 0.4 * r0, -0.5)
+            pr = ndimage.map_coordinates(Rs, [cy - rr * math.cos(t_), cx + rr * math.sin(t_)], order=1)
+            hit = np.where(pr > 45)[0]
+            if len(hit):
+                pts.append((cx + rr[hit[0]] * math.sin(t_), cy - rr[hit[0]] * math.cos(t_)))
+        (wx, wy, wr), nfit, rms = circle_fit(pts, (cx, cy - 0.1 * r0, 0.85 * r0))
+        win = ndimage.uniform_filter(Rs[int(wy - 0.3 * wr):int(wy + 0.9 * wr), int(wx - 0.7 * wr):int(wx + 0.7 * wr)], 9)
+        row = win[int(np.argmin(win.min(1)))]
+        dk = int(np.argmin(row))
+        lvl = (row[dk] + np.percentile(row, 90)) / 2
+        lo = hi = dk
+        while lo > 0 and row[lo - 1] < lvl:
+            lo -= 1
+        while hi < len(row) - 1 and row[hi + 1] < lvl:
+            hi += 1
+        jacks.append({"name": name, "x": round(wx / P_, 2), "y": round(wy / P_, 2), "outer_d": round(2 * wr / P_, 2),
+                      "hole_d": round((hi - lo + 1) / P_, 2), "fit_n": nfit, "fit_rms_mm": round(rms / P_, 3)})
+    r2 = lambda v: round(float(v), 2)   # noqa: E731
+    return {"source": REAR, "box_aspect": round(aspect, 4), "px_per_mm_across": round(s_u * width_mm / 1000 * 1000 / width_mm, 3),
+            "box": {k: r2(v) for k, v in box.items()}, "divs": [r2(d_) for d_ in divs],
+            "stroke": round(float(np.median([w_ for w_ in sw if w_])), 3), "labels": labels, "jacks": jacks,
+            "rectified": R,
+            # what the photo can't separate (nut from washer, the bushing's end): the parts' standard
+            # sizes, which the measurements bound: 1/4 in jacks on 3/8-32 bushings (9.53 mm; 9.5 across
+            # the OUT jack's bright end) under 1/2 in nuts (12.7 across flats, 14.7 across corners:
+            # inside the 15.4 mm washers); the +9V mini jack on a 1/4-36 bushing under a 5/16 in nut
+            # (7.94 / 9.17; its outline fits a 8.88 mm circle)
+            "hardware": {"phone_bushing_d": 9.53, "phone_nut_af": 12.7, "dc_bushing_d": 6.35, "dc_nut_af": 7.94},
+            "note": "mm as seen from behind: x from the left cheek's outer face, y down from the top plate's rear bend"}
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--overlay")
+    ap.add_argument("--rear-rect", help="write the rectified rear face (20 px/mm)")
     ap.add_argument("--rect")
     a = ap.parse_args()
 
@@ -530,7 +749,8 @@ def main():
         hgt = pose.Z * (1 - 1 / ratio) if ratio > 1.0005 else None
         knobs.append({"name": sc["name"], "top_fit_n": n, "top_rms_units": round(rms, 2), "pointer_deg": round(pa, 1),
                       "lean_mm": [mml(tu - A[0]), mml(tv - A[1])], "lean_ratio": round(ratio, 4),
-                      "top_h_mm": mml(hgt) if hgt else None, "top_r_units_on_print": round(float(tr), 2)})
+                      "top_h_mm": mml(hgt) if hgt else None, "top_r_units_on_print": round(float(tr), 2),
+                      "_top_centre": (float(tu), float(tv))})
     # The skirt: on the side facing the point under the camera, its bottom edge is what shows: the
     # outermost bright knurl ridge on rays within 35 degrees of that direction.
     for k, kb in zip(pose.ARCS, knobs):
@@ -551,29 +771,53 @@ def main():
     h_top = float(np.mean(hs))
     for kb in knobs:
         kb["top_d"] = mml(2 * kb["top_r_units_on_print"] * (pose.Z - h_top * S) / pose.Z)
-    # The pointer: the white line on each top, from the top's own (leaning) centre.
+    # The pointer: the white line on each top. Found as a line, not along rays from the top's
+    # centre: the bright pixels on the top, the longest thin component, its axis by PCA; its ends
+    # where the profile along that axis crosses half-way between the top and the line. r0 and r1
+    # are the ends' distances from the top's own (leaning) centre, the fitted circle's. (Rays from
+    # the shaft moved along the line from the nadir dropped the lean's sideways part, up to 3 mm,
+    # and caught only part of the line: 4.1 mm long against the 6 mm measured this way.)
     for k, kb in zip(pose.ARCS, knobs):
-        A = np.array(pose.c[k][:2])
-        tc = pose.nadir + (A - pose.nadir) * kb["lean_ratio"]
+        tc = np.array(kb.pop("_top_centre"))
         rt = kb["top_r_units_on_print"]
+        ua, va = int(tc[0] - rt), int(tc[1] - rt)
+        win = G[va - v0:va - v0 + int(2 * rt), ua - u0:ua - u0 + int(2 * rt)]
+        yy, xx = np.mgrid[0:win.shape[0], 0:win.shape[1]]
+        inside = np.hypot(xx + ua - tc[0], yy + va - tc[1]) < 0.95 * rt
+        lab, n = ndimage.label((ndimage.gaussian_filter(win, 1.0) > 120) & inside)
         best = None
-        for deg in np.arange(-60, 60, 0.25):
-            t_ = math.radians(deg)
-            rr = np.arange(0.2 * rt, 0.85 * rt, 1.0)
-            m = np.mean(at(tc[0] + rr * math.sin(t_), tc[1] - rr * math.cos(t_)))
-            if best is None or m > best[0]:
-                best = (m, deg)
-        deg = best[1]
-        t_ = math.radians(deg)
-        rr = np.arange(0, rt, 0.5)
-        on = at(tc[0] + rr * math.sin(t_), tc[1] - rr * math.cos(t_)) > 120
-        idx = np.where(on)[0]
-        r0, r1 = rr[idx[0]], rr[idx[-1]]
-        mid = (r0 + r1) / 2
+        for i in range(1, n + 1):
+            ys_, xs_ = np.nonzero(lab == i)
+            if len(xs_) < 100:
+                continue
+            Pp = np.c_[xs_ + ua, ys_ + va].astype(float)
+            cp = Pp.mean(0)
+            _, sv, vt = np.linalg.svd(Pp - cp, full_matrices=False)
+            if sv[0] / max(sv[1], 1e-6) > 4 and (best is None or len(xs_) > best[0]):
+                best = (len(xs_), cp, vt[0])
+        _, cp, dv = best
+        if dv @ (cp - tc) < 0:
+            dv = -dv                                        # pointing outwards
+        tt = np.arange(-rt, rt, 0.25)
+        prof = at(cp[0] + tt * dv[0], cp[1] + tt * dv[1])
+        dark = np.percentile(prof, 20)                      # the top (the line covers half the profile)
+        peak = np.percentile(prof, 99)
+        on = prof > (dark + peak) / 2
+        j0 = j1 = int(np.argmin(np.abs(tt)))
+        while j0 > 0 and on[j0 - 1]:
+            j0 -= 1
+        while j1 < len(tt) - 1 and on[j1 + 1]:
+            j1 += 1
+        e0, e1 = cp + tt[j0] * dv, cp + tt[j1] * dv
+        r0, r1 = float(np.hypot(*(e0 - tc))), float(np.hypot(*(e1 - tc)))
+        side = float(abs((tc - cp) @ np.array([-dv[1], dv[0]])))     # the centre's distance from the line
         nrm = np.arange(-20, 20, 0.25)
-        prof = at(tc[0] + mid * math.sin(t_) + nrm * math.cos(t_), tc[1] - mid * math.cos(t_) + nrm * math.sin(t_))
+        mid = (e0 + e1) / 2
+        prof = at(mid[0] - nrm * dv[1], mid[1] + nrm * dv[0])
         pw = stroke_width(prof)
-        kb["pointer"] = {"deg_in_photo": round(float(deg), 1), "r0_frac": round(float(r0 / rt), 3), "r1_frac": round(float(r1 / rt), 3),
+        deg = math.degrees(math.atan2(dv[0], -dv[1]))
+        kb["pointer"] = {"deg_in_photo": round(deg, 1), "r0_frac": round(r0 / rt, 3), "r1_frac": round(r1 / rt, 3),
+                         "length_frac": round((r1 - r0) / rt, 3), "centre_off_line_frac": round(side / rt, 3),
                          "w_units": round(float(pw * 0.25), 2) if pw else None}
     els["knobs"] = knobs
     print("knob top height (from the outer knobs' lean):", [round(x, 2) for x in hs], "->", round(h_top, 2), "mm")
@@ -668,6 +912,11 @@ def main():
     els["footswitch"] = {"x": mmx(B[0]), "y": mmy(B[1]), "bezel_d": mml(2 * br * (pose.Z - h_bezel) / pose.Z),
                          "plunger_d": mml(2 * pr * (pose.Z - hp) / pose.Z), "plunger_top_h": mml(hp),
                          "fit_rms_units": [round(brms, 2), round(prms, 2)]}
+    rings = footswitch_rings()
+    rb_mm = els["footswitch"]["bezel_d"] / 2
+    els["footswitch"].update({"bushing_d": round(2 * rings["bushing_r_frac"] * rb_mm, 2),
+                              "groove_d": round(2 * rings["groove_r_frac"] * rb_mm, 2),
+                              "knurl_d": round(2 * rings["knurl_r_frac"] * rb_mm, 2), "rings": rings})
     print("footswitch:", els["footswitch"])
 
     # ---- the white block's marks: the black inside it. The RAT letters are the three large parts on the
@@ -725,6 +974,12 @@ def main():
 
     fr = front_face(width)
     print("front face:", fr)
+    rr_ = rear_face(width, fr["height"])
+    if a.rear_rect:
+        Image.fromarray(np.clip(rr_["rectified"], 0, 255).astype(np.uint8)).save(a.rear_rect)
+    rr_.pop("rectified")
+    rr_.pop("px_per_mm_across")
+    print("rear face:", rr_)
 
     # ---- docs/panel.json
     kn = [kb for kb in knobs]
@@ -732,7 +987,7 @@ def main():
     mean = lambda xs: round(float(np.mean(xs)), 2)   # noqa: E731
     skirt_d = mean([kb["skirt_d_bottom"] for kb in kn])
     top_d = mean([kb["top_d"] for kb in kn])
-    ptr = [kb["pointer"] for kb in kn if kb["pointer"]["r0_frac"] > 0.1]
+    ptr = [kb["pointer"] for kb in kn]
     pw = mean([p_["w_units"] for p_ in ptr]) * (pose.Z - h_top * S) / pose.Z / S
     tick_w = mean([tk["w"] for sc in scales for tk in sc["ticks"] if tk["w"]])
     tick_in = min(tk["visible_r_in"] for sc in scales for tk in sc["ticks"])
@@ -767,6 +1022,7 @@ def main():
         "places": {"rat": els["mark_rat"], "proco": els["mark_proco"]},
         "footswitch": els["footswitch"],
         "front_face": fr,
+        "rear_face": rr_,
     }
     # Colours: medians of patches on the rectified photo (soft studio light; the print's white is
     # the block's, the plate's black between the knobs and the RAT box).

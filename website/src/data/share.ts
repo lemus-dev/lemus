@@ -23,4 +23,6 @@ export const shareImages: Record<string, ImageMetadata | string> = {
   'ko-mono-20': '/media/ko-mono-20/panel.png',
   'no-mono-bsr': '/media/no-mono-bsr/panel.png',
   'ko-digital-1': '/media/ko-digital-1/panel.png',
+  'al-drums-16': '/media/al-drums-16/panel.png',
+  'al-drums-16b': '/media/al-drums-16b/panel.png',
 };

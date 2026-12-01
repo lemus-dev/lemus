@@ -74,7 +74,9 @@ current results the README's "Status".
   cases, 2026-11-19); the fits were made with the RAT2's values.
 - **Panel.** Measured from photos of 1984 units (`docs/panel.md`): the print to about 0.05 mm
   relative, the whole to +-1.2 % (two scale sources 2.4 % apart: the pot pitch against CTS 450
-  bodies, and the leaflet's 4 1/16 in); knob, footswitch and front-face sizes to 0.5-2 mm. No unit
+  bodies, and the leaflet's 4 1/16 in); knob, footswitch and front-face sizes to 0.5-2 mm. The rear
+  face (measured, not drawn) from a 1985 unit, its height taken as the front face's (the same
+  shell, +-1 mm), its nuts and bushings the parts' standard sizes the photo bounds. No unit
   measured with a rule.
 - **Not emulated:** the footswitch click, supply sag through R1 (the macromodel draws no current),
   pickup loading (the source is 1 kΩ), the other RAT versions (`circuit.md` §6).
@@ -149,10 +151,33 @@ settings, or a measured RAT2 DIST pot).
 
 ## Declined
 
+- 2026-12-01: a REAR view. Nothing on the back does anything here (IN and OUT are the track, the
+  model always runs at 9 V), and a rear or service view is only for what works. Its measurements
+  stay in `docs/panel.json`.
 - 2026-11-19: the OP07 and the China-made RAT2's parts as settings; the 1984 RAT had the LM308
   only. Both stay in the tools.
 
 ## Done
+
+- 2026-11-30, UX round: the panel against the photos and the other machines.
+  - The front face's shadow ran past the right cheek to the window's edge: inside the view,
+    `kWidth` was the view's 630 px, not the pedal's 92.98 mm.
+  - The knob pointers run 0.9 to 7.8 mm from the centre (were 3.2 to 7.4): the measuring script
+    read them along rays from a centre that dropped the knob's sideways lean, catching part of the
+    line; it now fits the line itself. Knobs have a soft shadow for their 16 mm height and a lit
+    rim.
+  - The footswitch as measured on a 1985 close-up: the bushing's bright chrome ring round the
+    plunger (drawn dark before), a groove, the nut's face and its knurled edge (60 teeth); the
+    plunger's rim and centre dimple. Held down, the plunger sits lower in less light.
+  - The rear face measured from a rectified 1985 photo and checked on a 1984 one (`panel.json`
+    `rear_face`); a REAR view drawn from it was taken out the next day (Declined).
+  - INPUT is the shared bar slider (`drawBarSlider`, with a shorter label for its value) instead
+    of the view's own; a click sets it where it lands, as on the other machines' sliders.
+  - The key list no longer talks about keys the pedal doesn't have (`drawHelp(..., false)`, a
+    shared change), and its lines fit the window.
+  Bit-identical: `ratgolden --check build/rat-golden-6` 85 of 85; `ratcorners` 0 unconverged;
+  `ratplugintest`, `lemustest_rat`, `lemustest_fx` pass; paced 128 and 1024: 0 blocks over.
+  Bench unchanged (the DSP didn't move; 4.1 % at 48 kHz on a busy machine).
 
 - 2026-11-29, UX (Chris's rule): DISTORTION, FILTER and VOLUME read to two decimals, their step
   (a tenth was too coarse to tune by, ko-mono-20's VCO 2 PITCH); INPUT's dB keeps one.

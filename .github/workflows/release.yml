@@ -1,3 +1,5 @@
+# The Windows and Linux releases (the Linux job is below the Windows one, and its notes with it).
+#
 # The Windows release: each shipping machine's own plugin (VST3 and the standalone app), checked
 # with its own tests (the runner has no ROMs, so the machines are checked in voice mode), each zipped
 # by tools/release/windows.ps1, and Lemus Plugin Manager (manager/README.md), zipped by
@@ -143,3 +145,61 @@ jobs:
         with:
           name: windows-${{ matrix.plugin }}
           path: dist/*.zip
+
+  # The Linux release of the same plugins, on Ubuntu 22.04 (glibc 2.35, so Ubuntu 22.04, Debian 12,
+  # Fedora 36 or newer), with clang: each plugin's VST3, LV2 and standalone app, packed by
+  # tools/release/linux.sh, and the manager by tools/release/manager-linux.sh, each the run's
+  # artifact linux-<plugin>. The tests run under Xvfb.
+  linux:
+    needs: plan
+    name: ${{ matrix.plugin }} (Linux)
+    runs-on: ubuntu-22.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include: ${{ fromJSON(needs.plan.outputs.matrix) }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          submodules: true
+      - name: Libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends clang ninja-build pkg-config \
+            libasound2-dev libjack-jackd2-dev libcurl4-openssl-dev libfreetype-dev libfontconfig1-dev \
+            libx11-dev libxcomposite-dev libxcursor-dev libxext-dev libxinerama-dev libxrandr-dev \
+            libxrender-dev libxkbcommon-dev libxkbcommon-x11-dev libgl1-mesa-dev libglu1-mesa-dev xvfb xauth
+      - name: Configure
+        run: |
+          cmake -S . -B build/release-linux -G Ninja -DCMAKE_C_COMPILER=clang -DCMAKE_CXX_COMPILER=clang++ \
+            -DLEMUS_MACHINES=${{ matrix.machine }} -DLEMUS_COPY_PLUGINS=OFF ${{ matrix.configure }}
+      - name: Build
+        run: |
+          targets='${{ matrix.targets }}'
+          # A plugin's LV2 is built on Linux only.
+          if [[ '${{ matrix.package }}' == windows ]]; then targets="$targets plugin_${{ matrix.machine }}_LV2"; fi
+          cmake --build build/release-linux --target $targets
+      - name: Test
+        run: |
+          for test in ${{ matrix.tests }}; do
+            xvfb-run -a -s '-screen 0 1600x1000x24' "build/release-linux/${test}_artefacts/Release/$test"
+          done
+      - name: Package
+        run: |
+          if [[ '${{ matrix.package }}' == windows ]]; then tools/release/linux.sh build/release-linux
+          else tools/release/manager-linux.sh build/release-linux; fi
+      - name: Release
+        env:
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+        run: |
+          # A tag <plugin>-v<version> releases that plugin alone, at that version.
+          if [[ $REF_TYPE == tag && $REF_NAME =~ ^(.+)-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
+            archive="${BASH_REMATCH[1]}-${BASH_REMATCH[2]}-linux.tar.gz"
+            [[ -f dist/$archive ]] || { echo "the tag is $REF_NAME but there's no dist/$archive: is the plugin's VERSION ${BASH_REMATCH[2]}?"; exit 1; }
+            find dist -name '*.tar.gz' ! -name "$archive" -delete
+          fi
+      - uses: actions/upload-artifact@v4
+        with:
+          name: linux-${{ matrix.plugin }}
+          path: dist/*.tar.gz

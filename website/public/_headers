@@ -1,0 +1,4 @@
+# Built files carry a content hash in their names, so they never change: cache them for a year
+# (a reload then takes the CSS and fonts from cache instead of revalidating each one).
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable

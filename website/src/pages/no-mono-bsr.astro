@@ -1,4 +1,6 @@
 ---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import Base from '../layouts/Base.astro';
 import PluginTop from '../components/PluginTop.astro';
 import Panel from '../components/Panel.astro';
@@ -12,6 +14,11 @@ const m = bySlug('no-mono-bsr');
 // The real units in the recordings.
 const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 const polynominal = 'https://www.polynominal.com/novation-bass-station-rack/';
+import rearShot from '../assets/no-mono-bsr/rear.png';
+const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
+// Small copies for the view thumbnails.
+const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
+const thumb = { rearShot: await small(rearShot) };
 ---
 <Base title="no-mono-bsr · Lemus" description="no-mono-bsr emulates the Novation Bass Station Rack: its v1.5 firmware on an emulated MN1880, and its analog voice modelled from a traced schematic. Free for macOS and Windows." current="no-mono-bsr">
 <PluginTop machine={m}>
@@ -22,7 +29,9 @@ const polynominal = 'https://www.polynominal.com/novation-bass-station-rack/';
 </Fragment>
 </PluginTop>
 
-<Panel src="/media/no-mono-bsr/panel.png" alt="no-mono-bsr: the Bass Station Rack's 1U front panel with its knobs, slide switches, keypad and two-digit display showing program 00, its brand marks' places left blank, and the plugin bar with REAR and ?" width={2510} height={308} caption={"The Bass Station Rack's front panel on program 00."} />
+<Panel src="/media/no-mono-bsr/panel.png" alt="no-mono-bsr: the Bass Station Rack's 1U front panel with its knobs, slide switches, keypad and two-digit display showing program 00, its brand marks' places left blank, and the plugin bar with REAR and ?" width={2510} height={308} caption={"The Bass Station Rack's front panel on program 00."} views={[
+  { label: 'Back', src: rear.src, thumb: thumb.rearShot, alt: 'no-mono-bsr with REAR on: the Bass Station Rack\'s back panel with CV/GATE, EXTERNAL AUDIO INPUT with a cable in it, LINE OUT, MIDI and POWER', width: 2510, height: 308, caption: "REAR on the plugin's bar turns the Bass Station round. With a cable in EXTERNAL AUDIO INPUT, as here, your DAW's side-chain goes into the filter." },
+]} />
 
 <section id="hear" class="sheet">
 <div class="col sec">

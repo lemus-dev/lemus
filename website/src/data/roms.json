@@ -28,6 +28,125 @@
         }
       ]
     },
+    "al-drums-16": {
+      "machine": "hr16",
+      "roms": [
+        {
+          "name": "hr16-v2.0.bin",
+          "size": 32768,
+          "sha1": "4c94be7e94e5a1d86443571cd4d375158a6e7b65",
+          "crc32": "a3fcba12",
+          "what": "Firmware ROM",
+          "optional": false,
+          "alternatives": [
+            {
+              "name": "2-19-0256-v109.u11",
+              "size": 32768,
+              "sha1": "229b4230c7b5380efbfd42fa95645723d3fd6d55",
+              "crc32": "a9bdbf20",
+              "label": "v1.09"
+            },
+            {
+              "name": "2-19-0256-v107.u11",
+              "size": 32768,
+              "sha1": "f1f135335578c938be63b37ed207e82b7a0e13be",
+              "crc32": "2582b6a2",
+              "label": "v1.07"
+            },
+            {
+              "name": "hr16-v1.06.bin",
+              "size": 32768,
+              "sha1": "f21cd87af15ad5a0bfec992e38131c4f4e4c5102",
+              "crc32": "f0cdb899",
+              "label": "v1.06"
+            }
+          ]
+        },
+        {
+          "name": "2-27-0004.u16",
+          "size": 524288,
+          "sha1": "092e1cf649fbef171cfaf91e20707d89998b7a1e",
+          "crc32": "8e103536",
+          "what": "Sound ROM (U16)",
+          "optional": false
+        },
+        {
+          "name": "2-27-0003.u15",
+          "size": 524288,
+          "sha1": "89728cb38ae172b5e347a03018617c94a087dce0",
+          "crc32": "82e9b78c",
+          "what": "Sound ROM (U15)",
+          "optional": false
+        },
+        {
+          "name": "hd44780_a00.bin",
+          "size": 4096,
+          "sha1": "65cf075a988cdcbb316b9afdd0529b374a1a65ec",
+          "crc32": "e459877c",
+          "what": "LCD font ROM",
+          "optional": false
+        }
+      ],
+      "artwork": "hr16.svg",
+      "places": [
+        {
+          "id": "name",
+          "label": "HR-16 logo"
+        },
+        {
+          "id": "maker",
+          "label": "Alesis logo"
+        }
+      ]
+    },
+    "al-drums-16b": {
+      "machine": "hr16b",
+      "roms": [
+        {
+          "name": "2-19-0256-v200.u11",
+          "size": 32768,
+          "sha1": "f8b3786b32d68e3627a654b8b3916befbe9bc540",
+          "crc32": "19cf0fce",
+          "what": "Firmware ROM",
+          "optional": false
+        },
+        {
+          "name": "2-27-0008.u16",
+          "size": 524288,
+          "sha1": "2f57fdd02f9b2146a551370a74cab1fa800145ab",
+          "crc32": "11ca930e",
+          "what": "Sound ROM (U16)",
+          "optional": false
+        },
+        {
+          "name": "2-27-0007.u15",
+          "size": 524288,
+          "sha1": "46b32a3ab2fbad67fb4566f607f578a2e9defd63",
+          "crc32": "319746db",
+          "what": "Sound ROM (U15)",
+          "optional": false
+        },
+        {
+          "name": "hd44780_a00.bin",
+          "size": 4096,
+          "sha1": "65cf075a988cdcbb316b9afdd0529b374a1a65ec",
+          "crc32": "e459877c",
+          "what": "LCD font ROM",
+          "optional": false
+        }
+      ],
+      "artwork": "hr16b.svg",
+      "places": [
+        {
+          "id": "name",
+          "label": "HR-16:B logo"
+        },
+        {
+          "id": "maker",
+          "label": "Alesis logo"
+        }
+      ]
+    },
     "al-fx-quad": {
       "machine": "qv",
       "roms": [

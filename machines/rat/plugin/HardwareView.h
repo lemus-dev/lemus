@@ -3,7 +3,8 @@
 // The brand marks (the RAT letters, the Pro Co logos) are artwork places, filled from the user's
 // own files; without them the white block is plain. Knobs and the footswitch work as on the pedal.
 // The bar underneath (host/PanelFrame.h) holds what the pedal does not have: INPUT (a gain in
-// front of it), whether it is on (it has no LED) and the key list.
+// front of it), whether it is on (it has no LED) and the key list. No REAR: nothing on the back
+// does anything here (IN and OUT are the track, the model always runs at 9 V).
 #pragma once
 
 #include "PluginProcessor.h"
@@ -46,6 +47,7 @@ private:
 	int knobAt(juce::Point<float> mm) const;
 	bool onFootswitch(juce::Point<float> mm) const;
 	juce::Point<float> toMm(juce::Point<float> px) const;
+	void setInputFromBar(float x);
 	float paramValue(const char *id) const;
 	void setParamValue(const char *id, float v);
 	void toggleFootswitch();
@@ -54,7 +56,7 @@ private:
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
 	int m_barInput = -1;
 	int m_hoverBar = -1, m_hoverKnob = -1, m_dragKnob = -1;
-	bool m_dragInput = false, m_hoverFoot = false, m_help = false;
+	bool m_dragInput = false, m_hoverFoot = false, m_pressFoot = false, m_help = false;
 	float m_dragStartY = 0, m_dragStartX = 0, m_dragStartValue = 0;
 	std::array<float, 5> m_shown{};
 

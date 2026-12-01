@@ -49,7 +49,7 @@ constexpr float kTickW = 0.530f, kTickRIn = 9.033f; // the knob hides the ticks'
 struct KnobSpec {
 	float skirtD, topD, height, pointerR0, pointerR1, pointerW, minDeg, maxDeg;
 };
-constexpr KnobSpec kKnob{18.050f, 17.440f, 16.400f, 3.220f, 7.360f, 0.650f, -150.000f, 150.000f};
+constexpr KnobSpec kKnob{18.050f, 17.440f, 16.400f, 0.890f, 7.760f, 0.670f, -150.000f, 150.000f};
 
 constexpr Rect kRatBox{14.050f, 51.340f, 80.330f, 68.130f};  // stroke centre lines
 constexpr float kRatBoxStroke = 0.584f;
@@ -59,8 +59,10 @@ constexpr Rect kPlaceProco{16.820f, 53.570f, 30.200f, 65.090f};  // the Pro Co l
 
 struct FootswitchSpec {
 	float x, y, bezelD, plungerD, plungerH;
+	float bushingD, grooveD, knurlD; // the bushing's chrome ring, the groove round it, the nut's knurled edge (inner)
 };
-constexpr FootswitchSpec kFootswitch{45.700f, 83.720f, 16.879f, 10.651f, 22.507f};
+constexpr FootswitchSpec kFootswitch{45.700f, 83.720f, 16.879f, 10.651f, 22.507f,
+                                     12.070f, 12.960f, 15.850f};
 
 constexpr float kFrontHeight = 47.280f; // the front face, from the top plate's bend down to the base
 constexpr Rect kPlaceFront{31.500f, 13.190f, 61.610f, 37.530f}; // x as the top; y down the face (artwork place front)

@@ -73,8 +73,9 @@ All of them are needed, because the drums, the sequencer and the panel all run o
 ## Artwork
 
 The panel draws no brand marks of its own, so its two places for them stay blank until you add your
-own files, SVG or PNG, anywhere in the ROM folder. Name them `al-drums-16-name` (the HR-16 logo,
-83.5 x 12.9 mm) and `al-drums-16-maker` (the Alesis badge, 47.5 x 10.9 mm). `artwork/hr16/name.svg`
+own files, SVG or PNG, anywhere in the ROM folder. Name them `al-drums-16-name` (the HR-16 logo
+with its stripes, 211.3 x 12.9 mm) and `al-drums-16-maker` (the Alesis wordmark, 40.4 x 7.15 mm, on the
+badge the panel draws). `artwork/hr16/name.svg`
 and `maker.svg` work too.
 
 ## Use

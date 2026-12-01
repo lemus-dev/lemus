@@ -92,8 +92,10 @@ def main():
     fs = d["footswitch"]
     o.append("struct FootswitchSpec {")
     o.append("\tfloat x, y, bezelD, plungerD, plungerH;")
+    o.append("\tfloat bushingD, grooveD, knurlD; // the bushing's chrome ring, the groove round it, the nut's knurled edge (inner)")
     o.append("};")
-    o.append(f"constexpr FootswitchSpec kFootswitch{{{f(fs['x'])}, {f(fs['y'])}, {f(fs['bezel_d'])}, {f(fs['plunger_d'])}, {f(fs['plunger_top_h'])}}};")
+    o.append(f"constexpr FootswitchSpec kFootswitch{{{f(fs['x'])}, {f(fs['y'])}, {f(fs['bezel_d'])}, {f(fs['plunger_d'])}, {f(fs['plunger_top_h'])},")
+    o.append(f"                                     {f(fs['bushing_d'])}, {f(fs['groove_d'])}, {f(fs['knurl_d'])}}};")
     o.append("")
     fr = d["front_face"]
     p = fr["place_front"]

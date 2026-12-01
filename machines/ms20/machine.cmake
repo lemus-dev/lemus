@@ -61,7 +61,7 @@ set(MS20_PLUGIN_INCLUDES ${MS20_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHINES_D
 set_source_files_properties(${MS20_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${MS20_PLUGIN_INCLUDES}")
 
 lemus_machine(ms20 instrument)
-lemus_plugin(ms20 NAME "ko-mono-20" CODE K20m VERSION 0.1.1 STAGE beta STANDALONE
+lemus_plugin(ms20 NAME "ko-mono-20" CODE K20m VERSION 0.1.2 STAGE beta STANDALONE
   DESCRIPTION "Emulation of the Korg MS-20. Not affiliated with Korg.")
 function(lemus_add_ms20 target)
   target_sources(${target} PRIVATE ${MS20_DIR}/ms20.cpp ${MS20_PLUGIN_SOURCES})

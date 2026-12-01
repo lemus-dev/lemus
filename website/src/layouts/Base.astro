@@ -6,6 +6,12 @@ import '@fontsource/barlow-condensed/600.css';
 import '@fontsource/barlow-condensed/700.css';
 import '@fontsource/b612-mono/400.css';
 import '@fontsource/b612-mono/700.css';
+// Preloaded so the header's text first paints in its own fonts: with font-display: swap and no
+// preload, a reload drew the fallback first and the logo and nav jumped when Barlow came in.
+import condensed700 from '@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2?url';
+import condensed600 from '@fontsource/barlow-condensed/files/barlow-condensed-latin-600-normal.woff2?url';
+import barlow400 from '@fontsource/barlow/files/barlow-latin-400-normal.woff2?url';
+import barlow500 from '@fontsource/barlow/files/barlow-latin-500-normal.woff2?url';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { getImage } from 'astro:assets';
@@ -33,6 +39,7 @@ const image = new URL(shotSrc, Astro.site).href;
 <meta name="description" content={description}>
 <link rel="canonical" href={canonical}>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+{[condensed700, condensed600, barlow500, barlow400].map((href) => <link rel="preload" href={href} as="font" type="font/woff2" crossorigin>)}
 <meta name="theme-color" content="#f3f5f7">
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="Lemus">

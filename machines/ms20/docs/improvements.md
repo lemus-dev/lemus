@@ -634,6 +634,9 @@ Reverb listings, repair blogs and threads (`private/ms20/reference/youtube/SOURC
   self-oscillation's pitch moves 1.3 cents).
 ## Done
 
+- 2026-12-01, Linux: `core/vco.h` used `size_t` without `<cstddef>`, which Apple's `<array>` brings
+  in and Linux's doesn't, so 0.1.1 didn't build there (found building the release tags for Linux,
+  and reported in GitHub #10). Now included.
 - 2026-11-30, CPU and accuracy: **the LPF at 16x near its top.** Decided 2026-11-30: kept after the
   A/B (scenes 395-398). A Rev 1 KORG35 with its cutoff CV over 4.5 V (about CUTOFF 9.7; back under
   4.4) and PEAK 9 or more steps at 16x with Newton's tolerance 3 mV (`Machine::pickFilterRates`,

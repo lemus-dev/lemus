@@ -1,0 +1,252 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shot from '../../components/Shot.astro';
+import Num from '../../components/Num.astro';
+import panel from '../../assets/al-drums-16b/panel.webp';
+
+// The plugin's view at its default size, 686 × 872: the panel y 0–832 (2.6 px a millimetre), the
+// bottom bar y 832–872. The top bar is the host's, above it, and isn't in the shots.
+const base = { w: 686, h: 872 };
+// A box by its top-left corner and size in panel millimetres (machines/hr16/docs/panel.json) as view pixels.
+const mm = (x: number, y: number, w: number, h: number) => ({ x: x * 2.6, y: y * 2.6, w: w * 2.6, h: h * 2.6 });
+// A control by its centre and size.
+const box = (cx: number, cy: number, w: number, h: number) => mm(cx - w / 2, cy - h / 2, w, h);
+const at = {
+  name: mm(19.7, 15.6, 211.3, 12.9),
+  maker: mm(22.25, 100.7, 40.4, 7.15),
+  patt: box(61.1, 134.8, 13.2, 7.4),
+  play: box(26.9, 199.7, 18.2, 10.4),
+};
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'roms', title: 'The ROMs' },
+    { id: 'artwork', title: 'Panel artwork' },
+    { id: 'demo', title: 'The demo song' },
+  ] },
+  { id: 'rest', title: 'Everything else' },
+];
+---
+<Base title="al-drums-16b user guide · Lemus" description="How to use al-drums-16b: the HR-16:B's ROMs, panel artwork and demo song. Everything else works as in the HR-16's guide." current="al-drums-16b">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/al-drums-16b">al-drums-16b</a> / User guide</nav>
+<h1><span class="nowrap">al-drums-16b</span> user guide</h1>
+<p class="lede">The HR-16:B is the HR-16's board with its own firmware and sounds, so al-drums-16b works just like al-drums-16, and <a href="/al-drums-16/guide">the HR-16's guide</a> covers it. This page has what's the :B's own: its ROMs, its artwork names and its demo song. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+<p>The first start goes as the HR-16's does (<a href="/al-drums-16/guide#first-start">The first start</a>): without its ROMs it asks for them, and a new instance is a unit set up once, with RECEIVE MIDI DRUM NOTES on so your DAW's notes play it.</p>
+
+<h3 id="roms">The ROMs</h3>
+<p>The firmware and the sounds belong to Alesis, so we can't include them. al-drums-16b finds them by checksum anywhere in the <a href="/support#rom">ROM folder</a>, whatever they're called, and needs all four.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">SHA1</th><th scope="col">Holds</th></tr></thead>
+<tbody>
+<tr><td class="mono">2-19-0256-v200.u11</td><td class="num">32,768 bytes</td><td class="mono">f8b3786b32d68e3627a654b8b3916befbe9bc540</td><td>The firmware, v2.00 (U11)</td></tr>
+<tr><td class="mono">2-27-0008.u16</td><td class="num">524,288 bytes</td><td class="mono">2f57fdd02f9b2146a551370a74cab1fa800145ab</td><td>Sound ROM U16</td></tr>
+<tr><td class="mono">2-27-0007.u15</td><td class="num">524,288 bytes</td><td class="mono">46b32a3ab2fbad67fb4566f607f578a2e9defd63</td><td>Sound ROM U15</td></tr>
+<tr><td class="mono">hd44780_a00.bin</td><td class="num">4,096 bytes</td><td class="mono">65cf075a988cdcbb316b9afdd0529b374a1a65ec</td><td>The LCD controller's character ROM, which the display draws its letters from</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The two blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={panel} base={base} alt="The HR-16:B's panel with the two blank artwork places outlined: name across the top, maker on the badge at the left" crop={{ x: 0, y: 0, w: 686, h: 320 }} marks={[{ ...at.name, n: 'name' }, { ...at.maker, n: 'maker' }]} caption="The two places." />
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">al-drums-16b-name.svg or .png</td><td>The HR-16:B logo</td><td>211.3 × 12.9 mm</td></tr>
+<tr><td class="mono">al-drums-16b-maker.svg or .png</td><td>The Alesis logo, on its badge</td><td>40.4 × 7.15 mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>The plain names (<span class="mono">name.svg</span>…) in <span class="path">artwork/hr16b/</span> work too, and win over these.</p>
+
+<h3 id="demo">The demo song</h3>
+<Shot src={panel} base={base} alt="PATT and PLAY outlined" crop={{ x: 0, y: 320, w: 343, h: 240 }} marks={[{ ...at.patt, n: 1 }, { ...at.play, n: 2 }]} />
+<p>Hold PATT <Num n="1" /> and press PLAY <Num n="2" />, and the :B plays its demo song.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="rest">
+<div class="eyebrow">2</div>
+<h2>Everything else</h2>
+<p>The rest works as in the HR-16's guide:</p>
+<ul>
+<li><a href="/al-drums-16/guide#panel">The panel</a>: patterns, songs and memory, VOLUME and SELECT, and VOICE, TUNE and MIX.</li>
+<li><a href="/al-drums-16/guide#rear">The rear</a>: OUTPUT 1 and OUTPUT 2, and POWER.</li>
+<li><a href="/al-drums-16/guide#bars">The bars</a>: the top bar, State, SYNC and REAR.</li>
+<li><a href="/al-drums-16/guide#midi">MIDI and your DAW</a>: the same note map with the kick on 35, MIDI OUT, SYNC, and automation and sessions.</li>
+<li><a href="/al-drums-16/guide#keyboard">Keyboard and mouse</a>: the same computer keys.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.card { border: 2px solid var(--ink); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

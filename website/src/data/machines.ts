@@ -606,6 +606,30 @@ export const machines: Machine[] = [
     release: { version: '0.1.0', tag: 'ko-digital-1-v0.1.0', stage: 'beta', mac: 'ko-digital-1-0.1.0-mac.pkg', windows: 'ko-digital-1-0.1.0-windows.zip' },
     changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
   },
+  {
+    slug: 'al-drums-16',
+    emulates: 'Alesis HR-16',
+    year: 1987,
+    type: 'drum machine',
+    status: 'working',
+    withoutRom: 'none',
+    keywords: 'hr16 hr-16 alesis drum machine drums sampled 16-bit 80c31 dm3ag 1987',
+    nav: true,
+    release: { version: '0.1.0', tag: 'al-drums-16-v0.1.0', stage: 'beta', mac: 'al-drums-16-0.1.0-mac.pkg', windows: 'al-drums-16-0.1.0-windows.zip' },
+    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
+  },
+  {
+    slug: 'al-drums-16b',
+    emulates: 'Alesis HR-16:B',
+    year: 1989,
+    type: 'drum machine',
+    status: 'working',
+    withoutRom: 'none',
+    keywords: 'hr16b hr-16b hr-16:b alesis drum machine drums sampled 16-bit 80c31 dm3ag 1989',
+    nav: true,
+    release: { version: '0.1.0', tag: 'al-drums-16b-v0.1.0', stage: 'beta', mac: 'al-drums-16b-0.1.0-mac.pkg', windows: 'al-drums-16b-0.1.0-windows.zip' },
+    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
+  },
 ];
 
 // True if version a is newer than b, number by number (0.10.0 is newer than 0.9.1).

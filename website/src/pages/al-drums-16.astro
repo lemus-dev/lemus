@@ -1,0 +1,163 @@
+---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../layouts/Base.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
+import { bySlug } from '../data/machines';
+import panelShot from '../assets/al-drums-16/panel.webp';
+import rearShot from '../assets/al-drums-16/rear.webp';
+
+const m = bySlug('al-drums-16');
+const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
+const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
+// Small copies for the view thumbnails.
+const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
+const thumb = { panelShot: await small(panelShot), rearShot: await small(rearShot) };
+
+const clips = [
+  { file: 'demo-song', title: 'The demo song', detail: "Alesis's own, from the firmware" },
+  { file: 'pads', title: 'The 16 pads', detail: 'each in turn, KICK to PERC 2' },
+];
+---
+<Base title="al-drums-16 · Lemus" description="al-drums-16 emulates the Alesis HR-16: its own firmware on an emulated 80C31, the DM3AG sound chip playing 16 voices from the sound ROMs, and the DAC and output stage. Free for macOS and Windows." current="al-drums-16">
+<PluginTop machine={m}>
+<Fragment slot="data">
+<div><dt class="lbl">ROM images</dt><dd>the firmware, the two sound ROMs and the LCD's font, not included</dd></div>
+<div><dt class="lbl">Outputs</dt><dd>OUT 1 and OUT 2, both stereo</dd></div>
+<div><dt class="lbl">CPU</dt><dd>1.3 % of one core at 48 kHz, a kit playing. Apple M5 Max. The 80C31 runs all the time, so an idle unit still takes 1.2 %.</dd></div>
+<div><dt class="lbl">Also</dt><dd>the HR-16:B, with its own sounds, is <a href="/al-drums-16b">al-drums-16b</a></dd></div>
+</Fragment>
+</PluginTop>
+
+<Panel src={panel.src} thumb={thumb.panelShot} alt="al-drums-16: the HR-16's top panel with VOLUME and SELECT, the LCD, the keys, PLAY, STOP/CONTINUE and RECORD, and the 16 pads, its brand marks' places left blank, and the bar with SYNC and REAR" width={686} height={872} maxWidth={686} caption={"The HR-16's top panel, with the LCD, the keypad, the data slider and the 16 pads."} views={[
+  { label: 'Back', src: rear.src, thumb: thumb.rearShot, alt: "al-drums-16 with REAR on: the HR-16's back panel with OUTPUT 1 and OUTPUT 2, TAPE, START/STOP, MIDI OUT and IN, POWER and the ON/OFF switch", width: 686, height: 872, caption: "REAR on the plugin's bar turns the HR-16 round, to its outputs, MIDI and the ON/OFF switch." },
+]} />
+
+<section id="hear" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="al-drums-16" tracks={clips.map((c) => ({ src: `/media/al-drums-16/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
+<p class="note">Rendered at the default VOLUME and left as they came out, so they're as quiet as the unit is.</p>
+</div>
+</section>
+
+<section id="made" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">Each hit against recordings of real units, the output stage against ngspice and the service manual's own checks.</p>
+
+<div class="numbers">
+<div class="measure">
+<div class="figure">
+<div class="big">0.3 dB</div>
+<div class="what">from a real HR-16, band by band from 1 to 19 kHz</div>
+<div class="dim small">An HR-16's dry one-shots, each lined up with ours. Six of them match at a correlation of 0.94 to 0.997, and an HR-16:B's hits sit within 0.6 dB of ours the same way.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">20 / 20</div>
+<div class="what">of the service manual's checks pass, on both models</div>
+<div class="dim small">The self test (RAM, EPROM, the LEDs, MIDI and tape), DAC adjust and clearing the memory, each run on the firmware as the manual has a technician do it.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">0.0018 dB</div>
+<div class="what">the output stage against ngspice</div>
+<div class="dim small">The buffer and the filter after the DAC, run on the same parts as ngspice runs them.</div>
+</div>
+</div>
+</div>
+
+<ol class="steps">
+<li>
+<div class="step-n">01</div>
+<div class="step">
+<h3 class="h3">The firmware</h3>
+<p class="dim">The firmware runs from reset on an emulated 80C31 (MAME's core). We traced the board around it from the service manual: the key matrix, the pads and the piezo that reads how hard they're hit, the data slider, the LEDs, the LCD and MIDI. The LCD draws from its controller's own character ROM.</p>
+</div>
+</li>
+<li>
+<div class="step-n">02</div>
+<div class="step">
+<h3 class="h3">The sound chip</h3>
+<p class="dim">Alesis's DM3AG has no data sheet, and MAME runs the HR-16 without sound, so we decoded the chip from the firmware's writes and the sound ROMs. It plays 16 voices from the two ROMs, one sample of each every 127 cycles of its 6 MHz clock, which is 47,244 Hz. An HR-16 and an HR-16:B both play within about a cent of that.</p>
+</div>
+</li>
+<li>
+<div class="step-n">03</div>
+<div class="step">
+<h3 class="h3">The DAC and the outputs</h3>
+<p class="dim">One 18-bit DAC shares the voices out to four hold capacitors, one for each side of OUT 1 and OUT 2. Each capacitor only charges part of the way to each new step, and that softens the highs, so we took how far from recordings of each model. After them come a buffer and a filter at 12.9 kHz, from the parts list.</p>
+</div>
+</li>
+<li>
+<div class="step-n">04</div>
+<div class="step">
+<h3 class="h3">The real units</h3>
+<p class="dim">Free recordings of real units gave us the hits to line up against ours, an HR-16's dry one-shots and an HR-16:B's, and both units' pitch. The panel and the rear are drawn from photos, measured with the LCD as the scale.</p>
+</div>
+</li>
+</ol>
+</div>
+</section>
+
+<Fold id="accuracy" heading="Accuracy" summary="We know of 6 places where ours still differs from a real one." open big>
+<dl class="diffs">
+<div><dt>Pan 2</dt><dd>The second pan step from the centre is our guess, half of pan 1 in dB. Pan 1 comes from a real unit (14.1 dB down on the far side), but no recording we have shows pan 2.</dd></div>
+<div><dt>Hard pans</dt><dd>Ours leave nothing on the far side, where one real unit leaks about -67 dB into it. That may be its recording.</dd></div>
+<div><dt>TUNE</dt><dd>It follows the firmware's steps on a straight line and agrees within about 2 % with an HR-16:B's TUNE run, though that recording clips.</dd></div>
+<div><dt>Levels</dt><dd>They follow the firmware, but we haven't compared them with a real unit, because the one level run we found doesn't show its settings.</dd></div>
+<div><dt>Output level</dt><dd>It's the unit's own as the circuit gives it, about -19 dBFS for one voice at full level, so the plugin is quieter than most. No calibrated recording has checked it.</dd></div>
+<div><dt>Panel size</dt><dd>We took the LCD's characters at the standard 3.55 mm apart, and everything on the panel scales with that.</dd></div>
+</dl>
+<div class="not">
+<h3 class="h3">Not emulated</h3>
+<p class="dim">The START/STOP footswitch, because we haven't found where the firmware reads it, and the cassette interface (TAPE only loops back for the self test). The DAC is perfectly linear, there's no hiss or hum, and the lid stays shut, because the instruction card under it is Alesis's text.</p>
+</div>
+</Fold>
+
+<RomArtwork machine={m} heading="ROM images">
+<p>The firmware and the sounds belong to Alesis, so we can't include them. al-drums-16 needs the firmware (<span class="mono">hr16-v2.0.bin</span>, or v1.09, v1.07 or v1.06), the two sound ROMs (<span class="mono">2-27-0004.u16</span> and <span class="mono">2-27-0003.u15</span>) and the LCD's font (<span class="mono">hd44780_a00.bin</span>). <a href="/al-drums-16/guide#roms">The ROMs</a></p>
+</RomArtwork>
+
+<Changes machine={m} />
+</Base>
+
+<style>
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
+.small { font-size: 15px; }
+.mono { font-size: 0.9em; color: var(--ink); }
+
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
+.measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
+.measure + .measure { border-top: 1px solid var(--rule); }
+.figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.big { font: 700 56px/1 var(--display); font-variant-numeric: tabular-nums; }
+.what { font-weight: 500; }
+
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
+.steps > li + li { border-top: 1px solid var(--rule); }
+.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
+.step p { margin: 0; max-width: 52em; }
+
+.diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
+.diffs > div + div { border-top: 1px solid var(--rule); }
+.diffs > div::before { content: '≠'; grid-row: span 2; font: 700 24px/1.05 var(--mono); color: var(--red); }
+.diffs dt { font-family: var(--display); font-weight: 600; font-size: 23px; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; }
+.diffs dd { margin: 0; color: var(--ink2); font-size: 16px; }
+.not { max-width: 62em; display: flex; flex-direction: column; gap: 8px; }
+.not .h3 { font-size: 26px; letter-spacing: 0.02em; }
+.not p { margin: 0; font-size: 16px; }
+</style>

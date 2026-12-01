@@ -1,0 +1,442 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shot from '../../components/Shot.astro';
+import Num from '../../components/Num.astro';
+import panel from '../../assets/al-drums-16/panel.webp';
+import rear from '../../assets/al-drums-16/rear.webp';
+
+// The plugin's view at its default size, 686 × 872: the panel y 0–832 (2.6 px a millimetre), the
+// bottom bar y 832–872. The top bar is the host's, above it, and isn't in the shots.
+const base = { w: 686, h: 872 };
+// A box by its top-left corner and size in panel millimetres (machines/hr16/docs/panel.json) as view pixels.
+const mm = (x: number, y: number, w: number, h: number) => ({ x: x * 2.6, y: y * 2.6, w: w * 2.6, h: h * 2.6 });
+// A control by its centre and size.
+const box = (cx: number, cy: number, w: number, h: number) => mm(cx - w / 2, cy - h / 2, w, h);
+// The rear is drawn across the view's width (686 / 263.7 px a millimetre), centred in the panel's height.
+const rs = 686 / 263.7;
+const rmm = (x: number, y: number, w: number, h: number) => ({ x: x * rs, y: (832 - 44 * rs) / 2 + y * rs, w: w * rs, h: h * rs });
+const at = {
+  name: mm(19.7, 15.6, 211.3, 12.9),
+  maker: mm(22.25, 100.7, 40.4, 7.15),
+  lcd: mm(100.8, 131.0, 74.3, 26.8),
+  patt: box(61.1, 134.8, 13.2, 7.4),
+  play: box(26.9, 199.7, 18.2, 10.4),
+  pads: mm(18.7, 244.3, 226.6, 58.1),
+  volume: mm(233.9, 28.6, 10.6, 74.5),
+  select: mm(233.9, 128.3, 10.6, 74.2),
+  pages: mm(209.95, 170.5, 13.1, 33.6),
+  midiUtil: box(216.5, 148.3, 13.1, 7.6),
+  outputs: rmm(23.0, 12.0, 82.0, 24.5),
+  midi: rmm(163.0, 11.0, 41.5, 25.5),
+  power: rmm(225.0, 12.0, 14.0, 24.5),
+  sync: { x: 10, y: 839, w: 110, h: 26 },
+  rearButton: { x: 128, y: 839, w: 64, h: 26 },
+};
+const rearCrop = { x: 0, y: 340, w: 686, h: 152 };
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'first-start', title: 'The first start' },
+    { id: 'roms', title: 'The ROMs' },
+    { id: 'artwork', title: 'Panel artwork' },
+    { id: 'first-sound', title: 'Your first sound' },
+  ] },
+  { id: 'panel', title: 'The panel', sub: [
+    { id: 'memory', title: 'Patterns, songs and memory' },
+    { id: 'sliders', title: 'VOLUME and SELECT' },
+    { id: 'drums', title: 'VOICE, TUNE and MIX' },
+  ] },
+  { id: 'rear', title: 'The rear', sub: [
+    { id: 'outputs', title: 'The outputs' },
+    { id: 'power', title: 'POWER' },
+  ] },
+  { id: 'bars', title: 'The bars', sub: [
+    { id: 'top-bar', title: 'The top bar' },
+    { id: 'state', title: 'State' },
+    { id: 'bottom-bar', title: 'The bottom bar' },
+  ] },
+  { id: 'midi', title: 'MIDI and your DAW', sub: [
+    { id: 'midi-notes', title: 'MIDI notes' },
+    { id: 'midi-out', title: 'MIDI OUT' },
+    { id: 'sync', title: 'SYNC' },
+    { id: 'automation', title: 'Automation and sessions' },
+  ] },
+  { id: 'keyboard', title: 'Keyboard and mouse', sub: [
+    { id: 'keys', title: 'Computer keys' },
+    { id: 'mouse', title: 'Mouse' },
+  ] },
+];
+---
+<Base title="al-drums-16 user guide · Lemus" description="How to use al-drums-16: the ROMs, panel artwork, patterns, songs and memory, VOLUME and SELECT, VOICE, TUNE and MIX, the outputs and POWER, MIDI, SYNC and your DAW." current="al-drums-16">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/al-drums-16">al-drums-16</a> / User guide</nav>
+<h1><span class="nowrap">al-drums-16</span> user guide</h1>
+<p class="lede">al-drums-16 runs the HR-16's own firmware, so what you know from an HR-16 applies here, and its owner's manual covers the patterns, the songs and the sounds. This guide covers what the plugin adds or leaves out. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>. The HR-16:B works the same way, and <a href="/al-drums-16b/guide">its guide</a> has its ROMs and artwork names.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+
+<h3 id="first-start">The first start</h3>
+<p>The firmware and the sounds belong to Alesis, so we can't include them, and without them al-drums-16 can't run at all, because the drums, the sequencer and the panel are all the firmware. The first time it starts without its ROMs it asks for them. <span class="k">Locate ROM…</span> takes a file, a zip holding it, or a folder. It checks a file and copies it into the ROM folder, and a folder becomes the ROM folder.</p>
+<p>A new instance is a unit that's been switched on for the first time and set up once, with RECEIVE MIDI DRUM NOTES turned on so your DAW's notes play it. There's no power-up to wait for.</p>
+
+<h3 id="roms">The ROMs</h3>
+<p>It finds them by checksum anywhere in the <a href="/support#rom">ROM folder</a>, whatever they're called. It needs a firmware, both sound ROMs and the LCD's font.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">SHA1</th><th scope="col">Holds</th></tr></thead>
+<tbody>
+<tr><td class="mono">hr16-v2.0.bin</td><td class="num">32,768 bytes</td><td class="mono">4c94be7e94e5a1d86443571cd4d375158a6e7b65</td><td>The firmware, v2.00 (U11)</td></tr>
+<tr><td class="mono">2-19-0256-v109.u11</td><td class="num">32,768 bytes</td><td class="mono">229b4230c7b5380efbfd42fa95645723d3fd6d55</td><td>The firmware, v1.09, taken when v2.00 isn't there</td></tr>
+<tr><td class="mono">2-19-0256-v107.u11</td><td class="num">32,768 bytes</td><td class="mono">f1f135335578c938be63b37ed207e82b7a0e13be</td><td>The firmware, v1.07, taken when v2.00 isn't there</td></tr>
+<tr><td class="mono">hr16-v1.06.bin</td><td class="num">32,768 bytes</td><td class="mono">f21cd87af15ad5a0bfec992e38131c4f4e4c5102</td><td>The firmware, v1.06, taken when v2.00 isn't there</td></tr>
+<tr><td class="mono">2-27-0004.u16</td><td class="num">524,288 bytes</td><td class="mono">092e1cf649fbef171cfaf91e20707d89998b7a1e</td><td>Sound ROM U16</td></tr>
+<tr><td class="mono">2-27-0003.u15</td><td class="num">524,288 bytes</td><td class="mono">89728cb38ae172b5e347a03018617c94a087dce0</td><td>Sound ROM U15</td></tr>
+<tr><td class="mono">hd44780_a00.bin</td><td class="num">4,096 bytes</td><td class="mono">65cf075a988cdcbb316b9afdd0529b374a1a65ec</td><td>The LCD controller's character ROM, which the display draws its letters from</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The two blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={panel} base={base} alt="The panel with the two blank artwork places outlined: name across the top, maker on the black badge at the left" crop={{ x: 0, y: 0, w: 686, h: 320 }} marks={[{ ...at.name, n: 'name' }, { ...at.maker, n: 'maker' }]} caption="The two places." />
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">al-drums-16-name.svg or .png</td><td>The HR-16 logo</td><td>211.3 × 12.9 mm</td></tr>
+<tr><td class="mono">al-drums-16-maker.svg or .png</td><td>The Alesis logo, on its badge</td><td>40.4 × 7.15 mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>The plain names (<span class="mono">name.svg</span>…) in <span class="path">artwork/hr16/</span> work too, and win over these.</p>
+
+<h3 id="first-sound">Your first sound</h3>
+<Shot src={panel} base={base} alt="The pads, PATT, PLAY and the VOLUME slider outlined" marks={[{ ...at.pads, n: 1 }, { ...at.patt, n: 2 }, { ...at.play, n: 3 }, { ...at.volume, n: 4 }]} />
+<ul>
+<li>Play MIDI notes from 35 up, on any channel, and the drums play straight away (<a href="#midi-notes">MIDI notes</a>).</li>
+<li>The 16 pads <Num n="1" /> play the drums named under them.</li>
+<li>To hear the demo song, hold PATT <Num n="2" /> and press PLAY <Num n="3" />.</li>
+<li>VOLUME <Num n="4" /> sets the level, as on the unit.</li>
+</ul>
+</section>
+
+<!-- ===================================================================== -->
+<section id="panel">
+<div class="eyebrow">2</div>
+<h2>The panel</h2>
+<p>It's the unit's, measured from photos. Every key and pad goes through the firmware's own key scan, and the LCD and the LEDs show what it lights. The lid over the top stays shut, because the instruction card under it is Alesis's text.</p>
+
+<h3 id="memory">Patterns, songs and memory</h3>
+<ul>
+<li>Patterns and songs live in the unit's battery-backed RAM, as the owner's manual describes.</li>
+<li>The session keeps all of it, the page on the LCD and the LEDs included (see <a href="#automation">Automation and sessions</a>).</li>
+<li>State, Reset… in the top bar makes a new instance.</li>
+<li>TAPE's save and load don't reach a tape, because the cassette interface isn't emulated.</li>
+</ul>
+
+<h3 id="sliders">VOLUME and SELECT</h3>
+<Shot src={panel} base={base} alt="The VOLUME and SELECT sliders and MIDI/UTIL outlined" crop={{ x: 446, y: 40, w: 240, h: 520 }} marks={[{ ...at.volume, n: 1 }, { ...at.select, n: 2 }, { ...at.midiUtil, n: 3 }]} />
+<p>VOLUME <Num n="1" /> is OUT 1's level, as on the unit, so it doesn't reach OUT 2. SELECT <Num n="2" />, the data slider, sets what the LCD is showing, such as a drum's level on the MIX page, and on MIDI/UTIL <Num n="3" /> it picks the page.</p>
+
+<h3 id="drums">VOICE, TUNE and MIX</h3>
+<Shot src={panel} base={base} alt="The LCD and the VOICE, TUNE and MIX keys outlined" crop={{ x: 240, y: 320, w: 446, h: 230 }} marks={[{ ...at.lcd, n: 1 }, { ...at.pages, n: 2 }]} />
+<p>VOICE picks which of the 49 sounds a pad plays, TUNE its pitch, and MIX its level, pan and output <Num n="2" />. Hit a pad to pick the drum, and the LCD <Num n="1" /> shows its setting. As the owner's manual explains, the changes are temporary until you store them in the pattern, by holding RECORD and pressing VOICE, TUNE or MIX.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="rear">
+<div class="eyebrow">3</div>
+<h2>The rear</h2>
+<p><span class="k">REAR</span> in the bottom bar turns the unit round.</p>
+<Shot src={rear} base={base} alt="The rear panel with OUTPUT 1 and OUTPUT 2, TAPE, START/STOP, MIDI OUT and IN, the power socket and ON/OFF" crop={rearCrop} marks={[{ ...at.outputs, n: 1 }, { ...at.midi, n: 2 }, { ...at.power, n: 3 }]} />
+
+<h3 id="outputs">The outputs</h3>
+<ul>
+<li><span class="k">OUTPUT 1</span> <Num n="1" /> is the plugin's main stereo output.</li>
+<li><span class="k">OUTPUT 2</span> comes after it, as a second stereo output. Turn it on in your DAW and REAR shows a cable in its jacks.</li>
+<li>Each drum's output is set on the MIX page, as on the unit, so a drum you've sent to output 2 is only heard once your DAW has OUT 2 on.</li>
+<li>START/STOP, the footswitch socket, isn't emulated, because we haven't found where the firmware reads it.</li>
+</ul>
+
+<h3 id="power">POWER</h3>
+<p>The ON/OFF switch <Num n="3" /> turns the unit off and on. Off, it's silent and dark and keeps its memory, and on, the firmware starts from reset, as the unit does. A new instance or a session load doesn't need it, because the plugin starts on.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="bars">
+<div class="eyebrow">4</div>
+<h2>The bars</h2>
+
+<h3 id="top-bar">The top bar</h3>
+<ul>
+<li><span class="k">BETA</span> after the name means this version is a beta. About shows the version.</li>
+<li><span class="k">ROMs</span> shows the ROM folder, the ROMs and the <a href="#artwork">artwork</a>, with their full paths, and Show, Change… and Rescan for the folder.</li>
+<li><span class="k">State</span> is below, in <a href="#state">State</a>.</li>
+<li><span class="k">About</span> shows the version, the ROM folder and artwork in use, the <a href="/support#updates">update check</a>, and links to this guide, the site and the forum. A newer version shows as a button in the bar.</li>
+</ul>
+
+<h3 id="state">State</h3>
+<ul>
+<li><span class="k">Save to file…</span> saves the instance: VOLUME, SELECT, SYNC and the whole unit with its memory.</li>
+<li><span class="k">Load from file…</span> loads one. The standalone app's Options menu saves and loads the same files.</li>
+<li><span class="k">Reset…</span> makes it a new instance.</li>
+</ul>
+
+<h3 id="bottom-bar">The bottom bar</h3>
+<Shot src={panel} base={base} alt="The bottom bar with SYNC and REAR outlined" crop={{ x: 0, y: 810, w: 400, h: 62 }} marks={[{ ...at.sync, n: 1 }, { ...at.rearButton, n: 2 }]} />
+<dl class="legend">
+<div><dt>SYNC</dt><dd>OFF runs the HR-16 on its own clock, and HOST runs it from your DAW's transport (<a href="#sync">SYNC</a>).</dd></div>
+<div><dt>REAR</dt><dd>The rear panel (<a href="#rear">The rear</a>).</dd></div>
+<div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
+</dl>
+</section>
+
+<!-- ===================================================================== -->
+<section id="midi">
+<div class="eyebrow">5</div>
+<h2>MIDI and your DAW</h2>
+
+<h3 id="midi-notes">MIDI notes</h3>
+<p>Your DAW's MIDI goes into the HR-16's MIDI IN and the firmware plays it, on any channel, with its default notes below. The kick is on 35 (B1), not 36, because the HR-16 came out before General MIDI. You can change each drum's note on the unit, as the owner's manual describes. The firmware turns velocity into level itself, through the pad response curve you've picked, as a real HR-16 does.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Note</th><th scope="col">Drum</th></tr></thead>
+<tbody>
+<tr><td class="mono">35</td><td>KICK</td></tr>
+<tr><td class="mono">38</td><td>SNARE</td></tr>
+<tr><td class="mono">39</td><td>CLAPS</td></tr>
+<tr><td class="mono">41</td><td>TOM 3</td></tr>
+<tr><td class="mono">42</td><td>CLOSED HAT</td></tr>
+<tr><td class="mono">44</td><td>MID HAT</td></tr>
+<tr><td class="mono">45</td><td>TOM 2</td></tr>
+<tr><td class="mono">46</td><td>OPEN HAT</td></tr>
+<tr><td class="mono">48</td><td>TOM 1</td></tr>
+<tr><td class="mono">49</td><td>CRASH</td></tr>
+<tr><td class="mono">51</td><td>RIDE</td></tr>
+<tr><td class="mono">62</td><td>PERC 2</td></tr>
+<tr><td class="mono">63</td><td>TOM 4</td></tr>
+<tr><td class="mono">65</td><td>PERC 1</td></tr>
+<tr><td class="mono">67</td><td>PERC 3</td></tr>
+<tr><td class="mono">68</td><td>PERC 4</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="midi-out">MIDI OUT</h3>
+<p>The HR-16's MIDI OUT <a href="#rear">on the rear</a> is the plugin's MIDI output, so whatever the unit sends there reaches your DAW.</p>
+
+<h3 id="sync">SYNC</h3>
+<p>SYNC (off by default) sends your DAW's transport into MIDI IN as MIDI clock, with Start when it starts (or the song position and Continue, when it starts partway in) and Stop when it stops. The HR-16 follows it straight away, because its clock source is MIDI & INTERNAL unless you change it.</p>
+
+<h3 id="automation">Automation and sessions</h3>
+<p>Three parameters can be automated: Volume, Select and Sync. Everything else goes by the panel or MIDI.</p>
+<p>A session saves them and the whole unit, its memory, the page on the LCD and the LEDs included, as <a href="#state">State</a> does, and the unit carries on from there when the session opens.</p>
+<p>With nothing playing the outputs sleep, at exact zeros. The 80C31 keeps running, so the LCD and the sequencer carry on.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="keyboard">
+<div class="eyebrow">6</div>
+<h2>Keyboard and mouse</h2>
+
+<h3 id="keys">Computer keys</h3>
+<p>Click the panel first.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Keys</th><th scope="col">Panel</th></tr></thead>
+<tbody>
+<tr><td class="mono">Z X C V B N M ,</td><td>The bottom row of pads, KICK to PERC 4</td></tr>
+<tr><td class="mono">A S D F G H J K</td><td>The top row of pads, TOM 1 to PERC 2</td></tr>
+<tr><td class="mono">Shift with a pad</td><td>A soft hit</td></tr>
+<tr><td class="mono">1-9, 0</td><td>The keypad</td></tr>
+<tr><td class="mono">- =</td><td>- and + (Left and Right too)</td></tr>
+<tr><td class="mono">Up, Down</td><td>SELECT (Shift for fine)</td></tr>
+<tr><td class="mono">Return, Backspace</td><td>PLAY, STOP/CONTINUE</td></tr>
+<tr><td class="mono">R P O T</td><td>RECORD, PATT, SONG, TEMPO</td></tr>
+<tr><td class="mono">/ Y U I</td><td>MIDI/UTIL, VOICE, TUNE, MIX</td></tr>
+<tr><td class="mono">Q L W ;</td><td>QUANT, LENGTH, SWING, OFFSET</td></tr>
+<tr><td class="mono">' E [ ]</td><td>COPY, ERASE, INSERT, DELETE</td></tr>
+<tr><td class="mono">\ .</td><td>TAPE, FILL</td></tr>
+<tr><td class="mono">Space</td><td>PLAY or STOP, in the standalone app</td></tr>
+<tr><td class="mono">?</td><td>The key list</td></tr>
+<tr><td class="mono">Escape</td><td>Closes the key list, and lets go of held keys</td></tr>
+</tbody>
+</table>
+</div>
+<p>On keyboards with other layouts the pads and the digits go by place. Some DAWs keep letter keys for themselves.</p>
+
+<h3 id="mouse">Mouse</h3>
+<ul>
+<li><span class="k">The sliders:</span> drag up or down, or use the mouse wheel. Shift is finer, a click on the slot moves the cap there, and a double-click goes back to the default.</li>
+<li><span class="k">Keys and pads</span> stay held while the button is. A right-click holds a key until you click it again, and Escape lets go of them all. Shift-click a pad for a soft hit.</li>
+<li><span class="k">Window:</span> drag the bottom-right corner to resize it.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.card { border: 2px solid var(--ink); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

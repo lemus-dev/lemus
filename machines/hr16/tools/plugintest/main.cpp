@@ -4,8 +4,11 @@
 // sequencer), random settings and long runs.
 //   hr16plugintest [--panel [--snapshot DIR [--scale S]...]]
 // The ROMs come from the private folder (HR16_ROMS, set by machine.cmake) or $HR16_ROMS.
+// The panel draws the private artwork; HR16_NO_ARTWORK=1 leaves its places blank (shots for the site).
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
+
+#include <cstdlib>
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -383,7 +386,7 @@ int main(int argc, char **argv)
 	if (argc > 1 && std::strcmp(argv[1], "--panel") == 0) {
 		std::printf("Panel\n");
 		for (const auto &[m, tag] : {std::pair{hr16::Model::Hr16, "hr16"}, std::pair{hr16::Model::Hr16b, "hr16b"}}) {
-			auto p = make(m, privateArtwork(m));
+			auto p = make(m, std::getenv("HR16_NO_ARTWORK") != nullptr ? lemus::Artwork{} : privateArtwork(m));
 			p->prepareToPlay(kRate, kBlock);
 			run(*p, 0.3);
 			tapKey(*p, hr16::kPlay);
@@ -421,6 +424,7 @@ int main(int argc, char **argv)
 				v.showHelpForTests(false);
 				v.showRear(true);
 				shot("rear.png");
+				shot("rear-2x.png", 2.0f);
 				v.showRear(false);
 				std::printf("  snapshots in %s\n", out.getFullPathName().toRawUTF8());
 			}

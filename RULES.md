@@ -22,6 +22,8 @@ another plugin, add a rule here or sharpen the one that covers it.
   (a sloped face catches the light whole: a plate coloured alone looks pasted on), legends at their
   measured cap height and printed width (al-drums-16).
 - Rear views are flat and straight on: no perspective, texture or shadows (em-drums-d).
+- A REAR or SERVICE view only where something on it works (a jack to plug, a switch, a trimmer to
+  turn), never as a picture (pr-dist-r's rear, taken out).
 - A character LCD draws from the controller's character ROM, always a required ROM, with no
   stand-in font (al-fx-quadgt, ko-digital-1).
 - What the unit prints is drawn as printed or left out: never our own wording in its place (the
@@ -40,7 +42,9 @@ another plugin, add a rule here or sharpen the one that covers it.
 
 - Faithful over convenient: model what the unit does and say what it costs (ro-drums-909).
 - Hiss and drift are always on, with no switch (al-fx-quadgt, mo-mono-mmd).
-- A plugin or session load is a warm unit; only the modelled POWER switch boots (ro-drums-909).
+- A plugin or session load is a warm unit; only the modelled POWER switch boots, with the keys the
+  panel holds down from reset for the unit's power-up combinations (ro-drums-909; al-fx-quad2's
+  self-test and reinitialization were unreachable).
 - A session reopens as it was saved, the whole board with the CPU's own RAM (the 303's pattern, the
   808's rhythm, the 101's arpeggio).
 - Sleep once settled: exact zeros, instant wake, a measured tail; hiss runs on (ro-mono-303,
@@ -73,7 +77,9 @@ another plugin, add a rule here or sharpen the one that covers it.
   slow route, and one pass's worst block swings 10 % by itself (mo-mono-mmd).
 - Compare CPU rounds in instructions per second of audio (the bench's Mins/s), not wall time, which
   other sessions' load moves by 10 % or more (mo-mono-mmd), and in cycles beside them: work that
-  waits on itself shows in cycles only (ko-mono-20's batched solves: -11 % cycles, -4 % Mins/s).
+  waits on itself shows in cycles only (ko-mono-20's batched solves: -11 % cycles, -4 % Mins/s), and a
+  change that trades instructions for a shorter chain moves Mins/s the wrong way: time the two
+  builds in turn (te-comp-2a's column solve: +8 % Mins/s, -5 % time).
 - A worker of a machine's own sits outside the host's audio workgroup: the shell doesn't pass it
   on, VST3 and CLAP have none, Windows has no equivalent (ko-mono-20, forum t/81).
 - No allocation, string work or lookups by name on the audio thread for a control change, a note,
@@ -150,6 +156,13 @@ another plugin, add a rule here or sharpen the one that covers it.
   moved the level under 0.05 dB and took 19 % of the instructions).
 - Before judging a solver change against a pitch bar in ppm, see what nudging Newton's own tolerance
   does to it: a change of path moves the measure (ro-drums-909's VCOs moved 10.9 ppm for 1 %).
+- Cut a circuit into `.part` partitions only at a resistor whose far node something holds (a
+  capacitor, an op-amp's output): a node only a divider holds (a gate's output between hits) or one
+  inside a feedback loop (a Sallen-Key's) a sample late moved ro-drums-606's voices 0.25-6 dB; a
+  filtered supply goes with the transistor that draws on it, and the cuts' DC is solved until they agree.
+- A partition whose device a free-running source keeps swinging (a swing VCA's base on the metal
+  band) doesn't sleep on its own: woken from its stale state it jolts the next attack (ro-drums-606's
+  cymbal, 26 dB off).
 
 ### Firmware and sync
 
@@ -197,6 +210,12 @@ another plugin, add a rule here or sharpen the one that covers it.
   0.2 s earlier at 44.1 kHz than in a 48 kHz clip, and was heard as the change under test).
 - Write a guide's behaviour from what the plugin does in a test, not from the manual's wording (the
   909's guide said START ran the pattern under MIDI sync).
+- Compare two builds' renders warmed up for the same time: a board warmed until its voices sleep
+  meets its free-running oscillators at another phase when they sleep at another time, a difference
+  that isn't one (ro-drums-606's partitions looked 33 dB off).
+- Measure a printed or painted line on a photo as a line (its pixels' axis), not along rays from a
+  fitted centre: a centre a millimetre off catches part of it (pr-dist-r's knob pointers read
+  4.1 mm long; they are 6.9).
 
 ### Drawing
 
@@ -205,6 +224,8 @@ another plugin, add a rule here or sharpen the one that covers it.
   dots rounded from each character's corner. Look at 100, 125, 150 and 200 % (float rectangles
   blurred in seven machines: both QuadraVerbs, QuadraVerb 2, M1, SP-12, HR-16, Virus).
 - JUCE: `setSize` last in the editor's constructor.
+- In a view's methods, a panel constant named like one of the view's own (`kWidth`) is the view's:
+  name the panel's namespace (pr-dist-r's front shadow ran 630 mm wide, past the cheek).
 
 ### Build, platforms and tools
 
@@ -219,6 +240,9 @@ another plugin, add a rule here or sharpen the one that covers it.
   first Windows build).
 - Keep `LINKER:--as-needed` in the top CMakeLists.txt: JUCE links `-latomic`, which a bare Debian or
   Fedora lacks (the Linux port).
+- Include what you use: Apple's headers pull in `<cstddef>`, `<cstdint>`, `<string>` and
+  `<algorithm>` that Linux's don't, so `size_t` and friends break only there (ko-mono-20's vco.h,
+  em-drums-d's analog.h, GitHub #9 and #10).
 - `linux` is a predefined macro in gnu++ modes: name nothing `linux` (the Plugin Manager).
 - JUCE's file copy drops the execute bit: set it again on a copied app and on `.so` files (the
   Linux Plugin Manager).

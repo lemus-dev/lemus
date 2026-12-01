@@ -97,14 +97,15 @@ private:
 // A slider on the bar, for what differs from unit to unit and the unit has no knob for (the 303's
 // CUT OFF MAX, the 909's BD PITCH): its label, its track and its value, in an item Bar::kSlider
 // wide. The machine drags its parameter along barSliderTrack (shift: a tenth as far), the wheel
-// nudges it, a double-click sets its default. `value` is the parameter's 0-1.
-inline juce::Rectangle<float> barSliderTrack(juce::Rectangle<float> item)
+// nudges it, a double-click sets its default. `value` is the parameter's 0-1. `labelWidth`: a short
+// label leaves its value more room (pr-dist-r's INPUT, "-12.0 dB").
+inline juce::Rectangle<float> barSliderTrack(juce::Rectangle<float> item, float labelWidth = 90)
 {
-	return {item.getX() + 90, item.getCentreY() - 1.5f, 62, 3};
+	return {item.getX() + labelWidth, item.getCentreY() - 1.5f, 62, 3};
 }
 
 inline void drawBarSlider(juce::Graphics &g, juce::Rectangle<float> r, const juce::String &label, float value,
-                          const juce::String &valueText, bool active, const Mono &mono)
+                          const juce::String &valueText, bool active, const Mono &mono, float labelWidth = 90)
 {
 	g.setColour(active ? col::pillHover : col::pill);
 	g.fillRoundedRectangle(r, 6);
@@ -112,7 +113,7 @@ inline void drawBarSlider(juce::Graphics &g, juce::Rectangle<float> r, const juc
 	g.drawRoundedRectangle(r.reduced(0.5f), 6, 1);
 	g.setFont(mono(11.0f, 1));
 	g.setColour(col::status);
-	const auto track = barSliderTrack(r);
+	const auto track = barSliderTrack(r, labelWidth);
 	g.drawText(label, r.withRight(track.getX()).withTrimmedLeft(8), juce::Justification::centredLeft);
 	g.setColour(juce::Colour(0xff3a414c));
 	g.fillRoundedRectangle(track, 1.5f);
@@ -324,9 +325,13 @@ inline std::vector<juce::String> byPlace(std::vector<juce::String> lines)
 
 // ====================================================================== the key list and tooltips
 
-// The lines every key list ends with.
-inline std::vector<juce::String> commonHelp()
+// The lines every key list ends with. `keys`: the panel has keys to press; an effect without any
+// (pr-dist-r) leaves out what the mouse and right-click do to them.
+inline std::vector<juce::String> commonHelp(bool keys = true)
 {
+	if (!keys) // a pedal's narrow window: the last line in two
+		return {"", "Mouse: drag the knobs (shift = fine, double-click = default, or the wheel).",
+		        "Space: standalone only (in a DAW it is the DAW's transport).", "Any click, ? or Escape closes this."};
 	return {"",
 	        "Mouse: drag the knobs (shift = fine, double-click = default, or the wheel), press the keys.",
 	        "Right-click (ctrl-click) a key: it stays down until clicked again. Escape lets go of them all.",
@@ -374,10 +379,11 @@ inline void drawHelpColumns(juce::Graphics &g, juce::Rectangle<float> over, cons
 	}
 }
 
-// The key list (?), over the panel `over`: "<MODEL> KEYS", the machine's lines, then commonHelp().
-inline void drawHelp(juce::Graphics &g, juce::Rectangle<float> over, const juce::String &model, std::vector<juce::String> lines, const Mono &mono)
+// The key list (?), over the panel `over`: "<MODEL> KEYS", the machine's lines, then commonHelp(keys).
+inline void drawHelp(juce::Graphics &g, juce::Rectangle<float> over, const juce::String &model, std::vector<juce::String> lines, const Mono &mono,
+                     bool keys = true)
 {
-	for (auto &l : commonHelp())
+	for (auto &l : commonHelp(keys))
 		lines.push_back(std::move(l));
 	// 21 px a line, closer (and the text smaller) when that won't fit over the panel; two columns
 	// when even 15 px won't

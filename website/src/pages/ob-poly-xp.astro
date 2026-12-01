@@ -1,4 +1,6 @@
 ---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
 import Base from '../layouts/Base.astro';
 import PluginTop from '../components/PluginTop.astro';
 import Panel from '../components/Panel.astro';
@@ -11,6 +13,11 @@ const m = bySlug('ob-poly-xp');
 
 // The real units in the recordings, on YouTube.
 const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
+import rearShot from '../assets/ob-poly-xp/rear.png';
+const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
+// Small copies for the view thumbnails.
+const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
+const thumb = { rearShot: await small(rearShot) };
 ---
 <Base title="ob-poly-xp · Lemus" description="ob-poly-xp emulates the Oberheim Xpander: its original firmware on two emulated 6809s, and its six analog voices modelled part by part. Free for macOS and Windows." current="ob-poly-xp">
 <PluginTop machine={m}>
@@ -19,7 +26,9 @@ const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 </Fragment>
 </PluginTop>
 
-<Panel src="/media/ob-poly-xp/panel.png" alt="ob-poly-xp: the Xpander's front panel with its three displays, the six encoders, the page and modulation keys, the keypad and VOLUME, factory patch 23 STRINGS1 on the display, its brand marks' places left blank, and the plugin bar with REAR and ?" width={1514} height={603} caption={"The Xpander's front panel on factory patch 23, STRINGS1."} />
+<Panel src="/media/ob-poly-xp/panel.png" alt="ob-poly-xp: the Xpander's front panel with its three displays, the six encoders, the page and modulation keys, the keypad and VOLUME, factory patch 23 STRINGS1 on the display, its brand marks' places left blank, and the plugin bar with REAR and ?" width={1514} height={603} caption={"The Xpander's front panel on factory patch 23, STRINGS1."} views={[
+  { label: 'Back', src: rear.src, thumb: thumb.rearShot, alt: 'ob-poly-xp with REAR on: the Xpander\'s back panel with MIDI, the cassette jacks, the pedal and trigger inputs, the CV and gate inputs, the six voice outputs and the main outputs, and POWER', width: 3028, height: 1206, caption: "REAR on the plugin's bar turns the Xpander round, to its six voice outputs and the main outputs, the CV and gate inputs, the pedal jacks and MIDI." },
+]} />
 
 <section id="hear" class="sheet">
 <div class="col sec">

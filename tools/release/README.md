@@ -14,10 +14,12 @@ published at https://github.com/lemus-dev/lemus (AGPLv3), tagged `<plugin>-v<ver
 |---|---|---|---|
 | macOS 11+, universal | AU, VST3, standalone app | `tools/release/mac.sh`, locally | `dist/<plugin>-<version>-mac.pkg` per plugin |
 | Windows 10+, x64 | VST3, standalone app | `.github/workflows/release.yml` (GitHub Actions; the TR-909, TR-808, Virus C, QuadraVerb GT, SH-101, RAT, Xpander, Bass Station Rack, MS-20, QuadraVerb, Drumulator, M1, HR-16 and HR-16:B with clang-cl) | `<plugin>-<version>-windows.zip` per plugin, the run's artifact |
+| Linux x64: Ubuntu 22.04, Debian 12, Fedora 36 or newer (glibc 2.35) | VST3, LV2, standalone app | `.github/workflows/release.yml` (its linux job: Ubuntu 22.04, clang) | `<plugin>-<version>-linux.tar.gz` per plugin (`tools/release/linux.sh`), the run's artifact `linux-<plugin>` |
 
-Both include `LICENSE.txt` (the AGPLv3, which must go with every copy) and `NOTICES.txt` (JUCE, MAME's uCOM-4, uPD7810, MCS-48, MCS-51, 6809, MN1880, Z80, Z80 CTC, NEC V30 and HD44780, the dsp56300 emulator with the GPLv3's text, asmjit, JetBrains Mono, IBM Plex Mono, Michroma, Liberation Sans, URW's Nimbus Sans). The Mac installer puts the
+All three include `LICENSE.txt` (the AGPLv3, which must go with every copy) and `NOTICES.txt` (JUCE, MAME's uCOM-4, uPD7810, MCS-48, MCS-51, 6809, MN1880, Z80, Z80 CTC, NEC V30 and HD44780, the dsp56300 emulator with the GPLv3's text, asmjit, JetBrains Mono, IBM Plex Mono, Michroma, Liberation Sans, URW's Nimbus Sans). The Mac installer puts the
 AU and VST3 in `/Library/Audio/Plug-Ins` and the app in `/Applications`; the Windows zip has a
-readme (`windows-readme.txt`) that says where the VST3 goes.
+readme (`windows-readme.txt`) that says where the VST3 goes, and the Linux archive one
+(`linux-readme.txt`) that says where the VST3 and LV2 go.
 
 ## Making one
 
@@ -33,12 +35,13 @@ readme (`windows-readme.txt`) that says where the VST3 goes.
    (`LEMUS_MACHINES="tb303;tr808"`) and `LEMUS_SIGN_APP`, `LEMUS_SIGN_INSTALLER` and
    `LEMUS_NOTARY_PROFILE` set (see the script). Without the signing settings it builds an unsigned
    package for testing.
-4. Windows: run the workflow by hand in the private repo
+4. Windows and Linux: run the workflow by hand in the private repo
    (`gh workflow run release.yml -R lemus-dev/lemus-build --ref main`), the check before the
    release: it builds and tests every shipping plugin, each in a job of its own. Then tag the
    commit `<plugin>-v<version>` for each released plugin. A tag builds only in the public repo,
    where Actions minutes are free (step 5 pushes the tags there), and builds and tests that plugin
-   alone; download its zip from the run (artifact `windows-<plugin>`). A tag's run fails if the
+   alone; download its zip from the run (artifact `windows-<plugin>`) and its Linux archive
+   (artifact `linux-<plugin>`). A tag's run fails if the
    plugin's VERSION isn't the tag's. The workflow's plan job lists the plugins it builds and how.
    Once SignPath is set up (below), the public runs' zips are signed.
 5. Publish the release's source to https://github.com/lemus-dev/lemus with the same tags

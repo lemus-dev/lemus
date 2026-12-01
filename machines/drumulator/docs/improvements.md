@@ -114,6 +114,9 @@ panel dimension.
 
 ## Done
 
+- 2026-12-01, Linux: `core/analog.h` used `size_t` without `<cstddef>`, which Apple's headers bring
+  in and Linux's don't, so 0.1.0 didn't build there (found building the release tags for Linux).
+  Now included.
 - 2026-11-30, UX, for the next version (not released): the factory tape (`Drumulator Save3.wav`) is in
   the machine's ROM list as an extra (`RomSpec::extra`, new in host/Roms.h): the plugin's ROMs window
   and the Plugin Manager list it, optional, and say what's missing without it (the memory starts

@@ -20,6 +20,9 @@ constexpr float kFrontScale = 0.42f;
 constexpr float kFrontTop = kShellTop.y1;
 constexpr float kFrontBottom = kFrontTop + kFrontHeight * kFrontScale;
 
+// INPUT's label is short: its value ("-12.0 dB") gets the room.
+constexpr float kInputLabelWidth = 52.0f;
+
 const char *const kKnobParams[3] = {"distortion", "filter", "volume"};
 const char *const kKnobNames[3] = {"DISTORTION", "FILTER", "VOLUME"};
 
@@ -72,13 +75,26 @@ void drawMark(juce::Graphics &g, const lemus::Artwork &art, const char *id, juce
 	g.setColour(ink);
 	g.fillPath(p);
 }
+
+// A round part's shadow on the plate, under soft light from above and a little behind: a soft halo,
+// a little longer to the front, wider the taller the part (a knob 16.4 mm, the plunger 22.5).
+void softShadow(juce::Graphics &g, float cx, float cy, float r, float height)
+{
+	const float spread = 0.12f * height, drop = 0.05f * height;
+	constexpr int kSteps = 8;
+	for (int i = kSteps; i >= 1; --i) {
+		const float t = float(i) / float(kSteps);
+		g.setColour(juce::Colours::black.withAlpha(0.09f));
+		g.fillEllipse(juce::Rectangle<float>(2 * (r + spread * t), 2 * (r + spread * t)).withCentre({cx, cy + drop * t}));
+	}
+}
 } // namespace
 
 HardwareView::HardwareView(RatProcessor &p) : m_proc(p)
 {
 	setWantsKeyboardFocus(true);
-	m_barInput = m_bar.add(150, "INPUT: gain in front of the pedal, to hit it harder or softer (0 dBFS is +4 dBu at its jacks). "
-	                            "Drag or scroll; double-click: 0 dB");
+	m_barInput = m_bar.add(lemus::panel::Bar::kSlider, "INPUT: gain in front of the pedal, to hit it harder or softer (0 dBFS is +4 dBu at its jacks). "
+	                                                   "Drag or scroll; double-click: 0 dB");
 	startTimerHz(30);
 }
 
@@ -146,7 +162,7 @@ void HardwareView::drawPedal(juce::Graphics &g)
 	// and down the sides of the front face.
 	g.setGradientFill(juce::ColourGradient(juce::Colours::black.withAlpha(0.55f), 0, kFrontBottom - 1, juce::Colours::transparentBlack, 0,
 	                                       kFrontBottom + 4, false));
-	g.fillRoundedRectangle(juce::Rectangle<float>(-0.5f, kFrontBottom - 1, kWidth + 1, 5), 2.0f);
+	g.fillRoundedRectangle(juce::Rectangle<float>(-0.5f, kFrontBottom - 1, ratpanel::kWidth + 1, 5), 2.0f);
 	// Black like the shell; their worn top edges catch the light.
 	for (const Rect &c : {kCheekLeft, kCheekRight}) {
 		const juce::Rectangle<float> r(c.x0, c.y0, c.w(), kFrontBottom + 0.6f - c.y0);
@@ -206,8 +222,7 @@ void HardwareView::drawKnob(juce::Graphics &g, int index, float value, bool hot)
 	const float cx = s.cx, cy = s.cy, rs = kKnob.skirtD / 2, rt = kKnob.topD / 2;
 	const float deg = kKnob.minDeg + value * (kKnob.maxDeg - kKnob.minDeg);
 
-	g.setColour(juce::Colours::black.withAlpha(0.45f));
-	g.fillEllipse(juce::Rectangle<float>(2 * rs + 0.8f, 2 * rs + 0.8f).withCentre({cx + 0.3f, cy + 0.9f}));
+	softShadow(g, cx, cy, rs, kKnob.height);
 	// The knurled skirt: ridges lit from the rear, turning with the knob.
 	g.setColour(juce::Colour(0xff121213));
 	g.fillEllipse(juce::Rectangle<float>(2 * rs, 2 * rs).withCentre({cx, cy}));
@@ -220,15 +235,13 @@ void HardwareView::drawKnob(juce::Graphics &g, int index, float value, bool hot)
 		g.setColour(juce::Colour(v, v, uint8_t(v + 1)));
 		g.drawLine(cx + sx * rt, cy + sy * rt, cx + sx * rs, cy + sy * rs, 0.35f);
 	}
-	// The flat top, its edge catching the light, and the white pointer line.
-	g.setColour(col(kKnobTop));
+	// The flat top (its measured tone, a touch lighter towards the light), its rounded edge lit at
+	// the rear and falling dark at the front, and the white pointer line from near the centre.
+	const auto top = col(kKnobTop);
+	g.setGradientFill(juce::ColourGradient(top.withMultipliedBrightness(1.15f), cx, cy - rt, top.withMultipliedBrightness(0.88f), cx, cy + rt, false));
 	g.fillEllipse(juce::Rectangle<float>(2 * rt, 2 * rt).withCentre({cx, cy}));
-	{
-		juce::Path rim;
-		rim.addCentredArc(cx, cy, rt - 0.2f, rt - 0.2f, 0, rad(-70), rad(70), true);
-		g.setColour(juce::Colour(0xff4a4a4d));
-		g.strokePath(rim, juce::PathStrokeType(0.3f));
-	}
+	g.setGradientFill(juce::ColourGradient(juce::Colour(0xff58585c), cx, cy - rt, juce::Colour(0xff151516), cx, cy + rt * 0.4f, false));
+	g.drawEllipse(juce::Rectangle<float>(2 * rt - 0.4f, 2 * rt - 0.4f).withCentre({cx, cy}), 0.4f);
 	g.setColour(col(kPrintWhite).brighter(0.2f));
 	g.drawLine(juce::Line<float>(polar(cx, cy, kKnob.pointerR0, deg), polar(cx, cy, kKnob.pointerR1, deg)), kKnob.pointerW);
 	if (hot) {
@@ -239,24 +252,46 @@ void HardwareView::drawKnob(juce::Graphics &g, int index, float value, bool hot)
 
 void HardwareView::drawFootswitch(juce::Graphics &g)
 {
-	const float cx = kFootswitch.x, cy = kFootswitch.y, rb = kFootswitch.bezelD / 2, rp = kFootswitch.plungerD / 2;
-	g.setColour(juce::Colours::black.withAlpha(0.5f));
-	g.fillEllipse(juce::Rectangle<float>(2 * rb + 1, 2 * rb + 1).withCentre({cx + 0.3f, cy + 0.9f}));
-	// The chrome bezel (washer and nut), then the dark ring of the bushing round the plunger.
-	g.setGradientFill(juce::ColourGradient(col(kChrome).brighter(0.6f), cx - rb, cy - rb, col(kChrome).darker(0.4f), cx + rb, cy + rb, false));
-	g.fillEllipse(juce::Rectangle<float>(2 * rb, 2 * rb).withCentre({cx, cy}));
-	g.setColour(col(kChrome).darker(0.2f));
-	g.drawEllipse(juce::Rectangle<float>(2 * rb - 2.2f, 2 * rb - 2.2f).withCentre({cx, cy}), 0.35f);
-	g.setColour(juce::Colour(0xff151413));
-	g.fillEllipse(juce::Rectangle<float>(2 * rp + 1.4f, 2 * rp + 1.4f).withCentre({cx, cy}));
-	// The plunger's turned top. The 1984 RAT has no LED: on or bypassed, it looks the same (the bar
-	// says which).
-	const auto top = col(kPlunger).brighter(0.45f);
-	g.setGradientFill(juce::ColourGradient(top.brighter(0.2f), cx - rp, cy - rp, top.darker(0.35f), cx + rp, cy + rp, false));
-	g.fillEllipse(juce::Rectangle<float>(2 * rp, 2 * rp).withCentre({cx, cy}));
-	g.setColour(top.darker(0.15f));
-	for (float r = rp * 0.25f; r < rp; r += rp * 0.18f)
-		g.drawEllipse(juce::Rectangle<float>(2 * r, 2 * r).withCentre({cx, cy}), 0.12f);
+	// Outwards from the plunger, as measured (docs/panel.md): the bushing's bright chrome ring, a dark
+	// groove, the nut's satin face, its knurled edge (60 teeth). Tones relative to the nut's face
+	// (its measured colour) as the close-up photo has them: bushing 1.15, groove 0.55, plunger top
+	// 0.8 (its own measured colour), the plunger's rim 1.25.
+	const float cx = kFootswitch.x, cy = kFootswitch.y, rb = kFootswitch.bezelD / 2, rk = kFootswitch.knurlD / 2,
+	            rg = kFootswitch.grooveD / 2, rbu = kFootswitch.bushingD / 2, rp = kFootswitch.plungerD / 2;
+	const auto face = col(kChrome);
+	auto disc = [&](float r) { return juce::Rectangle<float>(2 * r, 2 * r).withCentre({cx, cy}); };
+	auto lit = [&](juce::Colour c, float r) {
+		g.setGradientFill(juce::ColourGradient(c.withMultipliedBrightness(1.25f), cx, cy - r, c.withMultipliedBrightness(0.75f), cx, cy + r, false));
+	};
+	// Pressed, the plunger is down in the bushing: a shorter part's shadow, its top in less light.
+	softShadow(g, cx, cy, rb, m_pressFoot ? kFootswitch.plungerH - 2.0f : kFootswitch.plungerH);
+	g.setColour(face.withMultipliedBrightness(0.6f));
+	g.fillEllipse(disc(rb));
+	constexpr int kTeeth = 60;
+	for (int i = 0; i < kTeeth; ++i) {
+		const float a = 2 * kPi * (float(i) + 0.5f) / float(kTeeth), sx = std::sin(a), sy = -std::cos(a);
+		const float light = 0.75f + 0.5f * std::max(0.0f, -sy);
+		g.setColour(face.withMultipliedBrightness(light));
+		g.drawLine(cx + sx * rk, cy + sy * rk, cx + sx * (rb - 0.05f), cy + sy * (rb - 0.05f), 0.32f);
+	}
+	lit(face, rk);
+	g.fillEllipse(disc(rk));
+	g.setColour(face.withMultipliedBrightness(0.55f));
+	g.fillEllipse(disc(rg));
+	lit(face.withMultipliedBrightness(1.15f), rbu);
+	g.fillEllipse(disc(rbu));
+	// The plunger's turned top: its bright rim, the machining rings and the centre's dimple. The 1984
+	// RAT has no LED: on or bypassed, it looks the same (the bar says which).
+	const auto plunger = col(kPlunger).withMultipliedBrightness(m_pressFoot ? 0.82f : 1.0f);
+	g.setColour(face.withMultipliedBrightness(m_pressFoot ? 1.0f : 1.25f));
+	g.fillEllipse(disc(rp));
+	lit(plunger, rp);
+	g.fillEllipse(disc(rp - 0.3f));
+	g.setColour(plunger.withMultipliedBrightness(0.85f));
+	for (float r = rp * 0.22f; r < rp - 0.4f; r += rp * 0.16f)
+		g.drawEllipse(disc(r), 0.12f);
+	g.setColour(plunger.withMultipliedBrightness(0.7f));
+	g.drawEllipse(disc(0.7f), 0.25f);
 	if (m_hoverFoot) {
 		g.setColour(juce::Colour(0x30ffffff));
 		g.drawEllipse(juce::Rectangle<float>(2 * rb + 1.2f, 2 * rb + 1.2f).withCentre({cx, cy}), 0.25f);
@@ -264,6 +299,12 @@ void HardwareView::drawFootswitch(juce::Graphics &g)
 }
 
 // ====================================================================== bar
+
+void HardwareView::setInputFromBar(float x)
+{
+	const auto track = lemus::panel::barSliderTrack(m_bar[m_barInput], kInputLabelWidth);
+	setParamValue("input", (x - track.getX()) / track.getWidth());
+}
 
 juce::String HardwareView::status() const
 {
@@ -279,23 +320,9 @@ void HardwareView::drawBar(juce::Graphics &g)
 {
 	namespace pf = lemus::panel;
 	pf::drawBarBackground(g, m_bar);
-	{
-		// INPUT: a pill with its value and a short track.
-		const auto r = m_bar[m_barInput];
-		pf::drawPill(g, r, {}, false, m_hoverBar == m_barInput || m_dragInput, barMono());
-		const auto *p = m_proc.params().getParameter("input");
-		g.setFont(barMono()(12.0f, 1));
-		g.setColour(pf::col::ink);
-		g.drawText("INPUT " + (p ? p->getCurrentValueAsText() : juce::String()), r.withTrimmedLeft(10).withTrimmedRight(44),
-		           juce::Justification::centredLeft);
-		const juce::Rectangle<float> track(r.getRight() - 44, r.getCentreY() - 1.5f, 34, 3);
-		g.setColour(pf::col::border);
-		g.fillRoundedRectangle(track, 1.5f);
-		const float v = paramValue("input");
-		g.setColour(pf::col::accent);
-		g.fillRoundedRectangle(track.withWidth(track.getWidth() * v), 1.5f);
-		g.fillEllipse(track.getX() + track.getWidth() * v - 3.5f, track.getCentreY() - 3.5f, 7, 7);
-	}
+	const auto *input = m_proc.params().getParameter("input");
+	pf::drawBarSlider(g, m_bar[m_barInput], "INPUT", paramValue("input"), input ? input->getCurrentValueAsText() : juce::String(),
+	                  m_hoverBar == m_barInput || m_dragInput, barMono(), kInputLabelWidth);
 	pf::drawStatus(g, m_bar.status(), status(), barMono());
 	pf::drawPill(g, m_bar.help(), "?", m_help, m_hoverBar == pf::Bar::kHelp, barMono());
 	if (m_hoverBar != -1 && !m_dragInput)
@@ -318,8 +345,8 @@ void HardwareView::paint(juce::Graphics &g)
 		lemus::panel::drawHelp(g, panel, "RAT",
 		                       {"Knobs        DISTORTION, FILTER (clockwise is darker), VOLUME",
 		                        "Footswitch   click: on, or true bypass (the bar says which: the pedal has no LED)",
-		                        "INPUT        gain in front of the pedal, to hit it harder; 0 dBFS is +4 dBu at its jacks (a hot pickup)"},
-		                       barMono());
+		                        "INPUT        gain in front of the pedal; 0 dBFS is +4 dBu at its jacks"},
+		                       barMono(), false);
 		return;
 	}
 	if (m_hoverKnob >= 0 && m_dragKnob < 0)
@@ -366,11 +393,12 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		if (hit == lemus::panel::Bar::kHelp) {
 			m_help = true;
 		} else if (hit == m_barInput) {
+			// as the other bars' sliders: the click sets it where it lands on the track
 			m_dragInput = true;
 			m_dragStartX = e.position.x;
-			m_dragStartValue = paramValue("input");
 			if (auto *p = m_proc.params().getParameter("input"))
 				p->beginChangeGesture();
+			setInputFromBar(e.position.x);
 		}
 		repaint();
 		return;
@@ -383,6 +411,8 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		if (auto *p = m_proc.params().getParameter(kKnobParams[k]))
 			p->beginChangeGesture();
 	} else if (onFootswitch(mm)) {
+		// a latching switch: it changes over as it goes down, and comes back up on release
+		m_pressFoot = true;
 		toggleFootswitch();
 	}
 	repaint();
@@ -395,7 +425,8 @@ void HardwareView::mouseDrag(const juce::MouseEvent &e)
 		setParamValue(kKnobParams[m_dragKnob], m_dragStartValue + (m_dragStartY - e.position.y) / 260.0f * fine);
 		repaint();
 	} else if (m_dragInput) {
-		setParamValue("input", m_dragStartValue + (e.position.x - m_dragStartX) / 220.0f * fine);
+		// shift: a tenth as far from where the drag started, for small steps
+		setInputFromBar(e.mods.isShiftDown() ? m_dragStartX + (e.position.x - m_dragStartX) * 0.1f : e.position.x);
 		repaint();
 	}
 }
@@ -410,6 +441,7 @@ void HardwareView::mouseUp(const juce::MouseEvent &)
 			p->endChangeGesture();
 	m_dragKnob = -1;
 	m_dragInput = false;
+	m_pressFoot = false;
 	repaint();
 }
 
