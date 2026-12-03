@@ -10,6 +10,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstdint>
 
 namespace tb303 {
 
@@ -261,6 +262,21 @@ struct Voice::Impl {
 
 	// ------------------------------------------------------------------ VCA / output (§6-7)
 	double c21 = 0, c22 = 0; // VCA input coupling caps (relative)
+	// The BA662's input noise (Calibration::vcaNoiseNv): Gaussian, from a fixed seed (renders repeat).
+	uint64_t noiseState = 0x9E3779B97F4A7C15ull;
+	double noiseSigma = 0; // volts per sample at the internal rate
+	double gaussian()
+	{
+		// xorshift64*, then Box-Muller (one of the pair).
+		auto next = [this] {
+			noiseState ^= noiseState >> 12;
+			noiseState ^= noiseState << 25;
+			noiseState ^= noiseState >> 27;
+			return double((noiseState * 0x2545F4914F6CDD1Dull) >> 11) * (1.0 / 9007199254740992.0);
+		};
+		const double u1 = std::max(next(), 1e-300), u2 = next();
+		return std::sqrt(-2 * std::log(u1)) * std::cos(2 * kPi * u2);
+	}
 	HighPass hpOut;          // C38/C59/C56 DC blocking
 	double vcaOut = 0;
 
@@ -296,6 +312,7 @@ struct Voice::Impl {
 		// hot and self-oscillates where the circuit doesn't. SPICE then gives the Q21 stage another
 		// 2.5 % less gain than this, flat across cutoff: the passband level (0.2 dB) and the ring's
 		// decay at full resonance (every cutoff) both match with it; its source isn't pinned down.
+		noiseSigma = cal.vcaNoiseNv * 1e-9 * std::sqrt(fs / 2);
 		const double rCollector = 1 / (1 / 22e3 + iSide / 100.0 + 1 / 2.4e6);
 		ampGain = rCollector * iSide * 0.994 * 0.975;
 		loopFollower = 0.989 * 0.977;
@@ -322,7 +339,7 @@ struct Voice::Impl {
 			nodeE = nodeEFor((vth3 - (iE10 + i / 300) * rth3 - nodeE) / ra3 + iE10 + (vth - i63 * rth - nodeE) / raE +
 			                 (vs - nodeE) / 2.2e3 + i);
 		}
-		constexpr double iMax = 0.65e-3;
+		const double iMax = cal.ladderIMax;
 		return ringHzForCurrent(i / std::sqrt(1 + (i / iMax) * (i / iMax)));
 	}
 
@@ -395,8 +412,10 @@ struct Voice::Impl {
 			const double vs = (vth / (rth + 220e3) + nodeE / 2.2e3) / (1 / (rth + 220e3) + 1 / 2.2e3);
 			const double factor = std::exp((vs - nodeE) / kVt);
 			// Solve for tm3: target = factor * (vth3 - E - V_BE11(target))/(rth3 + 100k + tm3)
+			// CUT OFF at its dial's centre, as the service notes set it.
+			const double centre = std::clamp((0.5 - cal.cutoffDialLow) / (cal.cutoffDialHigh - cal.cutoffDialLow), 0.0, 1.0);
 			double vth3, rth3, ra3;
-			cutoffPot(0.5, vth3, rth3, &ra3);
+			cutoffPot(centre, vth3, rth3, &ra3);
 			const double vbe11 = kVt * std::log(target / kQ11Is);
 			tm3 = std::max(0.0, factor * (vth3 - nodeE - vbe11) / target - rth3 - 100e3);
 			const double iE10 = target / factor;
@@ -528,7 +547,7 @@ struct Voice::Impl {
 		// backward-Euler companion, so the network is a Thevenin source v0 behind rtot.
 		const double w = taperB(k.resonance);
 		const double r1w = cal.vr4bOhms * w + 10, rwc = cal.vr4bOhms * (1 - w) + 10;
-		const double gwc = 1 / rwc, g72 = 1 / 100e3;
+		const double gwc = 1 / rwc, g72 = 1 / cal.r72Ohms;
 		const double gcap = cal.c13UF * 1e-6 / dt;
 		const double gc = gwc * gcap / (gwc + gcap);
 		const double v0 = (gc * c13 + g72 * vSum) / (gc + g72);
@@ -603,7 +622,7 @@ struct Voice::Impl {
 			                   (vSum - nodeE) / 2.2e3 + iRaw;
 			nodeE = nodeEFor(iE9);
 		}
-		constexpr double iMax = 0.65e-3;
+		const double iMax = cal.ladderIMax;
 		ifNow = std::max(1e-9, iRaw / std::sqrt(1 + (iRaw / iMax) * (iRaw / iMax)));
 		lnIfPrev = lnIfNow;
 		lnIfNow = std::log(ifNow);
@@ -728,6 +747,8 @@ struct Voice::Impl {
 		const double kr = taperB(resKnob);
 		const double rl = 50e3;
 		resWiper = kr * rl / (rl + kr * (1 - kr) * 50e3);
+		if (cal.resLossI > 0) // the loop's loss at the top of the range (Calibration::resLossI)
+			resWiper /= 1 + (iF / cal.resLossI) * (iF / cal.resLossI);
 
 		const double C[4] = {0.018e-6, 0.033e-6, 0.033e-6, 0.033e-6};
 		constexpr double kInv2Vt = 1 / (2 * kVt);
@@ -1057,7 +1078,9 @@ struct Voice::Impl {
 		const double i2 = (vcfWiper - c22) / (r2 * (1 + g2));
 		c21 += h / c * i1;
 		c22 += h / c * i2;
-		const double vin = 2.2e3 * (i1 + i2);
+		double vin = 2.2e3 * (i1 + i2);
+		if (noiseSigma > 0)
+			vin += noiseSigma * gaussian();
 		// BA662 (tools/spice/ba662.lib: the chip as reverse engineered from an original, with its
 		// clones' data sheets): a bipolar pair into Wilson mirrors, output current
 		// I_ABC tanh(vin/2Vt) into ~52.5k, less the pair's losses. Its base currents through
@@ -1201,7 +1224,14 @@ void Voice::render(float *out, int n, float *s1, float *tp6)
 		reset();
 	}
 	auto &v = *m_impl;
-	const Controls &k = m_controls;
+	Controls k = m_controls;
+	// The knobs through their dials (Calibration::cutoffDialLow ...).
+	const auto dial = [](double x, double lo, double hi) { return std::clamp((x - lo) / (hi - lo), 0.0, 1.0); };
+	k.resonance = dial(k.resonance, v.cal.resDialLow, v.cal.resDialHigh);
+	k.accent = dial(k.accent, v.cal.accentDialLow, v.cal.accentDialHigh);
+	k.cutoff = dial(k.cutoff, v.cal.cutoffDialLow, v.cal.cutoffDialHigh);
+	k.envMod = dial(k.envMod, v.cal.envModDialLow, v.cal.envModDialHigh);
+	k.decay = dial(k.decay, v.cal.decayDialLow, v.cal.decayDialHigh);
 	// TUNING: 50k B pot; the expo sees a fraction of its wiper (§3.2).
 	v.tuneOct = (taperB(k.tuning) - 0.5) * 2 * v.cal.tuningRangeCents / 1200;
 	v.setVolume(k.volume);

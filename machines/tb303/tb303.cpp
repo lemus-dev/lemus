@@ -7,7 +7,8 @@ namespace lemus::drivers {
 
 const MachineInfo &tb303()
 {
-	static const MachineInfo info{
+	static const MachineInfo info = [] {
+		MachineInfo m{
 		"tb303", "Roland TB-303", "Bass Line synthesizer and sequencer (1981)", Kind::Instrument,
 		// The uPD650C-133 CPU's mask ROM, as in MAME's tb303 set. Optional: without it the 303 is
 		// its voice, played from MIDI, with no sequencer ("voice mode").
@@ -31,6 +32,10 @@ const MachineInfo &tb303()
 		[](const RomSet &roms) {
 			return std::make_unique<TB303Processor>(roms.find("d650c-133.ic8"), Artwork::load(roms, tb303().artwork));
 		}};
+		m.credits = "Recordings of real units: Din Sync's reference set (2010); contributed by Adolf (TB-303 #275000) "
+		            "and acidvoice.com (a TB-303 and an RE-303).";
+		return m;
+	}();
 	return info;
 }
 

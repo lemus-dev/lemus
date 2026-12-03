@@ -1,0 +1,56 @@
+* TR-606 mixer and output, voice board (service notes p.5, grid F-J 24-36; the mixing resistors at
+* their LEVEL pots: R57 C-16, R102 H-17, R108 O-20, R109 R-17, R149 P-31).
+* Inputs: bd, sd, toms, cy, hats, each the voltage at that voice's LEVEL pot wiper (VR3 BD, VR4 SD,
+* VR5 L,H TOM, VR6 CY, VR7 O,C HIHAT); each reaches the summing bus through its mixing resistor
+* (the voices' netlists load their wipers with the same resistors to ground).
+* Output: out, the OUTPUT jack (R218 1k, the specifications' 1 kohm output impedance) into a 100k
+* load. Control: volume (VR8 50k A, POWER & SW VOLUME).
+* The bus is AC-coupled (C56) into IC14A's virtual ground (R189 47k, C86 220p; + input at half of
+* +15B); VR8 takes IC14A's output through C87; IC14B (gain 33k/22k through C83) drives the jack
+* through C89 and R218, with D36/D37 clamping its output to the rails. With headphones plugged,
+* VR8's wiper also feeds the headphone amplifier on the sub board (C327, R354 33k into IC13 LA4140,
+* powered through the headphone jack's switch): not modelled (docs/circuit/mix.md).
+VB15B b15b 0 15
+VBD bd 0 input bd
+VSD sd 0 input sd
+VTOMS toms 0 input toms
+VCY cy 0 input cy
+VHATS hats 0 input hats
+* the mixing resistors into the summing bus
+R57 bd sum 47k
+R102 sd sum 10k
+R108 toms sum 22k
+R109 cy sum 10k
+R149 hats sum 22k
+* mixer IC14A
+C56 sum n14a 2.2u
+R188 b15b p14a 100k
+R187 p14a 0 100k
+C85 p14a 0 1u
+X14A p14a n14a o14a opamp {gbw29} 1e5 {sat29} {sr29} {mid29}
+R189 n14a o14a 47k
+C86 n14a o14a 220p
+* POWER & SW VOLUME
+C87 o14a vr8 2.2u
+P8 vr8 vw 0 50k volume a0.15
+* output amplifier IC14B
+R191 vw r191 22k
+C83 r191 n14b 2.2u
+R194 b15b p14b 100k
+C82 b15b p14b 1u
+R192 p14b 0 100k
+C84 p14b 0 1u
+X14B p14b n14b o14b opamp {gbw29} 1e5 {sat29} {sr29} {mid29}
+R190 n14b o14b 33k
+C88 n14b o14b 220p
+D36 o14b b15b 1S2473
+D37 0 o14b 1S2473
+* to the OUTPUT jack
+C89 o14b c89 2.2u
+R219 c89 0 47k
+R218 c89 out 1k
+RLOAD out 0 100k
+.control volume 0.7
+.output out out
+.output o14a o14a
+.output o14b o14b

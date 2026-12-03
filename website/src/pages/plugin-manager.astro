@@ -1,71 +1,131 @@
 ---
-// Lemus Plugin Manager (manager/ in the repo): what it does, its downloads (website/src/data/manager.ts
-// holds its release; none yet shows "not available"), how it installs, its own updates and what it
-// sends. The download page links here.
+// Lemus Plugin Manager (manager/ in the repo): its downloads and data sheet at the top, laid out
+// like a plugin page's, then a picture of its list, what it does, how it installs, and its changes
+// (website/src/data/manager.ts holds its release; none yet shows "not available"). The header,
+// the home page's Plugin Manager section, the download page and every plugin page link here.
+import { getImage } from 'astro:assets';
 import Base from '../layouts/Base.astro';
-import Stub from '../components/Stub.astro';
-import Shot from '../components/Shot.astro';
-import Prerelease from '../components/Prerelease.astro';
+import Changes from '../components/Changes.astro';
 import { assetOf } from '../data/machines';
 import { manager } from '../data/manager';
-import updates from '../assets/plugin-manager/updates.png';
+import list from '../assets/plugin-manager/list.png';
 
 const r = manager.release;
 const source = r ? `https://github.com/lemus-dev/lemus/tree/${r.tag}/manager` : 'https://github.com/lemus-dev/lemus/tree/main/manager';
+const shot = await getImage({ src: list, format: 'webp', quality: 85 });
+const downloads = r
+  ? [
+      { label: 'Download for macOS', href: assetOf(r, r.mac) },
+      { label: 'Download for Windows', href: assetOf(r, r.windows) },
+      ...(r.linux ? [{ label: 'Download for Linux', href: assetOf(r, r.linux) }] : []),
+    ]
+  : [];
 ---
-<Base title="Lemus Plugin Manager · Lemus" description="An app that installs, updates and removes the Lemus plugins on macOS, Windows and Linux. Optional: every plugin keeps its own download." current="download">
-<Stub heading="Lemus Plugin Manager">
-<p>An app that lists the released Lemus plugins and installs, updates and removes them. It is optional: every plugin keeps its own download on the <a href="/download">download page</a>, and the plugins never need it.</p>
-
-<div class="get">
+<Base title="Lemus Plugin Manager · Lemus" description="An app that installs, updates and removes the Lemus plugins on macOS, Windows and Linux. Optional: every plugin keeps its own download." current="plugin-manager">
+<section class="sheet">
+<div class="col top">
+<div class="title">
+<h1 class="name">Lemus Plugin Manager</h1>
+<p class="lede">An app that installs, updates and removes the Lemus plugins. It's optional - every plugin keeps its own download on the <a href="/download">download page</a>, and the plugins never need it.</p>
+<div class="dl">
 {r ? (
 <>
 <div class="buttons">
-<a href={assetOf(r, r.mac)} class="btn">macOS</a>
-<a href={assetOf(r, r.windows)} class="btn">Windows</a>
-{r.linux && <a href={assetOf(r, r.linux)} class="btn">Linux</a>}
+{downloads.map((d, i) => <a href={d.href} class:list={['btn', { ghost: i > 0 }]}>{d.label}</a>)}
 </div>
 <div class="meta">
-<span>Version {r.version}{r.stage && ` ${r.stage}`}, source: <a href={source}>{r.tag} on GitHub</a> (GNU AGPLv3)</span>
-<span>macOS 11+: universal app</span>
-<span>Windows 10+: one .exe</span>
-{r.linux && <span>Linux: one app, x64 (Ubuntu 22.04, Debian 12, Fedora 36 or newer)</span>}
+<span class="version">{r.version}{r.stage && ` ${r.stage}`}</span>
+<a href="#changes">Changes</a>
+<a href={source}>Source (GNU AGPLv3)</a>
 </div>
-<Prerelease release={r} />
+{r.stage && <p class="beta">Expect bugs, and changes before 1.0. It isn't signed yet, so macOS and Windows warn before opening it. <a href="#installing">Installing it</a></p>}
 </>
 ) : (
-<p class="partial">Not available for download yet. The first release is being prepared.</p>
+<p class="unreleased">Not available for download yet. The first release is being prepared.</p>
 )}
 </div>
+</div>
 
-<Shot src={updates} alt="Lemus Plugin Manager: the list of plugins with the version installed and two updates, the TR-808's selected with what is new since its installed version." base={{ w: 900, h: 600 }} />
+<div class="data">
+<div class="data-head">Data</div>
+<dl>
+<div><dt class="lbl">macOS</dt><dd>11 or newer, universal app. Installs the AU, VST3 and app.</dd></div>
+<div><dt class="lbl">Windows</dt><dd>10 or newer, one .exe. Installs the VST3 and app.</dd></div>
+{r?.linux && <div><dt class="lbl">Linux</dt><dd>x64: Ubuntu 22.04, Debian 12, Fedora 36 or newer. Installs the VST3, LV2 and app.</dd></div>}
+<div><dt class="lbl">ROMs</dt><dd>Shows what each plugin has and copies the ones you drop on it. It never downloads them.</dd></div>
+<div><dt class="lbl">Licence</dt><dd>Free, GNU AGPLv3</dd></div>
+</dl>
+</div>
+</div>
+</section>
 
-<h2 id="what" class="h3">What it does</h2>
+<section class="sheet">
+<div class="col shot-col">
+<figure class="shot">
+<div class="mount pic"><img src={shot.src} alt="Lemus Plugin Manager: the list of plugins with the versions installed, ROM and ART marks and two updates, the TR-808's selected with what is new since its installed version." width="1874" height="1200" loading="lazy"></div>
+</figure>
+</div>
+</section>
+
+<section id="what" class="sheet">
+<div class="col sec text">
+<h2 class="h2 tap">What it does</h2>
 <p>It reads the list of released plugins from lemusdev.org, the file the plugins' own update check reads, and shows each one with the version you have. Install puts the formats you tick where every DAW looks: /Library/Audio/Plug-Ins and /Applications on macOS; C:\Program Files\Common Files\VST3 and C:\Program Files\Lemus on Windows, with a Start menu shortcut; ~/.vst3, ~/.lv2 and ~/.local/share/Lemus on Linux, with an entry in your applications menu. Update installs the new version over yours and keeps the formats you have; Update all does every plugin with an update. Remove deletes a plugin's copies; your ROMs, artwork and songs stay.</p>
 <p>It installs from the same files the plugin pages offer, downloaded from each plugin's GitHub release and checked against their SHA-256 first: a download that doesn't match is thrown away and the installed version stays. Each install, update, Update all or removal asks once for permission: your password on macOS, the permission prompt on Windows. Linux doesn't ask, because everything goes in your home folder.</p>
 
-<h2 id="roms" class="h3">ROMs and artwork</h2>
+<h3 id="roms" class="h3">ROMs and artwork</h3>
 <p>For each plugin it shows whether the plugin's ROM folder has what it needs: the ROM and ART columns in the list, and in its details each ROM, found or not, with the size, CRC and SHA1 of one that is missing and what the plugin does without it, and the artwork places found. Drop ROMs or artwork anywhere on its window, as files, folders or zips: ROMs are matched by SHA1 and artwork by name (&lt;plugin&gt;-&lt;place&gt;.svg or .png), and each is copied into its plugin's ROM folder. It never downloads ROMs.</p>
 
-<h2 id="updates" class="h3">Its own updates</h2>
+<h3 id="updates" class="h3">Its own updates</h3>
 <p>When a newer Plugin Manager is out, it offers it when it opens: Later, or Update now, which installs it and starts the new version. Plugins update only when you click.</p>
 
-<h2 id="privacy" class="h3">Privacy</h2>
+<h3 id="privacy" class="h3">Privacy</h3>
 <p>It sends nothing about you: it reads the list from lemusdev.org and downloads installers from GitHub. When something fails, Copy details puts what helps a report on the clipboard (the version, your system, the error and the installer's log), to paste into a post on the <a href="https://lemus.discourse.group">forum</a>. After a crash, the next launch offers the same.</p>
+</div>
+</section>
 
-<h2 id="installing" class="h3">Installing it</h2>
+<section id="installing" class="sheet">
+<div class="col sec text">
+<h2 class="h2 tap">Installing it</h2>
 <p>macOS: the installer puts Lemus Plugin Manager in /Applications. It isn't signed or notarised yet, so macOS refuses it the first time: allow it with System Settings › Privacy &amp; Security › Open Anyway. The plugins it installs open without that step.</p>
 <p>Windows: unzip it and run Lemus Plugin Manager.exe from a folder you can write to, so it can update itself. It isn't signed yet: keep the download if the browser warns, and choose More info › Run anyway if SmartScreen stops it.</p>
 <p>Linux: unpack it and run Lemus Plugin Manager from a folder you can write to, so it can update itself.</p>
 <p>The source is <a href={source}>manager/</a> in the Lemus repository, under the GNU AGPLv3.</p>
-</Stub>
+</div>
+</section>
+
+<Changes machine={manager} />
 </Base>
 
 <style>
-.h3 { margin-top: 20px; font-size: 26px; scroll-margin-top: 16px; }
-p { margin: 0; max-width: 46em; color: var(--ink2); font-size: 16px; }
-.get { display: flex; flex-direction: column; gap: 14px; max-width: 46em; border: 2px solid var(--ink); padding: 22px 24px; }
+.top { padding-block: 52px 40px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 40px 64px; align-items: start; }
+@media (min-width: 980px) { .top { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); } }
+.title { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.title p { margin: 0; }
+.name { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 4.8vw, 64px); line-height: 0.95; text-transform: uppercase; }
+.lede { font-size: 21px; line-height: 1.4; color: var(--ink2); }
+.dl { display: flex; flex-direction: column; gap: 14px; margin-top: 10px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
-.meta { display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--ink2); }
-.partial { font-size: 15px; }
+.unreleased { font-size: 16px; font-weight: 600; }
+.meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; font-size: 15px; }
+.version { padding: 0 8px; border: 1.5px solid var(--amber); color: var(--amber); font: 13px var(--mono); }
+.beta { font-size: 15px; color: var(--ink2); max-width: 34em; }
+
+.data { border: 2px solid var(--ink); min-width: 0; }
+.data-head { padding: 9px 16px; border-bottom: 2px solid var(--ink); background: var(--paper2); font-family: var(--display); font-weight: 700; font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; }
+.data dl { margin: 0; display: flex; flex-direction: column; font-size: 16px; }
+.data dl > div { display: grid; grid-template-columns: 124px minmax(0, 1fr); gap: 12px; padding: 10px 16px; border-bottom: 1px solid var(--rule); }
+.data dl > div:last-child { border-bottom: 0; }
+.data dt { padding-top: 3px; }
+.data dd { margin: 0; }
+
+.shot-col { padding-block: 0 72px; }
+.shot { margin: 0; }
+.pic { padding: clamp(16px, 4vw, 48px); }
+.pic img { display: block; width: 100%; max-width: 1100px; height: auto; margin: 0 auto; box-shadow: 0 0 0 1.5px var(--ink), 8px 8px 0 rgba(22, 26, 38, 0.12); }
+
+.text { gap: 20px; }
+.text .h3 { margin: 16px 0 0; font-size: 26px; scroll-margin-top: 16px; }
+.text p { margin: 0; max-width: 46em; color: var(--ink2); font-size: 16px; line-height: 1.55; }
+section[id] { scroll-margin-top: 16px; }
 </style>

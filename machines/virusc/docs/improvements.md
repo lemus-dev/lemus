@@ -103,6 +103,11 @@ but 1024 Sounds!"). The panel's layout and colours come from photos (`docs/panel
 
 ## Plan, in order
 
+**Next release, if it applies: an endless tail.** If the arpeggiator can keep playing with no notes
+coming in (hold), `getTailLengthSeconds()` should return infinity (JUCE's kInfiniteTail; RULES.md,
+"The shell"): Bitwig's default suspend and Cubase stop calling a plugin once its tail has passed
+with no notes in, except on the selected track. Found on ro-mono-303 (2026-12-03).
+
 1. More of the real recordings: C40, D19 and F10 from the same video, the KC's bank A 0-50; better
    still, isolated notes on known programs (accuracy, waits on data).
 2. Oracle replay: the sound with the note at the same time since boot on both, which the fresh boots

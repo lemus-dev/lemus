@@ -45,6 +45,8 @@ struct MachineInfo {
 	// The machine's own plugin offers mono in, stereo out besides the matching layouts, and the
 	// machine takes the same layout. Hosts with several machines have the matching ones only.
 	bool monoToStereo = false;
+	// Credits for what the emulation was made from (recordings people contributed), shown in About.
+	juce::String credits = {};
 };
 
 // A driver as a host's list holds it: with the name its own plugin ships under (from machine.cmake,

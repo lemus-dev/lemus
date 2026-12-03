@@ -83,6 +83,10 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
   only the labels are in question.
 - **Production changes** are `.param`s of the netlists (`circuit/*.md`), set from the unit's serial
   number in SERVICE (`core/revisions.h`); the default is the late board.
+- **SERVICE's tracks are made up.** The pads are where the service notes' board drawing puts them,
+  but the tracks joining them are generated (`makeCopper`: each pad to its nearest neighbours of
+  other parts, a spanning forest), not the board's own. Real or none (decided 2026-12-03): trace the
+  tracks from the drawing, or draw none, as the TR-606's SERVICE does.
 
 ### Reference data
 
@@ -92,6 +96,12 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
 - No measurements of a real unit's parts or nodes (no real hardware here).
 
 ## Plan, in order
+
+**Next release: an endless tail.** Its own sequencer plays with no notes coming in, so
+`getTailLengthSeconds()` should return infinity (JUCE's kInfiniteTail; RULES.md, "The shell"):
+Bitwig's default suspend and Cubase stop calling a plugin once its tail has passed with no notes in,
+except on the selected track, and the sequencer stops for good. Found on ro-mono-303 (2026-12-03);
+one line, no sound change.
 
 1. **CPU**: the busy kit under half a core, with a golden-render bench showing the sound unchanged.
    2026-10-22 took it 17 % lower (Done); what is left needs a decision (the two below) or

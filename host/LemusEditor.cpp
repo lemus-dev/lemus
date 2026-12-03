@@ -1859,8 +1859,8 @@ private:
 
 	void showAbout()
 	{
-		// The ROMs it runs without, its artwork.
-		juce::StringArray notes{m_proc.romNote(), m_proc.artworkNote()};
+		// Its credits, the ROMs it runs without, its artwork.
+		juce::StringArray notes{m_info.credits, m_proc.romNote(), m_proc.artworkNote()};
 		notes.removeEmptyStrings();
 		launch(std::make_unique<AboutBox>(m_info, notes.joinIntoString("\n\n")), m_about);
 	}

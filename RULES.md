@@ -121,6 +121,10 @@ another plugin, add a rule here or sharpen the one that covers it.
 
 ### The shell
 
+- A machine whose own sequencer or arpeggiator plays with no notes coming in reports an endless
+  tail (`getTailLengthSeconds()` infinity, JUCE's kInfiniteTail): Bitwig's default suspend ("Trust
+  plugin") and Cubase stop calling a plugin once its tail has passed with no notes in, except on the
+  selected track, and the sequencer stops for good (ro-mono-303, a user in Bitwig; ro-drums-606).
 - Hosts only ever see `host/LemusProcessor`, the shell wrapping every machine: a change made only in
   a machine's own processor (its own `processBlockBypassed`, say) never reaches a DAW, so test host
   behaviour through the shell (the Linux port; an unnamed program failed the VST3 validator, so the
@@ -145,7 +149,8 @@ another plugin, add a rule here or sharpen the one that covers it.
   test checks that state itself (se-mono-p1 reset its filter envelope mid-release).
 - A reset (power-on, session load, sleep) lands on the DC operating point with the inputs' averages
   in it, or the first note thumps through the coupling capacitors (se-mono-p1's C143, 0.28 of full
-  scale).
+  scale); the averages from the controls as they are at the wake, not as they were at the sleep
+  (ro-poly-j8's HPF, 5.5 dB loud chord onsets).
 - A circuit its own noise starts stays silent forever in a noiseless model at exact zero: give it
   the start the noise would (em-drums-d's jumpered SSM2044).
 - Power-on drives parts through voltages playing never reaches: make device models continuous
@@ -215,6 +220,10 @@ another plugin, add a rule here or sharpen the one that covers it.
 
 ### Measuring and references
 
+- Averages and the features you chose to measure miss a narrow band in a few notes: scan every A/B
+  scene frame by frame and band by band against the recording and the shipped version
+  (`tools/host/abscan.py`) before a sound change goes to listening (ro-mono-303's 10-15 kHz
+  whistle, heard in A/B before any check showed it).
 - Align against captures in a narrow window (±12 samples): a wide cross-correlation locks onto the
   wrong period of a steady wave.
 - Transcribed notes split held notes where the level dips and drop notes already sounding: tie a

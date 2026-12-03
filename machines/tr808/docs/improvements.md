@@ -30,6 +30,10 @@ commit.
 | B2 | Factory rhythm tracks | Tracks 1 (rock) and 2 (latin) aren't loaded: no document lists their bars. The factory patterns are | Find a source |
 | B4 | Trigger outs, footswitches, SYNC OUT | Not emulated. Trigger outs as MIDI out: not wanted (2026-10-26) | - |
 | B5 | Other units | SERVICE chooses the board by serial range and the snare's and clap's portion (P9, done), on Fischer's unit's parts; the other real units are only their trims away (TM3: 0.26 in Fischer's unit, about 0.32-0.38 in the other three, `model.md`, "Unit spread"; Reverb's unit has the early snare: SNARE + CLAP at EARLY). The first units' cowbell trims can't reach 1.85 and 1.25 ms with C5 as drawn (its early value isn't known); the INT clock's HD14584 thresholds are a choice (`model.md`, "SERVICE") | - |
+- **SERVICE's tracks are made up.** The pads are where the service notes' board drawing puts them,
+  but the tracks joining them are generated (`makeCopper`: each pad to its nearest neighbours of
+  other parts, a spanning forest), not the board's own. Real or none (decided 2026-12-03): trace the
+  tracks from the drawing, or draw none, as the TR-606's SERVICE does.
 
 ### Reference data
 
@@ -41,6 +45,12 @@ commit.
 | R4 | No documented accent sweep | Accents checked at one setting per voice; Reverb's pack (2026-10-23) has accented pairs at MIN/MID/MAX of the snare's knobs and the toms' TUNING, at one unknown ACCENT (0.75 by its toms) |
 
 ## Plan, in order
+
+**Next release: an endless tail.** Its own sequencer plays with no notes coming in, so
+`getTailLengthSeconds()` should return infinity (JUCE's kInfiniteTail; RULES.md, "The shell"):
+Bitwig's default suspend and Cubase stop calling a plugin once its tail has passed with no notes in,
+except on the selected track, and the sequencer stops for good. Found on ro-mono-303 (2026-12-03);
+one line, no sound change.
 
 | # | Step | Fixes | Cost |
 |---|---|---|---|

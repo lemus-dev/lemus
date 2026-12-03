@@ -5,12 +5,15 @@
 //   tb303bench golden DIR [RUNS]   render, time, and write DIR/<workload>-<rate>.wav
 //   tb303bench check DIR [RUNS]    render, time, and compare with DIR: max |difference| in dBFS
 //   tb303bench time [RUNS [NAME]]  render and time only (one workload by name, for profiling)
+// TB303_MODEL=N renders as a session saved by model version N (with FULL CUT OFF where that model
+// shipped it), so a sound change can show the older model's sound is untouched.
 #include "PluginProcessor.h"
 #include "tb303/core/patterns.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
 #include <chrono>
+#include <cstdlib>
 #include <cmath>
 #include <cstdio>
 #include <functional>
@@ -118,11 +121,32 @@ std::vector<Workload> workloads()
 	return w;
 }
 
+// A session saved by an older model version: the version in its state, and its trims and FULL CUT
+// OFF where that model shipped them (model 1: TM3 at 2.5 ms, 2.3 kHz).
+void asModel(TB303Processor &p, int model)
+{
+	const auto t = TB303Processor::trimDefaults(model);
+	const double trims[] = {t.tm1, t.tm2, t.tm3, t.tm4, t.tm5, t.tm6};
+	for (int i = 0; i < 6; ++i)
+		set(p, TB303Processor::kTrimIds[i], float(trims[i]));
+	if (model == 1)
+		set(p, "fullcutoff", p.params().getParameterRange("fullcutoff").convertTo0to1(2300.0f));
+	juce::MemoryBlock st;
+	p.getStateInformation(st);
+	auto xml = juce::AudioProcessor::getXmlFromBinary(st.getData(), int(st.getSize()));
+	xml->setAttribute("model", model);
+	juce::MemoryBlock old;
+	juce::AudioProcessor::copyXmlToBinary(*xml, old);
+	p.setStateInformation(old.getData(), int(old.getSize()));
+}
+
 juce::AudioBuffer<float> render(const juce::MemoryBlock &rom, const Workload &w, double rate, double &seconds)
 {
 	TB303Processor p(&rom);
 	PlayHead ph;
 	p.setPlayHead(&ph);
+	if (const char *m = std::getenv("TB303_MODEL"); m != nullptr && std::atoi(m) != TB303Processor::kModelVersion)
+		asModel(p, std::atoi(m));
 	w.setup(p);
 	if (w.run)
 		p.writePattern(0, 0, 0, tb303::parsePattern(tb303::kTestPattern));

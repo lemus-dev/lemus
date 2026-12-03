@@ -1,0 +1,7858 @@
+{
+ "source_image": "private/tr606/docs/photos/commons_tr606_scientific_americans.jpg",
+ "source_note": "Wikimedia Commons \"Drumatix TR-606 used by the Scientific Americans.jpg\" (Dadadata, CC BY-SA 4.0, 3264x1643, iPhone 6, close overhead shot) = geometry master, rectified on the sub-panel keyline. Cross-checked on reverb_91073232_00 (Night Sky Sound listing, 3024x3024, angled, lit LEDs), reverb_94518421_05 (Ishibashi listing, 1200x800) and, for outline and depth, commons_tr606_wouters.jpg (Midas Wouters, CC BY-SA 3.0) and the service-notes product photo (p1, 600 dpi); all mapped onto the master by SIFT + homography (rms 2.3-3.5 master px with a 6-px gate). Scale checked against the PCB artwork (service notes p6/p7).",
+ "units": "mm",
+ "px_per_mm_in_source": 10.21,
+ "source_px_origin": [
+  167.3,
+  39.8
+ ],
+ "origin": "rear-left corner of the 300-mm-wide top view (outer edge of the case); x right, y towards the player (down on screen)",
+ "frame": {
+  "homography_master_px_to_mm": [
+   [
+    0.1009840223,
+    0.005992888,
+    -17.1334847971
+   ],
+   [
+    8.75036e-05,
+    0.1047794559,
+    -4.1863675366
+   ],
+   [
+    1.855e-07,
+    4.03765e-05,
+    1.0
+   ]
+  ],
+  "mapping": "mm = H * (master px, 1), normalised. H = sub-panel keyline rectangle -> rectangle (perspective of the close overhead shot removed), y scaled by 0.993 so the printed tick rings come out round (tick-ring ellipse ratio 0.990-0.997 before), then a similarity so that the outer case width is 300 mm. The master is ~10.2 px per mm at the centre (9.9-10.6 with the residual keystone).",
+  "outline_note": "The raised top of the case (what the close master shows as its edge) is 296.8 mm wide in this frame; the outer wall steps out by a 1.4-1.8 mm ledge at the sides and 2.7 mm at the rear, visible only in the photos taken from further away (C, D, E sides; B, E rear). x 0..300 is the outer wall. The depth comes out at 144.36 mm (rear lip to front lip, B and E).",
+  "true_scale_note": "The service notes give 300 (W) x 146 (D) x 55 (H) mm. The measured outline is 300 x 144.4 at the frame scale: the width/depth ratio is 1.2 % larger than the spec's, with the tick rings round to 0.3 %, so the frame keeps the spec width and states the measured depth. The PCB artwork says the real unit is smaller still. The 42-pin uPD650C-128 footprint on p7 (foil side, 600 dpi) has a hole pitch of 60.18 px over 18 pitches (rms 0.64 px): 2.548 mm on the page against 2.54 mm, so the page is at 1.003. Through that scale the six level-pot shafts and VR1/VR8 (p6) fit the printed tick-ring centres with a similarity of scale 1.0205 (true_mm_factor 0.980, rms 0.48 mm; affine rms 0.28 mm, its y scale 1.2 % smaller as in the 808 notes, probably the scan), and the 16 step-key switches on p6/p7 are 12.93-12.95 mm apart against 13.26 mm between the key LEDs here (0.976). Real outer size about 293 x 141 mm.",
+  "true_mm_factor": 0.978
+ },
+ "panel": {
+  "w": 300.0,
+  "h": 144.36,
+  "official_dimensions_mm": {
+   "w": 300,
+   "d": 146,
+   "h": 55,
+   "weight_kg": 1.2
+  },
+  "aspect": 2.0781,
+  "raised_top_x": [
+   1.39,
+   298.15
+  ],
+  "note": "service notes p1: 300 (W) x 146 (D) x 55 (H) mm, 1.2 kg. Frame = outer width 300; measured depth 144.36 (spec 146). See frame.true_scale_note."
+ },
+ "accuracy": "printed features +-0.3 mm relative to each other (A, C and D agree to 0.1-0.4 mm after the projective map; the lower sub-panel rows lean 0.3-0.5 mm over their width in two of the three photos), +-0.5 mm absolute in the frame; knob and switch centres +-0.2-0.3 mm (fitted to printed tick rings / dots; PCB pot grid 0.28 mm rms affine); case outline and ledges +-0.5 mm; 3-D sizes (knob bodies, key tops, slider) +-1 mm; rear panel +-1 mm in x, +-1.5 mm in y and size; physical mm about 2 % (true_mm_factor)",
+ "colours": {
+  "case_wall": {
+   "hex": "#C9C9C1",
+   "note": "outer wall / silhouette of the top case (D #C4C5B7-#D2D2C8; the wall is the same silver as the top)"
+  },
+  "case_ledge": {
+   "hex": "#BDBDB4",
+   "note": "side, rear and front ledges of the outer wall seen from above (E #C6C6C6, D #ACADA4; a shade darker than the top)"
+  },
+  "panel_silver": {
+   "hex": "#CFCFC6",
+   "note": "silver-grey top face (D #D2D2C8 rear strip, #CDCDC3-#D9DAD2 middle; E #D0-#D5 grey; A over-exposed #EDEAE3-#F8F3E7; B greenish #B3B5A7-#CBCEC4)"
+  },
+  "fold_highlight": {
+   "hex": "#DCDCD4",
+   "note": "light band behind the fold (D #CECEC3 against #C8C8BE nearby; A brighter)"
+  },
+  "groove": {
+   "hex": "#6C6C64",
+   "note": "dark grooves and edges: fold, middle-panel edge, front step (A/D thin-line minima #6x-#7x)"
+  },
+  "bevel": {
+   "hex": "#BABAB2",
+   "note": "bevel strip in front of the middle panel (A #C7C7C7 at the 50th pct, D #AEAEA6)"
+  },
+  "frame_silver": {
+   "hex": "#D6D6CE",
+   "note": "silver frame round the sub-panel (D #D1D2C8, C #DBDEE3, E #CFCFCF)"
+  },
+  "sub_black": {
+   "hex": "#232322",
+   "note": "black sub-panel ground (D #2C2C2C, B #0B0E06, E #585858 print grey; A over-exposed #626164)"
+  },
+  "chamfer": {
+   "hex": "#AFAEA7",
+   "note": "front chamfer seen from above (A #AFADA6, E #AFAFAF; D #646259 in shade)"
+  },
+  "print_dark": {
+   "hex": "#1C1C18",
+   "note": "dark legends, ticks, dots and reversed boxes on the silver panel (D #0B0D03-#202118 at the 5th pct, B #0E1311-#1A271A, C #030A15-#0C131C)"
+  },
+  "print_reverse": {
+   "hex": "#ECECE6",
+   "note": "light letters reversed out of the dark boxes (D #E8E9E1, C #E9F0F9, A #F2F1F0)"
+  },
+  "print_cream": {
+   "hex": "#F2F2EC",
+   "note": "white/cream legends, keylines, notes and slurs on the sub-panel (D/C/E #FFFFFF clipped, A #E0E1E2, B #B4B5AC dull)"
+  },
+  "print_orange": {
+   "hex": "#C75728",
+   "note": "orange step numbers 1-16 and the LAST STEP tag. Thin print on black blends in every photo: B #943F1B (most saturated: hue 18 deg, s 0.82), A #906655, C #C48478, D #654D44 - hue 9-18 deg in all; value set at B's hue/saturation and C's brightness"
+  },
+  "plate_light": {
+   "hex": "#E2E3DD",
+   "note": "light key plates and number bar (D #E1E4DE / #E1E2DD, C #E5E7EE, E #E5E5E5, A #DDDEE0)"
+  },
+  "key_grey": {
+   "hex": "#C3C6C6",
+   "note": "glossy light-grey step-key caps N-192 (D #C3C6C6, A #C8D3E7 with sky reflection, C #919AA3 in shade)"
+  },
+  "key_big": {
+   "hex": "#A8ACAA",
+   "note": "RUN/STOP and TAP caps N-191, a shade darker (D #A5AAA8, A #B4C6E5 reflection)"
+  },
+  "key_gap": {
+   "hex": "#3C3A36",
+   "note": "dark gap/shadow round the key caps (A #5A534C, A is about 25 % over-exposed)"
+  },
+  "led_off": {
+   "hex": "#5A1814",
+   "note": "unlit red LED (D #591514/#501919, B #97171D/#91171C, A #723947)"
+  },
+  "led_lit": {
+   "hex": "#F8023C",
+   "note": "lit red LED (C, the only photo with lit LEDs: #F80146/#F70241/#F7013B on steps 1-2, RUN and group I; C is processed \"vivid\", so treat as saturated red); add a glow"
+  },
+  "slot_black": {
+   "hex": "#0E0E0D",
+   "note": "SCALE slot (D #0A0A09, A #272626)"
+  },
+  "slider_silver": {
+   "hex": "#D8D8D2",
+   "note": "SCALE slider cap (A light silver)"
+  },
+  "knob_chrome": {
+   "hex": "#BFC2C2",
+   "note": "chrome-look knobs (D tops #CCCFCB-#DDE0E1; they mirror the room: A white, C blue-grey #68757E-#86939B)"
+  },
+  "knob_top": {
+   "hex": "#D4D6D4",
+   "note": "flat satin top of the N-194/N-195 knobs (D #D2D4D2)"
+  },
+  "knob_bar": {
+   "hex": "#E0E3E4",
+   "note": "raised bar of the N-198 knobs (D #DDE0E1-#E3E6E8)"
+  },
+  "pointer_dark": {
+   "hex": "#2A2A28",
+   "note": "index notch/line on the knob tops"
+  },
+  "collar_dark": {
+   "hex": "#4A4A46",
+   "note": "dark ring of the panel hole round each knob (A, D)"
+  }
+ },
+ "fonts": {
+  "panel_legends": "Helvetica Medium caps: dark on the silver top (RUN/STOP (DP-2), TEMPO, MODE, VOLUME, POWER SW...) and cream on the black sub-panel (PATTERN CLEAR, SCALE, FUNCTION, PATTERN GROUP, RUN/STOP, TAP...). cap_h is the measured ink height.",
+  "level_labels": "ACCENT, BASSDRUM, SNARE DRUM, L.H.TOM, CYMBAL, O.C.HIHAT: code letters in full capitals (~2.5 mm), the rest in small capitals (~1.6 mm) on one baseline; spans give the split.",
+  "reversed": "TRACK, WRITE, PLAY, TRACK and the track numbers 1-8: Helvetica Bold reversed out of dark boxes; the number-bar boxes 1-9, 0, 100, 200, DEL, INS likewise, white on dark rounded boxes.",
+  "serif": "\"D.C.\" and \"D.S.\" are italic serif capitals (Times Bold Italic style); the PATTERN GROUP numerals \"I\" and \"II\" are serif roman numerals; the segno is the music sign.",
+  "digits": "step numbers 1-16: Helvetica Medium figures, orange, ~2.2 mm; LAST STEP: open (outline) orange capitals inside an outlined arrow tag.",
+  "logos": "Brand marks (maker = Roland, name = Drumatix, model = TR-606, tagline = Computer Controlled) are slots only and are never drawn from the photos; each is an artwork place in the ROM folder. The rule between the model mark and the tagline has with_logo: true."
+ },
+ "conventions": {
+  "text": "bbox = ink bounding box (cap height to baseline for caps-only legends); x,y = bbox centre; cap_h = ink height; spans (+cap_h_large/cap_h_small/baseline_y) for mixed full and small capitals",
+  "outline_box": "bbox = outer edge of the keyline; stroke = keyline width",
+  "line": "points = stroke centre line; stroke = width; with_logo = drawn only with the brand artwork",
+  "knob": "x,y = centre of the printed scale (= shaft); d = printed scale outer diameter; knob_d = knob body seen from above; cap_d = flat top; collar_d = dark ring of the panel hole; scale.short = the shorter ticks between the long ones (TEMPO/VOLUME, every other tick from index 1); top_mark = the filled rectangle at 0 deg of the level scales (scale.skip_top: no tick there)",
+  "rotary_switch": "x,y = shaft centre; positions[].angle_deg from 12 o'clock, clockwise positive; dot = printed position dot; bar = the raised bar of the N-198 knob (length along the pointer)",
+  "key": "x,y,w,h = flat top of the cap centred on its cut-out (parallax removed); cutout_bbox = dark gap round the cap at the panel; shape rect = plain rectangular cap (step keys, FUNCTION; CLEAR and PATTERN GROUP are the same cap turned sideways), rect_large = big cap N-191 (RUN/STOP, TAP); led = offset of the key LED from the key centre",
+  "slide_switch": "x,y,w,h = slot; positions[].offset = slider centre from slot centre (mm, + towards the player)",
+  "label_box": "filled box (colour) with text (text_colour); arrow = the box continues into an arrow head pointing right, ending at tip_x",
+  "logo": "slot only: bbox and logo = the artwork place (maker, name, model, tagline)",
+  "param": "interactive elements carry a param hint for the plug-in"
+ },
+ "pointers": {
+  "n195": {
+   "r_inner": 3.17,
+   "r_outer": 4.65,
+   "w": 0.79,
+   "note": "level knobs: short dark notch at the rim of the flat top (master, Commons detail photo)"
+  },
+  "n194": {
+   "r_inner": 1.19,
+   "r_outer": 7.22,
+   "w": 0.49,
+   "note": "TEMPO and VOLUME: dark index line from the rim of the top towards the centre (Commons detail photo)"
+  },
+  "n198": {
+   "note": "MODE and TRACK/INSTRUMENT: the raised bar across the knob is the pointer (bar l x w in the element)"
+  }
+ },
+ "elements": [
+  {
+   "id": "case_outline",
+   "type": "case",
+   "bbox": [
+    0.0,
+    0.0,
+    300.0,
+    144.36
+   ],
+   "corner_r": 1.0,
+   "closed": true,
+   "colour": "case_wall",
+   "points": [
+    [
+     0.0,
+     0.0
+    ],
+    [
+     300.0,
+     0.0
+    ],
+    [
+     300.0,
+     144.36
+    ],
+    [
+     0.0,
+     144.36
+    ]
+   ],
+   "note": "top-view silhouette of the whole unit = the outer wall of the top case (N-613) at its widest. Outer edges from C, D and E (side ledge) and B, E (rear lip, front); x 0..300 is the outer width, the frame scale. Corners rounded ~1 mm (master).",
+   "x": 150.0,
+   "y": 72.18,
+   "w": 300.0,
+   "h": 144.36,
+   "nx": 0.5,
+   "ny": 0.5
+  },
+  {
+   "id": "side_ledge_left",
+   "type": "fill",
+   "bbox": [
+    0.0,
+    0.0,
+    1.39,
+    144.36
+   ],
+   "colour": "case_ledge",
+   "note": "narrow ledge where the outer wall steps in to the raised top: 1.4 mm wide on the left (C, D, E; hidden in the close master). The raised top (upper body) spans x 1.39-298.15.",
+   "x": 0.69,
+   "y": 72.18,
+   "w": 1.39,
+   "h": 144.36,
+   "nx": 0.0023,
+   "ny": 0.5
+  },
+  {
+   "id": "side_ledge_right",
+   "type": "fill",
+   "bbox": [
+    298.15,
+    0.0,
+    300.0,
+    144.36
+   ],
+   "colour": "case_ledge",
+   "note": "right side ledge, 1.8 mm (C, D, E)",
+   "x": 299.07,
+   "y": 72.18,
+   "w": 1.85,
+   "h": 144.36,
+   "nx": 0.9969,
+   "ny": 0.5
+  },
+  {
+   "id": "rear_ledge",
+   "type": "fill",
+   "bbox": [
+    1.39,
+    0.0,
+    298.15,
+    2.67
+   ],
+   "colour": "case_ledge",
+   "note": "rear lip of the case behind the raised top (B, E show it; the close master sees only the top edge at y 2.67). The jacks sit in the rear wall below it.",
+   "x": 149.77,
+   "y": 1.33,
+   "w": 296.76,
+   "h": 2.67,
+   "nx": 0.4992,
+   "ny": 0.0092
+  },
+  {
+   "id": "rear_strip",
+   "type": "region",
+   "bbox": [
+    1.39,
+    2.67,
+    298.15,
+    28.74
+   ],
+   "colour": "panel_silver",
+   "corner_r": 0.8,
+   "points": [
+    [
+     1.39,
+     2.67
+    ],
+    [
+     298.15,
+     2.67
+    ],
+    [
+     298.15,
+     28.34
+    ],
+    [
+     149.77,
+     28.74
+    ],
+    [
+     1.39,
+     28.93
+    ]
+   ],
+   "closed": true,
+   "note": "rear strip of the top face (jack legends, level knobs, brand marks). Seen from the side it slopes gently down to the rear from the fold line (side photo); the tick rings on it are round to 0.5 %, so the slope is small.",
+   "x": 149.77,
+   "y": 15.7,
+   "w": 296.76,
+   "h": 26.07,
+   "nx": 0.4992,
+   "ny": 0.1088
+  },
+  {
+   "id": "fold_highlight",
+   "type": "fill",
+   "bbox": [
+    1.39,
+    27.75,
+    298.15,
+    28.44
+   ],
+   "colour": "fold_highlight",
+   "note": "light band just behind the fold, where the rear strip turns (A, D)",
+   "x": 149.77,
+   "y": 28.09,
+   "w": 296.76,
+   "h": 0.69,
+   "nx": 0.4992,
+   "ny": 0.1946
+  },
+  {
+   "id": "fold_line",
+   "type": "line",
+   "points": [
+    [
+     4.36,
+     28.93
+    ],
+    [
+     120.1,
+     28.74
+    ],
+    [
+     295.18,
+     28.29
+    ]
+   ],
+   "stroke": 0.32,
+   "colour": "groove",
+   "note": "dark groove of the fold between the rear strip and the middle panel; measured 29.25 (left, C/D), 29.05 (middle, A/C/D), 28.65 (right) in the master frame: it leans 0.6 mm over the width",
+   "bbox": [
+    4.2,
+    28.13,
+    295.34,
+    29.09
+   ],
+   "x": 149.77,
+   "y": 28.61,
+   "w": 291.14,
+   "h": 0.96,
+   "nx": 0.4992,
+   "ny": 0.1982
+  },
+  {
+   "id": "middle_panel",
+   "type": "region",
+   "bbox": [
+    1.39,
+    28.74,
+    298.15,
+    72.26
+   ],
+   "colour": "panel_silver",
+   "points": [
+    [
+     1.39,
+     28.93
+    ],
+    [
+     149.77,
+     28.74
+    ],
+    [
+     298.15,
+     28.34
+    ],
+    [
+     298.15,
+     72.26
+    ],
+    [
+     1.39,
+     72.26
+    ]
+   ],
+   "closed": true,
+   "note": "middle panel: TEMPO, TRACK/INSTRUMENT, MODE, model and tagline marks, VOLUME",
+   "x": 149.77,
+   "y": 50.5,
+   "w": 296.76,
+   "h": 43.52,
+   "nx": 0.4992,
+   "ny": 0.3498
+  },
+  {
+   "id": "mid_edge",
+   "type": "line",
+   "points": [
+    [
+     1.39,
+     72.28
+    ],
+    [
+     298.15,
+     72.28
+    ]
+   ],
+   "stroke": 0.43,
+   "colour": "groove",
+   "note": "front edge of the middle panel (dark line; A, C, D)",
+   "bbox": [
+    1.17,
+    72.06,
+    298.36,
+    72.5
+   ],
+   "x": 149.77,
+   "y": 72.28,
+   "w": 297.19,
+   "h": 0.43,
+   "nx": 0.4992,
+   "ny": 0.5007
+  },
+  {
+   "id": "mid_groove",
+   "type": "line",
+   "points": [
+    [
+     1.39,
+     73.69
+    ],
+    [
+     298.15,
+     73.69
+    ]
+   ],
+   "stroke": 0.3,
+   "colour": "groove",
+   "note": "groove between the bevel and the silver frame round the sub-panel",
+   "bbox": [
+    1.24,
+    73.54,
+    298.3,
+    73.84
+   ],
+   "x": 149.77,
+   "y": 73.69,
+   "w": 297.06,
+   "h": 0.3,
+   "nx": 0.4992,
+   "ny": 0.5105
+  },
+  {
+   "id": "mid_bevel",
+   "type": "fill",
+   "bbox": [
+    1.39,
+    72.51,
+    298.15,
+    73.55
+   ],
+   "colour": "bevel",
+   "note": "narrow bevel step down from the middle panel",
+   "x": 149.77,
+   "y": 73.03,
+   "w": 296.76,
+   "h": 1.04,
+   "nx": 0.4992,
+   "ny": 0.5059
+  },
+  {
+   "id": "sub_frame",
+   "type": "region",
+   "bbox": [
+    1.39,
+    73.84,
+    298.15,
+    138.24
+   ],
+   "colour": "frame_silver",
+   "note": "silver frame of the top case round the sub-panel opening (2.6 mm wide at the sides)",
+   "x": 149.77,
+   "y": 106.04,
+   "w": 296.76,
+   "h": 64.4,
+   "nx": 0.4992,
+   "ny": 0.7346
+  },
+  {
+   "id": "sub_panel",
+   "type": "region",
+   "bbox": [
+    4.02,
+    75.43,
+    295.53,
+    135.82
+   ],
+   "colour": "sub_black",
+   "corner_r": 0.5,
+   "note": "black sub-panel N-275 in the opening (A, C, D; edge highlights at x 2.5 / 297.5 and y 76.1 / 138.0 in the master frame)",
+   "x": 149.77,
+   "y": 105.62,
+   "w": 291.51,
+   "h": 60.39,
+   "nx": 0.4992,
+   "ny": 0.7316
+  },
+  {
+   "id": "front_step",
+   "type": "line",
+   "points": [
+    [
+     1.39,
+     138.35
+    ],
+    [
+     298.15,
+     138.46
+    ]
+   ],
+   "stroke": 0.4,
+   "colour": "groove",
+   "note": "edge where the frame drops to the front chamfer (A, C, D)",
+   "bbox": [
+    1.19,
+    138.15,
+    298.35,
+    138.66
+   ],
+   "x": 149.77,
+   "y": 138.41,
+   "w": 297.16,
+   "h": 0.51,
+   "nx": 0.4992,
+   "ny": 0.9588
+  },
+  {
+   "id": "front_chamfer",
+   "type": "fill",
+   "bbox": [
+    1.39,
+    138.54,
+    298.15,
+    142.99
+   ],
+   "colour": "chamfer",
+   "note": "sloping front chamfer of the top case (lit gradient in the master: darker at the top, lighter towards the front)",
+   "x": 149.77,
+   "y": 140.76,
+   "w": 296.76,
+   "h": 4.45,
+   "nx": 0.4992,
+   "ny": 0.9751
+  },
+  {
+   "id": "front_ledge",
+   "type": "fill",
+   "bbox": [
+    0.0,
+    142.99,
+    300.0,
+    144.36
+   ],
+   "colour": "case_ledge",
+   "note": "front lip of the outer wall below the chamfer (B, E); +-0.5 mm",
+   "x": 150.0,
+   "y": 143.68,
+   "w": 300.0,
+   "h": 1.37,
+   "nx": 0.5,
+   "ny": 0.9953
+  },
+  {
+   "id": "label_runstop_jack",
+   "type": "text",
+   "label": "RUN/STOP (DP-2)",
+   "bbox": [
+    4.66,
+    7.75,
+    30.54,
+    10.16
+   ],
+   "cap_h": 2.41,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 17.6,
+   "y": 8.96,
+   "w": 25.88,
+   "h": 2.41,
+   "nx": 0.0587,
+   "ny": 0.0621
+  },
+  {
+   "id": "label_input",
+   "type": "text",
+   "label": "INPUT",
+   "bbox": [
+    26.75,
+    4.42,
+    32.98,
+    6.1
+   ],
+   "cap_h": 1.68,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 29.86,
+   "y": 5.26,
+   "w": 6.23,
+   "h": 1.68,
+   "nx": 0.0995,
+   "ny": 0.0364
+  },
+  {
+   "id": "label_output_sync",
+   "type": "text",
+   "label": "OUTPUT",
+   "bbox": [
+    37.83,
+    4.42,
+    46.57,
+    6.23
+   ],
+   "cap_h": 1.81,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 42.2,
+   "y": 5.33,
+   "w": 8.74,
+   "h": 1.81,
+   "nx": 0.1407,
+   "ny": 0.0369
+  },
+  {
+   "id": "label_sync",
+   "type": "text",
+   "label": "SYNC",
+   "bbox": [
+    55.5,
+    8.06,
+    62.48,
+    10.16
+   ],
+   "cap_h": 2.1,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 58.99,
+   "y": 9.11,
+   "w": 6.98,
+   "h": 2.1,
+   "nx": 0.1966,
+   "ny": 0.0631
+  },
+  {
+   "id": "label_lt",
+   "type": "text",
+   "label": "LT",
+   "bbox": [
+    220.33,
+    4.08,
+    222.75,
+    5.81
+   ],
+   "cap_h": 1.73,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 221.54,
+   "y": 4.95,
+   "w": 2.42,
+   "h": 1.73,
+   "nx": 0.7385,
+   "ny": 0.0343
+  },
+  {
+   "id": "label_ht",
+   "type": "text",
+   "label": "HT",
+   "bbox": [
+    232.74,
+    3.96,
+    235.63,
+    5.59
+   ],
+   "cap_h": 1.63,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 234.19,
+   "y": 4.78,
+   "w": 2.89,
+   "h": 1.63,
+   "nx": 0.7806,
+   "ny": 0.0331
+  },
+  {
+   "id": "label_trigger_out",
+   "type": "text",
+   "label": "TRIGGER OUT",
+   "bbox": [
+    214.64,
+    7.64,
+    233.51,
+    9.89
+   ],
+   "cap_h": 2.25,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 224.07,
+   "y": 8.77,
+   "w": 18.87,
+   "h": 2.25,
+   "nx": 0.7469,
+   "ny": 0.0608
+  },
+  {
+   "id": "label_headphone",
+   "type": "text",
+   "label": "HEADPHONE",
+   "bbox": [
+    237.79,
+    7.37,
+    254.43,
+    9.57
+   ],
+   "cap_h": 2.2,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 246.11,
+   "y": 8.47,
+   "w": 16.64,
+   "h": 2.2,
+   "nx": 0.8204,
+   "ny": 0.0587
+  },
+  {
+   "id": "label_output",
+   "type": "text",
+   "label": "OUTPUT",
+   "bbox": [
+    259.32,
+    7.34,
+    270.43,
+    9.42
+   ],
+   "cap_h": 2.08,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 264.88,
+   "y": 8.38,
+   "w": 11.11,
+   "h": 2.08,
+   "nx": 0.8829,
+   "ny": 0.058
+  },
+  {
+   "id": "label_dc9v",
+   "type": "text",
+   "label": "DC 9V",
+   "bbox": [
+    277.82,
+    7.3,
+    285.93,
+    9.55
+   ],
+   "cap_h": 2.25,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 281.88,
+   "y": 8.43,
+   "w": 8.11,
+   "h": 2.25,
+   "nx": 0.9396,
+   "ny": 0.0584
+  },
+  {
+   "id": "tri_runstop",
+   "type": "symbol",
+   "label": "triangle_up",
+   "bbox": [
+    14.88,
+    4.02,
+    17.06,
+    6.26
+   ],
+   "colour": "print_dark",
+   "points": [
+    [
+     15.97,
+     4.02
+    ],
+    [
+     17.06,
+     6.26
+    ],
+    [
+     14.88,
+     6.26
+    ]
+   ],
+   "note": "points at the RUN/STOP (DP-2) foot-switch jack in the rear wall",
+   "x": 15.97,
+   "y": 5.14,
+   "w": 2.18,
+   "h": 2.24,
+   "nx": 0.0532,
+   "ny": 0.0356
+  },
+  {
+   "id": "tri_sync_switch",
+   "type": "symbol",
+   "label": "triangle_up",
+   "bbox": [
+    34.27,
+    4.02,
+    36.54,
+    6.3
+   ],
+   "colour": "print_dark",
+   "points": [
+    [
+     35.41,
+     4.02
+    ],
+    [
+     36.54,
+     6.3
+    ],
+    [
+     34.27,
+     6.3
+    ]
+   ],
+   "note": "points at the INPUT/OUTPUT sync switch",
+   "x": 35.41,
+   "y": 5.16,
+   "w": 2.27,
+   "h": 2.28,
+   "nx": 0.118,
+   "ny": 0.0357
+  },
+  {
+   "id": "tri_sync",
+   "type": "symbol",
+   "label": "triangle_up",
+   "bbox": [
+    57.68,
+    4.19,
+    59.76,
+    6.26
+   ],
+   "colour": "print_dark",
+   "points": [
+    [
+     58.72,
+     4.19
+    ],
+    [
+     59.76,
+     6.26
+    ],
+    [
+     57.68,
+     6.26
+    ]
+   ],
+   "note": "points at the SYNC DIN socket",
+   "x": 58.72,
+   "y": 5.22,
+   "w": 2.08,
+   "h": 2.07,
+   "nx": 0.1957,
+   "ny": 0.0362
+  },
+  {
+   "id": "tri_trig_lt",
+   "type": "symbol",
+   "label": "triangle_up",
+   "bbox": [
+    216.74,
+    3.88,
+    218.84,
+    5.96
+   ],
+   "colour": "print_dark",
+   "points": [
+    [
+     217.79,
+     3.88
+    ],
+    [
+     218.84,
+     5.96
+    ],
+    [
+     216.74,
+     5.96
+    ]
+   ],
+   "note": "TRIGGER OUT LT jack",
+   "x": 217.79,
+   "y": 4.92,
+   "w": 2.1,
+   "h": 2.08,
+   "nx": 0.726,
+   "ny": 0.0341
+  },
+  {
+   "id": "tri_trig_ht",
+   "type": "symbol",
+   "label": "triangle_up",
+   "bbox": [
+    228.96,
+    3.83,
+    231.13,
+    5.86
+   ],
+   "colour": "print_dark",
+   "points": [
+    [
+     230.05,
+     3.83
+    ],
+    [
+     231.13,
+     5.86
+    ],
+    [
+     228.96,
+     5.86
+    ]
+   ],
+   "note": "TRIGGER OUT HT jack",
+   "x": 230.05,
+   "y": 4.85,
+   "w": 2.17,
+   "h": 2.03,
+   "nx": 0.7668,
+   "ny": 0.0336
+  },
+  {
+   "id": "tri_headphone",
+   "type": "symbol",
+   "label": "triangle_up",
+   "bbox": [
+    244.24,
+    3.66,
+    246.49,
+    5.71
+   ],
+   "colour": "print_dark",
+   "points": [
+    [
+     245.37,
+     3.66
+    ],
+    [
+     246.49,
+     5.71
+    ],
+    [
+     244.24,
+     5.71
+    ]
+   ],
+   "note": "HEADPHONE jack",
+   "x": 245.37,
+   "y": 4.69,
+   "w": 2.25,
+   "h": 2.05,
+   "nx": 0.8179,
+   "ny": 0.0325
+  },
+  {
+   "id": "tri_output",
+   "type": "symbol",
+   "label": "triangle_up",
+   "bbox": [
+    264.1,
+    3.59,
+    266.25,
+    5.59
+   ],
+   "colour": "print_dark",
+   "points": [
+    [
+     265.18,
+     3.59
+    ],
+    [
+     266.25,
+     5.59
+    ],
+    [
+     264.1,
+     5.59
+    ]
+   ],
+   "note": "OUTPUT jack",
+   "x": 265.18,
+   "y": 4.59,
+   "w": 2.15,
+   "h": 2.0,
+   "nx": 0.8839,
+   "ny": 0.0318
+  },
+  {
+   "id": "tri_dc9v",
+   "type": "symbol",
+   "label": "triangle_up",
+   "bbox": [
+    280.57,
+    3.59,
+    282.67,
+    5.59
+   ],
+   "colour": "print_dark",
+   "points": [
+    [
+     281.62,
+     3.59
+    ],
+    [
+     282.67,
+     5.59
+    ],
+    [
+     280.57,
+     5.59
+    ]
+   ],
+   "note": "DC 9V adaptor jack",
+   "x": 281.62,
+   "y": 4.59,
+   "w": 2.1,
+   "h": 2.0,
+   "nx": 0.9387,
+   "ny": 0.0318
+  },
+  {
+   "id": "bracket_sync",
+   "type": "line",
+   "points": [
+    [
+     35.49,
+     6.92
+    ],
+    [
+     35.49,
+     9.23
+    ],
+    [
+     54.12,
+     9.16
+    ]
+   ],
+   "stroke": 0.32,
+   "colour": "print_dark",
+   "note": "bracket from the INPUT/OUTPUT triangle down and right to SYNC: the switch belongs to SYNC",
+   "bbox": [
+    35.33,
+    6.76,
+    54.28,
+    9.39
+   ],
+   "x": 44.8,
+   "y": 8.07,
+   "w": 18.95,
+   "h": 2.63,
+   "nx": 0.1493,
+   "ny": 0.0559
+  },
+  {
+   "id": "rule_rear_left",
+   "type": "line",
+   "points": [
+    [
+     75.12,
+     3.96
+    ],
+    [
+     75.17,
+     26.21
+    ]
+   ],
+   "stroke": 0.47,
+   "colour": "print_dark",
+   "note": "vertical rule of the rear strip (A, C, D)",
+   "bbox": [
+    74.89,
+    3.73,
+    75.41,
+    26.45
+   ],
+   "x": 75.15,
+   "y": 15.09,
+   "w": 0.52,
+   "h": 22.72,
+   "nx": 0.2505,
+   "ny": 0.1045
+  },
+  {
+   "id": "rule_rear_right",
+   "type": "line",
+   "points": [
+    [
+     212.82,
+     3.96
+    ],
+    [
+     212.72,
+     26.21
+    ]
+   ],
+   "stroke": 0.42,
+   "colour": "print_dark",
+   "note": "vertical rule of the rear strip (A, C, D)",
+   "bbox": [
+    212.51,
+    3.75,
+    213.03,
+    26.42
+   ],
+   "x": 212.77,
+   "y": 15.09,
+   "w": 0.52,
+   "h": 22.67,
+   "nx": 0.7092,
+   "ny": 0.1045
+  },
+  {
+   "id": "label_ac",
+   "type": "text",
+   "label": "ACCENT",
+   "bbox": [
+    83.03,
+    3.98,
+    93.27,
+    6.6
+   ],
+   "spans": [
+    {
+     "text": "AC",
+     "size": "large"
+    },
+    {
+     "text": "CENT",
+     "size": "small"
+    }
+   ],
+   "cap_h": 2.47,
+   "cap_h_large": 2.47,
+   "cap_h_small": 1.58,
+   "baseline_y": 6.57,
+   "font": "Helvetica Medium caps with small caps (code letters full height), one baseline",
+   "colour": "print_dark",
+   "x": 88.15,
+   "y": 5.29,
+   "w": 10.24,
+   "h": 2.62,
+   "nx": 0.2938,
+   "ny": 0.0366
+  },
+  {
+   "id": "label_bd",
+   "type": "text",
+   "label": "BASSDRUM",
+   "bbox": [
+    103.45,
+    3.91,
+    117.35,
+    6.4
+   ],
+   "spans": [
+    {
+     "text": "B",
+     "size": "large"
+    },
+    {
+     "text": "ASS",
+     "size": "small"
+    },
+    {
+     "text": "D",
+     "size": "large"
+    },
+    {
+     "text": "RUM",
+     "size": "small"
+    }
+   ],
+   "cap_h": 2.47,
+   "cap_h_large": 2.47,
+   "cap_h_small": 1.58,
+   "baseline_y": 6.37,
+   "font": "Helvetica Medium caps with small caps (code letters full height), one baseline",
+   "colour": "print_dark",
+   "x": 110.4,
+   "y": 5.16,
+   "w": 13.9,
+   "h": 2.49,
+   "nx": 0.368,
+   "ny": 0.0357
+  },
+  {
+   "id": "label_sd",
+   "type": "text",
+   "label": "SNARE DRUM",
+   "bbox": [
+    124.85,
+    3.91,
+    140.52,
+    6.5
+   ],
+   "spans": [
+    {
+     "text": "S",
+     "size": "large"
+    },
+    {
+     "text": "NARE",
+     "size": "small"
+    },
+    {
+     "text": " D",
+     "size": "large"
+    },
+    {
+     "text": "RUM",
+     "size": "small"
+    }
+   ],
+   "cap_h": 2.47,
+   "cap_h_large": 2.47,
+   "cap_h_small": 1.58,
+   "baseline_y": 6.47,
+   "font": "Helvetica Medium caps with small caps (code letters full height), one baseline",
+   "colour": "print_dark",
+   "x": 132.69,
+   "y": 5.21,
+   "w": 15.67,
+   "h": 2.59,
+   "nx": 0.4423,
+   "ny": 0.0361
+  },
+  {
+   "id": "label_lh",
+   "type": "text",
+   "label": "L.H.TOM",
+   "bbox": [
+    149.48,
+    3.93,
+    160.8,
+    6.43
+   ],
+   "spans": [
+    {
+     "text": "L.H.T",
+     "size": "large"
+    },
+    {
+     "text": "OM",
+     "size": "small"
+    }
+   ],
+   "cap_h": 2.47,
+   "cap_h_large": 2.47,
+   "cap_h_small": 1.58,
+   "baseline_y": 6.4,
+   "font": "Helvetica Medium caps with small caps (code letters full height), one baseline",
+   "colour": "print_dark",
+   "x": 155.14,
+   "y": 5.18,
+   "w": 11.32,
+   "h": 2.5,
+   "nx": 0.5171,
+   "ny": 0.0359
+  },
+  {
+   "id": "label_cy",
+   "type": "text",
+   "label": "CYMBAL",
+   "bbox": [
+    172.3,
+    3.88,
+    182.42,
+    6.5
+   ],
+   "spans": [
+    {
+     "text": "CY",
+     "size": "large"
+    },
+    {
+     "text": "MBAL",
+     "size": "small"
+    }
+   ],
+   "cap_h": 2.47,
+   "cap_h_large": 2.47,
+   "cap_h_small": 1.58,
+   "baseline_y": 6.47,
+   "font": "Helvetica Medium caps with small caps (code letters full height), one baseline",
+   "colour": "print_dark",
+   "x": 177.36,
+   "y": 5.19,
+   "w": 10.12,
+   "h": 2.62,
+   "nx": 0.5912,
+   "ny": 0.036
+  },
+  {
+   "id": "label_oc",
+   "type": "text",
+   "label": "O.C.HIHAT",
+   "bbox": [
+    192.38,
+    3.61,
+    206.43,
+    6.36
+   ],
+   "spans": [
+    {
+     "text": "O.C.H",
+     "size": "large"
+    },
+    {
+     "text": "IHAT",
+     "size": "small"
+    }
+   ],
+   "cap_h": 2.47,
+   "cap_h_large": 2.47,
+   "cap_h_small": 1.58,
+   "baseline_y": 6.33,
+   "font": "Helvetica Medium caps with small caps (code letters full height), one baseline",
+   "colour": "print_dark",
+   "x": 199.41,
+   "y": 4.99,
+   "w": 14.05,
+   "h": 2.75,
+   "nx": 0.6647,
+   "ny": 0.0346
+  },
+  {
+   "id": "knob_ac_level",
+   "type": "knob",
+   "label": "ACCENT level",
+   "param": "ac_level",
+   "x": 87.9,
+   "y": 17.46,
+   "d": 20.61,
+   "bbox": [
+    77.59,
+    7.16,
+    98.21,
+    27.77
+   ],
+   "knob_d": 12.86,
+   "cap_d": 9.4,
+   "knob_style": "n195",
+   "colour": "knob_chrome",
+   "cap_colour": "knob_top",
+   "pointer_colour": "pointer_dark",
+   "collar_d": 16.32,
+   "collar_colour": "collar_dark",
+   "height": 13.0,
+   "rotation": {
+    "min_deg": -150,
+    "max_deg": 150,
+    "zero": "top",
+    "clockwise_positive": true
+   },
+   "scale": {
+    "type": "ticks",
+    "count": 11,
+    "step_deg": 30,
+    "start_deg": -150,
+    "r_inner": 8.63,
+    "r_outer": 10.31,
+    "tick_w": 0.44,
+    "colour": "print_dark",
+    "skip_top": true
+   },
+   "top_mark": {
+    "shape": "rect",
+    "angle_deg": 0,
+    "r_inner": 8.7,
+    "r_outer": 10.34,
+    "w": 1.29,
+    "colour": "print_dark"
+   },
+   "part": "knob N-195 on pot K161B0023 VR2 10kB",
+   "note": "centre = centre of the printed tick ring (11 marks every 30 deg; the 0-deg mark is a small filled rectangle, see top_mark). Weighted A/C/D (0.5/0.25/0.25; rms of the ring fits 0.2-0.6 px at 10 px/mm, the photos agree to 0.3 mm). d = tick ring outer diameter. collar_d = dark ring of the panel hole (A, D). Knob: chrome-look knurled N-195 with a flat satin top and a short index notch at the top rim; knob_d/cap_d +-1 mm (parallax).",
+   "w": 20.62,
+   "h": 20.61,
+   "nx": 0.293,
+   "ny": 0.1209
+  },
+  {
+   "id": "knob_bd_level",
+   "type": "knob",
+   "label": "BASS DRUM level",
+   "param": "bd_level",
+   "x": 110.29,
+   "y": 17.54,
+   "d": 20.61,
+   "bbox": [
+    99.99,
+    7.23,
+    120.59,
+    27.84
+   ],
+   "knob_d": 12.86,
+   "cap_d": 9.4,
+   "knob_style": "n195",
+   "colour": "knob_chrome",
+   "cap_colour": "knob_top",
+   "pointer_colour": "pointer_dark",
+   "collar_d": 16.32,
+   "collar_colour": "collar_dark",
+   "height": 13.0,
+   "rotation": {
+    "min_deg": -150,
+    "max_deg": 150,
+    "zero": "top",
+    "clockwise_positive": true
+   },
+   "scale": {
+    "type": "ticks",
+    "count": 11,
+    "step_deg": 30,
+    "start_deg": -150,
+    "r_inner": 8.63,
+    "r_outer": 10.31,
+    "tick_w": 0.44,
+    "colour": "print_dark",
+    "skip_top": true
+   },
+   "top_mark": {
+    "shape": "rect",
+    "angle_deg": 0,
+    "r_inner": 8.7,
+    "r_outer": 10.34,
+    "w": 1.29,
+    "colour": "print_dark"
+   },
+   "part": "knob N-195 on pot K161B0023 VR3 50kB",
+   "note": "centre = centre of the printed tick ring (11 marks every 30 deg; the 0-deg mark is a small filled rectangle, see top_mark). Weighted A/C/D (0.5/0.25/0.25; rms of the ring fits 0.2-0.6 px at 10 px/mm, the photos agree to 0.3 mm). d = tick ring outer diameter. collar_d = dark ring of the panel hole (A, D). Knob: chrome-look knurled N-195 with a flat satin top and a short index notch at the top rim; knob_d/cap_d +-1 mm (parallax).",
+   "w": 20.6,
+   "h": 20.61,
+   "nx": 0.3676,
+   "ny": 0.1215
+  },
+  {
+   "id": "knob_sd_level",
+   "type": "knob",
+   "label": "SNARE DRUM level",
+   "param": "sd_level",
+   "x": 132.49,
+   "y": 17.49,
+   "d": 20.61,
+   "bbox": [
+    122.19,
+    7.18,
+    142.8,
+    27.79
+   ],
+   "knob_d": 12.86,
+   "cap_d": 9.4,
+   "knob_style": "n195",
+   "colour": "knob_chrome",
+   "cap_colour": "knob_top",
+   "pointer_colour": "pointer_dark",
+   "collar_d": 16.32,
+   "collar_colour": "collar_dark",
+   "height": 13.0,
+   "rotation": {
+    "min_deg": -150,
+    "max_deg": 150,
+    "zero": "top",
+    "clockwise_positive": true
+   },
+   "scale": {
+    "type": "ticks",
+    "count": 11,
+    "step_deg": 30,
+    "start_deg": -150,
+    "r_inner": 8.63,
+    "r_outer": 10.31,
+    "tick_w": 0.44,
+    "colour": "print_dark",
+    "skip_top": true
+   },
+   "top_mark": {
+    "shape": "rect",
+    "angle_deg": 0,
+    "r_inner": 8.7,
+    "r_outer": 10.34,
+    "w": 1.29,
+    "colour": "print_dark"
+   },
+   "part": "knob N-195 on pot K161B0023 VR4 50kB",
+   "note": "centre = centre of the printed tick ring (11 marks every 30 deg; the 0-deg mark is a small filled rectangle, see top_mark). Weighted A/C/D (0.5/0.25/0.25; rms of the ring fits 0.2-0.6 px at 10 px/mm, the photos agree to 0.3 mm). d = tick ring outer diameter. collar_d = dark ring of the panel hole (A, D). Knob: chrome-look knurled N-195 with a flat satin top and a short index notch at the top rim; knob_d/cap_d +-1 mm (parallax).",
+   "w": 20.61,
+   "h": 20.61,
+   "nx": 0.4416,
+   "ny": 0.1212
+  },
+  {
+   "id": "knob_tom_level",
+   "type": "knob",
+   "label": "L/H TOM level",
+   "param": "tom_level",
+   "x": 154.85,
+   "y": 17.36,
+   "d": 20.61,
+   "bbox": [
+    144.54,
+    7.05,
+    165.16,
+    27.66
+   ],
+   "knob_d": 12.86,
+   "cap_d": 9.4,
+   "knob_style": "n195",
+   "colour": "knob_chrome",
+   "cap_colour": "knob_top",
+   "pointer_colour": "pointer_dark",
+   "collar_d": 16.32,
+   "collar_colour": "collar_dark",
+   "height": 13.0,
+   "rotation": {
+    "min_deg": -150,
+    "max_deg": 150,
+    "zero": "top",
+    "clockwise_positive": true
+   },
+   "scale": {
+    "type": "ticks",
+    "count": 11,
+    "step_deg": 30,
+    "start_deg": -150,
+    "r_inner": 8.63,
+    "r_outer": 10.31,
+    "tick_w": 0.44,
+    "colour": "print_dark",
+    "skip_top": true
+   },
+   "top_mark": {
+    "shape": "rect",
+    "angle_deg": 0,
+    "r_inner": 8.7,
+    "r_outer": 10.34,
+    "w": 1.29,
+    "colour": "print_dark"
+   },
+   "part": "knob N-195 on pot K161B0023 VR5 50kB",
+   "note": "centre = centre of the printed tick ring (11 marks every 30 deg; the 0-deg mark is a small filled rectangle, see top_mark). Weighted A/C/D (0.5/0.25/0.25; rms of the ring fits 0.2-0.6 px at 10 px/mm, the photos agree to 0.3 mm). d = tick ring outer diameter. collar_d = dark ring of the panel hole (A, D). Knob: chrome-look knurled N-195 with a flat satin top and a short index notch at the top rim; knob_d/cap_d +-1 mm (parallax).",
+   "w": 20.62,
+   "h": 20.61,
+   "nx": 0.5162,
+   "ny": 0.1203
+  },
+  {
+   "id": "knob_cy_level",
+   "type": "knob",
+   "label": "CYMBAL level",
+   "param": "cy_level",
+   "x": 177.11,
+   "y": 17.36,
+   "d": 20.61,
+   "bbox": [
+    166.81,
+    7.05,
+    187.42,
+    27.66
+   ],
+   "knob_d": 12.86,
+   "cap_d": 9.4,
+   "knob_style": "n195",
+   "colour": "knob_chrome",
+   "cap_colour": "knob_top",
+   "pointer_colour": "pointer_dark",
+   "collar_d": 16.32,
+   "collar_colour": "collar_dark",
+   "height": 13.0,
+   "rotation": {
+    "min_deg": -150,
+    "max_deg": 150,
+    "zero": "top",
+    "clockwise_positive": true
+   },
+   "scale": {
+    "type": "ticks",
+    "count": 11,
+    "step_deg": 30,
+    "start_deg": -150,
+    "r_inner": 8.63,
+    "r_outer": 10.31,
+    "tick_w": 0.44,
+    "colour": "print_dark",
+    "skip_top": true
+   },
+   "top_mark": {
+    "shape": "rect",
+    "angle_deg": 0,
+    "r_inner": 8.7,
+    "r_outer": 10.34,
+    "w": 1.29,
+    "colour": "print_dark"
+   },
+   "part": "knob N-195 on pot K161B0023 VR6 50kB",
+   "note": "centre = centre of the printed tick ring (11 marks every 30 deg; the 0-deg mark is a small filled rectangle, see top_mark). Weighted A/C/D (0.5/0.25/0.25; rms of the ring fits 0.2-0.6 px at 10 px/mm, the photos agree to 0.3 mm). d = tick ring outer diameter. collar_d = dark ring of the panel hole (A, D). Knob: chrome-look knurled N-195 with a flat satin top and a short index notch at the top rim; knob_d/cap_d +-1 mm (parallax).",
+   "w": 20.61,
+   "h": 20.61,
+   "nx": 0.5904,
+   "ny": 0.1203
+  },
+  {
+   "id": "knob_hh_level",
+   "type": "knob",
+   "label": "O/C HIHAT level",
+   "param": "hh_level",
+   "x": 199.52,
+   "y": 17.3,
+   "d": 20.61,
+   "bbox": [
+    189.22,
+    7.0,
+    209.83,
+    27.61
+   ],
+   "knob_d": 12.86,
+   "cap_d": 9.4,
+   "knob_style": "n195",
+   "colour": "knob_chrome",
+   "cap_colour": "knob_top",
+   "pointer_colour": "pointer_dark",
+   "collar_d": 16.32,
+   "collar_colour": "collar_dark",
+   "height": 13.0,
+   "rotation": {
+    "min_deg": -150,
+    "max_deg": 150,
+    "zero": "top",
+    "clockwise_positive": true
+   },
+   "scale": {
+    "type": "ticks",
+    "count": 11,
+    "step_deg": 30,
+    "start_deg": -150,
+    "r_inner": 8.63,
+    "r_outer": 10.31,
+    "tick_w": 0.44,
+    "colour": "print_dark",
+    "skip_top": true
+   },
+   "top_mark": {
+    "shape": "rect",
+    "angle_deg": 0,
+    "r_inner": 8.7,
+    "r_outer": 10.34,
+    "w": 1.29,
+    "colour": "print_dark"
+   },
+   "part": "knob N-195 on pot K161B0023 VR7 50kB",
+   "note": "centre = centre of the printed tick ring (11 marks every 30 deg; the 0-deg mark is a small filled rectangle, see top_mark). Weighted A/C/D (0.5/0.25/0.25; rms of the ring fits 0.2-0.6 px at 10 px/mm, the photos agree to 0.3 mm). d = tick ring outer diameter. collar_d = dark ring of the panel hole (A, D). Knob: chrome-look knurled N-195 with a flat satin top and a short index notch at the top rim; knob_d/cap_d +-1 mm (parallax).",
+   "w": 20.61,
+   "h": 20.61,
+   "nx": 0.6651,
+   "ny": 0.1198
+  },
+  {
+   "id": "knob_tempo",
+   "type": "knob",
+   "label": "TEMPO",
+   "param": "tempo",
+   "x": 43.89,
+   "y": 54.16,
+   "d": 29.68,
+   "bbox": [
+    29.05,
+    39.32,
+    58.73,
+    69.0
+   ],
+   "knob_d": 19.29,
+   "cap_d": 14.84,
+   "knob_style": "n194",
+   "colour": "knob_chrome",
+   "cap_colour": "knob_top",
+   "pointer_colour": "pointer_dark",
+   "collar_d": 22.36,
+   "collar_colour": "collar_dark",
+   "height": 16.0,
+   "rotation": {
+    "min_deg": -150,
+    "max_deg": 150,
+    "zero": "top",
+    "clockwise_positive": true
+   },
+   "scale": {
+    "type": "ticks",
+    "count": 21,
+    "step_deg": 15,
+    "start_deg": -150,
+    "r_inner": 12.81,
+    "r_outer": 14.79,
+    "tick_w": 0.46,
+    "colour": "print_dark",
+    "short": {
+     "every_other_from": 1,
+     "r_inner": 13.35,
+     "r_outer": 14.44
+    },
+    "end_ticks": "the -150/+150 marks are the long slashes beside the end legends"
+   },
+   "part": "knob N-194 on VR1 1MC (K161100FAE)",
+   "note": "centre = circle through the 9 long ticks (0, +-30 ... +-120 deg), A/C/D (VOLUME: B/C/D, the master fit is spoilt by the knob), rms 0.4-0.8 px. Ticks every 15 deg from -150 to +150: long at even steps, short at odd steps. collar_d = dark ring of the panel hole. Knob: chrome-look knurled N-194 with a flat satin top and a dark index line from the rim towards the centre (Commons detail photos); sizes +-1 mm.",
+   "w": 29.68,
+   "h": 29.68,
+   "nx": 0.1463,
+   "ny": 0.3752
+  },
+  {
+   "id": "knob_volume",
+   "type": "knob",
+   "label": "POWER SW / VOLUME",
+   "param": "volume",
+   "x": 260.95,
+   "y": 53.61,
+   "d": 29.68,
+   "bbox": [
+    246.11,
+    38.77,
+    275.79,
+    68.45
+   ],
+   "knob_d": 19.29,
+   "cap_d": 14.84,
+   "knob_style": "n194",
+   "colour": "knob_chrome",
+   "cap_colour": "knob_top",
+   "pointer_colour": "pointer_dark",
+   "collar_d": 22.36,
+   "collar_colour": "collar_dark",
+   "height": 16.0,
+   "rotation": {
+    "min_deg": -150,
+    "max_deg": 150,
+    "zero": "top",
+    "clockwise_positive": true
+   },
+   "scale": {
+    "type": "ticks",
+    "count": 21,
+    "step_deg": 15,
+    "start_deg": -150,
+    "r_inner": 12.81,
+    "r_outer": 14.79,
+    "tick_w": 0.46,
+    "colour": "print_dark",
+    "short": {
+     "every_other_from": 1,
+     "r_inner": 13.35,
+     "r_outer": 14.44
+    },
+    "end_ticks": "the -150/+150 marks are the long slashes beside the end legends"
+   },
+   "part": "knob N-194 on VR8 50kA with power switch (VM11R-851A-5M1411)",
+   "note": "centre = circle through the 9 long ticks (0, +-30 ... +-120 deg), A/C/D (VOLUME: B/C/D, the master fit is spoilt by the knob), rms 0.4-0.8 px. Ticks every 15 deg from -150 to +150: long at even steps, short at odd steps. collar_d = dark ring of the panel hole. Knob: chrome-look knurled N-194 with a flat satin top and a dark index line from the rim towards the centre (Commons detail photos); sizes +-1 mm.",
+   "power_switch": {
+    "off_deg": -150,
+    "note": "turning fully anticlockwise (OFF) switches the unit off; plug-in: decoration or bypass at most"
+   },
+   "w": 29.68,
+   "h": 29.68,
+   "nx": 0.8698,
+   "ny": 0.3714
+  },
+  {
+   "id": "label_tempo",
+   "type": "text",
+   "label": "TEMPO",
+   "bbox": [
+    38.14,
+    32.82,
+    49.64,
+    35.46
+   ],
+   "cap_h": 2.64,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 43.89,
+   "y": 34.14,
+   "w": 11.5,
+   "h": 2.64,
+   "nx": 0.1463,
+   "ny": 0.2365
+  },
+  {
+   "id": "label_slow",
+   "type": "text",
+   "label": "SLOW",
+   "bbox": [
+    29.04,
+    64.99,
+    35.45,
+    66.77
+   ],
+   "cap_h": 1.78,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 32.25,
+   "y": 65.88,
+   "w": 6.41,
+   "h": 1.78,
+   "nx": 0.1075,
+   "ny": 0.4564
+  },
+  {
+   "id": "label_fast",
+   "type": "text",
+   "label": "FAST",
+   "bbox": [
+    52.81,
+    64.94,
+    58.1,
+    66.67
+   ],
+   "cap_h": 1.73,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 55.45,
+   "y": 65.81,
+   "w": 5.29,
+   "h": 1.73,
+   "nx": 0.1848,
+   "ny": 0.4559
+  },
+  {
+   "id": "label_volume",
+   "type": "text",
+   "label": "VOLUME",
+   "bbox": [
+    254.35,
+    32.2,
+    267.91,
+    34.84
+   ],
+   "cap_h": 2.64,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 261.13,
+   "y": 33.52,
+   "w": 13.56,
+   "h": 2.64,
+   "nx": 0.8704,
+   "ny": 0.2322
+  },
+  {
+   "id": "label_power_sw",
+   "type": "text",
+   "label": "POWER SW",
+   "bbox": [
+    231.11,
+    64.32,
+    245.9,
+    66.42
+   ],
+   "cap_h": 2.1,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 238.5,
+   "y": 65.37,
+   "w": 14.79,
+   "h": 2.1,
+   "nx": 0.795,
+   "ny": 0.4528
+  },
+  {
+   "id": "label_off",
+   "type": "text",
+   "label": "OFF",
+   "bbox": [
+    247.7,
+    64.64,
+    251.96,
+    66.35
+   ],
+   "cap_h": 1.71,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 249.83,
+   "y": 65.5,
+   "w": 4.26,
+   "h": 1.71,
+   "nx": 0.8328,
+   "ny": 0.4537
+  },
+  {
+   "id": "label_max",
+   "type": "text",
+   "label": "MAX",
+   "bbox": [
+    269.79,
+    64.47,
+    274.56,
+    66.1
+   ],
+   "cap_h": 1.63,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 272.18,
+   "y": 65.28,
+   "w": 4.77,
+   "h": 1.63,
+   "nx": 0.9073,
+   "ny": 0.4522
+  },
+  {
+   "id": "box_track",
+   "type": "label_box",
+   "label": "TRACK",
+   "bbox": [
+    70.74,
+    32.15,
+    82.68,
+    35.64
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.3,
+   "text_bbox": [
+    71.35,
+    32.67,
+    82.14,
+    35.24
+   ],
+   "cap_h": 2.57,
+   "font": "Helvetica Bold, caps, reversed out of the dark box",
+   "note": "dark box with TRACK reversed out, left of INSTRUMENT: the selector picks a track in the track modes",
+   "x": 76.71,
+   "y": 33.89,
+   "w": 11.94,
+   "h": 3.49,
+   "nx": 0.2557,
+   "ny": 0.2348
+  },
+  {
+   "id": "label_instrument",
+   "type": "text",
+   "label": "INSTRUMENT",
+   "bbox": [
+    85.06,
+    32.62,
+    105.93,
+    35.29
+   ],
+   "cap_h": 2.67,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 95.5,
+   "y": 33.95,
+   "w": 20.87,
+   "h": 2.67,
+   "nx": 0.3183,
+   "ny": 0.2352
+  },
+  {
+   "id": "switch_instrument",
+   "type": "rotary_switch",
+   "label": "TRACK / INSTRUMENT",
+   "param": "instrument",
+   "x": 88.34,
+   "y": 53.83,
+   "d": 27.82,
+   "bbox": [
+    74.43,
+    39.92,
+    102.25,
+    67.74
+   ],
+   "knob_d": 20.28,
+   "cap_d": 20.28,
+   "knob_style": "n198",
+   "colour": "knob_chrome",
+   "pointer_colour": "knob_bar",
+   "bar": {
+    "l": 13.85,
+    "w": 6.92,
+    "colour": "knob_bar"
+   },
+   "collar_d": 22.36,
+   "collar_colour": "collar_dark",
+   "positions": [
+    {
+     "angle_deg": -105,
+     "label": "AC",
+     "number": "1",
+     "value": "ac",
+     "dot": [
+      75.4,
+      57.32
+     ]
+    },
+    {
+     "angle_deg": -75,
+     "label": "BD",
+     "number": "2",
+     "value": "bd",
+     "dot": [
+      75.5,
+      50.28
+     ]
+    },
+    {
+     "angle_deg": -45,
+     "label": "SD",
+     "number": "3",
+     "value": "sd",
+     "dot": [
+      78.88,
+      44.35
+     ]
+    },
+    {
+     "angle_deg": -15,
+     "label": "LT",
+     "number": "4",
+     "value": "lt",
+     "dot": [
+      85.16,
+      40.8
+     ]
+    },
+    {
+     "angle_deg": 15,
+     "label": "HT",
+     "number": "5",
+     "value": "ht",
+     "dot": [
+      91.66,
+      40.78
+     ]
+    },
+    {
+     "angle_deg": 45,
+     "label": "CY",
+     "number": "6",
+     "value": "cy",
+     "dot": [
+      97.68,
+      44.26
+     ]
+    },
+    {
+     "angle_deg": 75,
+     "label": "OH",
+     "number": "7",
+     "value": "oh",
+     "dot": [
+      101.38,
+      50.38
+     ]
+    },
+    {
+     "angle_deg": 105,
+     "label": "CH",
+     "number": "8",
+     "value": "ch",
+     "dot": [
+      101.26,
+      57.6
+     ]
+    }
+   ],
+   "dot_d": 0.94,
+   "dot_colour": "print_dark",
+   "rotation": {
+    "min_deg": -105,
+    "max_deg": 105,
+    "step_deg": 30,
+    "zero": "top",
+    "clockwise_positive": true
+   },
+   "part": "knob N-198 on rotary switch SRM-1018 (8 positions)",
+   "note": "centre fitted to the 8 printed dots with the angles fixed at 30-deg steps (A/C/D rms 0.12-0.16 mm, centres agree to 0.3 mm); dot circle r = 13.41 mm. Positions -105 ... +105 deg, symmetric about 12 o'clock: AC 1 at lower left, CH 8 at lower right. Knob N-198: a round chrome-look skirt with a raised rectangular bar across the top (bar +-1 mm); one end of the bar is the pointer (not verified which end is marked).",
+   "w": 27.82,
+   "h": 27.82,
+   "nx": 0.2945,
+   "ny": 0.3729
+  },
+  {
+   "id": "label_inst_ac",
+   "type": "text",
+   "label": "AC",
+   "bbox": [
+    66.83,
+    56.04,
+    70.22,
+    58.16
+   ],
+   "cap_h": 2.12,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 68.53,
+   "y": 57.1,
+   "w": 3.39,
+   "h": 2.12,
+   "nx": 0.2284,
+   "ny": 0.3955
+  },
+  {
+   "id": "numbox_inst_ac",
+   "type": "label_box",
+   "label": "1",
+   "bbox": [
+    71.18,
+    55.96,
+    73.75,
+    58.36
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.2,
+   "text_bbox": [
+    71.89,
+    56.19,
+    72.78,
+    58.0
+   ],
+   "cap_h": 1.81,
+   "font": "Helvetica Bold figures, reversed",
+   "note": "track number 1 in a dark square",
+   "x": 72.47,
+   "y": 57.16,
+   "w": 2.57,
+   "h": 2.4,
+   "nx": 0.2416,
+   "ny": 0.396
+  },
+  {
+   "id": "label_inst_bd",
+   "type": "text",
+   "label": "BD",
+   "bbox": [
+    66.85,
+    49.61,
+    70.39,
+    51.59
+   ],
+   "cap_h": 1.98,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 68.62,
+   "y": 50.6,
+   "w": 3.54,
+   "h": 1.98,
+   "nx": 0.2287,
+   "ny": 0.3505
+  },
+  {
+   "id": "numbox_inst_bd",
+   "type": "label_box",
+   "label": "2",
+   "bbox": [
+    71.06,
+    49.43,
+    73.75,
+    51.81
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.2,
+   "text_bbox": [
+    71.82,
+    49.71,
+    73.16,
+    51.49
+   ],
+   "cap_h": 1.78,
+   "font": "Helvetica Bold figures, reversed",
+   "note": "track number 2 in a dark square",
+   "x": 72.41,
+   "y": 50.62,
+   "w": 2.69,
+   "h": 2.38,
+   "nx": 0.2414,
+   "ny": 0.3507
+  },
+  {
+   "id": "label_inst_sd",
+   "type": "text",
+   "label": "SD",
+   "bbox": [
+    70.02,
+    43.28,
+    73.56,
+    45.3
+   ],
+   "cap_h": 2.02,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 71.79,
+   "y": 44.29,
+   "w": 3.54,
+   "h": 2.02,
+   "nx": 0.2393,
+   "ny": 0.3068
+  },
+  {
+   "id": "numbox_inst_sd",
+   "type": "label_box",
+   "label": "3",
+   "bbox": [
+    74.4,
+    43.03,
+    77.1,
+    45.5
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.2,
+   "text_bbox": [
+    74.99,
+    43.35,
+    76.4,
+    45.23
+   ],
+   "cap_h": 1.88,
+   "font": "Helvetica Bold figures, reversed",
+   "note": "track number 3 in a dark square",
+   "x": 75.75,
+   "y": 44.27,
+   "w": 2.7,
+   "h": 2.47,
+   "nx": 0.2525,
+   "ny": 0.3067
+  },
+  {
+   "id": "label_inst_lt",
+   "type": "text",
+   "label": "LT",
+   "bbox": [
+    76.94,
+    38.36,
+    79.61,
+    40.31
+   ],
+   "cap_h": 1.95,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 78.28,
+   "y": 39.34,
+   "w": 2.67,
+   "h": 1.95,
+   "nx": 0.2609,
+   "ny": 0.2725
+  },
+  {
+   "id": "numbox_inst_lt",
+   "type": "label_box",
+   "label": "4",
+   "bbox": [
+    80.53,
+    38.11,
+    83.27,
+    40.41
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.2,
+   "text_bbox": [
+    81.22,
+    38.41,
+    82.63,
+    40.16
+   ],
+   "cap_h": 1.75,
+   "font": "Helvetica Bold figures, reversed",
+   "note": "track number 4 in a dark square",
+   "x": 81.9,
+   "y": 39.26,
+   "w": 2.74,
+   "h": 2.3,
+   "nx": 0.273,
+   "ny": 0.272
+  },
+  {
+   "id": "label_inst_ht",
+   "type": "text",
+   "label": "HT",
+   "bbox": [
+    97.52,
+    38.36,
+    100.88,
+    40.26
+   ],
+   "cap_h": 1.9,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 99.2,
+   "y": 39.31,
+   "w": 3.36,
+   "h": 1.9,
+   "nx": 0.3307,
+   "ny": 0.2723
+  },
+  {
+   "id": "numbox_inst_ht",
+   "type": "label_box",
+   "label": "5",
+   "bbox": [
+    93.69,
+    38.28,
+    96.59,
+    40.79
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.2,
+   "text_bbox": [
+    94.5,
+    38.58,
+    95.89,
+    40.43
+   ],
+   "cap_h": 1.85,
+   "font": "Helvetica Bold figures, reversed",
+   "note": "track number 5 in a dark square",
+   "x": 95.14,
+   "y": 39.53,
+   "w": 2.9,
+   "h": 2.51,
+   "nx": 0.3171,
+   "ny": 0.2738
+  },
+  {
+   "id": "label_inst_cy",
+   "type": "text",
+   "label": "CY",
+   "bbox": [
+    102.93,
+    43.33,
+    106.32,
+    45.43
+   ],
+   "cap_h": 2.1,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 104.62,
+   "y": 44.38,
+   "w": 3.39,
+   "h": 2.1,
+   "nx": 0.3487,
+   "ny": 0.3074
+  },
+  {
+   "id": "numbox_inst_cy",
+   "type": "label_box",
+   "label": "6",
+   "bbox": [
+    99.62,
+    43.26,
+    102.13,
+    45.77
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.2,
+   "text_bbox": [
+    100.14,
+    43.55,
+    101.57,
+    45.45
+   ],
+   "cap_h": 1.9,
+   "font": "Helvetica Bold figures, reversed",
+   "note": "track number 6 in a dark square",
+   "x": 100.88,
+   "y": 44.52,
+   "w": 2.51,
+   "h": 2.51,
+   "nx": 0.3363,
+   "ny": 0.3084
+  },
+  {
+   "id": "label_inst_oh",
+   "type": "text",
+   "label": "OH",
+   "bbox": [
+    106.42,
+    49.41,
+    110.21,
+    51.46
+   ],
+   "cap_h": 2.05,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 108.31,
+   "y": 50.44,
+   "w": 3.79,
+   "h": 2.05,
+   "nx": 0.361,
+   "ny": 0.3494
+  },
+  {
+   "id": "numbox_inst_oh",
+   "type": "label_box",
+   "label": "7",
+   "bbox": [
+    102.81,
+    49.19,
+    105.53,
+    51.71
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.2,
+   "text_bbox": [
+    103.65,
+    49.48,
+    104.96,
+    51.39
+   ],
+   "cap_h": 1.91,
+   "font": "Helvetica Bold figures, reversed",
+   "note": "track number 7 in a dark square",
+   "x": 104.17,
+   "y": 50.45,
+   "w": 2.72,
+   "h": 2.52,
+   "nx": 0.3472,
+   "ny": 0.3495
+  },
+  {
+   "id": "label_inst_ch",
+   "type": "text",
+   "label": "CH",
+   "bbox": [
+    106.4,
+    56.24,
+    109.98,
+    58.26
+   ],
+   "cap_h": 2.02,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 108.19,
+   "y": 57.25,
+   "w": 3.58,
+   "h": 2.02,
+   "nx": 0.3606,
+   "ny": 0.3966
+  },
+  {
+   "id": "numbox_inst_ch",
+   "type": "label_box",
+   "label": "8",
+   "bbox": [
+    102.64,
+    56.06,
+    105.51,
+    58.66
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.2,
+   "text_bbox": [
+    103.35,
+    56.36,
+    104.89,
+    58.26
+   ],
+   "cap_h": 1.9,
+   "font": "Helvetica Bold figures, reversed",
+   "note": "track number 8 in a dark square",
+   "x": 104.08,
+   "y": 57.36,
+   "w": 2.87,
+   "h": 2.6,
+   "nx": 0.3469,
+   "ny": 0.3973
+  },
+  {
+   "id": "label_mode",
+   "type": "text",
+   "label": "MODE",
+   "bbox": [
+    128.11,
+    32.64,
+    137.56,
+    35.24
+   ],
+   "cap_h": 2.6,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 132.84,
+   "y": 33.94,
+   "w": 9.45,
+   "h": 2.6,
+   "nx": 0.4428,
+   "ny": 0.2351
+  },
+  {
+   "id": "switch_mode",
+   "type": "rotary_switch",
+   "label": "MODE",
+   "param": "mode",
+   "x": 132.84,
+   "y": 53.81,
+   "d": 28.32,
+   "bbox": [
+    118.68,
+    39.65,
+    147.0,
+    67.97
+   ],
+   "knob_d": 20.28,
+   "cap_d": 20.28,
+   "knob_style": "n198",
+   "colour": "knob_chrome",
+   "pointer_colour": "knob_bar",
+   "bar": {
+    "l": 13.85,
+    "w": 6.92,
+    "colour": "knob_bar"
+   },
+   "collar_d": 22.36,
+   "collar_colour": "collar_dark",
+   "positions": [
+    {
+     "angle_deg": 35,
+     "label": "WRITE",
+     "value": "track_write",
+     "meaning": "TRACK WRITE",
+     "dot": [
+      140.78,
+      42.62
+     ]
+    },
+    {
+     "angle_deg": 65,
+     "label": "PLAY",
+     "value": "track_play",
+     "meaning": "TRACK PLAY",
+     "dot": [
+      145.22,
+      48.16
+     ]
+    },
+    {
+     "angle_deg": 95,
+     "label": "PLAY",
+     "value": "pattern_play",
+     "meaning": "PATTERN PLAY",
+     "dot": [
+      146.45,
+      55.08
+     ]
+    },
+    {
+     "angle_deg": 125,
+     "label": "WRITE",
+     "value": "pattern_write",
+     "meaning": "PATTERN WRITE",
+     "dot": [
+      144.01,
+      61.71
+     ]
+    }
+   ],
+   "dot_d": 0.94,
+   "dot_colour": "print_dark",
+   "rotation": {
+    "min_deg": 35,
+    "max_deg": 125,
+    "step_deg": 30,
+    "zero": "top",
+    "clockwise_positive": true
+   },
+   "part": "knob N-198 on rotary switch SRM-1034 (4 positions)",
+   "note": "all four positions are on the right-hand side: 35, 65, 95, 125 deg (fit offset +0.36 deg, kept at the round values). Centre fitted to the 4 dots with 30-deg steps (rms 0.03 mm); it agrees with the panel-hole collar to 0.2 mm. Dot circle r = 13.67 mm.",
+   "w": 28.32,
+   "h": 28.32,
+   "nx": 0.4428,
+   "ny": 0.3727
+  },
+  {
+   "id": "box_mode_write_track",
+   "type": "label_box",
+   "label": "WRITE",
+   "bbox": [
+    142.63,
+    41.03,
+    152.2,
+    43.82
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.3,
+   "text_bbox": [
+    143.19,
+    41.42,
+    151.48,
+    43.47
+   ],
+   "cap_h": 2.05,
+   "font": "Helvetica Bold, caps, reversed out of the dark box",
+   "note": "WRITE (TRACK), reversed",
+   "x": 147.41,
+   "y": 42.42,
+   "w": 9.57,
+   "h": 2.79,
+   "nx": 0.4914,
+   "ny": 0.2938
+  },
+  {
+   "id": "box_mode_play_track",
+   "type": "label_box",
+   "label": "PLAY",
+   "bbox": [
+    147.67,
+    46.59,
+    155.16,
+    49.56
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.3,
+   "text_bbox": [
+    148.14,
+    47.04,
+    154.69,
+    49.11
+   ],
+   "cap_h": 2.07,
+   "font": "Helvetica Bold, caps, reversed out of the dark box",
+   "note": "PLAY (TRACK), reversed",
+   "x": 151.41,
+   "y": 48.08,
+   "w": 7.49,
+   "h": 2.97,
+   "nx": 0.5047,
+   "ny": 0.3331
+  },
+  {
+   "id": "box_mode_track",
+   "type": "label_box",
+   "label": "TRACK",
+   "bbox": [
+    160.98,
+    43.77,
+    170.62,
+    46.76
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.3,
+   "text_bbox": [
+    161.35,
+    44.22,
+    170.27,
+    46.37
+   ],
+   "cap_h": 2.15,
+   "font": "Helvetica Bold, caps, reversed out of the dark box",
+   "note": "TRACK, reversed, at the end of the bracket",
+   "x": 165.8,
+   "y": 45.27,
+   "w": 9.64,
+   "h": 2.99,
+   "nx": 0.5527,
+   "ny": 0.3136
+  },
+  {
+   "id": "label_mode_play_pattern",
+   "type": "text",
+   "label": "PLAY",
+   "bbox": [
+    148.36,
+    54.33,
+    154.92,
+    56.33
+   ],
+   "cap_h": 2.0,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 151.64,
+   "y": 55.33,
+   "w": 6.56,
+   "h": 2.0,
+   "nx": 0.5055,
+   "ny": 0.3833
+  },
+  {
+   "id": "label_mode_write_pattern",
+   "type": "text",
+   "label": "WRITE",
+   "bbox": [
+    145.49,
+    60.79,
+    153.78,
+    62.74
+   ],
+   "cap_h": 1.95,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 149.63,
+   "y": 61.77,
+   "w": 8.29,
+   "h": 1.95,
+   "nx": 0.4988,
+   "ny": 0.4279
+  },
+  {
+   "id": "label_pattern",
+   "type": "text",
+   "label": "PATTERN",
+   "bbox": [
+    161.25,
+    57.32,
+    172.82,
+    59.33
+   ],
+   "cap_h": 2.01,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_dark",
+   "x": 167.03,
+   "y": 58.33,
+   "w": 11.57,
+   "h": 2.01,
+   "nx": 0.5568,
+   "ny": 0.4041
+  },
+  {
+   "id": "bracket_mode_track",
+   "type": "line",
+   "points": [
+    [
+     152.54,
+     42.51
+    ],
+    [
+     158.65,
+     42.51
+    ],
+    [
+     158.65,
+     48.2
+    ],
+    [
+     155.51,
+     48.17
+    ]
+   ],
+   "stroke": 0.28,
+   "colour": "print_dark",
+   "note": "bracket joining WRITE and PLAY to TRACK",
+   "bbox": [
+    152.4,
+    42.37,
+    158.79,
+    48.34
+   ],
+   "x": 155.59,
+   "y": 45.36,
+   "w": 6.39,
+   "h": 5.97,
+   "nx": 0.5186,
+   "ny": 0.3142
+  },
+  {
+   "id": "bracket_mode_track_stub",
+   "type": "line",
+   "points": [
+    [
+     158.65,
+     45.33
+    ],
+    [
+     160.65,
+     45.31
+    ]
+   ],
+   "stroke": 0.33,
+   "colour": "print_dark",
+   "bbox": [
+    158.49,
+    45.15,
+    160.81,
+    45.49
+   ],
+   "x": 159.65,
+   "y": 45.32,
+   "w": 2.33,
+   "h": 0.35,
+   "nx": 0.5322,
+   "ny": 0.3139
+  },
+  {
+   "id": "bracket_mode_pattern",
+   "type": "line",
+   "points": [
+    [
+     155.31,
+     55.66
+    ],
+    [
+     158.65,
+     55.69
+    ],
+    [
+     158.65,
+     61.69
+    ],
+    [
+     154.32,
+     61.73
+    ]
+   ],
+   "stroke": 0.28,
+   "colour": "print_dark",
+   "note": "bracket joining PLAY and WRITE to PATTERN",
+   "bbox": [
+    154.18,
+    55.52,
+    158.79,
+    61.87
+   ],
+   "x": 156.49,
+   "y": 58.69,
+   "w": 4.61,
+   "h": 6.35,
+   "nx": 0.5216,
+   "ny": 0.4066
+  },
+  {
+   "id": "bracket_mode_pattern_stub",
+   "type": "line",
+   "points": [
+    [
+     158.65,
+     58.46
+    ],
+    [
+     160.85,
+     58.5
+    ]
+   ],
+   "stroke": 0.33,
+   "colour": "print_dark",
+   "bbox": [
+    158.49,
+    58.3,
+    161.01,
+    58.66
+   ],
+   "x": 159.75,
+   "y": 58.48,
+   "w": 2.53,
+   "h": 0.37,
+   "nx": 0.5325,
+   "ny": 0.4051
+  },
+  {
+   "id": "logo_maker",
+   "type": "logo",
+   "label": "Roland",
+   "logo": "maker",
+   "bbox": [
+    12.23,
+    16.42,
+    63.57,
+    24.19
+   ],
+   "colour": "print_dark",
+   "note": "brand mark slot, not drawn: Roland logo (R emblem + wordmark), rear strip left; measured on C and D (a sticker covers it in the master). Filled from the artwork place maker.",
+   "x": 37.9,
+   "y": 20.3,
+   "w": 51.34,
+   "h": 7.77,
+   "nx": 0.1263,
+   "ny": 0.1406
+  },
+  {
+   "id": "logo_name",
+   "type": "logo",
+   "label": "Drumatix",
+   "logo": "name",
+   "bbox": [
+    227.03,
+    15.45,
+    283.41,
+    23.18
+   ],
+   "colour": "print_dark",
+   "note": "brand mark slot, not drawn: the \"Drumatix\" wordmark, rear strip right (A, C, D). Filled from the artwork place name.",
+   "x": 255.22,
+   "y": 19.31,
+   "w": 56.38,
+   "h": 7.73,
+   "nx": 0.8507,
+   "ny": 0.1338
+  },
+  {
+   "id": "logo_model",
+   "type": "logo",
+   "label": "TR-606",
+   "logo": "model",
+   "bbox": [
+    207.97,
+    46.19,
+    236.75,
+    52.67
+   ],
+   "colour": "print_dark",
+   "note": "brand mark slot, not drawn: model mark \"TR-606\", middle panel (A, C, D). Filled from the artwork place model.",
+   "x": 222.36,
+   "y": 49.43,
+   "w": 28.78,
+   "h": 6.48,
+   "nx": 0.7412,
+   "ny": 0.3424
+  },
+  {
+   "id": "logo_tagline",
+   "type": "logo",
+   "label": "Computer Controlled",
+   "logo": "tagline",
+   "bbox": [
+    179.55,
+    54.63,
+    236.57,
+    61.33
+   ],
+   "colour": "print_dark",
+   "note": "brand mark slot, not drawn: \"Computer Controlled\" under the model mark (A, C, D). Filled from the artwork place tagline. The box takes in the descender of the \"p\" in \"Computer\": the ink is 6.63-6.75 mm tall on photos A, C and D (2026-11-27; the first measure, 5.05 mm, stopped at the baseline).",
+   "x": 208.06,
+   "y": 57.98,
+   "w": 57.02,
+   "h": 6.7,
+   "nx": 0.6935,
+   "ny": 0.4016
+  },
+  {
+   "id": "rule_model",
+   "type": "line",
+   "points": [
+    [
+     179.55,
+     53.98
+    ],
+    [
+     236.72,
+     53.9
+    ]
+   ],
+   "stroke": 0.32,
+   "colour": "print_dark",
+   "with_logo": true,
+   "note": "rule between the model mark and the tagline, as wide as the tagline; part of the mark artwork, drawn only with it",
+   "bbox": [
+    179.39,
+    53.74,
+    236.88,
+    54.14
+   ],
+   "x": 208.13,
+   "y": 53.94,
+   "w": 57.49,
+   "h": 0.4,
+   "nx": 0.6938,
+   "ny": 0.3736
+  },
+  {
+   "id": "box_left_upper",
+   "type": "outline_box",
+   "bbox": [
+    6.43,
+    76.79,
+    34.99,
+    99.53
+   ],
+   "stroke": 0.38,
+   "colour": "print_cream",
+   "corner_r": 0.4,
+   "note": "cream keyline box: D.C. / BAR RESET / PATTERN CLEAR (stroke centre lines x 6.62/34.80, y 76.98/99.34)",
+   "x": 20.71,
+   "y": 88.16,
+   "w": 28.56,
+   "h": 22.74,
+   "nx": 0.069,
+   "ny": 0.6107
+  },
+  {
+   "id": "box_left_lower",
+   "type": "outline_box",
+   "bbox": [
+    6.42,
+    100.04,
+    34.85,
+    135.14
+   ],
+   "stroke": 0.39,
+   "colour": "print_cream",
+   "corner_r": 0.4,
+   "note": "cream keyline box: RUN-BATTERY LED and RUN/STOP (stroke centre lines x 6.62/34.66, y 100.23/134.95)",
+   "x": 20.64,
+   "y": 117.59,
+   "w": 28.43,
+   "h": 35.1,
+   "nx": 0.0688,
+   "ny": 0.8146
+  },
+  {
+   "id": "box_main",
+   "type": "outline_box",
+   "bbox": [
+    35.5,
+    76.69,
+    263.62,
+    135.0
+   ],
+   "stroke": 0.38,
+   "colour": "print_cream",
+   "corner_r": 0.4,
+   "note": "cream keyline box round SCALE, FUNCTION, the scale rows, the keys and the number bar; its bottom edge leans 0.1 mm over its width (stroke centre lines x 35.69/263.43, y 76.88/134.81)",
+   "x": 149.56,
+   "y": 105.84,
+   "w": 228.12,
+   "h": 58.31,
+   "nx": 0.4985,
+   "ny": 0.7332
+  },
+  {
+   "id": "box_right_upper",
+   "type": "outline_box",
+   "bbox": [
+    264.26,
+    76.66,
+    293.38,
+    99.82
+   ],
+   "stroke": 0.37,
+   "colour": "print_cream",
+   "corner_r": 0.4,
+   "note": "cream keyline box: segno / PATTERN GROUP (stroke centre lines x 264.44/293.20, y 76.84/99.63)",
+   "x": 278.82,
+   "y": 88.24,
+   "w": 29.12,
+   "h": 23.16,
+   "nx": 0.9294,
+   "ny": 0.6112
+  },
+  {
+   "id": "box_right_lower",
+   "type": "outline_box",
+   "bbox": [
+    264.24,
+    100.25,
+    293.4,
+    135.5
+   ],
+   "stroke": 0.4,
+   "colour": "print_cream",
+   "corner_r": 0.4,
+   "note": "cream keyline box: D.S. / TAP (stroke centre lines x 264.44/293.20, y 100.45/135.30)",
+   "x": 278.82,
+   "y": 117.88,
+   "w": 29.16,
+   "h": 35.25,
+   "nx": 0.9294,
+   "ny": 0.8166
+  },
+  {
+   "id": "box_dc",
+   "type": "outline_box",
+   "bbox": [
+    7.56,
+    79.63,
+    14.74,
+    84.12
+   ],
+   "stroke": 0.32,
+   "colour": "print_cream",
+   "corner_r": 0.4,
+   "note": "keyline box round \"D.C.\" (stroke centre lines x 7.72/14.58, y 79.79/83.96)",
+   "x": 11.15,
+   "y": 81.88,
+   "w": 7.18,
+   "h": 4.49,
+   "nx": 0.0372,
+   "ny": 0.5672
+  },
+  {
+   "id": "box_bar_reset",
+   "type": "outline_box",
+   "bbox": [
+    15.28,
+    79.64,
+    33.84,
+    84.14
+   ],
+   "stroke": 0.35,
+   "colour": "print_cream",
+   "corner_r": 0.4,
+   "note": "keyline box round \"BAR RESET\" (stroke centre lines x 15.46/33.67, y 79.82/83.97)",
+   "x": 24.56,
+   "y": 81.89,
+   "w": 18.56,
+   "h": 4.5,
+   "nx": 0.0819,
+   "ny": 0.5673
+  },
+  {
+   "id": "box_segno",
+   "type": "outline_box",
+   "bbox": [
+    274.3,
+    77.74,
+    282.8,
+    82.24
+   ],
+   "stroke": 0.37,
+   "colour": "print_cream",
+   "corner_r": 0.4,
+   "note": "keyline box round the segno sign (stroke centre lines x 274.49/282.62, y 77.93/82.05)",
+   "x": 278.55,
+   "y": 79.99,
+   "w": 8.5,
+   "h": 4.5,
+   "nx": 0.9285,
+   "ny": 0.5541
+  },
+  {
+   "id": "box_ds",
+   "type": "outline_box",
+   "bbox": [
+    274.3,
+    101.44,
+    282.91,
+    105.76
+   ],
+   "stroke": 0.37,
+   "colour": "print_cream",
+   "corner_r": 0.4,
+   "note": "keyline box round \"D.S.\" (stroke centre lines x 274.49/282.72, y 101.62/105.57)",
+   "x": 278.6,
+   "y": 103.6,
+   "w": 8.61,
+   "h": 4.32,
+   "nx": 0.9287,
+   "ny": 0.7177
+  },
+  {
+   "id": "box_write_next",
+   "type": "outline_box",
+   "bbox": [
+    267.99,
+    120.87,
+    289.2,
+    125.41
+   ],
+   "stroke": 0.38,
+   "colour": "print_cream",
+   "corner_r": 0.4,
+   "note": "keyline box round \"WRITE/NEXT\" (stroke centre lines x 268.18/289.01, y 121.06/125.22)",
+   "x": 278.6,
+   "y": 123.14,
+   "w": 21.21,
+   "h": 4.54,
+   "nx": 0.9287,
+   "ny": 0.853
+  },
+  {
+   "id": "rule_scale_column",
+   "type": "line",
+   "points": [
+    [
+     51.11,
+     76.88
+    ],
+    [
+     50.97,
+     99.91
+    ]
+   ],
+   "stroke": 0.37,
+   "colour": "print_cream",
+   "note": "cream rule between the SCALE column and the scale rows (it continues as the left edge of key 1's plate)",
+   "bbox": [
+    50.78,
+    76.69,
+    51.3,
+    100.09
+   ],
+   "x": 51.04,
+   "y": 88.39,
+   "w": 0.51,
+   "h": 23.4,
+   "nx": 0.1701,
+   "ny": 0.6123
+  },
+  {
+   "id": "scale_row_rule_1",
+   "type": "line",
+   "points": [
+    [
+     51.05,
+     83.32
+    ],
+    [
+     263.43,
+     83.47
+    ]
+   ],
+   "stroke": 0.4,
+   "colour": "print_cream",
+   "note": "cream rule between scale rows 1 and 2 (A, D); the rows lean like the key plates below",
+   "bbox": [
+    50.85,
+    83.12,
+    263.63,
+    83.67
+   ],
+   "x": 157.24,
+   "y": 83.39,
+   "w": 212.78,
+   "h": 0.55,
+   "nx": 0.5241,
+   "ny": 0.5777
+  },
+  {
+   "id": "scale_row_rule_2",
+   "type": "line",
+   "points": [
+    [
+     51.05,
+     89.87
+    ],
+    [
+     263.43,
+     90.19
+    ]
+   ],
+   "stroke": 0.4,
+   "colour": "print_cream",
+   "note": "cream rule between scale rows 2 and 3 (A, D); the rows lean like the key plates below",
+   "bbox": [
+    50.85,
+    89.67,
+    263.63,
+    90.39
+   ],
+   "x": 157.24,
+   "y": 90.03,
+   "w": 212.78,
+   "h": 0.72,
+   "nx": 0.5241,
+   "ny": 0.6236
+  },
+  {
+   "id": "scale_row_rule_3",
+   "type": "line",
+   "points": [
+    [
+     51.05,
+     94.99
+    ],
+    [
+     263.43,
+     95.33
+    ]
+   ],
+   "stroke": 0.4,
+   "colour": "print_cream",
+   "note": "cream rule between scale rows 3 and 4 (A, D); the rows lean like the key plates below",
+   "bbox": [
+    50.85,
+    94.79,
+    263.63,
+    95.53
+   ],
+   "x": 157.24,
+   "y": 95.16,
+   "w": 212.78,
+   "h": 0.74,
+   "nx": 0.5241,
+   "ny": 0.6592
+  },
+  {
+   "id": "scale_row_sep_1",
+   "type": "line",
+   "points": [
+    [
+     90.76,
+     83.39
+    ],
+    [
+     90.76,
+     90.02
+    ]
+   ],
+   "stroke": 0.32,
+   "colour": "print_cream",
+   "note": "group divider in scale row(s) 2",
+   "bbox": [
+    90.6,
+    83.23,
+    90.92,
+    90.18
+   ],
+   "x": 90.76,
+   "y": 86.7,
+   "w": 0.32,
+   "h": 6.95,
+   "nx": 0.3025,
+   "ny": 0.6006
+  },
+  {
+   "id": "scale_row_sep_2",
+   "type": "line",
+   "points": [
+    [
+     130.28,
+     76.88
+    ],
+    [
+     130.28,
+     90.02
+    ]
+   ],
+   "stroke": 0.45,
+   "colour": "print_cream",
+   "note": "group divider in scale row(s) 1-2",
+   "bbox": [
+    130.06,
+    76.66,
+    130.5,
+    90.24
+   ],
+   "x": 130.28,
+   "y": 83.45,
+   "w": 0.45,
+   "h": 13.59,
+   "nx": 0.4343,
+   "ny": 0.5781
+  },
+  {
+   "id": "scale_row_sep_3",
+   "type": "line",
+   "points": [
+    [
+     169.9,
+     83.39
+    ],
+    [
+     169.9,
+     90.02
+    ]
+   ],
+   "stroke": 0.4,
+   "colour": "print_cream",
+   "note": "group divider in scale row(s) 2",
+   "bbox": [
+    169.7,
+    83.19,
+    170.1,
+    90.22
+   ],
+   "x": 169.9,
+   "y": 86.7,
+   "w": 0.4,
+   "h": 7.03,
+   "nx": 0.5663,
+   "ny": 0.6006
+  },
+  {
+   "id": "scale_row_sep_4",
+   "type": "line",
+   "points": [
+    [
+     209.69,
+     76.88
+    ],
+    [
+     209.69,
+     90.02
+    ]
+   ],
+   "stroke": 0.42,
+   "colour": "print_cream",
+   "note": "group divider in scale row(s) 1-2",
+   "bbox": [
+    209.48,
+    76.67,
+    209.9,
+    90.23
+   ],
+   "x": 209.69,
+   "y": 83.45,
+   "w": 0.42,
+   "h": 13.56,
+   "nx": 0.699,
+   "ny": 0.5781
+  },
+  {
+   "id": "scale_row_sep_5",
+   "type": "line",
+   "points": [
+    [
+     249.89,
+     83.39
+    ],
+    [
+     249.89,
+     90.02
+    ]
+   ],
+   "stroke": 0.4,
+   "colour": "print_cream",
+   "note": "group divider in scale row(s) 2",
+   "bbox": [
+    249.69,
+    83.19,
+    250.09,
+    90.22
+   ],
+   "x": 249.89,
+   "y": 86.7,
+   "w": 0.4,
+   "h": 7.03,
+   "nx": 0.833,
+   "ny": 0.6006
+  },
+  {
+   "id": "scale_row_sep_6",
+   "type": "line",
+   "points": [
+    [
+     156.61,
+     90.02
+    ],
+    [
+     156.61,
+     99.91
+    ]
+   ],
+   "stroke": 0.42,
+   "colour": "print_cream",
+   "note": "group divider in scale row(s) 3-4",
+   "bbox": [
+    156.4,
+    89.81,
+    156.82,
+    100.12
+   ],
+   "x": 156.61,
+   "y": 94.97,
+   "w": 0.42,
+   "h": 10.31,
+   "nx": 0.522,
+   "ny": 0.6579
+  },
+  {
+   "id": "scale_row_sep_7",
+   "type": "line",
+   "points": [
+    [
+     103.93,
+     95.16
+    ],
+    [
+     103.93,
+     99.91
+    ]
+   ],
+   "stroke": 0.37,
+   "colour": "print_cream",
+   "note": "group divider in scale row(s) 4",
+   "bbox": [
+    103.75,
+    94.97,
+    104.12,
+    100.09
+   ],
+   "x": 103.93,
+   "y": 97.53,
+   "w": 0.37,
+   "h": 5.12,
+   "nx": 0.3464,
+   "ny": 0.6756
+  },
+  {
+   "id": "scale_row_sep_8",
+   "type": "line",
+   "points": [
+    [
+     209.66,
+     95.16
+    ],
+    [
+     209.66,
+     99.91
+    ]
+   ],
+   "stroke": 0.42,
+   "colour": "print_cream",
+   "note": "group divider in scale row(s) 4",
+   "bbox": [
+    209.45,
+    94.95,
+    209.87,
+    100.12
+   ],
+   "x": 209.66,
+   "y": 97.53,
+   "w": 0.42,
+   "h": 5.17,
+   "nx": 0.6989,
+   "ny": 0.6756
+  },
+  {
+   "id": "glyph_r1_1",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    56.56,
+    78.47,
+    59.26,
+    82.13
+   ],
+   "head": [
+    57.51,
+    81.48
+   ],
+   "colour": "print_cream",
+   "note": "scale row 1 (SCALE 4): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 57.91,
+   "y": 80.3,
+   "w": 2.7,
+   "h": 3.66,
+   "nx": 0.193,
+   "ny": 0.5562
+  },
+  {
+   "id": "glyph_r1_2",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    82.78,
+    78.47,
+    85.52,
+    82.22
+   ],
+   "head": [
+    83.73,
+    81.57
+   ],
+   "colour": "print_cream",
+   "note": "scale row 1 (SCALE 4): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 84.15,
+   "y": 80.34,
+   "w": 2.74,
+   "h": 3.75,
+   "nx": 0.2805,
+   "ny": 0.5565
+  },
+  {
+   "id": "glyph_r1_3",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    109.24,
+    78.52,
+    112.08,
+    82.2
+   ],
+   "head": [
+    110.19,
+    81.55
+   ],
+   "colour": "print_cream",
+   "note": "scale row 1 (SCALE 4): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 110.66,
+   "y": 80.36,
+   "w": 2.84,
+   "h": 3.68,
+   "nx": 0.3689,
+   "ny": 0.5567
+  },
+  {
+   "id": "glyph_r1_4",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    135.73,
+    78.52,
+    138.47,
+    82.25
+   ],
+   "head": [
+    136.68,
+    81.6
+   ],
+   "colour": "print_cream",
+   "note": "scale row 1 (SCALE 4): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 137.1,
+   "y": 80.38,
+   "w": 2.74,
+   "h": 3.73,
+   "nx": 0.457,
+   "ny": 0.5568
+  },
+  {
+   "id": "glyph_r1_5",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    161.99,
+    78.37,
+    164.78,
+    82.15
+   ],
+   "head": [
+    162.94,
+    81.5
+   ],
+   "colour": "print_cream",
+   "note": "scale row 1 (SCALE 4): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 163.38,
+   "y": 80.26,
+   "w": 2.79,
+   "h": 3.78,
+   "nx": 0.5446,
+   "ny": 0.556
+  },
+  {
+   "id": "glyph_r1_6",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    188.55,
+    78.47,
+    191.35,
+    82.22
+   ],
+   "head": [
+    189.5,
+    81.57
+   ],
+   "colour": "print_cream",
+   "note": "scale row 1 (SCALE 4): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 189.95,
+   "y": 80.34,
+   "w": 2.8,
+   "h": 3.75,
+   "nx": 0.6332,
+   "ny": 0.5565
+  },
+  {
+   "id": "glyph_r1_7",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    215.11,
+    78.42,
+    217.8,
+    82.18
+   ],
+   "head": [
+    216.06,
+    81.53
+   ],
+   "colour": "print_cream",
+   "note": "scale row 1 (SCALE 4): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 216.46,
+   "y": 80.3,
+   "w": 2.69,
+   "h": 3.76,
+   "nx": 0.7215,
+   "ny": 0.5562
+  },
+  {
+   "id": "glyph_r1_8",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    241.72,
+    78.49,
+    244.52,
+    82.27
+   ],
+   "head": [
+    242.67,
+    81.62
+   ],
+   "colour": "print_cream",
+   "note": "scale row 1 (SCALE 4): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 243.12,
+   "y": 80.38,
+   "w": 2.8,
+   "h": 3.78,
+   "nx": 0.8104,
+   "ny": 0.5568
+  },
+  {
+   "id": "glyph_r2_9",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    56.47,
+    85.17,
+    59.16,
+    88.63
+   ],
+   "head": [
+    57.42,
+    87.98
+   ],
+   "colour": "print_cream",
+   "note": "scale row 2 (SCALE 3): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 57.81,
+   "y": 86.9,
+   "w": 2.69,
+   "h": 3.46,
+   "nx": 0.1927,
+   "ny": 0.602
+  },
+  {
+   "id": "glyph_r2_10",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    69.7,
+    85.47,
+    72.24,
+    88.68
+   ],
+   "head": [
+    70.65,
+    88.03
+   ],
+   "colour": "print_cream",
+   "note": "scale row 2 (SCALE 3): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 70.97,
+   "y": 87.08,
+   "w": 2.54,
+   "h": 3.21,
+   "nx": 0.2366,
+   "ny": 0.6032
+  },
+  {
+   "id": "glyph_r2_11",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    82.83,
+    85.29,
+    85.48,
+    88.65
+   ],
+   "head": [
+    83.78,
+    88.0
+   ],
+   "colour": "print_cream",
+   "note": "scale row 2 (SCALE 3): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 84.16,
+   "y": 86.97,
+   "w": 2.65,
+   "h": 3.36,
+   "nx": 0.2805,
+   "ny": 0.6025
+  },
+  {
+   "id": "glyph_r2_12",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    95.99,
+    84.97,
+    98.68,
+    88.48
+   ],
+   "head": [
+    96.94,
+    87.83
+   ],
+   "colour": "print_cream",
+   "note": "scale row 2 (SCALE 3): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 97.34,
+   "y": 86.72,
+   "w": 2.69,
+   "h": 3.51,
+   "nx": 0.3245,
+   "ny": 0.6007
+  },
+  {
+   "id": "glyph_r2_13",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    109.25,
+    84.99,
+    111.91,
+    88.56
+   ],
+   "head": [
+    110.2,
+    87.91
+   ],
+   "colour": "print_cream",
+   "note": "scale row 2 (SCALE 3): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 110.58,
+   "y": 86.78,
+   "w": 2.66,
+   "h": 3.57,
+   "nx": 0.3686,
+   "ny": 0.6011
+  },
+  {
+   "id": "glyph_r2_14",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    122.42,
+    85.1,
+    125.17,
+    88.73
+   ],
+   "head": [
+    123.37,
+    88.08
+   ],
+   "colour": "print_cream",
+   "note": "scale row 2 (SCALE 3): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 123.8,
+   "y": 86.91,
+   "w": 2.75,
+   "h": 3.63,
+   "nx": 0.4127,
+   "ny": 0.602
+  },
+  {
+   "id": "glyph_r2_15",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    135.71,
+    84.97,
+    138.37,
+    88.53
+   ],
+   "head": [
+    136.66,
+    87.88
+   ],
+   "colour": "print_cream",
+   "note": "scale row 2 (SCALE 3): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 137.04,
+   "y": 86.75,
+   "w": 2.66,
+   "h": 3.56,
+   "nx": 0.4568,
+   "ny": 0.6009
+  },
+  {
+   "id": "glyph_r2_16",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    148.98,
+    84.97,
+    151.7,
+    88.56
+   ],
+   "head": [
+    149.93,
+    87.91
+   ],
+   "colour": "print_cream",
+   "note": "scale row 2 (SCALE 3): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 150.34,
+   "y": 86.77,
+   "w": 2.72,
+   "h": 3.59,
+   "nx": 0.5011,
+   "ny": 0.6011
+  },
+  {
+   "id": "glyph_r2_17",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    162.17,
+    84.95,
+    164.89,
+    88.7
+   ],
+   "head": [
+    163.12,
+    88.05
+   ],
+   "colour": "print_cream",
+   "note": "scale row 2 (SCALE 3): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 163.53,
+   "y": 86.83,
+   "w": 2.72,
+   "h": 3.75,
+   "nx": 0.5451,
+   "ny": 0.6015
+  },
+  {
+   "id": "glyph_r2_18",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    175.54,
+    85.02,
+    178.24,
+    88.43
+   ],
+   "head": [
+    176.49,
+    87.78
+   ],
+   "colour": "print_cream",
+   "note": "scale row 2 (SCALE 3): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 176.89,
+   "y": 86.72,
+   "w": 2.7,
+   "h": 3.41,
+   "nx": 0.5896,
+   "ny": 0.6007
+  },
+  {
+   "id": "glyph_r2_19",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    188.75,
+    85.35,
+    191.29,
+    88.5
+   ],
+   "head": [
+    189.7,
+    87.85
+   ],
+   "colour": "print_cream",
+   "note": "scale row 2 (SCALE 3): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 190.02,
+   "y": 86.92,
+   "w": 2.54,
+   "h": 3.15,
+   "nx": 0.6334,
+   "ny": 0.6021
+  },
+  {
+   "id": "glyph_r2_20",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    202.0,
+    85.17,
+    204.55,
+    88.56
+   ],
+   "head": [
+    202.95,
+    87.91
+   ],
+   "colour": "print_cream",
+   "note": "scale row 2 (SCALE 3): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 203.28,
+   "y": 86.87,
+   "w": 2.55,
+   "h": 3.39,
+   "nx": 0.6776,
+   "ny": 0.6018
+  },
+  {
+   "id": "glyph_r2_21",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    215.13,
+    85.02,
+    217.78,
+    88.43
+   ],
+   "head": [
+    216.08,
+    87.78
+   ],
+   "colour": "print_cream",
+   "note": "scale row 2 (SCALE 3): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 216.45,
+   "y": 86.72,
+   "w": 2.65,
+   "h": 3.41,
+   "nx": 0.7215,
+   "ny": 0.6007
+  },
+  {
+   "id": "glyph_r2_22",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    228.44,
+    85.42,
+    231.03,
+    88.63
+   ],
+   "head": [
+    229.39,
+    87.98
+   ],
+   "colour": "print_cream",
+   "note": "scale row 2 (SCALE 3): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 229.74,
+   "y": 87.03,
+   "w": 2.59,
+   "h": 3.21,
+   "nx": 0.7658,
+   "ny": 0.6029
+  },
+  {
+   "id": "glyph_r2_23",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    241.85,
+    85.32,
+    244.34,
+    88.76
+   ],
+   "head": [
+    242.8,
+    88.11
+   ],
+   "colour": "print_cream",
+   "note": "scale row 2 (SCALE 3): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 243.09,
+   "y": 87.04,
+   "w": 2.49,
+   "h": 3.44,
+   "nx": 0.8103,
+   "ny": 0.6029
+  },
+  {
+   "id": "glyph_r2_24",
+   "type": "symbol",
+   "label": "eighth_note",
+   "bbox": [
+    255.42,
+    85.19,
+    258.07,
+    88.63
+   ],
+   "head": [
+    256.37,
+    87.98
+   ],
+   "colour": "print_cream",
+   "note": "scale row 2 (SCALE 3): three-note groups; white note, filled head, stem up with a flag. bbox measured (A/C/D), head from a template",
+   "x": 256.75,
+   "y": 86.91,
+   "w": 2.65,
+   "h": 3.44,
+   "nx": 0.8558,
+   "ny": 0.602
+  },
+  {
+   "id": "glyph_r3_25",
+   "type": "symbol",
+   "label": "quarter_note",
+   "bbox": [
+    56.76,
+    90.69,
+    58.47,
+    94.15
+   ],
+   "head": [
+    57.61,
+    93.5
+   ],
+   "colour": "print_cream",
+   "note": "scale row 3 (SCALE 2); white note, filled head, stem up. bbox measured (A/C/D), head from a template",
+   "x": 57.61,
+   "y": 92.42,
+   "w": 1.71,
+   "h": 3.46,
+   "nx": 0.192,
+   "ny": 0.6402
+  },
+  {
+   "id": "glyph_r3_26",
+   "type": "symbol",
+   "label": "quarter_note",
+   "bbox": [
+    162.45,
+    90.79,
+    164.17,
+    94.29
+   ],
+   "head": [
+    163.3,
+    93.64
+   ],
+   "colour": "print_cream",
+   "note": "scale row 3 (SCALE 2); white note, filled head, stem up. bbox measured (A/C/D), head from a template",
+   "x": 163.31,
+   "y": 92.54,
+   "w": 1.72,
+   "h": 3.5,
+   "nx": 0.5444,
+   "ny": 0.641
+  },
+  {
+   "id": "glyph_r4_27",
+   "type": "symbol",
+   "label": "quarter_note",
+   "bbox": [
+    56.87,
+    95.8,
+    58.54,
+    99.29
+   ],
+   "head": [
+    57.72,
+    98.64
+   ],
+   "colour": "print_cream",
+   "note": "scale row 4 (SCALE 1); white note, filled head, stem up. bbox measured (A/C/D), head from a template",
+   "x": 57.7,
+   "y": 97.55,
+   "w": 1.67,
+   "h": 3.49,
+   "nx": 0.1923,
+   "ny": 0.6757
+  },
+  {
+   "id": "glyph_r4_28",
+   "type": "symbol",
+   "label": "quarter_note",
+   "bbox": [
+    109.68,
+    95.8,
+    111.29,
+    99.31
+   ],
+   "head": [
+    110.53,
+    98.66
+   ],
+   "colour": "print_cream",
+   "note": "scale row 4 (SCALE 1); white note, filled head, stem up. bbox measured (A/C/D), head from a template",
+   "x": 110.49,
+   "y": 97.56,
+   "w": 1.61,
+   "h": 3.51,
+   "nx": 0.3683,
+   "ny": 0.6758
+  },
+  {
+   "id": "glyph_r4_29",
+   "type": "symbol",
+   "label": "quarter_note",
+   "bbox": [
+    162.35,
+    95.9,
+    163.94,
+    99.36
+   ],
+   "head": [
+    163.2,
+    98.71
+   ],
+   "colour": "print_cream",
+   "note": "scale row 4 (SCALE 1); white note, filled head, stem up. bbox measured (A/C/D), head from a template",
+   "x": 163.14,
+   "y": 97.63,
+   "w": 1.59,
+   "h": 3.46,
+   "nx": 0.5438,
+   "ny": 0.6763
+  },
+  {
+   "id": "glyph_r4_30",
+   "type": "symbol",
+   "label": "quarter_note",
+   "bbox": [
+    215.55,
+    96.05,
+    217.14,
+    99.56
+   ],
+   "head": [
+    216.4,
+    98.91
+   ],
+   "colour": "print_cream",
+   "note": "scale row 4 (SCALE 1); white note, filled head, stem up. bbox measured (A/C/D), head from a template",
+   "x": 216.34,
+   "y": 97.81,
+   "w": 1.59,
+   "h": 3.51,
+   "nx": 0.7211,
+   "ny": 0.6775
+  },
+  {
+   "id": "slur_r1_a",
+   "type": "line",
+   "points": [
+    [
+     60.35,
+     78.54
+    ],
+    [
+     66.43,
+     78.2
+    ],
+    [
+     72.52,
+     77.99
+    ],
+    [
+     78.6,
+     77.89
+    ],
+    [
+     84.68,
+     77.9
+    ],
+    [
+     90.77,
+     78.03
+    ],
+    [
+     96.85,
+     78.26
+    ],
+    [
+     102.93,
+     78.62
+    ],
+    [
+     109.02,
+     79.1
+    ]
+   ],
+   "stroke": 0.47,
+   "colour": "print_cream",
+   "note": "slur over a note group, from the first stem top to the last note; quadratic fit to the stroke centre (A/C/D, rms 0.01-0.03 mm), 9 points",
+   "bbox": [
+    60.12,
+    77.66,
+    109.25,
+    79.33
+   ],
+   "x": 84.69,
+   "y": 78.5,
+   "w": 49.14,
+   "h": 1.68,
+   "nx": 0.2823,
+   "ny": 0.5438
+  },
+  {
+   "id": "slur_r1_b",
+   "type": "line",
+   "points": [
+    [
+     139.48,
+     78.6
+    ],
+    [
+     145.57,
+     78.26
+    ],
+    [
+     151.65,
+     78.03
+    ],
+    [
+     157.74,
+     77.91
+    ],
+    [
+     163.82,
+     77.91
+    ],
+    [
+     169.9,
+     78.02
+    ],
+    [
+     175.99,
+     78.23
+    ],
+    [
+     182.07,
+     78.56
+    ],
+    [
+     188.15,
+     79.01
+    ]
+   ],
+   "stroke": 0.49,
+   "colour": "print_cream",
+   "note": "slur over a note group, from the first stem top to the last note; quadratic fit to the stroke centre (A/C/D, rms 0.01-0.03 mm), 9 points",
+   "bbox": [
+    139.23,
+    77.66,
+    188.4,
+    79.26
+   ],
+   "x": 163.81,
+   "y": 78.46,
+   "w": 49.16,
+   "h": 1.59,
+   "nx": 0.546,
+   "ny": 0.5435
+  },
+  {
+   "id": "slur_r1_c",
+   "type": "line",
+   "points": [
+    [
+     218.72,
+     78.53
+    ],
+    [
+     224.16,
+     78.25
+    ],
+    [
+     229.6,
+     78.06
+    ],
+    [
+     235.04,
+     77.96
+    ],
+    [
+     240.48,
+     77.95
+    ],
+    [
+     245.92,
+     78.03
+    ],
+    [
+     251.36,
+     78.2
+    ],
+    [
+     256.8,
+     78.45
+    ],
+    [
+     262.24,
+     78.8
+    ]
+   ],
+   "stroke": 0.45,
+   "colour": "print_cream",
+   "note": "slur over a note group, from the first stem top to the last note; quadratic fit to the stroke centre (A/C/D, rms 0.01-0.03 mm), 9 points",
+   "bbox": [
+    218.5,
+    77.73,
+    262.47,
+    79.02
+   ],
+   "x": 240.48,
+   "y": 78.38,
+   "w": 43.97,
+   "h": 1.3,
+   "nx": 0.8016,
+   "ny": 0.5429
+  },
+  {
+   "id": "slur_r2_a",
+   "type": "line",
+   "points": [
+    [
+     59.76,
+     85.38
+    ],
+    [
+     62.67,
+     85.22
+    ],
+    [
+     65.59,
+     85.11
+    ],
+    [
+     68.51,
+     85.06
+    ],
+    [
+     71.43,
+     85.05
+    ],
+    [
+     74.35,
+     85.09
+    ],
+    [
+     77.27,
+     85.18
+    ],
+    [
+     80.18,
+     85.32
+    ],
+    [
+     83.1,
+     85.51
+    ]
+   ],
+   "stroke": 0.49,
+   "colour": "print_cream",
+   "note": "slur over a note group, from the first stem top to the last note; quadratic fit to the stroke centre (A/C/D, rms 0.01-0.03 mm), 9 points",
+   "bbox": [
+    59.52,
+    84.8,
+    83.34,
+    85.76
+   ],
+   "x": 71.43,
+   "y": 85.28,
+   "w": 23.83,
+   "h": 0.95,
+   "nx": 0.2381,
+   "ny": 0.5907
+  },
+  {
+   "id": "slur_r2_b",
+   "type": "line",
+   "points": [
+    [
+     99.23,
+     84.85
+    ],
+    [
+     102.14,
+     84.71
+    ],
+    [
+     105.06,
+     84.62
+    ],
+    [
+     107.98,
+     84.59
+    ],
+    [
+     110.9,
+     84.6
+    ],
+    [
+     113.82,
+     84.64
+    ],
+    [
+     116.73,
+     84.75
+    ],
+    [
+     119.65,
+     84.91
+    ],
+    [
+     122.57,
+     85.12
+    ]
+   ],
+   "stroke": 0.47,
+   "colour": "print_cream",
+   "note": "slur over a note group, from the first stem top to the last note; quadratic fit to the stroke centre (A/C/D, rms 0.01-0.03 mm), 9 points",
+   "bbox": [
+    99.0,
+    84.36,
+    122.8,
+    85.36
+   ],
+   "x": 110.9,
+   "y": 84.86,
+   "w": 23.81,
+   "h": 1.0,
+   "nx": 0.3697,
+   "ny": 0.5878
+  },
+  {
+   "id": "slur_r2_c",
+   "type": "line",
+   "points": [
+    [
+     138.79,
+     84.85
+    ],
+    [
+     141.71,
+     84.71
+    ],
+    [
+     144.63,
+     84.61
+    ],
+    [
+     147.55,
+     84.58
+    ],
+    [
+     150.46,
+     84.58
+    ],
+    [
+     153.38,
+     84.63
+    ],
+    [
+     156.3,
+     84.73
+    ],
+    [
+     159.22,
+     84.89
+    ],
+    [
+     162.14,
+     85.09
+    ]
+   ],
+   "stroke": 0.45,
+   "colour": "print_cream",
+   "note": "slur over a note group, from the first stem top to the last note; quadratic fit to the stroke centre (A/C/D, rms 0.01-0.03 mm), 9 points",
+   "bbox": [
+    138.56,
+    84.36,
+    162.36,
+    85.31
+   ],
+   "x": 150.46,
+   "y": 84.84,
+   "w": 23.8,
+   "h": 0.96,
+   "nx": 0.5015,
+   "ny": 0.5877
+  },
+  {
+   "id": "slur_r2_d",
+   "type": "line",
+   "points": [
+    [
+     178.66,
+     85.2
+    ],
+    [
+     181.57,
+     85.04
+    ],
+    [
+     184.49,
+     84.93
+    ],
+    [
+     187.41,
+     84.87
+    ],
+    [
+     190.33,
+     84.86
+    ],
+    [
+     193.25,
+     84.91
+    ],
+    [
+     196.17,
+     85.01
+    ],
+    [
+     199.08,
+     85.17
+    ],
+    [
+     202.0,
+     85.38
+    ]
+   ],
+   "stroke": 0.49,
+   "colour": "print_cream",
+   "note": "slur over a note group, from the first stem top to the last note; quadratic fit to the stroke centre (A/C/D, rms 0.01-0.03 mm), 9 points",
+   "bbox": [
+    178.41,
+    84.61,
+    202.25,
+    85.62
+   ],
+   "x": 190.33,
+   "y": 85.12,
+   "w": 23.83,
+   "h": 1.01,
+   "nx": 0.6344,
+   "ny": 0.5896
+  },
+  {
+   "id": "slur_r2_e",
+   "type": "line",
+   "points": [
+    [
+     218.22,
+     85.25
+    ],
+    [
+     221.19,
+     85.1
+    ],
+    [
+     224.16,
+     85.01
+    ],
+    [
+     227.13,
+     84.97
+    ],
+    [
+     230.09,
+     84.99
+    ],
+    [
+     233.06,
+     85.05
+    ],
+    [
+     236.03,
+     85.18
+    ],
+    [
+     239.0,
+     85.35
+    ],
+    [
+     241.96,
+     85.57
+    ]
+   ],
+   "stroke": 0.51,
+   "colour": "print_cream",
+   "note": "slur over a note group, from the first stem top to the last note; quadratic fit to the stroke centre (A/C/D, rms 0.01-0.03 mm), 9 points",
+   "bbox": [
+    217.97,
+    84.72,
+    242.22,
+    85.82
+   ],
+   "x": 230.09,
+   "y": 85.27,
+   "w": 24.25,
+   "h": 1.11,
+   "nx": 0.767,
+   "ny": 0.5907
+  },
+  {
+   "id": "slur_r2_f",
+   "type": "line",
+   "points": [
+    [
+     258.58,
+     85.06
+    ],
+    [
+     259.03,
+     85.04
+    ],
+    [
+     259.47,
+     85.03
+    ],
+    [
+     259.92,
+     85.01
+    ],
+    [
+     260.36,
+     85.0
+    ],
+    [
+     260.81,
+     84.99
+    ],
+    [
+     261.25,
+     84.98
+    ],
+    [
+     261.7,
+     84.97
+    ],
+    [
+     262.14,
+     84.97
+    ]
+   ],
+   "stroke": 0.42,
+   "colour": "print_cream",
+   "note": "slur over a note group, from the first stem top to the last note; quadratic fit to the stroke centre (A/C/D, rms 0.01-0.03 mm), 9 points",
+   "bbox": [
+    258.37,
+    84.76,
+    262.35,
+    85.27
+   ],
+   "x": 260.36,
+   "y": 85.02,
+   "w": 3.98,
+   "h": 0.51,
+   "nx": 0.8679,
+   "ny": 0.5889
+  },
+  {
+   "id": "scale_link_4",
+   "type": "line",
+   "points": [
+    [
+     45.91,
+     82.78
+    ],
+    [
+     46.5,
+     82.76
+    ],
+    [
+     47.1,
+     82.76
+    ],
+    [
+     47.69,
+     82.59
+    ],
+    [
+     48.28,
+     81.76
+    ],
+    [
+     48.88,
+     80.82
+    ],
+    [
+     49.47,
+     80.09
+    ],
+    [
+     50.06,
+     79.95
+    ],
+    [
+     50.66,
+     79.96
+    ]
+   ],
+   "stroke": 0.45,
+   "colour": "print_cream",
+   "note": "short cream line linking SCALE position 4 to its scale row (traced, A/C/D)",
+   "bbox": [
+    45.68,
+    79.73,
+    50.88,
+    83.0
+   ],
+   "x": 48.28,
+   "y": 81.37,
+   "w": 5.2,
+   "h": 3.28,
+   "nx": 0.1609,
+   "ny": 0.5637
+  },
+  {
+   "id": "scale_link_3",
+   "type": "line",
+   "points": [
+    [
+     45.91,
+     86.91
+    ],
+    [
+     46.5,
+     86.87
+    ],
+    [
+     47.1,
+     86.85
+    ],
+    [
+     47.69,
+     86.85
+    ],
+    [
+     48.28,
+     86.86
+    ],
+    [
+     48.88,
+     86.86
+    ],
+    [
+     49.47,
+     86.83
+    ],
+    [
+     50.06,
+     86.83
+    ],
+    [
+     50.66,
+     86.85
+    ]
+   ],
+   "stroke": 0.45,
+   "colour": "print_cream",
+   "note": "short cream line linking SCALE position 3 to its scale row (traced, A/C/D)",
+   "bbox": [
+    45.68,
+    86.61,
+    50.88,
+    87.13
+   ],
+   "x": 48.28,
+   "y": 86.87,
+   "w": 5.2,
+   "h": 0.53,
+   "nx": 0.1609,
+   "ny": 0.6018
+  },
+  {
+   "id": "scale_link_2",
+   "type": "line",
+   "points": [
+    [
+     45.91,
+     90.92
+    ],
+    [
+     46.5,
+     90.85
+    ],
+    [
+     47.1,
+     90.84
+    ],
+    [
+     47.69,
+     90.92
+    ],
+    [
+     48.28,
+     91.42
+    ],
+    [
+     48.88,
+     91.99
+    ],
+    [
+     49.47,
+     92.47
+    ],
+    [
+     50.06,
+     92.64
+    ],
+    [
+     50.66,
+     92.62
+    ]
+   ],
+   "stroke": 0.45,
+   "colour": "print_cream",
+   "note": "short cream line linking SCALE position 2 to its scale row (traced, A/C/D)",
+   "bbox": [
+    45.68,
+    90.62,
+    50.88,
+    92.86
+   ],
+   "x": 48.28,
+   "y": 91.74,
+   "w": 5.2,
+   "h": 2.25,
+   "nx": 0.1609,
+   "ny": 0.6355
+  },
+  {
+   "id": "scale_link_1",
+   "type": "line",
+   "points": [
+    [
+     45.91,
+     95.1
+    ],
+    [
+     46.5,
+     95.08
+    ],
+    [
+     47.1,
+     95.06
+    ],
+    [
+     47.69,
+     95.25
+    ],
+    [
+     48.28,
+     96.02
+    ],
+    [
+     48.88,
+     96.83
+    ],
+    [
+     49.47,
+     97.53
+    ],
+    [
+     50.06,
+     97.75
+    ],
+    [
+     50.66,
+     97.74
+    ]
+   ],
+   "stroke": 0.45,
+   "colour": "print_cream",
+   "note": "short cream line linking SCALE position 1 to its scale row (traced, A/C/D)",
+   "bbox": [
+    45.68,
+    94.84,
+    50.88,
+    97.97
+   ],
+   "x": 48.28,
+   "y": 96.41,
+   "w": 5.2,
+   "h": 3.14,
+   "nx": 0.1609,
+   "ny": 0.6678
+  },
+  {
+   "id": "label_pattern_clear",
+   "type": "text",
+   "label": "PATTERN CLEAR",
+   "bbox": [
+    9.83,
+    85.89,
+    31.66,
+    88.16
+   ],
+   "cap_h": 2.27,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_cream",
+   "x": 20.75,
+   "y": 87.03,
+   "w": 21.83,
+   "h": 2.27,
+   "nx": 0.0692,
+   "ny": 0.6029
+  },
+  {
+   "id": "label_run",
+   "type": "text",
+   "label": "RUN",
+   "bbox": [
+    13.09,
+    102.48,
+    17.72,
+    104.24
+   ],
+   "cap_h": 1.76,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_cream",
+   "x": 15.4,
+   "y": 103.36,
+   "w": 4.63,
+   "h": 1.76,
+   "nx": 0.0513,
+   "ny": 0.716
+  },
+  {
+   "id": "label_battery",
+   "type": "text",
+   "label": "BATTERY",
+   "bbox": [
+    23.53,
+    102.48,
+    33.67,
+    104.33
+   ],
+   "cap_h": 1.85,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_cream",
+   "x": 28.6,
+   "y": 103.41,
+   "w": 10.14,
+   "h": 1.85,
+   "nx": 0.0953,
+   "ny": 0.7163
+  },
+  {
+   "id": "label_run_stop",
+   "type": "text",
+   "label": "RUN/STOP",
+   "bbox": [
+    13.12,
+    122.96,
+    28.23,
+    125.21
+   ],
+   "cap_h": 2.25,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_cream",
+   "x": 20.68,
+   "y": 124.08,
+   "w": 15.11,
+   "h": 2.25,
+   "nx": 0.0689,
+   "ny": 0.8595
+  },
+  {
+   "id": "label_scale_4",
+   "type": "text",
+   "label": "4•",
+   "bbox": [
+    36.93,
+    81.78,
+    39.97,
+    83.91
+   ],
+   "cap_h": 2.13,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_cream",
+   "x": 38.45,
+   "y": 82.84,
+   "w": 3.04,
+   "h": 2.13,
+   "nx": 0.1282,
+   "ny": 0.5738
+  },
+  {
+   "id": "label_scale_3",
+   "type": "text",
+   "label": "3•",
+   "bbox": [
+    36.98,
+    85.56,
+    38.59,
+    87.77
+   ],
+   "cap_h": 2.21,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_cream",
+   "x": 37.78,
+   "y": 86.66,
+   "w": 1.61,
+   "h": 2.21,
+   "nx": 0.1259,
+   "ny": 0.6003
+  },
+  {
+   "id": "label_scale_2",
+   "type": "text",
+   "label": "2•",
+   "bbox": [
+    36.91,
+    89.85,
+    39.91,
+    91.93
+   ],
+   "cap_h": 2.08,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_cream",
+   "x": 38.41,
+   "y": 90.89,
+   "w": 3.0,
+   "h": 2.08,
+   "nx": 0.128,
+   "ny": 0.6296
+  },
+  {
+   "id": "label_scale_1",
+   "type": "text",
+   "label": "1•",
+   "bbox": [
+    37.17,
+    94.14,
+    39.91,
+    96.21
+   ],
+   "cap_h": 2.07,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_cream",
+   "x": 38.54,
+   "y": 95.17,
+   "w": 2.74,
+   "h": 2.07,
+   "nx": 0.1285,
+   "ny": 0.6593
+  },
+  {
+   "id": "label_scale",
+   "type": "text",
+   "label": "SCALE",
+   "bbox": [
+    38.93,
+    99.31,
+    47.79,
+    101.59
+   ],
+   "cap_h": 2.28,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_cream",
+   "x": 43.36,
+   "y": 100.45,
+   "w": 8.86,
+   "h": 2.28,
+   "nx": 0.1445,
+   "ny": 0.6958
+  },
+  {
+   "id": "label_function",
+   "type": "text",
+   "label": "FUNCTION",
+   "bbox": [
+    36.49,
+    104.01,
+    50.29,
+    106.39
+   ],
+   "cap_h": 2.38,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_cream",
+   "x": 43.39,
+   "y": 105.2,
+   "w": 13.8,
+   "h": 2.38,
+   "nx": 0.1446,
+   "ny": 0.7287
+  },
+  {
+   "id": "label_I",
+   "type": "text",
+   "label": "I",
+   "bbox": [
+    268.94,
+    83.71,
+    270.45,
+    86.06
+   ],
+   "cap_h": 2.35,
+   "font": "serif roman numeral",
+   "colour": "print_cream",
+   "x": 269.69,
+   "y": 84.88,
+   "w": 1.51,
+   "h": 2.35,
+   "nx": 0.899,
+   "ny": 0.588
+  },
+  {
+   "id": "label_II",
+   "type": "text",
+   "label": "II",
+   "bbox": [
+    286.74,
+    83.78,
+    288.82,
+    86.16
+   ],
+   "cap_h": 2.38,
+   "font": "serif roman numeral",
+   "colour": "print_cream",
+   "x": 287.78,
+   "y": 84.97,
+   "w": 2.08,
+   "h": 2.38,
+   "nx": 0.9593,
+   "ny": 0.5886
+  },
+  {
+   "id": "label_pattern_group",
+   "type": "text",
+   "label": "PATTERN GROUP",
+   "bbox": [
+    267.26,
+    87.39,
+    289.87,
+    89.67
+   ],
+   "cap_h": 2.28,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_cream",
+   "x": 278.56,
+   "y": 88.53,
+   "w": 22.61,
+   "h": 2.28,
+   "nx": 0.9285,
+   "ny": 0.6133
+  },
+  {
+   "id": "label_tap",
+   "type": "text",
+   "label": "TAP",
+   "bbox": [
+    276.19,
+    126.74,
+    281.19,
+    128.94
+   ],
+   "cap_h": 2.2,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_cream",
+   "x": 278.69,
+   "y": 127.84,
+   "w": 5.0,
+   "h": 2.2,
+   "nx": 0.929,
+   "ny": 0.8856
+  },
+  {
+   "id": "label_step_reset",
+   "type": "text",
+   "label": "STEP RESET",
+   "bbox": [
+    269.91,
+    130.13,
+    286.8,
+    132.43
+   ],
+   "cap_h": 2.3,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_cream",
+   "x": 278.36,
+   "y": 131.28,
+   "w": 16.89,
+   "h": 2.3,
+   "nx": 0.9279,
+   "ny": 0.9094
+  },
+  {
+   "id": "text_dc",
+   "type": "text",
+   "label": "D.C.",
+   "bbox": [
+    8.12,
+    80.62,
+    13.89,
+    83.19
+   ],
+   "cap_h": 2.57,
+   "font": "italic serif caps (Times Bold Italic style)",
+   "colour": "print_cream",
+   "on_box": true,
+   "x": 11.0,
+   "y": 81.91,
+   "w": 5.77,
+   "h": 2.57,
+   "nx": 0.0367,
+   "ny": 0.5674
+  },
+  {
+   "id": "text_bar_reset",
+   "type": "text",
+   "label": "BAR RESET",
+   "bbox": [
+    17.0,
+    80.64,
+    32.55,
+    83.02
+   ],
+   "cap_h": 2.38,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_cream",
+   "on_box": true,
+   "x": 24.77,
+   "y": 81.83,
+   "w": 15.55,
+   "h": 2.38,
+   "nx": 0.0826,
+   "ny": 0.5668
+  },
+  {
+   "id": "text_ds",
+   "type": "text",
+   "label": "D.S.",
+   "bbox": [
+    275.3,
+    102.28,
+    282.09,
+    104.92
+   ],
+   "cap_h": 2.64,
+   "font": "italic serif caps (Times Bold Italic style)",
+   "colour": "print_cream",
+   "on_box": true,
+   "x": 278.69,
+   "y": 103.6,
+   "w": 6.79,
+   "h": 2.64,
+   "nx": 0.929,
+   "ny": 0.7177
+  },
+  {
+   "id": "text_write_next",
+   "type": "text",
+   "label": "WRITE/NEXT",
+   "bbox": [
+    269.59,
+    121.94,
+    287.74,
+    124.29
+   ],
+   "cap_h": 2.35,
+   "font": "Helvetica Medium, caps",
+   "colour": "print_cream",
+   "on_box": true,
+   "x": 278.66,
+   "y": 123.12,
+   "w": 18.15,
+   "h": 2.35,
+   "nx": 0.9289,
+   "ny": 0.8529
+  },
+  {
+   "id": "symbol_segno",
+   "type": "symbol",
+   "label": "segno",
+   "bbox": [
+    276.9,
+    78.34,
+    280.2,
+    81.64
+   ],
+   "colour": "print_cream",
+   "note": "segno sign (the S with a slash and two dots), centred in its box; size from the photos, about 3 x 3 mm",
+   "x": 278.55,
+   "y": 79.99,
+   "w": 3.3,
+   "h": 3.3,
+   "nx": 0.9285,
+   "ny": 0.5541
+  },
+  {
+   "id": "tag_last_step",
+   "type": "outline_box",
+   "label": "LAST STEP",
+   "bbox": [
+    36.31,
+    122.36,
+    54.12,
+    127.21
+   ],
+   "stroke": 0.3,
+   "colour": "print_orange",
+   "corner_r": 0.3,
+   "arrow": {
+    "body_x1": 50.55,
+    "tip_x": 54.12,
+    "note": "the outline turns into an outlined arrow pointing right at the step numbers; body ends ~14.4 mm from the left"
+   },
+   "text": "LAST STEP",
+   "text_bbox": [
+    38.39,
+    123.35,
+    49.96,
+    125.82
+   ],
+   "font": "Helvetica Medium, caps, outline (open) letters",
+   "note": "orange outline tag with an arrow (C/D; too faint in the master)",
+   "x": 45.22,
+   "y": 124.78,
+   "w": 17.81,
+   "h": 4.85,
+   "nx": 0.1507,
+   "ny": 0.8644
+  },
+  {
+   "id": "tag_bar",
+   "type": "label_box",
+   "label": "BAR",
+   "bbox": [
+    37.62,
+    128.62,
+    51.08,
+    132.77
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.4,
+   "text_bbox": [
+    40.73,
+    129.91,
+    44.52,
+    131.76
+   ],
+   "cap_h": 1.85,
+   "arrow": {
+    "body_x1": 48.4,
+    "tip_x": 51.08,
+    "note": "dark box with a dark arrow head pointing right at the number boxes"
+   },
+   "font": "Helvetica Bold, caps, reversed",
+   "note": "BAR tag on the number bar (A/C/D)",
+   "x": 44.35,
+   "y": 130.69,
+   "w": 13.46,
+   "h": 4.15,
+   "nx": 0.1478,
+   "ny": 0.9053
+  },
+  {
+   "id": "key_plate_1",
+   "type": "fill",
+   "bbox": [
+    50.76,
+    99.77,
+    64.14,
+    122.15
+   ],
+   "colour": "plate_light",
+   "note": "light plate behind step key 1; plates are split by thin dark gaps (0.2 mm; 0.6 mm after keys 4, 8 and 12). Top and bottom edges by gradient (A/C/D); the row leans down to the right by ~0.4 mm",
+   "x": 57.45,
+   "y": 110.96,
+   "w": 13.38,
+   "h": 22.38,
+   "nx": 0.1915,
+   "ny": 0.7686
+  },
+  {
+   "id": "key_plate_2",
+   "type": "fill",
+   "bbox": [
+    64.37,
+    99.74,
+    77.39,
+    122.1
+   ],
+   "colour": "plate_light",
+   "note": "light plate behind step key 2; plates are split by thin dark gaps (0.2 mm; 0.6 mm after keys 4, 8 and 12). Top and bottom edges by gradient (A/C/D); the row leans down to the right by ~0.4 mm",
+   "x": 70.88,
+   "y": 110.92,
+   "w": 13.02,
+   "h": 22.36,
+   "nx": 0.2363,
+   "ny": 0.7684
+  },
+  {
+   "id": "key_plate_3",
+   "type": "fill",
+   "bbox": [
+    77.61,
+    99.74,
+    90.63,
+    122.11
+   ],
+   "colour": "plate_light",
+   "note": "light plate behind step key 3; plates are split by thin dark gaps (0.2 mm; 0.6 mm after keys 4, 8 and 12). Top and bottom edges by gradient (A/C/D); the row leans down to the right by ~0.4 mm",
+   "x": 84.12,
+   "y": 110.92,
+   "w": 13.02,
+   "h": 22.37,
+   "nx": 0.2804,
+   "ny": 0.7684
+  },
+  {
+   "id": "key_plate_4",
+   "type": "fill",
+   "bbox": [
+    90.85,
+    99.73,
+    103.52,
+    122.08
+   ],
+   "colour": "plate_light",
+   "note": "light plate behind step key 4; plates are split by thin dark gaps (0.2 mm; 0.6 mm after keys 4, 8 and 12). Top and bottom edges by gradient (A/C/D); the row leans down to the right by ~0.4 mm",
+   "x": 97.18,
+   "y": 110.9,
+   "w": 12.67,
+   "h": 22.35,
+   "nx": 0.3239,
+   "ny": 0.7682
+  },
+  {
+   "id": "key_plate_5",
+   "type": "fill",
+   "bbox": [
+    104.07,
+    99.77,
+    116.96,
+    122.04
+   ],
+   "colour": "plate_light",
+   "note": "light plate behind step key 5; plates are split by thin dark gaps (0.2 mm; 0.6 mm after keys 4, 8 and 12). Top and bottom edges by gradient (A/C/D); the row leans down to the right by ~0.4 mm",
+   "x": 110.51,
+   "y": 110.9,
+   "w": 12.89,
+   "h": 22.27,
+   "nx": 0.3684,
+   "ny": 0.7682
+  },
+  {
+   "id": "key_plate_6",
+   "type": "fill",
+   "bbox": [
+    117.18,
+    99.75,
+    130.15,
+    122.1
+   ],
+   "colour": "plate_light",
+   "note": "light plate behind step key 6; plates are split by thin dark gaps (0.2 mm; 0.6 mm after keys 4, 8 and 12). Top and bottom edges by gradient (A/C/D); the row leans down to the right by ~0.4 mm",
+   "x": 123.66,
+   "y": 110.92,
+   "w": 12.97,
+   "h": 22.35,
+   "nx": 0.4122,
+   "ny": 0.7684
+  },
+  {
+   "id": "key_plate_7",
+   "type": "fill",
+   "bbox": [
+    130.37,
+    99.77,
+    143.33,
+    122.09
+   ],
+   "colour": "plate_light",
+   "note": "light plate behind step key 7; plates are split by thin dark gaps (0.2 mm; 0.6 mm after keys 4, 8 and 12). Top and bottom edges by gradient (A/C/D); the row leans down to the right by ~0.4 mm",
+   "x": 136.85,
+   "y": 110.93,
+   "w": 12.96,
+   "h": 22.32,
+   "nx": 0.4562,
+   "ny": 0.7684
+  },
+  {
+   "id": "key_plate_8",
+   "type": "fill",
+   "bbox": [
+    143.56,
+    99.79,
+    156.3,
+    122.12
+   ],
+   "colour": "plate_light",
+   "note": "light plate behind step key 8; plates are split by thin dark gaps (0.2 mm; 0.6 mm after keys 4, 8 and 12). Top and bottom edges by gradient (A/C/D); the row leans down to the right by ~0.4 mm",
+   "x": 149.93,
+   "y": 110.96,
+   "w": 12.74,
+   "h": 22.33,
+   "nx": 0.4998,
+   "ny": 0.7686
+  },
+  {
+   "id": "key_plate_9",
+   "type": "fill",
+   "bbox": [
+    156.87,
+    99.84,
+    169.78,
+    122.14
+   ],
+   "colour": "plate_light",
+   "note": "light plate behind step key 9; plates are split by thin dark gaps (0.2 mm; 0.6 mm after keys 4, 8 and 12). Top and bottom edges by gradient (A/C/D); the row leans down to the right by ~0.4 mm",
+   "x": 163.32,
+   "y": 110.99,
+   "w": 12.91,
+   "h": 22.3,
+   "nx": 0.5444,
+   "ny": 0.7688
+  },
+  {
+   "id": "key_plate_10",
+   "type": "fill",
+   "bbox": [
+    170.01,
+    99.87,
+    183.03,
+    122.17
+   ],
+   "colour": "plate_light",
+   "note": "light plate behind step key 10; plates are split by thin dark gaps (0.2 mm; 0.6 mm after keys 4, 8 and 12). Top and bottom edges by gradient (A/C/D); the row leans down to the right by ~0.4 mm",
+   "x": 176.52,
+   "y": 111.02,
+   "w": 13.02,
+   "h": 22.3,
+   "nx": 0.5884,
+   "ny": 0.769
+  },
+  {
+   "id": "key_plate_11",
+   "type": "fill",
+   "bbox": [
+    183.28,
+    99.93,
+    196.32,
+    122.16
+   ],
+   "colour": "plate_light",
+   "note": "light plate behind step key 11; plates are split by thin dark gaps (0.2 mm; 0.6 mm after keys 4, 8 and 12). Top and bottom edges by gradient (A/C/D); the row leans down to the right by ~0.4 mm",
+   "x": 189.8,
+   "y": 111.04,
+   "w": 13.04,
+   "h": 22.23,
+   "nx": 0.6327,
+   "ny": 0.7692
+  },
+  {
+   "id": "key_plate_12",
+   "type": "fill",
+   "bbox": [
+    196.54,
+    99.96,
+    209.39,
+    122.24
+   ],
+   "colour": "plate_light",
+   "note": "light plate behind step key 12; plates are split by thin dark gaps (0.2 mm; 0.6 mm after keys 4, 8 and 12). Top and bottom edges by gradient (A/C/D); the row leans down to the right by ~0.4 mm",
+   "x": 202.96,
+   "y": 111.1,
+   "w": 12.85,
+   "h": 22.28,
+   "nx": 0.6765,
+   "ny": 0.7696
+  },
+  {
+   "id": "key_plate_13",
+   "type": "fill",
+   "bbox": [
+    209.93,
+    100.02,
+    222.98,
+    122.27
+   ],
+   "colour": "plate_light",
+   "note": "light plate behind step key 13; plates are split by thin dark gaps (0.2 mm; 0.6 mm after keys 4, 8 and 12). Top and bottom edges by gradient (A/C/D); the row leans down to the right by ~0.4 mm",
+   "x": 216.46,
+   "y": 111.14,
+   "w": 13.05,
+   "h": 22.25,
+   "nx": 0.7215,
+   "ny": 0.7699
+  },
+  {
+   "id": "key_plate_14",
+   "type": "fill",
+   "bbox": [
+    223.2,
+    100.07,
+    236.42,
+    122.33
+   ],
+   "colour": "plate_light",
+   "note": "light plate behind step key 14; plates are split by thin dark gaps (0.2 mm; 0.6 mm after keys 4, 8 and 12). Top and bottom edges by gradient (A/C/D); the row leans down to the right by ~0.4 mm",
+   "x": 229.81,
+   "y": 111.2,
+   "w": 13.22,
+   "h": 22.26,
+   "nx": 0.766,
+   "ny": 0.7703
+  },
+  {
+   "id": "key_plate_15",
+   "type": "fill",
+   "bbox": [
+    236.65,
+    100.16,
+    249.87,
+    122.39
+   ],
+   "colour": "plate_light",
+   "note": "light plate behind step key 15; plates are split by thin dark gaps (0.2 mm; 0.6 mm after keys 4, 8 and 12). Top and bottom edges by gradient (A/C/D); the row leans down to the right by ~0.4 mm",
+   "x": 243.26,
+   "y": 111.28,
+   "w": 13.22,
+   "h": 22.23,
+   "nx": 0.8109,
+   "ny": 0.7709
+  },
+  {
+   "id": "key_plate_16",
+   "type": "fill",
+   "bbox": [
+    250.09,
+    100.24,
+    263.53,
+    122.47
+   ],
+   "colour": "plate_light",
+   "note": "light plate behind step key 16; plates are split by thin dark gaps (0.2 mm; 0.6 mm after keys 4, 8 and 12). Top and bottom edges by gradient (A/C/D); the row leans down to the right by ~0.4 mm",
+   "x": 256.81,
+   "y": 111.35,
+   "w": 13.44,
+   "h": 22.23,
+   "nx": 0.856,
+   "ny": 0.7713
+  },
+  {
+   "id": "number_bar",
+   "type": "region",
+   "bbox": [
+    36.4,
+    127.58,
+    263.13,
+    134.27
+   ],
+   "colour": "plate_light",
+   "closed": true,
+   "points": [
+    [
+     36.4,
+     127.58
+    ],
+    [
+     263.13,
+     127.58
+    ],
+    [
+     263.13,
+     134.27
+    ],
+    [
+     36.4,
+     133.98
+    ]
+   ],
+   "note": "light number bar under the step numbers (A/C/D edges); its bottom edge is 133.98 at the left and 134.27 at the right",
+   "x": 149.76,
+   "y": 130.93,
+   "w": 226.73,
+   "h": 6.69,
+   "nx": 0.4992,
+   "ny": 0.907
+  },
+  {
+   "id": "step_num_1",
+   "type": "text",
+   "label": "1",
+   "bbox": [
+    57.01,
+    123.87,
+    57.95,
+    125.9
+   ],
+   "cap_h": 2.03,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_orange",
+   "x": 57.48,
+   "y": 124.89,
+   "w": 0.94,
+   "h": 2.03,
+   "nx": 0.1916,
+   "ny": 0.8651
+  },
+  {
+   "id": "step_num_2",
+   "type": "text",
+   "label": "2",
+   "bbox": [
+    69.82,
+    123.94,
+    71.48,
+    126.37
+   ],
+   "cap_h": 2.43,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_orange",
+   "x": 70.65,
+   "y": 125.16,
+   "w": 1.66,
+   "h": 2.43,
+   "nx": 0.2355,
+   "ny": 0.867
+  },
+  {
+   "id": "step_num_3",
+   "type": "text",
+   "label": "3",
+   "bbox": [
+    83.23,
+    124.07,
+    84.76,
+    126.29
+   ],
+   "cap_h": 2.22,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_orange",
+   "x": 84.0,
+   "y": 125.18,
+   "w": 1.53,
+   "h": 2.22,
+   "nx": 0.28,
+   "ny": 0.8671
+  },
+  {
+   "id": "step_num_4",
+   "type": "text",
+   "label": "4",
+   "bbox": [
+    96.21,
+    124.17,
+    97.89,
+    126.12
+   ],
+   "cap_h": 1.95,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_orange",
+   "x": 97.05,
+   "y": 125.15,
+   "w": 1.68,
+   "h": 1.95,
+   "nx": 0.3235,
+   "ny": 0.8669
+  },
+  {
+   "id": "step_num_5",
+   "type": "text",
+   "label": "5",
+   "bbox": [
+    109.54,
+    124.12,
+    111.27,
+    126.32
+   ],
+   "cap_h": 2.2,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_orange",
+   "x": 110.41,
+   "y": 125.22,
+   "w": 1.73,
+   "h": 2.2,
+   "nx": 0.368,
+   "ny": 0.8674
+  },
+  {
+   "id": "step_num_6",
+   "type": "text",
+   "label": "6",
+   "bbox": [
+    122.55,
+    124.07,
+    124.25,
+    126.39
+   ],
+   "cap_h": 2.32,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_orange",
+   "x": 123.4,
+   "y": 125.23,
+   "w": 1.7,
+   "h": 2.32,
+   "nx": 0.4113,
+   "ny": 0.8675
+  },
+  {
+   "id": "step_num_7",
+   "type": "text",
+   "label": "7",
+   "bbox": [
+    136.1,
+    123.77,
+    137.48,
+    125.9
+   ],
+   "cap_h": 2.13,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_orange",
+   "x": 136.79,
+   "y": 124.84,
+   "w": 1.38,
+   "h": 2.13,
+   "nx": 0.456,
+   "ny": 0.8648
+  },
+  {
+   "id": "step_num_8",
+   "type": "text",
+   "label": "8",
+   "bbox": [
+    148.91,
+    123.72,
+    150.79,
+    126.1
+   ],
+   "cap_h": 2.38,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_orange",
+   "x": 149.85,
+   "y": 124.91,
+   "w": 1.88,
+   "h": 2.38,
+   "nx": 0.4995,
+   "ny": 0.8653
+  },
+  {
+   "id": "step_num_9",
+   "type": "text",
+   "label": "9",
+   "bbox": [
+    162.29,
+    123.8,
+    164.07,
+    126.12
+   ],
+   "cap_h": 2.32,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_orange",
+   "x": 163.18,
+   "y": 124.96,
+   "w": 1.78,
+   "h": 2.32,
+   "nx": 0.5439,
+   "ny": 0.8656
+  },
+  {
+   "id": "step_num_10",
+   "type": "text",
+   "label": "10",
+   "bbox": [
+    175.05,
+    123.85,
+    178.06,
+    126.29
+   ],
+   "cap_h": 2.44,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_orange",
+   "x": 176.56,
+   "y": 125.07,
+   "w": 3.01,
+   "h": 2.44,
+   "nx": 0.5885,
+   "ny": 0.8664
+  },
+  {
+   "id": "step_num_11",
+   "type": "text",
+   "label": "11",
+   "bbox": [
+    188.52,
+    123.8,
+    190.75,
+    126.02
+   ],
+   "cap_h": 2.22,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_orange",
+   "x": 189.63,
+   "y": 124.91,
+   "w": 2.23,
+   "h": 2.22,
+   "nx": 0.6321,
+   "ny": 0.8653
+  },
+  {
+   "id": "step_num_12",
+   "type": "text",
+   "label": "12",
+   "bbox": [
+    201.56,
+    123.92,
+    204.13,
+    126.17
+   ],
+   "cap_h": 2.25,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_orange",
+   "x": 202.84,
+   "y": 125.05,
+   "w": 2.57,
+   "h": 2.25,
+   "nx": 0.6761,
+   "ny": 0.8662
+  },
+  {
+   "id": "step_num_13",
+   "type": "text",
+   "label": "13",
+   "bbox": [
+    214.93,
+    123.81,
+    217.53,
+    126.22
+   ],
+   "cap_h": 2.41,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_orange",
+   "x": 216.23,
+   "y": 125.02,
+   "w": 2.6,
+   "h": 2.41,
+   "nx": 0.7208,
+   "ny": 0.866
+  },
+  {
+   "id": "step_num_14",
+   "type": "text",
+   "label": "14",
+   "bbox": [
+    228.51,
+    124.07,
+    231.06,
+    126.07
+   ],
+   "cap_h": 2.0,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_orange",
+   "x": 229.78,
+   "y": 125.07,
+   "w": 2.55,
+   "h": 2.0,
+   "nx": 0.7659,
+   "ny": 0.8664
+  },
+  {
+   "id": "step_num_15",
+   "type": "text",
+   "label": "15",
+   "bbox": [
+    241.94,
+    124.02,
+    244.46,
+    126.27
+   ],
+   "cap_h": 2.25,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_orange",
+   "x": 243.2,
+   "y": 125.14,
+   "w": 2.52,
+   "h": 2.25,
+   "nx": 0.8107,
+   "ny": 0.8669
+  },
+  {
+   "id": "step_num_16",
+   "type": "text",
+   "label": "16",
+   "bbox": [
+    255.32,
+    124.12,
+    257.96,
+    126.34
+   ],
+   "cap_h": 2.22,
+   "font": "Helvetica Medium, figures",
+   "colour": "print_orange",
+   "x": 256.64,
+   "y": 125.23,
+   "w": 2.64,
+   "h": 2.22,
+   "nx": 0.8555,
+   "ny": 0.8675
+  },
+  {
+   "id": "bar_num_1",
+   "type": "label_box",
+   "label": "1",
+   "bbox": [
+    54.64,
+    128.64,
+    60.7,
+    132.82
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.59,
+   "cap_h": 2.13,
+   "font": "Helvetica Bold, reversed",
+   "note": "dark rounded box on the number bar under key 1 (bar-number entry: 1-9, 0, 100, 200, two blanks drawn as \"/\", DEL, INS)",
+   "x": 57.67,
+   "y": 130.73,
+   "w": 6.06,
+   "h": 4.18,
+   "nx": 0.1922,
+   "ny": 0.9056
+  },
+  {
+   "id": "bar_num_2",
+   "type": "label_box",
+   "label": "2",
+   "bbox": [
+    67.72,
+    128.64,
+    73.83,
+    132.75
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.59,
+   "cap_h": 2.13,
+   "font": "Helvetica Bold, reversed",
+   "note": "dark rounded box on the number bar under key 2 (bar-number entry: 1-9, 0, 100, 200, two blanks drawn as \"/\", DEL, INS)",
+   "x": 70.78,
+   "y": 130.69,
+   "w": 6.11,
+   "h": 4.11,
+   "nx": 0.2359,
+   "ny": 0.9053
+  },
+  {
+   "id": "bar_num_3",
+   "type": "label_box",
+   "label": "3",
+   "bbox": [
+    80.95,
+    128.64,
+    86.96,
+    132.58
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.59,
+   "cap_h": 2.13,
+   "font": "Helvetica Bold, reversed",
+   "note": "dark rounded box on the number bar under key 3 (bar-number entry: 1-9, 0, 100, 200, two blanks drawn as \"/\", DEL, INS)",
+   "x": 83.95,
+   "y": 130.61,
+   "w": 6.01,
+   "h": 3.94,
+   "nx": 0.2798,
+   "ny": 0.9048
+  },
+  {
+   "id": "bar_num_4",
+   "type": "label_box",
+   "label": "4",
+   "bbox": [
+    94.21,
+    128.62,
+    100.24,
+    132.6
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.59,
+   "cap_h": 2.13,
+   "font": "Helvetica Bold, reversed",
+   "note": "dark rounded box on the number bar under key 4 (bar-number entry: 1-9, 0, 100, 200, two blanks drawn as \"/\", DEL, INS)",
+   "x": 97.22,
+   "y": 130.61,
+   "w": 6.03,
+   "h": 3.98,
+   "nx": 0.3241,
+   "ny": 0.9048
+  },
+  {
+   "id": "bar_num_5",
+   "type": "label_box",
+   "label": "5",
+   "bbox": [
+    107.36,
+    128.62,
+    113.49,
+    132.6
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.59,
+   "cap_h": 2.13,
+   "font": "Helvetica Bold, reversed",
+   "note": "dark rounded box on the number bar under key 5 (bar-number entry: 1-9, 0, 100, 200, two blanks drawn as \"/\", DEL, INS)",
+   "x": 110.42,
+   "y": 130.61,
+   "w": 6.13,
+   "h": 3.98,
+   "nx": 0.3681,
+   "ny": 0.9048
+  },
+  {
+   "id": "bar_num_6",
+   "type": "label_box",
+   "label": "6",
+   "bbox": [
+    120.62,
+    128.5,
+    126.75,
+    132.62
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.59,
+   "cap_h": 2.13,
+   "font": "Helvetica Bold, reversed",
+   "note": "dark rounded box on the number bar under key 6 (bar-number entry: 1-9, 0, 100, 200, two blanks drawn as \"/\", DEL, INS)",
+   "x": 123.69,
+   "y": 130.56,
+   "w": 6.13,
+   "h": 4.12,
+   "nx": 0.4123,
+   "ny": 0.9044
+  },
+  {
+   "id": "bar_num_7",
+   "type": "label_box",
+   "label": "7",
+   "bbox": [
+    133.8,
+    128.5,
+    139.95,
+    132.7
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.59,
+   "cap_h": 2.13,
+   "font": "Helvetica Bold, reversed",
+   "note": "dark rounded box on the number bar under key 7 (bar-number entry: 1-9, 0, 100, 200, two blanks drawn as \"/\", DEL, INS)",
+   "x": 136.88,
+   "y": 130.6,
+   "w": 6.15,
+   "h": 4.2,
+   "nx": 0.4563,
+   "ny": 0.9047
+  },
+  {
+   "id": "bar_num_8",
+   "type": "label_box",
+   "label": "8",
+   "bbox": [
+    146.93,
+    128.5,
+    153.04,
+    132.75
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.59,
+   "cap_h": 2.13,
+   "font": "Helvetica Bold, reversed",
+   "note": "dark rounded box on the number bar under key 8 (bar-number entry: 1-9, 0, 100, 200, two blanks drawn as \"/\", DEL, INS)",
+   "x": 149.99,
+   "y": 130.62,
+   "w": 6.11,
+   "h": 4.25,
+   "nx": 0.5,
+   "ny": 0.9048
+  },
+  {
+   "id": "bar_num_9",
+   "type": "label_box",
+   "label": "9",
+   "bbox": [
+    160.21,
+    128.5,
+    166.32,
+    132.72
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.59,
+   "cap_h": 2.13,
+   "font": "Helvetica Bold, reversed",
+   "note": "dark rounded box on the number bar under key 9 (bar-number entry: 1-9, 0, 100, 200, two blanks drawn as \"/\", DEL, INS)",
+   "x": 163.26,
+   "y": 130.61,
+   "w": 6.11,
+   "h": 4.22,
+   "nx": 0.5442,
+   "ny": 0.9048
+  },
+  {
+   "id": "bar_num_10",
+   "type": "label_box",
+   "label": "0",
+   "bbox": [
+    173.51,
+    128.5,
+    179.55,
+    132.8
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.59,
+   "cap_h": 2.13,
+   "font": "Helvetica Bold, reversed",
+   "note": "dark rounded box on the number bar under key 10 (bar-number entry: 1-9, 0, 100, 200, two blanks drawn as \"/\", DEL, INS)",
+   "x": 176.53,
+   "y": 130.65,
+   "w": 6.04,
+   "h": 4.3,
+   "nx": 0.5884,
+   "ny": 0.905
+  },
+  {
+   "id": "bar_num_11",
+   "type": "label_box",
+   "label": "100",
+   "bbox": [
+    186.84,
+    128.5,
+    192.93,
+    132.87
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.59,
+   "cap_h": 2.13,
+   "font": "Helvetica Bold, reversed",
+   "note": "dark rounded box on the number bar under key 11 (bar-number entry: 1-9, 0, 100, 200, two blanks drawn as \"/\", DEL, INS)",
+   "x": 189.88,
+   "y": 130.69,
+   "w": 6.09,
+   "h": 4.37,
+   "nx": 0.6329,
+   "ny": 0.9053
+  },
+  {
+   "id": "bar_num_12",
+   "type": "label_box",
+   "label": "200",
+   "bbox": [
+    200.15,
+    128.62,
+    206.28,
+    132.97
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.59,
+   "cap_h": 2.13,
+   "font": "Helvetica Bold, reversed",
+   "note": "dark rounded box on the number bar under key 12 (bar-number entry: 1-9, 0, 100, 200, two blanks drawn as \"/\", DEL, INS)",
+   "x": 203.22,
+   "y": 130.8,
+   "w": 6.13,
+   "h": 4.35,
+   "nx": 0.6774,
+   "ny": 0.9061
+  },
+  {
+   "id": "bar_num_13",
+   "type": "label_box",
+   "label": "/",
+   "bbox": [
+    213.4,
+    129.01,
+    219.58,
+    133.02
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.59,
+   "cap_h": 2.13,
+   "font": "Helvetica Bold, reversed; a diagonal stroke from lower left to upper right",
+   "note": "dark rounded box on the number bar under key 13 (bar-number entry: 1-9, 0, 100, 200, two blanks drawn as \"/\", DEL, INS)",
+   "x": 216.49,
+   "y": 131.01,
+   "w": 6.18,
+   "h": 4.01,
+   "nx": 0.7216,
+   "ny": 0.9075
+  },
+  {
+   "id": "bar_num_14",
+   "type": "label_box",
+   "label": "/",
+   "bbox": [
+    226.81,
+    129.01,
+    233.43,
+    133.12
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.59,
+   "cap_h": 2.13,
+   "font": "Helvetica Bold, reversed; a diagonal stroke from lower left to upper right",
+   "note": "dark rounded box on the number bar under key 14 (bar-number entry: 1-9, 0, 100, 200, two blanks drawn as \"/\", DEL, INS)",
+   "x": 230.12,
+   "y": 131.06,
+   "w": 6.62,
+   "h": 4.11,
+   "nx": 0.7671,
+   "ny": 0.9079
+  },
+  {
+   "id": "bar_num_15",
+   "type": "label_box",
+   "label": "DEL",
+   "bbox": [
+    240.21,
+    129.16,
+    246.49,
+    133.17
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.59,
+   "cap_h": 2.13,
+   "font": "Helvetica Bold, reversed",
+   "note": "dark rounded box on the number bar under key 15 (bar-number entry: 1-9, 0, 100, 200, two blanks drawn as \"/\", DEL, INS)",
+   "x": 243.35,
+   "y": 131.16,
+   "w": 6.28,
+   "h": 4.01,
+   "nx": 0.8112,
+   "ny": 0.9086
+  },
+  {
+   "id": "bar_num_16",
+   "type": "label_box",
+   "label": "INS",
+   "bbox": [
+    253.74,
+    129.16,
+    260.09,
+    133.37
+   ],
+   "colour": "print_dark",
+   "text_colour": "print_reverse",
+   "corner_r": 0.59,
+   "cap_h": 2.13,
+   "font": "Helvetica Bold, reversed",
+   "note": "dark rounded box on the number bar under key 16 (bar-number entry: 1-9, 0, 100, 200, two blanks drawn as \"/\", DEL, INS)",
+   "x": 256.91,
+   "y": 131.26,
+   "w": 6.35,
+   "h": 4.21,
+   "nx": 0.8564,
+   "ny": 0.9093
+  },
+  {
+   "id": "led_step_1",
+   "type": "led",
+   "x": 57.53,
+   "y": 103.31,
+   "d": 2.97,
+   "bbox": [
+    56.04,
+    101.82,
+    59.02,
+    104.8
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "step1",
+   "note": "3 mm red LED GL-3AR-2 above key 1 (red-blob centroid, A/C/D)",
+   "w": 2.98,
+   "h": 2.98,
+   "nx": 0.1918,
+   "ny": 0.7156
+  },
+  {
+   "id": "led_step_2",
+   "type": "led",
+   "x": 70.72,
+   "y": 103.35,
+   "d": 2.97,
+   "bbox": [
+    69.24,
+    101.86,
+    72.2,
+    104.84
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "step2",
+   "note": "3 mm red LED GL-3AR-2 above key 2 (red-blob centroid, A/C/D)",
+   "w": 2.96,
+   "h": 2.98,
+   "nx": 0.2357,
+   "ny": 0.7159
+  },
+  {
+   "id": "led_step_3",
+   "type": "led",
+   "x": 84.29,
+   "y": 103.4,
+   "d": 2.97,
+   "bbox": [
+    82.8,
+    101.92,
+    85.78,
+    104.88
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "step3",
+   "note": "3 mm red LED GL-3AR-2 above key 3 (red-blob centroid, A/C)",
+   "w": 2.98,
+   "h": 2.96,
+   "nx": 0.281,
+   "ny": 0.7163
+  },
+  {
+   "id": "led_step_4",
+   "type": "led",
+   "x": 97.12,
+   "y": 103.37,
+   "d": 2.97,
+   "bbox": [
+    95.64,
+    101.88,
+    98.6,
+    104.86
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "step4",
+   "note": "3 mm red LED GL-3AR-2 above key 4 (red-blob centroid, A/C/D)",
+   "w": 2.96,
+   "h": 2.98,
+   "nx": 0.3237,
+   "ny": 0.7161
+  },
+  {
+   "id": "led_step_5",
+   "type": "led",
+   "x": 110.24,
+   "y": 103.36,
+   "d": 2.97,
+   "bbox": [
+    108.76,
+    101.88,
+    111.72,
+    104.84
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "step5",
+   "note": "3 mm red LED GL-3AR-2 above key 5 (red-blob centroid, A/C/D)",
+   "w": 2.96,
+   "h": 2.96,
+   "nx": 0.3675,
+   "ny": 0.716
+  },
+  {
+   "id": "led_step_6",
+   "type": "led",
+   "x": 123.49,
+   "y": 103.46,
+   "d": 2.97,
+   "bbox": [
+    122.0,
+    101.98,
+    124.98,
+    104.94
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "step6",
+   "note": "3 mm red LED GL-3AR-2 above key 6 (red-blob centroid, A/C/D)",
+   "w": 2.98,
+   "h": 2.96,
+   "nx": 0.4116,
+   "ny": 0.7167
+  },
+  {
+   "id": "led_step_7",
+   "type": "led",
+   "x": 136.68,
+   "y": 103.35,
+   "d": 2.97,
+   "bbox": [
+    135.2,
+    101.86,
+    138.17,
+    104.84
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "step7",
+   "note": "3 mm red LED GL-3AR-2 above key 7 (red-blob centroid, A/C/D)",
+   "w": 2.97,
+   "h": 2.98,
+   "nx": 0.4556,
+   "ny": 0.7159
+  },
+  {
+   "id": "led_step_8",
+   "type": "led",
+   "x": 149.84,
+   "y": 103.35,
+   "d": 2.97,
+   "bbox": [
+    148.35,
+    101.86,
+    151.33,
+    104.84
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "step8",
+   "note": "3 mm red LED GL-3AR-2 above key 8 (red-blob centroid, A/C/D)",
+   "w": 2.98,
+   "h": 2.98,
+   "nx": 0.4995,
+   "ny": 0.7159
+  },
+  {
+   "id": "led_step_9",
+   "type": "led",
+   "x": 162.97,
+   "y": 103.39,
+   "d": 2.97,
+   "bbox": [
+    161.48,
+    101.9,
+    164.46,
+    104.88
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "step9",
+   "note": "3 mm red LED GL-3AR-2 above key 9 (red-blob centroid, A/C/D)",
+   "w": 2.98,
+   "h": 2.98,
+   "nx": 0.5432,
+   "ny": 0.7162
+  },
+  {
+   "id": "led_step_10",
+   "type": "led",
+   "x": 176.23,
+   "y": 103.35,
+   "d": 2.97,
+   "bbox": [
+    174.74,
+    101.86,
+    177.72,
+    104.84
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "step10",
+   "note": "3 mm red LED GL-3AR-2 above key 10 (red-blob centroid, A/C/D)",
+   "w": 2.98,
+   "h": 2.98,
+   "nx": 0.5874,
+   "ny": 0.7159
+  },
+  {
+   "id": "led_step_11",
+   "type": "led",
+   "x": 189.57,
+   "y": 103.43,
+   "d": 2.97,
+   "bbox": [
+    188.08,
+    101.94,
+    191.06,
+    104.92
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "step11",
+   "note": "3 mm red LED GL-3AR-2 above key 11 (red-blob centroid, A/C/D)",
+   "w": 2.98,
+   "h": 2.98,
+   "nx": 0.6319,
+   "ny": 0.7165
+  },
+  {
+   "id": "led_step_12",
+   "type": "led",
+   "x": 202.88,
+   "y": 103.39,
+   "d": 2.97,
+   "bbox": [
+    201.4,
+    101.9,
+    204.36,
+    104.88
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "step12",
+   "note": "3 mm red LED GL-3AR-2 above key 12 (red-blob centroid, A/C/D)",
+   "w": 2.96,
+   "h": 2.98,
+   "nx": 0.6763,
+   "ny": 0.7162
+  },
+  {
+   "id": "led_step_13",
+   "type": "led",
+   "x": 216.24,
+   "y": 103.58,
+   "d": 2.97,
+   "bbox": [
+    214.76,
+    102.1,
+    217.73,
+    105.06
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "step13",
+   "note": "3 mm red LED GL-3AR-2 above key 13 (red-blob centroid, A/C/D)",
+   "w": 2.97,
+   "h": 2.96,
+   "nx": 0.7208,
+   "ny": 0.7175
+  },
+  {
+   "id": "led_step_14",
+   "type": "led",
+   "x": 229.64,
+   "y": 103.52,
+   "d": 2.97,
+   "bbox": [
+    228.15,
+    102.04,
+    231.12,
+    105.0
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "step14",
+   "note": "3 mm red LED GL-3AR-2 above key 14 (red-blob centroid, A/C/D)",
+   "w": 2.97,
+   "h": 2.96,
+   "nx": 0.7655,
+   "ny": 0.7171
+  },
+  {
+   "id": "led_step_15",
+   "type": "led",
+   "x": 243.02,
+   "y": 103.46,
+   "d": 2.97,
+   "bbox": [
+    241.54,
+    101.98,
+    244.51,
+    104.94
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "step15",
+   "note": "3 mm red LED GL-3AR-2 above key 15 (red-blob centroid, A/C/D)",
+   "w": 2.97,
+   "h": 2.96,
+   "nx": 0.8101,
+   "ny": 0.7167
+  },
+  {
+   "id": "led_step_16",
+   "type": "led",
+   "x": 256.41,
+   "y": 103.56,
+   "d": 2.97,
+   "bbox": [
+    254.92,
+    102.08,
+    257.9,
+    105.04
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "step16",
+   "note": "3 mm red LED GL-3AR-2 above key 16 (red-blob centroid, A/C/D)",
+   "w": 2.98,
+   "h": 2.96,
+   "nx": 0.8547,
+   "ny": 0.7174
+  },
+  {
+   "id": "led_run",
+   "type": "led",
+   "x": 20.74,
+   "y": 103.51,
+   "d": 2.97,
+   "bbox": [
+    19.26,
+    102.02,
+    22.22,
+    105.0
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "run",
+   "note": "3 mm red LED GL-3AR-2: RUN / BATTERY LED between RUN and BATTERY (lit while running; battery check) (A/C/D)",
+   "w": 2.96,
+   "h": 2.98,
+   "nx": 0.0691,
+   "ny": 0.717
+  },
+  {
+   "id": "led_group_1",
+   "type": "led",
+   "x": 272.81,
+   "y": 85.02,
+   "d": 2.97,
+   "bbox": [
+    271.32,
+    83.54,
+    274.3,
+    86.5
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "pattern_group",
+   "note": "3 mm red LED GL-3AR-2: PATTERN GROUP I LED (A/C/D)",
+   "w": 2.98,
+   "h": 2.96,
+   "nx": 0.9094,
+   "ny": 0.5889
+  },
+  {
+   "id": "led_group_2",
+   "type": "led",
+   "x": 283.11,
+   "y": 85.2,
+   "d": 2.97,
+   "bbox": [
+    281.62,
+    83.72,
+    284.6,
+    86.68
+   ],
+   "colour": "led_off",
+   "colour_lit": "led_lit",
+   "param_hint": "pattern_group",
+   "note": "3 mm red LED GL-3AR-2: PATTERN GROUP II LED (A/C/D)",
+   "w": 2.98,
+   "h": 2.96,
+   "nx": 0.9437,
+   "ny": 0.5902
+  },
+  {
+   "id": "key_step_1",
+   "type": "key",
+   "label": "1",
+   "param": "step1",
+   "x": 57.58,
+   "y": 113.55,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    55.2,
+    108.21,
+    59.96,
+    118.89
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    54.32,
+    107.2,
+    60.85,
+    119.89
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "led": {
+    "dx": -0.06,
+    "dy": -10.24,
+    "d": 2.97,
+    "colour": "led_off",
+    "colour_lit": "led_lit"
+   },
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "step key 1 (SELECTOR). x = mean of the key LED and the cut-out centre (they agree to 0.3 mm); cutout_bbox = dark gap round the cap at the panel (A/C/D: 6.6 x 12.8 mm); w/h = flat top of the cap (4.8 x 10.8 mm, parallax removed: the top leans outwards by up to 1.5 mm in the master). Light grey glossy cap.",
+   "nx": 0.1919,
+   "ny": 0.7866
+  },
+  {
+   "id": "key_step_2",
+   "type": "key",
+   "label": "2",
+   "param": "step2",
+   "x": 70.82,
+   "y": 113.47,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    68.44,
+    108.13,
+    73.19,
+    118.81
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    67.55,
+    107.13,
+    74.08,
+    119.82
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "led": {
+    "dx": -0.09,
+    "dy": -10.12,
+    "d": 2.97,
+    "colour": "led_off",
+    "colour_lit": "led_lit"
+   },
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "step key 2 (SELECTOR). x = mean of the key LED and the cut-out centre (they agree to 0.3 mm); cutout_bbox = dark gap round the cap at the panel (A/C/D: 6.6 x 12.8 mm); w/h = flat top of the cap (4.8 x 10.8 mm, parallax removed: the top leans outwards by up to 1.5 mm in the master). Light grey glossy cap.",
+   "nx": 0.2361,
+   "ny": 0.786
+  },
+  {
+   "id": "key_step_3",
+   "type": "key",
+   "label": "3",
+   "param": "step3",
+   "x": 84.16,
+   "y": 113.46,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    81.78,
+    108.12,
+    86.54,
+    118.8
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    80.9,
+    107.13,
+    87.43,
+    119.79
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "led": {
+    "dx": 0.12,
+    "dy": -10.06,
+    "d": 2.97,
+    "colour": "led_off",
+    "colour_lit": "led_lit"
+   },
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "step key 3 (SELECTOR). x = mean of the key LED and the cut-out centre (they agree to 0.3 mm); cutout_bbox = dark gap round the cap at the panel (A/C/D: 6.6 x 12.8 mm); w/h = flat top of the cap (4.8 x 10.8 mm, parallax removed: the top leans outwards by up to 1.5 mm in the master). Light grey glossy cap.",
+   "nx": 0.2805,
+   "ny": 0.786
+  },
+  {
+   "id": "key_step_4",
+   "type": "key",
+   "label": "4",
+   "param": "step4",
+   "x": 97.19,
+   "y": 113.4,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    94.82,
+    108.06,
+    99.56,
+    118.74
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    93.93,
+    107.05,
+    100.46,
+    119.74
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "led": {
+    "dx": -0.08,
+    "dy": -10.03,
+    "d": 2.97,
+    "colour": "led_off",
+    "colour_lit": "led_lit"
+   },
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "step key 4 (SELECTOR). x = mean of the key LED and the cut-out centre (they agree to 0.3 mm); cutout_bbox = dark gap round the cap at the panel (A/C/D: 6.6 x 12.8 mm); w/h = flat top of the cap (4.8 x 10.8 mm, parallax removed: the top leans outwards by up to 1.5 mm in the master). Light grey glossy cap.",
+   "nx": 0.324,
+   "ny": 0.7855
+  },
+  {
+   "id": "key_step_5",
+   "type": "key",
+   "label": "5",
+   "param": "step5",
+   "x": 110.33,
+   "y": 113.39,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    107.96,
+    108.05,
+    112.7,
+    118.73
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    107.07,
+    107.05,
+    113.6,
+    119.72
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "led": {
+    "dx": -0.09,
+    "dy": -10.03,
+    "d": 2.97,
+    "colour": "led_off",
+    "colour_lit": "led_lit"
+   },
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "step key 5 (SELECTOR). x = mean of the key LED and the cut-out centre (they agree to 0.3 mm); cutout_bbox = dark gap round the cap at the panel (A/C/D: 6.6 x 12.8 mm); w/h = flat top of the cap (4.8 x 10.8 mm, parallax removed: the top leans outwards by up to 1.5 mm in the master). Light grey glossy cap.",
+   "nx": 0.3678,
+   "ny": 0.7855
+  },
+  {
+   "id": "key_step_6",
+   "type": "key",
+   "label": "6",
+   "param": "step6",
+   "x": 123.56,
+   "y": 113.4,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    121.18,
+    108.06,
+    125.94,
+    118.74
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    120.3,
+    107.08,
+    126.83,
+    119.72
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "led": {
+    "dx": -0.07,
+    "dy": -9.93,
+    "d": 2.97,
+    "colour": "led_off",
+    "colour_lit": "led_lit"
+   },
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "step key 6 (SELECTOR). x = mean of the key LED and the cut-out centre (they agree to 0.3 mm); cutout_bbox = dark gap round the cap at the panel (A/C/D: 6.6 x 12.8 mm); w/h = flat top of the cap (4.8 x 10.8 mm, parallax removed: the top leans outwards by up to 1.5 mm in the master). Light grey glossy cap.",
+   "nx": 0.4119,
+   "ny": 0.7855
+  },
+  {
+   "id": "key_step_7",
+   "type": "key",
+   "label": "7",
+   "param": "step7",
+   "x": 136.74,
+   "y": 113.4,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    134.36,
+    108.06,
+    139.12,
+    118.74
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    133.48,
+    107.05,
+    140.01,
+    119.74
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "led": {
+    "dx": -0.06,
+    "dy": -10.05,
+    "d": 2.97,
+    "colour": "led_off",
+    "colour_lit": "led_lit"
+   },
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "step key 7 (SELECTOR). x = mean of the key LED and the cut-out centre (they agree to 0.3 mm); cutout_bbox = dark gap round the cap at the panel (A/C/D: 6.6 x 12.8 mm); w/h = flat top of the cap (4.8 x 10.8 mm, parallax removed: the top leans outwards by up to 1.5 mm in the master). Light grey glossy cap.",
+   "nx": 0.4558,
+   "ny": 0.7855
+  },
+  {
+   "id": "key_step_8",
+   "type": "key",
+   "label": "8",
+   "param": "step8",
+   "x": 149.92,
+   "y": 113.36,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    147.54,
+    108.02,
+    152.29,
+    118.7
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    146.65,
+    106.98,
+    153.18,
+    119.74
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "led": {
+    "dx": -0.08,
+    "dy": -10.01,
+    "d": 2.97,
+    "colour": "led_off",
+    "colour_lit": "led_lit"
+   },
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "step key 8 (SELECTOR). x = mean of the key LED and the cut-out centre (they agree to 0.3 mm); cutout_bbox = dark gap round the cap at the panel (A/C/D: 6.6 x 12.9 mm); w/h = flat top of the cap (4.8 x 10.8 mm, parallax removed: the top leans outwards by up to 1.5 mm in the master). Light grey glossy cap.",
+   "nx": 0.4997,
+   "ny": 0.7853
+  },
+  {
+   "id": "key_step_9",
+   "type": "key",
+   "label": "9",
+   "param": "step9",
+   "x": 163.08,
+   "y": 113.36,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    160.71,
+    108.02,
+    165.46,
+    118.7
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    159.82,
+    106.98,
+    166.34,
+    119.74
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "led": {
+    "dx": -0.11,
+    "dy": -9.97,
+    "d": 2.97,
+    "colour": "led_off",
+    "colour_lit": "led_lit"
+   },
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "step key 9 (SELECTOR). x = mean of the key LED and the cut-out centre (they agree to 0.3 mm); cutout_bbox = dark gap round the cap at the panel (A/C/D: 6.6 x 12.9 mm); w/h = flat top of the cap (4.8 x 10.8 mm, parallax removed: the top leans outwards by up to 1.5 mm in the master). Light grey glossy cap.",
+   "nx": 0.5436,
+   "ny": 0.7853
+  },
+  {
+   "id": "key_step_10",
+   "type": "key",
+   "label": "10",
+   "param": "step10",
+   "x": 176.34,
+   "y": 113.39,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    173.96,
+    108.05,
+    178.72,
+    118.73
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    173.08,
+    107.05,
+    179.61,
+    119.72
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "led": {
+    "dx": -0.11,
+    "dy": -10.03,
+    "d": 2.97,
+    "colour": "led_off",
+    "colour_lit": "led_lit"
+   },
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "step key 10 (SELECTOR). x = mean of the key LED and the cut-out centre (they agree to 0.3 mm); cutout_bbox = dark gap round the cap at the panel (A/C/D: 6.6 x 12.8 mm); w/h = flat top of the cap (4.8 x 10.8 mm, parallax removed: the top leans outwards by up to 1.5 mm in the master). Light grey glossy cap.",
+   "nx": 0.5878,
+   "ny": 0.7855
+  },
+  {
+   "id": "key_step_11",
+   "type": "key",
+   "label": "11",
+   "param": "step11",
+   "x": 189.63,
+   "y": 113.45,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    187.26,
+    108.11,
+    192.0,
+    118.79
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    186.37,
+    107.1,
+    192.9,
+    119.79
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "led": {
+    "dx": -0.06,
+    "dy": -10.02,
+    "d": 2.97,
+    "colour": "led_off",
+    "colour_lit": "led_lit"
+   },
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "step key 11 (SELECTOR). x = mean of the key LED and the cut-out centre (they agree to 0.3 mm); cutout_bbox = dark gap round the cap at the panel (A/C/D: 6.6 x 12.8 mm); w/h = flat top of the cap (4.8 x 10.8 mm, parallax removed: the top leans outwards by up to 1.5 mm in the master). Light grey glossy cap.",
+   "nx": 0.6321,
+   "ny": 0.7859
+  },
+  {
+   "id": "key_step_12",
+   "type": "key",
+   "label": "12",
+   "param": "step12",
+   "x": 202.94,
+   "y": 113.5,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    200.56,
+    108.16,
+    205.32,
+    118.84
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    199.67,
+    107.13,
+    206.2,
+    119.86
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "led": {
+    "dx": -0.06,
+    "dy": -10.1,
+    "d": 2.97,
+    "colour": "led_off",
+    "colour_lit": "led_lit"
+   },
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "step key 12 (SELECTOR). x = mean of the key LED and the cut-out centre (they agree to 0.3 mm); cutout_bbox = dark gap round the cap at the panel (A/C/D: 6.6 x 12.9 mm); w/h = flat top of the cap (4.8 x 10.8 mm, parallax removed: the top leans outwards by up to 1.5 mm in the master). Light grey glossy cap.",
+   "nx": 0.6765,
+   "ny": 0.7862
+  },
+  {
+   "id": "key_step_13",
+   "type": "key",
+   "label": "13",
+   "param": "step13",
+   "x": 216.27,
+   "y": 113.52,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    213.9,
+    108.18,
+    218.64,
+    118.86
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    213.01,
+    107.18,
+    219.54,
+    119.86
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "led": {
+    "dx": -0.03,
+    "dy": -9.95,
+    "d": 2.97,
+    "colour": "led_off",
+    "colour_lit": "led_lit"
+   },
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "step key 13 (SELECTOR). x = mean of the key LED and the cut-out centre (they agree to 0.3 mm); cutout_bbox = dark gap round the cap at the panel (A/C/D: 6.6 x 12.8 mm); w/h = flat top of the cap (4.8 x 10.8 mm, parallax removed: the top leans outwards by up to 1.5 mm in the master). Light grey glossy cap.",
+   "nx": 0.7209,
+   "ny": 0.7864
+  },
+  {
+   "id": "key_step_14",
+   "type": "key",
+   "label": "14",
+   "param": "step14",
+   "x": 229.66,
+   "y": 113.56,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    227.28,
+    108.22,
+    232.04,
+    118.9
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    226.4,
+    107.2,
+    232.93,
+    119.91
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "led": {
+    "dx": -0.02,
+    "dy": -10.04,
+    "d": 2.97,
+    "colour": "led_off",
+    "colour_lit": "led_lit"
+   },
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "step key 14 (SELECTOR). x = mean of the key LED and the cut-out centre (they agree to 0.3 mm); cutout_bbox = dark gap round the cap at the panel (A/C/D: 6.6 x 12.9 mm); w/h = flat top of the cap (4.8 x 10.8 mm, parallax removed: the top leans outwards by up to 1.5 mm in the master). Light grey glossy cap.",
+   "nx": 0.7655,
+   "ny": 0.7866
+  },
+  {
+   "id": "key_step_15",
+   "type": "key",
+   "label": "15",
+   "param": "step15",
+   "x": 243.08,
+   "y": 113.58,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    240.7,
+    108.24,
+    245.46,
+    118.92
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    239.81,
+    107.23,
+    246.34,
+    119.94
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "led": {
+    "dx": -0.06,
+    "dy": -10.12,
+    "d": 2.97,
+    "colour": "led_off",
+    "colour_lit": "led_lit"
+   },
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "step key 15 (SELECTOR). x = mean of the key LED and the cut-out centre (they agree to 0.3 mm); cutout_bbox = dark gap round the cap at the panel (A/C/D: 6.6 x 12.8 mm); w/h = flat top of the cap (4.8 x 10.8 mm, parallax removed: the top leans outwards by up to 1.5 mm in the master). Light grey glossy cap.",
+   "nx": 0.8103,
+   "ny": 0.7868
+  },
+  {
+   "id": "key_step_16",
+   "type": "key",
+   "label": "16",
+   "param": "step16",
+   "x": 256.51,
+   "y": 113.64,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    254.14,
+    108.3,
+    258.88,
+    118.98
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    253.25,
+    107.26,
+    259.78,
+    120.02
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "led": {
+    "dx": -0.11,
+    "dy": -10.08,
+    "d": 2.97,
+    "colour": "led_off",
+    "colour_lit": "led_lit"
+   },
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "step key 16 (SELECTOR). x = mean of the key LED and the cut-out centre (they agree to 0.3 mm); cutout_bbox = dark gap round the cap at the panel (A/C/D: 6.6 x 12.9 mm); w/h = flat top of the cap (4.8 x 10.8 mm, parallax removed: the top leans outwards by up to 1.5 mm in the master). Light grey glossy cap.",
+   "nx": 0.855,
+   "ny": 0.7872
+  },
+  {
+   "id": "key_function",
+   "type": "key",
+   "label": "FUNCTION",
+   "param": "function",
+   "x": 43.44,
+   "y": 113.76,
+   "w": 4.75,
+   "h": 10.68,
+   "bbox": [
+    41.06,
+    108.42,
+    45.81,
+    119.1
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    40.22,
+    107.73,
+    46.66,
+    119.8
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "FUNCTION key, the step-key cap, centred under FUNCTION and on the SCALE slot axis (cut-out A/D 42.55, cap 42.5, legend 42.45); it sits ~0.4 mm lower than the step keys",
+   "nx": 0.1448,
+   "ny": 0.788
+  },
+  {
+   "id": "key_clear",
+   "type": "key",
+   "label": "PATTERN CLEAR",
+   "param": "clear",
+   "x": 20.78,
+   "y": 92.98,
+   "w": 10.68,
+   "h": 4.75,
+   "bbox": [
+    15.44,
+    90.61,
+    26.12,
+    95.36
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    14.9,
+    89.62,
+    26.66,
+    96.34
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "CLEAR/RESET key under PATTERN CLEAR: the step-key cap turned sideways. x from the legend and box axis (19.5-19.6) and the cap tops (A 18.7 with parallax, D 19.8); the gap is shadowed on the right",
+   "nx": 0.0693,
+   "ny": 0.6441
+  },
+  {
+   "id": "key_pattern_group",
+   "type": "key",
+   "label": "PATTERN GROUP",
+   "param": "pattern_group",
+   "x": 278.47,
+   "y": 92.88,
+   "w": 10.68,
+   "h": 4.75,
+   "bbox": [
+    273.13,
+    90.5,
+    283.81,
+    95.25
+   ],
+   "shape": "rect",
+   "cutout_bbox": [
+    272.24,
+    89.56,
+    284.7,
+    96.19
+   ],
+   "colour": "key_grey",
+   "cutout_colour": "key_gap",
+   "height": 6.0,
+   "part": "switch KHC-10901, key cap N-192",
+   "note": "PATTERN GROUP key: the step-key cap turned sideways, under PATTERN GROUP (cut-out C/D 279.6, caps 280.05, legend 280.2)",
+   "nx": 0.9282,
+   "ny": 0.6434
+  },
+  {
+   "id": "key_run_stop",
+   "type": "key",
+   "label": "RUN/STOP",
+   "param": "run_stop",
+   "x": 20.78,
+   "y": 113.66,
+   "w": 17.11,
+   "h": 10.93,
+   "bbox": [
+    12.23,
+    108.19,
+    29.34,
+    119.12
+   ],
+   "shape": "rect_large",
+   "cutout_bbox": [
+    11.29,
+    107.08,
+    30.27,
+    120.24
+   ],
+   "colour": "key_big",
+   "cutout_colour": "key_gap",
+   "height": 7.0,
+   "part": "switch KHC-10901, key cap N-191",
+   "note": "RUN/STOP key: large cap N-191 (top 17.3 x 11 mm, cut-out 19.2 x 13.3). x from the cut-out (19.95), caps (19.1 A, 19.55 D), legend and LED (19.5-19.6). The cap top shows two shallow vertical grooves that divide it into three panels (master, Commons photos).",
+   "top_face": [
+    17.11,
+    10.93
+   ],
+   "nx": 0.0693,
+   "ny": 0.7873
+  },
+  {
+   "id": "key_tap",
+   "type": "key",
+   "label": "TAP",
+   "param": "tap",
+   "x": 278.66,
+   "y": 113.71,
+   "w": 17.11,
+   "h": 10.93,
+   "bbox": [
+    270.11,
+    108.24,
+    287.22,
+    119.17
+   ],
+   "shape": "rect_large",
+   "cutout_bbox": [
+    269.17,
+    107.13,
+    288.16,
+    120.29
+   ],
+   "colour": "key_big",
+   "cutout_colour": "key_gap",
+   "height": 7.0,
+   "part": "switch KHC-10901, key cap N-191",
+   "note": "TAP key (WRITE/NEXT, TAP, STEP RESET): large cap N-191. x from the cut-out (C 280.35, D 279.35), caps (280.0-280.45) and the legends (280.3). The cap top shows two shallow vertical grooves that divide it into three panels (master, Commons photos).",
+   "top_face": [
+    17.11,
+    10.93
+   ],
+   "nx": 0.9289,
+   "ny": 0.7877
+  },
+  {
+   "id": "switch_scale",
+   "type": "slide_switch",
+   "label": "SCALE",
+   "param": "scale",
+   "x": 43.45,
+   "y": 89.24,
+   "w": 5.18,
+   "h": 18.23,
+   "bbox": [
+    40.86,
+    80.12,
+    46.04,
+    98.36
+   ],
+   "orientation": "vertical",
+   "slot_colour": "slot_black",
+   "corner_r": 0.49,
+   "slider": {
+    "w": 4.35,
+    "h": 4.15,
+    "colour": "slider_silver",
+    "ridges": 0,
+    "note": "light silver cap, flat top (master); it leans 1.9 mm left of the slot in the master (parallax)"
+   },
+   "positions": [
+    {
+     "label": "4",
+     "value": 4,
+     "offset": -6.4,
+     "note": "centre of the \"4\" legend"
+    },
+    {
+     "label": "3",
+     "value": 3,
+     "offset": -2.58,
+     "note": "centre of the \"3\" legend"
+    },
+    {
+     "label": "2",
+     "value": 2,
+     "offset": 1.65,
+     "note": "centre of the \"2\" legend"
+    },
+    {
+     "label": "1",
+     "value": 1,
+     "offset": 5.94,
+     "note": "centre of the \"1\" legend"
+    }
+   ],
+   "part": "slide switch SQP-24P-22PS, knob N-193, dust cover N-115",
+   "note": "4-position slide switch: 4 at the top (rear) to 1 at the bottom. Slot = black window by threshold (A/C/D agree to 0.4 mm). offset = slider centre relative to the slot centre for each position (+ towards the player), from the legends (step 4.15 mm); in the master the slider sits at 3, matching its legend to 0.05 mm.",
+   "nx": 0.1448,
+   "ny": 0.6182
+  }
+ ],
+ "rear_panel": {
+  "source": "private/tr606/docs/photos/reverb_79731191_08.jpg (straight-on rear view on a stand, 3024x4032, reference only); jack x cross-checked with the PCB artwork (service notes p6, connector bodies mapped through the pot fit) and the printed triangles on the rear strip; layout cross-checked with the service-notes rear photo (p1) and reverb_91073232_15/17 close-ups",
+  "note": "Seen from behind, left and right are swapped: x is in TOP-PANEL coordinates (this file's frame). Each x is the mean of three estimates that agree to 0.4-1.2 mm: the printed triangle above it, the PCB connector body, and the rear photo (projective fit to the triangles, rms 0.23 mm). y and sizes from the rear photo at 7.47 px per frame mm; y is down from the top edge of the rear face. Accuracy +-1 mm in x, +-1.5 mm in y and size. There are no legends on the rear: they are printed on the rear strip of the top face with a triangle above each jack. The rear is plain silver plastic: the jacks sit on the seam between the top case (above) and the bottom case (below).",
+  "layout": {
+   "note": "rear face bands, y in frame mm down from the top edge of the rear face (rear photo); widths in top-panel x",
+   "face_x": [
+    0.0,
+    300.0
+   ],
+   "face_h": 41.62,
+   "bands": [
+    {
+     "id": "upper_face",
+     "y0": 0.0,
+     "y1": 7.76,
+     "x": [
+      1.39,
+      298.15
+     ],
+     "colour": "case_wall",
+     "note": "rear face of the raised top, set back by the rear ledge"
+    },
+    {
+     "id": "top_case_wall",
+     "y0": 7.76,
+     "y1": 24.29,
+     "x": [
+      0.0,
+      300.0
+     ],
+     "colour": "case_wall",
+     "note": "outer wall of the top case"
+    },
+    {
+     "id": "bottom_case",
+     "y0": 24.56,
+     "y1": 36.8,
+     "x": [
+      0.0,
+      300.0
+     ],
+     "colour": "case_wall",
+     "note": "bottom case N-614"
+    },
+    {
+     "id": "base",
+     "y0": 37.07,
+     "y1": 41.62,
+     "x": [
+      4.8,
+      295.2
+     ],
+     "colour": "case_ledge",
+     "note": "set-back base strip under the bottom case (inset about 4.8 mm a side)"
+    }
+   ],
+   "seam_y": 24.42,
+   "seam_colour": "groove",
+   "ledge_y": 7.76,
+   "order_seen_from_behind": [
+    "rear_dc9v",
+    "rear_output",
+    "rear_headphone",
+    "rear_trig_ht",
+    "rear_trig_lt",
+    "rear_sync_din",
+    "rear_sync_switch",
+    "rear_run_stop"
+   ]
+  },
+  "items": [
+   {
+    "id": "rear_run_stop",
+    "label": "RUN/STOP (DP-2)",
+    "kind": "6.3 mm mono jack HLJ0305-01-030 for a DP-2 foot switch",
+    "x": 16.0,
+    "y": 27.64,
+    "d": 11.38,
+    "legend": "label_runstop_jack",
+    "note": "sits lower than the other jacks: centred 3.4 mm below the case seam"
+   },
+   {
+    "id": "rear_sync_switch",
+    "label": "SYNC INPUT / OUTPUT",
+    "kind": "2-position slide switch SSFZ-22-07 (SW1) in a rectangular notch of the top-case wall",
+    "x": 35.4,
+    "y": 22.55,
+    "w": 13.72,
+    "h": 8.03,
+    "window": [
+     10.97,
+     5.35
+    ],
+    "legend": "label_input / label_output_sync",
+    "positions": [
+     {
+      "label": "INPUT",
+      "value": "input",
+      "side": "left as seen from the front (right as seen from behind)"
+     },
+     {
+      "label": "OUTPUT",
+      "value": "output",
+      "side": "right as seen from the front"
+     }
+    ],
+    "note": "notch from the seam up into the wall; the black ridged slider shows in a window. Which end is INPUT follows the top-panel legend \"INPUT ▲ OUTPUT\"; the slider position was not readable in the photos"
+   },
+   {
+    "id": "rear_sync_din",
+    "label": "SYNC",
+    "kind": "5-pin DIN socket TCS0707-01-010 (J2): 1 RUN/STOP, 2 GND, 3 CLOCK (service notes p1; p4 adds 4 TAP)",
+    "x": 58.6,
+    "y": 23.22,
+    "d": 16.06,
+    "legend": "label_sync"
+   },
+   {
+    "id": "rear_trig_lt",
+    "label": "TRIGGER OUT LT",
+    "kind": "3.5 mm mini jack SG-8026 (J3), +14 V 20 ms pulse",
+    "x": 217.9,
+    "y": 25.03,
+    "d": 7.03,
+    "legend": "label_lt"
+   },
+   {
+    "id": "rear_trig_ht",
+    "label": "TRIGGER OUT HT",
+    "kind": "3.5 mm mini jack SG-8026 (J4), +14 V 20 ms pulse",
+    "x": 230.2,
+    "y": 25.03,
+    "d": 7.23,
+    "legend": "label_ht"
+   },
+   {
+    "id": "rear_headphone",
+    "label": "HEADPHONE",
+    "kind": "6.3 mm stereo jack HLJ0305-01-010 (8-30 ohm phones)",
+    "x": 245.6,
+    "y": 23.69,
+    "d": 10.97,
+    "legend": "label_headphone"
+   },
+   {
+    "id": "rear_output",
+    "label": "OUTPUT",
+    "kind": "6.3 mm mono jack HLJ0305-01-030, 1 kohm",
+    "x": 265.0,
+    "y": 23.78,
+    "d": 10.91,
+    "legend": "label_output"
+   },
+   {
+    "id": "rear_dc9v",
+    "label": "DC 9V",
+    "kind": "adaptor jack HEC0470-01-230 (BOSS ACA), black square body with a centre pin",
+    "x": 281.4,
+    "y": 23.96,
+    "w": 10.04,
+    "h": 11.24,
+    "legend": "label_dc9v"
+   }
+  ]
+ },
+ "ui_suggestions": [
+  {
+   "id": "ui_parallax",
+   "type": "note",
+   "note": "All positions are panel-plane (shaft / cut-out) positions. In the close master the knob tops lean outwards by up to 3 mm and the key tops by up to 1.5 mm; draw raised parts centred on their elements."
+  },
+  {
+   "id": "ui_power",
+   "type": "note",
+   "note": "POWER is the switch at the OFF end of the VOLUME knob; in a plug-in, keep VOLUME as volume and treat OFF as decoration (or a bypass at most)."
+  },
+  {
+   "id": "ui_levels",
+   "type": "note",
+   "note": "The six top-row knobs are level controls only (no tune or decay on the 606); TEMPO also sets the open hi-hat length on the real unit (research.md section 4)."
+  },
+  {
+   "id": "ui_led_rows",
+   "type": "note",
+   "note": "The four scale rows above the keys are print only (note values per SCALE setting); the SCALE slider at 1-4 links to rows 4-1 through the short cream lines."
+  }
+ ]
+}

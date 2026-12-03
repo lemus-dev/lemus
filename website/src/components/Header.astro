@@ -1,6 +1,6 @@
 ---
 // The site's header: the name, the Plugins menu (the same groups and order as the home page's
-// cards), About, Contribute, Support and Download.
+// cards), Plugin Manager, About, Contribute, Support and Download.
 import { byGroup } from '../data/cards';
 
 interface Props {
@@ -32,6 +32,7 @@ const onPlugin = byGroup.some((g) => g.items.some((m) => m.slug === current));
 <a class="all" href="/#plugins">All plugins</a>
 </div>
 </div>
+<a href="/plugin-manager" aria-current={at('plugin-manager')}>Plugin Manager</a>
 <a href="/about" aria-current={at('about')}>About</a>
 <a href="/contribute" aria-current={at('contribute')}>Contribute</a>
 <a href="/support" aria-current={at('support')}>Support</a>

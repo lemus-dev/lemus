@@ -154,6 +154,11 @@ at 48 kHz** for p00-busy16-48k (was 5 % at 4.1 %).
 
 ## Plan
 
+**Next release, if it applies: an endless tail.** If the plugin lets the M1's own sequencer play (no
+notes coming in), `getTailLengthSeconds()` should return infinity (JUCE's kInfiniteTail; RULES.md,
+"The shell"): Bitwig's default suspend and Cubase stop calling a plugin once its tail has passed
+with no notes in, except on the selected track. Found on ro-mono-303 (2026-12-03).
+
 1. Accuracy (optional, waits on data): Overdrive and Distortion's internal level (gap 7), fitted
    at 22. Settles with the output level (gap 6). The 03R/W's Distortion is no witness yet: its
    signal dies in its resonant filter, before the special words (docs/mde.md).

@@ -1,11 +1,12 @@
 // tb303render: renders test specs (tools/compare/specs/*.json) through the voice model.
 //
 //   tb303render SPEC.json [SPEC.json ...] [--out DIR] [--rate 44100] [--only NAME,NAME] [--unit]
-//              [--cal vcfRingHz=400 --cal q21Beta=600 --cal q21TailmA=0.45 ...] [--top HZ]
+//              [--model N] [--cal vcfRingHz=400 --cal q21Beta=600 --cal q21TailmA=0.45 ...] [--top HZ]
 //   tb303render --fullcutoff [--unit] [--cal ...] [--top HZ]     print how high CUT OFF reaches, Hz
 //
 // The voice starts from the schematic's nominal values (tb303::Calibration's defaults); --unit
-// starts from the plugin's unit instead (tb303::unitCalibration()). --cal then overrides.
+// starts from the plugin's unit instead (tb303::unitCalibration(), as of model version --model, the
+// latest unless given). --cal then overrides.
 //
 // The spec format is the one tools/compare/roland_render.py plays through Roland's plugin:
 // lines at "bpm" and "lpb", notes with "line", "note" ("C-3", "D#2"), "len" in lines,
@@ -149,7 +150,8 @@ int main(int argc, char **argv)
 	double rate = 44100;
 	juce::StringArray only, specs, overrides;
 	double topHz = 0;
-	bool printTop = false;
+	bool printTop = false, unit = false;
+	int model = tb303::kLatestModel;
 	for (int i = 1; i < argc; ++i) {
 		const juce::String a(argv[i]);
 		if (a == "--out" && i + 1 < argc)
@@ -159,7 +161,9 @@ int main(int argc, char **argv)
 		else if (a == "--only" && i + 1 < argc)
 			only.addTokens(argv[++i], ",", "");
 		else if (a == "--unit")
-			g_cal = tb303::unitCalibration();
+			unit = true;
+		else if (a == "--model" && i + 1 < argc)
+			model = juce::String(argv[++i]).getIntValue();
 		else if (a == "--cal" && i + 1 < argc)
 			overrides.add(argv[++i]); // e.g. --cal q21Beta=600 --cal vcfRingHz=400
 		else if (a == "--top" && i + 1 < argc)
@@ -169,6 +173,8 @@ int main(int argc, char **argv)
 		else
 			specs.add(a);
 	}
+	if (unit)
+		g_cal = tb303::unitCalibration(model);
 	for (const auto &kv : overrides) {
 		const auto key = kv.upToFirstOccurrenceOf("=", false, false);
 		const double v = kv.fromFirstOccurrenceOf("=", false, false).getDoubleValue();
@@ -188,6 +194,20 @@ int main(int argc, char **argv)
 		else if (key == "vcaSwing") g_cal.vcaSwing = v;
 		else if (key == "c13UF") g_cal.c13UF = v;
 		else if (key == "vr4bOhms") g_cal.vr4bOhms = v;
+		else if (key == "resDialLow") g_cal.resDialLow = v;
+		else if (key == "resDialHigh") g_cal.resDialHigh = v;
+		else if (key == "accentDialLow") g_cal.accentDialLow = v;
+		else if (key == "cutoffDialLow") g_cal.cutoffDialLow = v;
+		else if (key == "ladderIMax") g_cal.ladderIMax = v;
+		else if (key == "resLossI") g_cal.resLossI = v;
+		else if (key == "r72Ohms") g_cal.r72Ohms = v;
+		else if (key == "vcaNoiseNv") g_cal.vcaNoiseNv = v;
+		else if (key == "cutoffDialHigh") g_cal.cutoffDialHigh = v;
+		else if (key == "envModDialLow") g_cal.envModDialLow = v;
+		else if (key == "envModDialHigh") g_cal.envModDialHigh = v;
+		else if (key == "decayDialLow") g_cal.decayDialLow = v;
+		else if (key == "decayDialHigh") g_cal.decayDialHigh = v;
+		else if (key == "accentDialHigh") g_cal.accentDialHigh = v;
 		else if (key == "vcoScale") g_cal.vcoScale = v;
 		else if (key == "tuneCents") g_cal.tuneCents = v;
 		else {

@@ -164,7 +164,7 @@ constexpr float kRowH = 35;
 // PARTS, under the trimmers: a rule, its heading, then the part's row.
 constexpr float kPartsRuleY = 262 + 28 + 6 * kRowH + 4, kPartRowY = kPartsRuleY + 20;
 // The printed parts' full CUT OFF (the service notes' nominal values): the PARTS row's tick.
-constexpr float kPrintedTopHz = 2200, kMeasuredTopHz = 1350; // full CUT OFF: the printed parts', the measured unit's
+constexpr float kPrintedTopHz = 2200, kMeasuredTopHz = 1460; // full CUT OFF: the printed parts', the measured unit's
 
 const juce::Colour kSilk(0xffe6ece6), kOrange(0xffff8c1a), kProbe(0xfff5d742), kMeterProbe(0xffe8473a);
 const juce::Colour kInSpec(0xff46c37b);
@@ -807,7 +807,7 @@ double &trimRef(tr::Trims &t, int i)
 
 juce::String HardwareView::trimmerText(int i) const
 {
-	const auto t = m_proc.trims(), d = TB303Processor::trimDefaults();
+	const auto t = m_proc.trims(), d = TB303Processor::trimDefaults(m_proc.modelVersion());
 	return juce::String(kTrims[i].ref) + "  " + kTrims[i].plain + "  " + trimValue(i, t) + "  (factory " + trimValue(i, d) + ")";
 }
 

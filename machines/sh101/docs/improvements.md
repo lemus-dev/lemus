@@ -241,6 +241,12 @@ Muso, Perfect Circuit, AutomaticGainsay, Once Upon a Synth).
 
 ## Plan, in order
 
+**Next release: an endless tail.** Its own sequencer and arpeggio plays with no notes coming in, so
+`getTailLengthSeconds()` should return infinity (JUCE's kInfiniteTail; RULES.md, "The shell"):
+Bitwig's default suspend and Cubase stop calling a plugin once its tail has passed with no notes in,
+except on the selected track, and either stops for good. Found on ro-mono-303 (2026-12-03); one
+line, no sound change.
+
 1. **Drift** (accuracy): the oscillators' slow wander with temperature, always on with no setting
    (no machine has a drift or noise-off switch, decided 2026-11-24), as the Minimoog's
    (`machines/minimoog/docs/model.md`, "Oscillators' noise and drift"): cents per kelvin from this

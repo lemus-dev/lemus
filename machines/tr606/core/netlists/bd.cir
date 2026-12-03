@@ -1,0 +1,57 @@
+* TR-606 BASS DRUM, main (voice) board (service notes p.5, grid A-D 3-17; docs/circuit/bd.md).
+* Inputs: data, the BD instrument line (p.5 left edge "BD", CMOS high at about +B = 6 V); trig,
+* the common TRIG line (p.5 left edge, p.4 Q11's emitter: 0 V idle, about 4.7 V during PI2's
+* pulse, up to about 14.2 V with ACCENT at AC LEVEL max). The accent reaches the voice only as the
+* TRIG level: there is no accent line into the BD.
+* Output: out, VR3's wiper, loaded by R57 47k into the mix bus (IC14A's virtual ground through
+* C56; the mix netlist has R57 again). Controls: level (VR3 BD LEVEL 50k B).
+* Op-amps: IC5 JRC2904 on +15G, pin 4 ground; both outputs sit at the 8.9 V bias.
+VB15G b15g 0 15
+VTRIG trigsrc 0 input trig
+* the current this voice draws from the TRIG line, through a 1 ohm sense resistor (the board sums
+* the voices' into trig.cir's iload: TRIG's driver Q11 sags with what it supplies)
+RTRIGSENSE trigsrc trig 1
+VDATA data 0 input data
+* trigger gate: Q14 on with BD data pulls Q15's base down through R67; Q15 (PNP, emitter on the
+* TRIG line) passes the common trig to node t.
+R69 data q14b 22k
+R68 q14b 0 10k
+Q14 q14c q14b 0 2SC945
+R67 q15b q14c 10k
+R62 trig q15b 4.7k
+Q15 t q15b trig 2SA733
+* the pulse, divided 1/11 by R63/R64, through C25 into the resonators' common + input n, biased
+* at 15 x 47/79 = 8.92 V by R52/R51/R65 (R52 decoupled by C18)
+R63 t a 10k
+R64 a 0 1k
+C25 a n 0.47u
+R65 n 0 47k
+R51 n c18 22k
+R52 b15g c18 10k
+C18 c18 0 47u
+* IC5A bridged T: C20/C19 .056, R58 3.3k centre, R59 680k bridge: 60.0 Hz, Q 7.2, tau 38 ms
+X5A n v1 o1 opamp {gbw29} 1e5 {sat29} {sr29} {mid29}
+C20 v1 m1 0.056u
+C19 m1 o1 0.056u
+R58 m1 0 3.3k
+R59 v1 o1 680k
+* IC5B bridged T: C24/C23 .015, R66 12k centre, R61 560k bridge: 129.4 Hz, Q 3.4, tau 8.4 ms
+X5B n v2 o2 opamp {gbw29} 1e5 {sat29} {sr29} {mid29}
+C24 v2 m2 0.015u
+C23 m2 o2 0.015u
+R66 m2 0 12k
+R61 v2 o2 560k
+* the sum: R56 10k/C16 1u and R60 18k/C22 1u into VR3's top, C21 .01 to ground there
+R56 o1 s1 10k
+C16 s1 lv 1u
+R60 o2 s2 18k
+C22 s2 lv 1u
+C21 lv 0 0.01u
+* LEVEL (VR3 50k B) and the mix resistor R57 47k into the bus (a virtual ground at audio)
+P3 lv out 0 50k level
+R57 out 0 47k
+.control level 0.8
+.output itrig trigsrc trig
+.output out out
+.output res1 o1
+.output res2 o2

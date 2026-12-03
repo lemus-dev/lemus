@@ -7,8 +7,8 @@ namespace tb303 {
 // The six service trimmers (service notes p.6-7, docs/circuit.md §8) as rotations, 0 fully
 // anticlockwise to 1 fully clockwise, their tracks linear (B taper). Each is wired here so
 // clockwise raises what the service notes measure with it. Trims{} is the unit Lemus plays:
-// every adjustment on the notes' spec, TM3 at the fitted unit's 2.5 ms ring (core/voice.h,
-// unitCalibration). The plugin's SERVICE view turns them; the voice sees them through
+// every adjustment on the notes' spec, TM3 at model 1's fitted 2.5 ms ring (core/voice.h,
+// unitCalibration; PluginProcessor::trimDefaults: model 2's TM3 is 2.5 ms too). The plugin's SERVICE view turns them; the voice sees them through
 // Calibration (vcfRingHz, vcoScale, tuneCents), the clock and CPU through tempoBpm and
 // irqSeconds below.
 namespace trims {

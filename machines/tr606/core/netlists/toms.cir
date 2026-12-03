@@ -1,0 +1,158 @@
+* TR-606 LOW TOM and HIGH TOM, sub board OP3126-060 (service notes p.5, the "SUB BOARD" box,
+* grid I-O 5-21; docs/circuit/toms.md). Two bridged-T resonators on IC9 (JRC2904), a shared
+* envelope (Q305/Q306) that bends both pitches through Q307/Q308, and a shared noise path (Q309
+* low-pass, Q310 swing VCA) mixed with both at the board's pin 4.
+* Inputs: datalt (LT instrument line, main board -> sub board pin 17/2), dataht (HT line, pin
+* 18/3), trig (the common TRIG line, pin 16/1; the 606 carries the accent in its height: there is
+* no separate accent input), wn (IC10b's output, pin 21/5, DC included: Q309's bias comes from it).
+* Output: out, the wiper of VR5 L,H TOM LEVEL (50k B, main board O-20), loaded by R108 22k, the mix
+* resistor into IC14a's virtual ground. Debugging: reslt, resht (IC9a/IC9b outputs), env (C303),
+* noise (the noise path's end before R349).
+* Controls: level (VR5).
+* Target revision (S/N 161000 on): R308/C329 and R305/C330 are the EXR-P R-C networks CR308 and
+* CR305 (4.7k in parallel with 1000p, the same values as the discrete parts).
+VB15 b15 0 15
+VTRIG trigsrc 0 input trig
+* the current this voice draws from the TRIG line, through 1 ohm sense resistors, one a gate (the
+* board sums the voices' into trig.cir's iload: TRIG's driver Q11 sags with what it supplies)
+RTRIGSENSE trigsrc trig 1
+RTRIGSENSEH trigsrc trigh 1
+VDLT datalt 0 input datalt
+VDHT dataht 0 input dataht
+VWN wn 0 input wn
+* +15AV, the sub board's own rail: R352 100 and C324 47/16 from +15V (N-17)
+R352 b15 b15av 100
+C324 b15av 0 47u
+* LT trigger gate (Q303, Q304): the instrument line turns Q303 on, which pulls Q304's base down
+* through R307; TRIG on Q304's emitter then reaches tl. (R303 is printed "R203", a slip.)
+R303 datalt q303b 22k
+R306 q303b 0 10k
+Q303 q303c q303b 0 2SC945
+R307 q303c q304b 10k
+R308 trig q304b 4.7k
+C329 trig q304b 0.001u
+Q304 tl q304b trig 2SA733
+* HT trigger gate (Q301, Q302), the same (R301 is printed "R201")
+R301 dataht q301b 22k
+R302 q301b 0 10k
+Q301 q301c q301b 0 2SC945
+R304 q301c q302b 10k
+R305 trigh q302b 4.7k
+C330 trigh q302b 0.001u
+Q302 th q302b trigh 2SA733
+* IC9's bias: R322 from +15AV, C306 47/16, then R320/R329 (pin 3) and R328/R330 (pin 5): 7.9 V
+R322 b15av vb 10k
+C306 vb 0 47u
+R320 vb p9a 22k
+R329 p9a 0 47k
+R328 vb p9b 22k
+R330 p9b 0 47k
+* the gated triggers, divided by 11 (R312/R311, R309/R310), are differentiated into the + inputs
+R312 tl t1 10k
+R311 t1 0 1k
+C301 t1 p9a 0.0047u
+R309 th t2 10k
+R310 t2 0 1k
+C307 t2 p9b 0.0039u
+* LOW TOM resonator IC9a: bridged T, C304/C305 0.027 with R323 180 + R318 820 to ground and
+* R324 + R325 2M across (132 Hz; 311 Hz with Q307 shorting R318). Q307 (collector at 0 V DC)
+* takes its base from the envelope through R317/R319.
+X9A p9a n9a reslt opamp {gbw29} 1e5 {sat29} {sr29} {mid29}
+C304 n9a m9a 0.027u
+C305 m9a reslt 0.027u
+R324 n9a r9a 1meg
+R325 r9a reslt 1meg
+R323 m9a q307c 180
+R318 q307c 0 820
+Q307 q307c q307b 0 2SC945
+R317 env q307b 680k
+R319 q307b 0 39k
+* HIGH TOM resonator IC9b: C310/C311 0.018 with R334 100 + R333 820, R335 + R336 2M (206 Hz;
+* 625 Hz with Q308 shorting R333); Q308's base from the envelope through R331/R332
+X9B p9b n9b resht opamp {gbw29} 1e5 {sat29} {sr29} {mid29}
+C310 n9b m9b 0.018u
+C311 m9b resht 0.018u
+R335 n9b r9b 1meg
+R336 r9b resht 1meg
+R334 m9b q308c 100
+R333 q308c 0 820
+Q308 q308c q308b 0 2SC945
+R331 env q308b 680k
+R332 q308b 0 22k
+* the shared envelope: either gated trigger (R313, R314 100k) turns Q305 on, Q305 turns Q306 on
+* (R316, R315), and Q306 charges C303 from +15AV (R321 100, C302 47/16). C303 runs down through
+* R317+R319 and R331+R332 (about 0.17 s).
+R313 tl q305b 100k
+R314 th q305b 100k
+Q305 q305c q305b 0 2SC945
+R315 q305c e306 100k
+R316 q305c q306b 10k
+Q306 env q306b e306 2SA733
+R321 b15av e306 100
+C302 e306 0 47u
+C303 env 0 0.47u
+* the resonators' outputs to pin 4 (R326/C308, R327/C309)
+R326 reslt c308a 15k
+C308 c308a out4 1u
+R327 resht c309a 15k
+C309 c309a out4 1u
+* the noise: IC10b's output (pin 5) through a Sallen-Key low-pass on emitter follower Q309
+* (R341, R342 22k, C315 0.018, C314 0.039 from the emitter: 273 Hz), divided by R346/R347
+R341 wn n1 22k
+R342 n1 q309b 22k
+C315 q309b 0 0.018u
+Q309 b15av q309b q309e 2SC945
+C314 n1 q309e 0.039u
+R346 q309e nf 10k
+R347 nf 0 4.7k
+* D302 (LT) and D301 (HT) charge C313 from the gated trigger through R337; C313 runs down through
+* R338 1M and R339 into Q310's base (about 70 ms), and the low-passed noise rides on it through
+* C312: a swing VCA whose collector (R350, R351 10k, C318 47/16 from +15AV) chops the noise
+D302 tl tn 1S2473
+D301 th tn 1S2473
+R337 tn c313a 2.2k
+C313 c313a 0 0.068u
+R338 c313a nj 1meg
+C312 nf nj 0.047u
+R339 nj q310b 33k
+Q310 q310c q310b 0 2SC945
+R350 vc q310c 4.7k
+R351 b15av vc 10k
+C318 vc 0 47u
+* high-pass C316/R340 (154 Hz), low-pass R348/C317 (1.6 kHz), R349 100k into pin 4
+C316 q310c h1 0.047u
+R340 h1 0 22k
+R348 h1 noise 10k
+C317 noise 0 0.01u
+R349 noise out4 100k
+* L,H TOM LEVEL VR5 (50k B) on the main board, pin 4 -> 15; its wiper into R108 22k, the mix bus's
+* virtual ground (the mix netlist has the same resistor)
+P5 out4 out 0 50k level
+R108 out 0 22k
+* Partitions: the low tom's gate and resonator with the envelope, the high tom's gate and resonator,
+* the output; the filtered supply (R352/C324, which Q309's collector draws on), the noise envelope
+* (D301/D302 from the gates' outputs, which carry it unloaded), the noise filter (Q309) and VCA (Q310).
+* They meet at R314 (100k from the high gate into Q305's base), R331 (680k from the envelope, C303's,
+* into Q308), R328 (C306's bias into IC9b's + input), R326/R327 (IC9's outputs into the output),
+* R321/R322 (the supply into the envelope and the bias) and R349 (the noise into the output), each
+* side taking the other's node voltage (a sample late where it runs first). At rest every one but the
+* noise chain is linear. The low tom keeps the envelope: Q307 bends it from the edge of conduction,
+* and the envelope a sample late (it rises in 50 us) moves its first cycles by up to 1.4 dB in a band.
+* (Each resonator away from its gate would need a cut at its trigger: R312/R309 off a gate that
+* floats between hits, or C301/C307, which the edge drives hard.)
+.part lt in=b15av,th,q308b,p9b RTRIGSENSE R303 R306 Q303 R307 R308 C329 Q304 R312 R311 C301 R320
++ R329 X9A C304 C305 R324 R325 R323 R318 Q307 R317 R319 R313 R322 C306 R328 R314 Q305 R315 R316 Q306
++ R321 C302 C303 R331
+.part ht in=vb,env,q305b RTRIGSENSEH R301 R302 Q301 R304 R305 C330 Q302 R309 R310 C307 R328 R330 X9B
++ C310 C311 R335 R336 R334 R333 Q308 R331 R332 R314
+.part out in=reslt,resht,noise R326 C308 R327 C309 R349 P5 R108
+.part noise in=tl,th,out4,e306,vb D302 D301 R352 C324 R321 R322 R341 R342 C315 Q309 C314 R346 R347
++ R337 C313 R338 C312 R339 Q310 R350 R351 C318 C316 R340 R348 C317 R349
+.control level 0.8
+.output itrig trigsrc trig
+.output itrig2 trigsrc trigh
+.output out out
+.output reslt reslt
+.output resht resht
+.output env env
+.output noise noise

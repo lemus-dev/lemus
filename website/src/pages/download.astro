@@ -2,14 +2,32 @@
 import Base from '../layouts/Base.astro';
 import Stub from '../components/Stub.astro';
 import Prerelease from '../components/Prerelease.astro';
-import { machines, downloadLinks, platformsOf, sourceOf } from '../data/machines';
+import { machines, downloadLinks, platformsOf, sourceOf, assetOf } from '../data/machines';
 import { manager } from '../data/manager';
 ---
 <Base title="Download · Lemus" description="Download Lemus plugins for macOS, Windows and Linux. Each machine is a separate, free plugin." current="download">
 <Stub heading="Download">
 <p>Lemus plugins are free. Each machine is a separate plugin.</p>
-{manager.release && <p><a href="/plugin-manager">Lemus Plugin Manager</a> installs, updates and removes them all, for macOS, Windows and Linux. It's optional.</p>}
 <ul class="machines">
+{manager.release && (() => {
+  const r = manager.release;
+  return (
+<li class="manager">
+<div class="head">
+<a href="/plugin-manager" class="name">Lemus Plugin Manager</a>
+<span class="dim">Installs, updates and removes them all. It's optional.</span>
+</div>
+<div class="buttons">
+<a href={assetOf(r, r.mac)} class="btn">macOS</a>
+<a href={assetOf(r, r.windows)} class="btn">Windows</a>
+{r.linux && <a href={assetOf(r, r.linux)} class="btn">Linux</a>}
+</div>
+<div class="meta">
+<span>Version {r.version}{r.stage && ` ${r.stage}`}, <a href="/plugin-manager">what it does</a>, <a href="/plugin-manager#installing">installing it</a></span>
+</div>
+</li>
+  );
+})()}
 {machines.map((m) => {
   const links = downloadLinks(m);
   return (
@@ -63,6 +81,8 @@ import { manager } from '../data/manager';
 .machines li { border: 2px solid var(--ink); padding: 22px 24px; display: flex; flex-direction: column; gap: 14px; }
 .head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px 16px; }
 .slug { font: 700 22px var(--mono); color: var(--ink); }
+.machines .manager { border-color: var(--wire-text); background: var(--tint); }
+.name { font-family: var(--display); font-weight: 700; font-size: 26px; text-transform: uppercase; color: var(--ink); }
 .dim { font-size: 15px; }
 .buttons { display: flex; flex-wrap: wrap; gap: 12px; }
 .meta { display: flex; flex-direction: column; gap: 2px; font-size: 14px; color: var(--ink2); }

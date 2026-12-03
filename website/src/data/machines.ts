@@ -555,8 +555,17 @@ export const machines: Machine[] = [
     withoutRom: 'not-needed',
     keywords: 'ms20 ms-20 korg korg35 klm-307 lm13600 rev 1 rev 2 semi-modular patch analogue mono monophonic filter scream esp external signal processor',
     nav: true,
-    release: { version: '0.1.2', tag: 'ko-mono-20-v0.1.2', stage: 'beta', mac: 'ko-mono-20-0.1.2-mac.pkg', windows: 'ko-mono-20-0.1.2-windows.zip', linux: 'ko-mono-20-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'ko-mono-20-v0.1.3', stage: 'beta', mac: 'ko-mono-20-0.1.3-mac.pkg', windows: 'ko-mono-20-0.1.3-windows.zip', linux: 'ko-mono-20-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          'With a filter at CUTOFF 10 and PEAK turned up it takes 36-48 % less CPU. The HPF was heavy there even at PEAK 5.',
+          'The whistle near 12 kHz and the hiss under the note are gone with a filter at CUTOFF 10 and PEAK 10.',
+          'An ordinary note takes about 14 % less CPU, and everything at once about 28 % less.',
+          'Both filters at CUTOFF 10 and PEAK 10 at once still take a whole core of a fast Mac, so that patch can still crackle.',
+        ],
+      },
       { version: '0.1.2', notes: ['Now on Linux, as a VST3, an LV2 and a standalone app.'] },
       {
         version: '0.1.1',

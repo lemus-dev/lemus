@@ -1,0 +1,29 @@
+* TR-606 noise generator, main board (service notes p.5, grid E-I 17-24, "Noise Generator";
+* docs/circuit/noise.md): Q31, a 2SC945 "Selected (NOISE)" (p.8 parts list), has its emitter-base
+* junction in breakdown (base grounded, collector unconnected, emitter fed from +15F through R151
+* 100 / C54 47/16 and R150 1M); its noise (input nz, a voltage at the emitter) goes through C53 1/50
+* into IC10b's + input (bias R119/R148 680k from +15F: 7.5 V). IC10b is non-inverting: R116 1M
+* with C36 22p across it (7.2 kHz), and R117 22k + TM3 (10k B, a rheostat) + C55 1/50 to ground:
+* a gain of 33 to 47 from 6 Hz to 7 kHz, DC gain 1.
+* Output: wn, IC10b's output (pin 7), DC included (7.5 V). It is the test point drawn at R116
+* ("(TP)", "NOISE LEVEL 1VP-P"; TP5 on p.8's layout; the p.8 text's "TP-4" and "TM-4" are slips),
+* and it feeds the snare (C51 0.047 into Q30's base) and the sub board's toms (pin 21 -> 5, DC
+* coupled: the toms' Q309 takes its bias from it).
+* Controls: tm3 (the trimmer; the level is set by the white source's scale, as on the 808).
+* Target revision (S/N 159500 on): IC10 uPC4558C. Before it IC10 was an NJM2904D ({gbw29} {sat29}
+* {sr29}), with the same parts around it.
+* Not in the netlist: Q31, R150, R151 and C54 only bias the junction; with the noise as an ideal
+* source at the emitter they change nothing.
+VB15F b15f 0 15
+VNZ nz 0 input nz
+C53 nz p10b 1u
+R119 b15f p10b 680k
+R148 p10b 0 680k
+X10B p10b n10b wn opamp {gbw} 1e5 {opsat} {sr} {mid}
+R116 wn n10b 1meg
+C36 wn n10b 22p
+R117 n10b tm3a 22k
+P3 tm3a tm3a c55a 10k tm3
+C55 c55a 0 1u
+.control tm3 0.5
+.output wn wn

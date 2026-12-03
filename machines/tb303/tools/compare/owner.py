@@ -23,9 +23,10 @@ the same way.
   owner.py env [--top HZ] [--cal ...]        E1/E2's C2 against Din Sync's all-100 % / all-50 % C2 and ours
   owner.py accent [--top HZ] [--cal ...]     the accent's lift per ACCENT position: this unit, Din Sync's, ours
 
-Every render is the plugin's unit (--unit) with FULL CUT OFF at --top (2300 Hz, as the plugin
-ships, unless given; 0 leaves it to --cal) and TM4/TM5 at this unit's pitch, unless --cal sets
-them; VOLUME 10 (OWNER_VOLUME sets it). Run with the venv python.
+Every render is the plugin's unit (--unit, the latest model) with FULL CUT OFF at --top Hz if given
+(model 1 shipped 2300; left out, or 0, the unit's own law or --cal's) and TM4/TM5 at this unit's
+pitch, unless --cal sets them; VOLUME 10 (OWNER_VOLUME sets it); OWNER_MODEL=N renders model N. Run
+with the venv python.
 """
 import json, os, subprocess, sys, tempfile
 from concurrent.futures import ThreadPoolExecutor
@@ -35,7 +36,9 @@ import soundfile as sf
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.normpath(os.path.join(HERE, "../../../.."))
 REAL = os.environ.get("OWNER_DIR", os.path.normpath(os.path.join(HERE, "../../private/reference/owner-275000")))
-TB303RENDER = os.environ.get("TB303RENDER", os.path.join(ROOT, "build/tb303/tb303render_artefacts/Release/tb303render"))
+TB303RENDER = os.environ.get("TB303RENDER", next((p for p in (os.path.join(ROOT, "../build/tb303/tb303render_artefacts/Release/tb303render"),
+                                                             os.path.join(ROOT, "build/tb303/tb303render_artefacts/Release/tb303render"))
+                                                   if os.path.exists(p)), ""))
 SR = 44100
 VOLUME = float(os.environ.get("OWNER_VOLUME", 1.0))  # the renders' VOLUME knob (his isn't stated)
 KNOBS = ["cutoff", "resonance", "envmod", "decay", "accent"]
@@ -139,8 +142,12 @@ def onsets(x, bpm, t0, pattern):
 
 # --- renders -----------------------------------------------------------------------------------
 
-def unit_args(top=2300.0, cal=()):
-    a = ["--unit"] + (["--top", f"{top:g}"] if top else [])
+def top_text(top):
+    return f"{top:g} Hz" if top else "the unit's own"
+
+
+def unit_args(top=0.0, cal=()):
+    a = ["--unit"] + (["--model", os.environ["OWNER_MODEL"]] if os.environ.get("OWNER_MODEL") else []) + (["--top", f"{top:g}"] if top else [])
     names = {c.split("=")[0] for c in cal}
     for k, v in PITCH_CAL.items():
         if k not in names:
@@ -339,7 +346,7 @@ def cmd_pitch():
 
 
 def parse(argv):
-    top, cal, rest, opts = 2300.0, [], [], {}
+    top, cal, rest, opts = 0.0, [], [], {}
     i = 0
     while i < len(argv):
         a = argv[i]
@@ -375,7 +382,7 @@ def ring_table(x, take, bpm, a_ms=40, b_ms=400, n=60, span=80):
 def cmd_ring(top, cal):
     takes = ["L3", "L4", "L5", "L6", "L7"]
     ours = render(takes, unit_args(top, cal))
-    print(f"resonant peak, Hz (stands dB): his / ours, cents ours - his.  Ours: FULL CUT OFF {top:g} Hz {' '.join(cal)}")
+    print(f"resonant peak, Hz (stands dB): his / ours, cents ours - his.  Ours: FULL CUT OFF {top_text(top)} {' '.join(cal)}")
     print("take tick bpm   " + "   ".join(f"{n:^26s}" for n in ("C1", "C2", "C3", "C4")))
     for take in takes:
         for bpm in TEMPI:
@@ -399,7 +406,8 @@ def ring_cells(tab_his, tab_ours, f0s):
     return out
 
 
-FIT_BOUNDS = {"vcfRingHz": (250, 700), "cutoffTaperMid": (0.03, 0.6), "taperAShape": (0.0, 1.0)}
+FIT_BOUNDS = {"vcfRingHz": (250, 700), "cutoffTaperMid": (0.03, 0.6), "taperAShape": (0.0, 1.0),
+              "cutoffDialLow": (0.0, 0.35), "cutoffDialHigh": (0.75, 1.0)}
 
 
 def cmd_cutoff(cal, opts):
@@ -409,7 +417,7 @@ def cmd_cutoff(cal, opts):
     from scipy.optimize import minimize
     names = opts.get("fit", "vcfRingHz,cutoffTaperMid").split(",")
     start = dict(zip(names, [float(v) for v in opts.get("start", "").split(",") if v])) if "start" in opts else {}
-    defaults = {"vcfRingHz": 400, "cutoffTaperMid": 0.12, "taperAShape": 1.0}
+    defaults = {"vcfRingHz": 400, "cutoffTaperMid": 0.12, "taperAShape": 1.0, "cutoffDialLow": 0.1, "cutoffDialHigh": 1.0}
     f0s = {k: midi_hz(m) for k, (s, h, m, a, sl) in enumerate(notes_of("L"))}
     his = {t: ring_table(real(t, 120), t, 120) for t in RING_TAKES}
     lo = np.array([FIT_BOUNDS[n][0] for n in names]); hi = np.array([FIT_BOUNDS[n][1] for n in names])
@@ -466,7 +474,7 @@ def cmd_harm(takes, top, cal, opts):
     tempi = [int(opts["bpm"])] if "bpm" in opts else list(TEMPI)
     ours = render(takes, unit_args(top, cal), tempi)
     print(f"harmonics {a_ms:g}-{b_ms:g} ms after each onset, dB ours - his, level-matched on the take's first note. "
-          f"Ours: FULL CUT OFF {top:g} Hz {' '.join(cal)}")
+          f"Ours: FULL CUT OFF {top_text(top)} {' '.join(cal)}")
     for take in takes:
         pattern, wave, k = TAKES[take]
         for bpm in tempi:
@@ -520,7 +528,7 @@ def cmd_sweep(takes, top, cal, opts):
     every, ms = int(opts.get("every", 10)), float(opts.get("ms", 150))
     tempi = [int(opts["bpm"])] if "bpm" in opts else list(TEMPI)
     ours = render(takes, unit_args(top, cal), tempi)
-    print(f"resonant peak (Hz) every {every} ms from the onset: his / ours (cents). Ours: FULL CUT OFF {top:g} Hz {' '.join(cal)}")
+    print(f"resonant peak (Hz) every {every} ms from the onset: his / ours (cents). Ours: FULL CUT OFF {top_text(top)} {' '.join(cal)}")
     for take in takes:
         pattern, wave, k = TAKES[take]
         for bpm in tempi:
@@ -546,7 +554,7 @@ def cmd_env(top, cal, opts):
     """E1 and E2's C2 at 40 BPM (a 1.31 s gate) against Din Sync's plain saw C2 at all 100 % and all
     50 % (a 1.32 s gate) and ours: the resonant peak (Hz) through the note."""
     ours = render(["E1", "E2"], unit_args(top, cal), (40,))
-    print(f"resonant peak (Hz) through the C2, from its onset (ms). Ours: FULL CUT OFF {top:g} Hz {' '.join(cal)}")
+    print(f"resonant peak (Hz) through the C2, from its onset (ms). Ours: FULL CUT OFF {top_text(top)} {' '.join(cal)}")
     print(f"{'':22s}" + " ".join(f"{t:>6d}" for t in ENV_TIMES_MS))
     for take, ds in (("E1", "ds-c100-r100-e100-d100-a100-saw"), ("E2", "ds-c050-r050-e050-d050-a050-saw")):
         rows = {}

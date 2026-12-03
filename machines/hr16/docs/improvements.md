@@ -74,6 +74,12 @@ found it, and what is planned. One tracker for both models (machines/hr16b is th
 
 ## Plan, in order
 
+**Next release: an endless tail.** Its own sequencer (al-drums-16 and al-drums-16b) plays with no
+notes coming in, so `getTailLengthSeconds()` should return infinity (JUCE's kInfiniteTail; RULES.md,
+"The shell"): Bitwig's default suspend and Cubase stop calling a plugin once its tail has passed
+with no notes in, except on the selected track, and the sequencer stops for good. Found on
+ro-mono-303 (2026-12-03); one line, no sound change.
+
 1. Pan 2 from a recording if one has it (accuracy; waits on data)
 2. The START/STOP footswitch's input (behaviour)
 3. The README and the plugin's text in `website/COPY.md`'s voice, before ship (ux)

@@ -81,11 +81,14 @@ CLEAR leaves it (16 steps, all rest). Pattern memory is saved with the session.
   back by as much. Leave it
   off when you play the voice from MIDI, or the 303's own pattern runs alongside your notes.
   With SYNC off, RUN/STOP and TEMPO (40-300 BPM) run the internal clock.
-- **The unit:** the trims and the part values the schematic leaves open are fitted to a real
-  TB-303 (Din Sync's 400 reference notes): TM3 at a 2.5 ms ring (the slow end of the service
-  tolerance), Q21 β 385, the MEG peaking at 9.3 V, an 860k DECAY pot, and the A-taper pots as
-  two straight segments (21.5 % of the track at mid rotation for CUT OFF and ENV MOD, 14 % for
-  DECAY). It is checked for long-run loop stability at both ends of TM3's tolerance (no slow
+- **The unit:** the part values the schematic leaves open are fitted to a real TB-303 (Din Sync's
+  400 reference notes): Q21 β 385, the MEG peaking at 9.6 V, an 860k DECAY pot, the A-taper pots
+  as two straight segments (24 % of the track at mid rotation for CUT OFF and ENV MOD, 18 % for
+  DECAY), and each knob against its scale as both measured units have it: CUT OFF, RESONANCE and
+  ACCENT start acting ~16-18 % into their turn. TM3 is at a 2.5 ms ring, the slow
+  end of the service notes' tolerance; the measured units are trimmed a little slower (2.65 and
+  2.8 ms), so the filter sits ~1 semitone above theirs. Notes carry the faint hiss both measured
+  units have (the VCA's input noise). Sessions saved with 0.2.8 or earlier keep that version's unit. It is checked for long-run loop stability at both ends of TM3's tolerance (no slow
   "bubbling" build-up at high resonance).
 - **SERVICE** takes the panel off: the main board and the switch board, every part where the
   service notes' board drawing puts it (p.6, digitised into `docs/boards.json`), with its
@@ -105,11 +108,12 @@ CLEAR leaves it (16 steps, all rest). Pattern memory is saved with the session.
     mod), 1.2 to 3 kHz; cutoff centre stays where TM3 puts it. Picked like a trimmer (its row,
     or up/down), VR3's knob lights up on the board and the scope's caption says what it is; drag
     along its row (shift: a tenth as far; left/right keys; the wheel); a tick marks the printed
-    parts' value and a caret the measured unit's, and a double-click goes back to 2.3 kHz, where it ships: a typical unit's. The
-    measured unit's own law gives 1.35 kHz (Din Sync's unit, at the dark end), Roland's TB-303
-    software reaches ~1.8 kHz, the service notes' nominal parts ~2.2 kHz, a typical unit ~2.5 kHz
-    (Whittle). Raising it brightens the whole upper half of CUT OFF, not only the top. Saved with
-    the session. With it picked, the scope stays on TM3's TP6, the filter.
+    parts' value and a caret the measured unit's, where it ships and a double-click goes back:
+    1.46 kHz at the factory's TM3 (the measured units, trimmed slower, reach 1.37 and 1.42 kHz).
+    Roland's TB-303 software reaches ~1.8 kHz, the service notes' nominal parts ~2.2 kHz, a typical
+    unit ~2.5 kHz (Whittle).
+    Sessions saved with 0.2.8 or earlier keep the 2.3 kHz it shipped at then. Raising it
+    brightens the whole upper half of CUT OFF, not only the top. Saved with the session. With it picked, the scope stays on TM3's TP6, the filter.
 - **Power:** VOLUME is ganged with the POWER switch, as on the unit: turned to OFF, the 303 is
   off (silent, every LED dark, no keys or MIDI notes); turned back up, the CPU starts afresh,
   stopped, with its pattern memory kept (battery backed). Automating VOLUME to 0 does the same.
@@ -175,12 +179,16 @@ Checked four ways; the numbers are in `docs/model.md`, "Validation".
   saw's levels, the resonance loop's gain, the gate release, the cutoff converter, the output
   stage, and the VCA and its envelope (Q31 and Q32 as real transistors: accent +4 dB at half
   ACCENT, a slower start to the VEG's decay).
-- **A real TB-303** (Din Sync's 400 single notes, `tools/compare/dinsync.py`, with VR3 CUT OFF at
-  the measured unit's 1.35 kHz, not the 2.3 kHz the plugin ships at): log-spectral
-  distance 3.0 dB (the unit against its own retakes: 2.4 dB; Roland's software: 3.3 dB),
-  resonant peak within 140 cents on average (Roland's: 360), level within 0.8 dB (Roland's:
-  1.7). Note by note it is closer than Roland's software on 63 % of notes for the spectrum and
-  76-88 % for brightness, resonant peak and level.
+- **A real TB-303** (Din Sync's 400 single notes, `tools/compare/dinsync.py`): log-spectral
+  distance 2.6 dB (the unit against its own retakes: 2.4 dB; Roland's software: 3.3 dB),
+  resonant peak within 125 cents on average (Roland's: 360), level within 0.4 dB (Roland's:
+  1.7).
+- **A second real TB-303** (#275000, an owner's recordings of the takes on
+  lemusdev.org/ro-mono-303/record): CUT OFF's five ticks within 44 cents RMS with TM3 and FULL CUT
+  OFF set to it, the accent within ~2 dB at every ACCENT tick. Both units' knobs act later in
+  their turn than their scales say, the accent and resonance more steeply: the model's knobs do
+  too (fitted; `docs/model.md`, "Model 2"). These figures are the unit as fitted; as it ships, at
+  TM3 2.5 ms, Din Sync's score is 3.96 (fitted 3.64, 0.2.8 as shipped 9.88).
 - **Roland's TB-303 software:** mean log-spectral distance 2.8 dB over 56 tests (2.2 dB with
   the earlier calibration fitted to it, which the real unit replaced). Where they still differ
   (accent at half ACCENT, VOLUME at full, TUNING's range, the level tilt across the octaves),

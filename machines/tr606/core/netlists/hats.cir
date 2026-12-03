@@ -1,0 +1,122 @@
+* TR-606 OPEN HIHAT and CLS'D HIHAT, voice board (service notes p.5, grid O-U 20-31; the tempo
+* clock's diode D1 is on p.4, grid D-5). One circuit: the two envelopes share one swing VCA (Q37),
+* one high-pass amplifier (IC12A) and O,C HIHAT LEVEL (VR7), and a closed hat cuts the open one.
+* Inputs: trig (the common TRIG line, p.4 Q11's emitter), dataoh, datach (the OH and CH instrument
+* lines, CPU ports PE1 and PE0, 0/+B), hi (IC15A's output, the metal source's high band, with its
+* 7.5 V bias), tclk (IC1 pin 10 on p.4, the tempo oscillator's HD14584B output on +5 V: a pulse of
+* about 2.2 us every 60/(48*BPM) s, docs/circuit/hats.md).
+* Output: out (VR7's wiper, loaded by the mixing resistor R149 into the mix bus).
+* Control: level (VR7 50k B, O,C HIHAT LEVEL).
+* Gates Q26/Q27 (OH) and Q21/Q22 (CH) pass TRIG while their data line is high. The open hat's
+* TRIG charges C45 through D30/R140; Q36 follows C45. The closed hat's charges C42 through
+* R133/D31. Each envelope feeds Q37's collector through 33k and a diode (R170/D33, R134/D32) and
+* the swing is taken on the diodes' anodes (C67, C44). ENVELOPE SHUT OFF: Q23 empties C41 at each
+* open-hat trigger; each tempo-clock pulse then adds a little charge to C41 through D1/R6 until Q24
+* turns on and empties C45 through R137. C42 turns Q25 on through R135, which does the same (the
+* closed hat chokes the open one).
+VB15E b15e 0 15
+VTRIG trigsrc 0 input trig
+* the current this voice draws from the TRIG line, through 1 ohm sense resistors, one a gate (the
+* board sums the voices' into trig.cir's iload: TRIG's driver Q11 sags with what it supplies)
+RTRIGSENSE trigsrc trig 1
+RTRIGSENSEC trigsrc trigc 1
+VDOH dataoh 0 input dataoh
+VDCH datach 0 input datach
+VHI hi 0 input hi
+VTCLK tclk 0 input tclk
+* OH gate: Q26 on with OH data pulls Q27's base down; Q27 passes TRIG
+R88 dataoh q26b 22k
+R128 q26b 0 10k
+Q26 q26c q26b 0 2SC945
+R129 q27b q26c 10k
+R130 trig q27b 4.7k
+Q27 q27c q27b trig 2SA733
+* OH envelope: C45 through D30/R140; R167 and C46/R136 (through R137) drain it; Q36 follows it
+D30 q27c d30k 1S2473
+R140 d30k e 220
+C45 e 0 1u
+R167 e 0 1meg
+R137 e k 100k
+C46 k l 0.47u
+R136 l 0 100k
+R168 e q36b 33k
+Q36 b15e q36b q36e 2SC945
+R169 q36e 0 33k
+R170 q36e v 33k
+* ENVELOPE SHUT OFF: Q23 (on during an OH trigger, R138/R139) empties C41; the tempo clock (IC1
+* pin 10, its output resistance from the data sheet's IOH, then D1 on p.4) charges it through R6;
+* Q24 (R131) and Q25 (R135, from the CH envelope) empty node k
+RIC1 tclk tq 455
+D1 tq tc 1S2473
+R6 tc t 15k
+C41 t 0 0.056u
+R138 q27c q23b 22k
+R139 q23b 0 10k
+Q23 t q23b 0 2SC945
+R131 t q24b 100k
+Q24 k q24b 0 2SC945
+R135 ch q25b 330k
+Q25 k q25b 0 2SC945
+* CH gate and envelope: Q21/Q22, C42 through R133/D31
+R84 datach q21b 22k
+R85 q21b 0 10k
+Q21 q21c q21b 0 2SC945
+R86 q22b q21c 10k
+R87 trigc q22b 4.7k
+Q22 q22c q22b trigc 2SA733
+R132 q22c 0 22k
+R133 q22c d31a 220
+D31 d31a ch 1S2473
+C42 ch 0 0.47u
+R134 ch w 33k
+* swing VCA Q37: the high band on its base (C66, R173 bias), its collector fed by both envelopes
+D33 v c37 1S2473
+D32 w c37 1S2473
+C43 c37 0 0.0022u
+C66 hi q37b 1u
+R173 b15e q37b 1meg
+Q37 c37 q37b q37e 2SC945
+R171 q37e 0 100
+* the swing from the diodes' anodes into the high-pass amplifier IC12A (Sallen-Key, gain 2)
+C67 v h 0.0022u
+C44 w h 0.0022u
+R172 h 0 12k
+* C69/C70 (printed 0.001 uF) are the unit's calibration's (hats.c69, hats.c70): with the Sallen-Key's
+* corner they set how much of the swing VCA's top octave comes through
+.param c69=0.001u c70=0.001u
+C69 h m {c69}
+C70 m p12 {c70}
+R175 b15e p12 39k
+R176 p12 0 39k
+R174 m o12 18k
+X12A p12 n12 o12 opamp {gbw29} 1e5 {sat29} {sr29} {mid29}
+R179 o12 n12 39k
+R177 n12 c66b 39k
+* drawn "C66" too (p.5 O-25): a second C66 on the page, named C66B here
+C66B c66b 0 1u
+* O,C HIHAT LEVEL and the mixing resistor into the mix bus (IC14A's virtual ground)
+C74 o12 vr7 1u
+P7 vr7 out 0 50k level
+R149 out 0 22k
+* Partitions: the closed hat's gate and envelope; the open hat's gate and envelope with the shut-off;
+* Q36, the VCA, the high-pass amplifier and the output. They meet at R135 (C42 into Q25's base),
+* R168 (C45 into Q36's base) and R134 (C42 into the VCA), each side taking the other's node voltage
+* (a sample late where it runs first): the envelopes' capacitors, which the far side barely moves.
+* (Cut at R170, Q36's emitter, off between open hats, would be a divider of v itself a sample late:
+* v's swing 27 dB off the whole circuit's. IC12A's Sallen-Key loop can't take a sample's delay.)
+.part ch in=w,q25b RTRIGSENSEC R84 R85 Q21 R86 R87 Q22 R132 R133 D31 C42 R134 R135
+.part oh in=q36b,ch RTRIGSENSE R88 R128 Q26 R129 R130 Q27 D30 R140 C45 R167 R137 C46 R136 R168 RIC1
++ D1 R6 C41 R138 R139 Q23 R131 Q24 R135 Q25
+.part vca in=e,ch R168 Q36 R169 R170 R134 D33 D32 C43 C66 R173 Q37 R171 C67 C44 R172 C69 C70 R175
++ R176 R174 X12A R179 R177 C66B C74 P7 R149
+.control level 0.8
+.output itrig trigsrc trig
+.output itrig2 trigsrc trigc
+.output out out
+.output env e
+.output ch ch
+.output t t
+.output v v
+.output w w
+.output c37 c37
+.output o12 o12

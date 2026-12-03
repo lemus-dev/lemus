@@ -1,0 +1,43 @@
+* TR-606 common TRIG and ACCENT, main (CPU) board (service notes p.4, grid K-U 25-37: D6, D7,
+* D12, R41 at P-27..Q-28; Q9, Q10, Q11, VR2 at S-33..U-35; the TRIG line to the voice board at
+* N-37). Inputs: pulse (the CPU's PI2, pin 32: 0/+B, about 1.15 ms at each step), dataac (the AC
+* instrument bit, PF3, pin 19: 0/+B, held through the pulse). Output: trig (Q11's emitter, the
+* TRIG line every voice's gate passes; its height is the accent: there is no separate accent line
+* to the voice board). Control: accent (VR2 10k B, AC LEVEL, wired as a rheostat: 1 = 0 ohm = most
+* accent).
+* PI2 drives Q11's base through D6 (R43 to ground), so TRIG is PI2 less two junctions, about 4.7 V.
+* While PI2 and AC are both high, the diode AND (D7, D12, R41) turns Q10 on, Q10 turns Q9 on, and
+* Q9 drives Q11's base from +15H through VR2 into R43: up to about 14 V with VR2 at 0, no more
+* than the plain level with VR2 at 10k. The other p.4 parts named near here are not in this path:
+* IC6 (HD14011BP) decodes the RAMs' chip enable from PI1, PE2 and PE3, and Q412 (R411, R424) turns
+* PI0 into the RAMs' write strobe (docs/circuit/trig.md).
+* +B is +6V through Q13 (p.4 Q-23), the CPU's and the port lines' supply; ideal here.
+VB b 0 6
+VB15H b15h 0 15
+VPULSE pulse 0 input pulse
+VDATAAC dataac 0 input dataac
+* the voices' load on the TRIG line, amps (the board sums their itrig outputs, a sample late)
+ILOAD trig 0 input iload
+* PI2 into Q11's base
+D6 pulse s 1S2473
+R43 s 0 4.7k
+* the accent AND: N follows the lower of PI2 and AC (plus a diode), Q10's base
+R41 b n 47k
+D7 n pulse 1S2473
+D12 n dataac 1S2473
+R42 n 0 33k
+Q10 q10c n 0 2SC945
+* Q9 (PNP from +15H) through AC LEVEL into Q11's base
+R40 q10c q9b 22k
+R39 b15h q9b 4.7k
+Q9 q9c q9b b15h 2SA733
+P2 q9c s s 10k accent
+* TRIG driver: emitter follower Q11 on +15H (R53, C14 47/16), R44 to ground
+R53 b15h q11c 100
+C14 q11c 0 47u
+Q11 q11c s trig 2SC945
+R44 trig 0 4.7k
+.control accent 0.5
+.output trig trig
+.output s s
+.output n n

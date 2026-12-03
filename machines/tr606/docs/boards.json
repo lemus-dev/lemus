@@ -1,0 +1,3327 @@
+{
+ "source": "Roland TR-606 service notes, p.6 (component side, Jan. 6, 1982): positions read off the drawing; values from core/netlists",
+ "page_to_panel": {
+  "px_per_mm": 11.5569,
+  "x0_mm": -46.078,
+  "y0_mm": -89.358
+ },
+ "switch_fold_mm": 39.29,
+ "boards": [
+  {
+   "id": "sub",
+   "name": "SUB BOARD OP3126-060",
+   "x0": 1.95,
+   "y0": -41.33,
+   "x1": 291.38,
+   "y1": 2.88
+  },
+  {
+   "id": "main",
+   "name": "MAIN BOARD OP3126-050",
+   "x0": 1.95,
+   "y0": 3.57,
+   "x1": 291.38,
+   "y1": 116.23
+  },
+  {
+   "id": "switch",
+   "name": "SWITCH BOARD OP3126-040",
+   "x0": 1.95,
+   "y0": 118.31,
+   "x1": 291.38,
+   "y1": 166.33
+  }
+ ],
+ "parts": [
+  {
+   "ref": "C2",
+   "board": "main",
+   "kind": "C",
+   "x": 25.13,
+   "y": 58.41,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C8",
+   "board": "main",
+   "kind": "C",
+   "x": 246.1,
+   "y": 52.55,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C14",
+   "board": "main",
+   "kind": "CE",
+   "x": 70.48,
+   "y": 46.75,
+   "vertical": true,
+   "value": 4.7e-05,
+   "model": null
+  },
+  {
+   "ref": "C27",
+   "board": "main",
+   "kind": "C",
+   "x": 133.06,
+   "y": 82.83,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C40",
+   "board": "main",
+   "kind": "C",
+   "x": 181.75,
+   "y": 68.02,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C55",
+   "board": "main",
+   "kind": "CE",
+   "x": 186.14,
+   "y": 20.45,
+   "vertical": true,
+   "value": 1e-06,
+   "model": null
+  },
+  {
+   "ref": "C59",
+   "board": "main",
+   "kind": "C",
+   "x": 214.16,
+   "y": 59.06,
+   "vertical": true,
+   "value": 2.2e-09,
+   "model": null
+  },
+  {
+   "ref": "C61",
+   "board": "main",
+   "kind": "CE",
+   "x": 219.61,
+   "y": 67.35,
+   "vertical": false,
+   "value": 2.2e-06,
+   "model": null
+  },
+  {
+   "ref": "C62",
+   "board": "main",
+   "kind": "C",
+   "x": 215.54,
+   "y": 78.51,
+   "vertical": false,
+   "value": 2.2e-09,
+   "model": null
+  },
+  {
+   "ref": "C65",
+   "board": "main",
+   "kind": "CE",
+   "x": 227.35,
+   "y": 86.81,
+   "vertical": true,
+   "value": 1e-06,
+   "model": null
+  },
+  {
+   "ref": "C67",
+   "board": "main",
+   "kind": "C",
+   "x": 210.42,
+   "y": 101.31,
+   "vertical": false,
+   "value": 2.2e-09,
+   "model": null
+  },
+  {
+   "ref": "C72",
+   "board": "main",
+   "kind": "C",
+   "x": 240.61,
+   "y": 109.59,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C75",
+   "board": "main",
+   "kind": "CE",
+   "x": 242.49,
+   "y": 80.5,
+   "vertical": true,
+   "value": 1e-06,
+   "model": null
+  },
+  {
+   "ref": "C76",
+   "board": "main",
+   "kind": "C",
+   "x": 241.74,
+   "y": 67.91,
+   "vertical": false,
+   "value": 4.7e-08,
+   "model": null
+  },
+  {
+   "ref": "C77",
+   "board": "main",
+   "kind": "C",
+   "x": 226.79,
+   "y": 75.57,
+   "vertical": false,
+   "value": 2.2e-09,
+   "model": null
+  },
+  {
+   "ref": "C78",
+   "board": "main",
+   "kind": "C",
+   "x": 243.26,
+   "y": 63.16,
+   "vertical": false,
+   "value": 3.2999999999999998e-09,
+   "model": null
+  },
+  {
+   "ref": "C86",
+   "board": "main",
+   "kind": "C",
+   "x": 223.48,
+   "y": 23.22,
+   "vertical": false,
+   "value": 2.2e-10,
+   "model": null
+  },
+  {
+   "ref": "C90",
+   "board": "main",
+   "kind": "C",
+   "x": 262.92,
+   "y": 74.51,
+   "vertical": false,
+   "value": 6.8e-09,
+   "model": null
+  },
+  {
+   "ref": "C91",
+   "board": "main",
+   "kind": "C",
+   "x": 262.63,
+   "y": 84.22,
+   "vertical": false,
+   "value": 6.8e-09,
+   "model": null
+  },
+  {
+   "ref": "C93",
+   "board": "main",
+   "kind": "C",
+   "x": 246.2,
+   "y": 94.95,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C98",
+   "board": "main",
+   "kind": "C",
+   "x": 267.72,
+   "y": 104.77,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C100",
+   "board": "main",
+   "kind": "C",
+   "x": 273.13,
+   "y": 75.61,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C102",
+   "board": "main",
+   "kind": "C",
+   "x": 280.44,
+   "y": 56.92,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C103",
+   "board": "main",
+   "kind": "C",
+   "x": 279.86,
+   "y": 29.68,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C105",
+   "board": "main",
+   "kind": "C",
+   "x": 290.28,
+   "y": 36.67,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C301",
+   "board": "sub",
+   "kind": "C",
+   "x": 125.75,
+   "y": -3.15,
+   "vertical": false,
+   "value": 4.7e-09,
+   "model": null
+  },
+  {
+   "ref": "C303",
+   "board": "sub",
+   "kind": "C",
+   "x": 153.11,
+   "y": -6.85,
+   "vertical": false,
+   "value": 4.6999999999999995e-07,
+   "model": null
+  },
+  {
+   "ref": "C306",
+   "board": "sub",
+   "kind": "CE",
+   "x": 161.23,
+   "y": -6.87,
+   "vertical": false,
+   "value": 4.7e-05,
+   "model": null
+  },
+  {
+   "ref": "C307",
+   "board": "sub",
+   "kind": "C",
+   "x": 157.35,
+   "y": -0.56,
+   "vertical": false,
+   "value": 3.899999999999999e-09,
+   "model": null
+  },
+  {
+   "ref": "C315",
+   "board": "sub",
+   "kind": "C",
+   "x": 204.11,
+   "y": -16.25,
+   "vertical": false,
+   "value": 1.8e-08,
+   "model": null
+  },
+  {
+   "ref": "C319",
+   "board": "sub",
+   "kind": "C",
+   "x": 217.3,
+   "y": -10.18,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C321",
+   "board": "sub",
+   "kind": "C",
+   "x": 242.78,
+   "y": -5.07,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C322",
+   "board": "sub",
+   "kind": "C",
+   "x": 233.91,
+   "y": -16.42,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C323",
+   "board": "sub",
+   "kind": "C",
+   "x": 239.33,
+   "y": -20.68,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C324",
+   "board": "sub",
+   "kind": "CE",
+   "x": 227.6,
+   "y": -36.04,
+   "vertical": false,
+   "value": 4.7e-05,
+   "model": null
+  },
+  {
+   "ref": "C325",
+   "board": "sub",
+   "kind": "C",
+   "x": 240.84,
+   "y": -33.76,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C326",
+   "board": "sub",
+   "kind": "C",
+   "x": 228.78,
+   "y": -21.94,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C327",
+   "board": "sub",
+   "kind": "C",
+   "x": 255.67,
+   "y": -7.57,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C328",
+   "board": "sub",
+   "kind": "C",
+   "x": 273.24,
+   "y": -11.71,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C402",
+   "board": "switch",
+   "kind": "C",
+   "x": 252.9,
+   "y": 121.4,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "C407",
+   "board": "switch",
+   "kind": "C",
+   "x": 28.38,
+   "y": 143.43,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D2",
+   "board": "main",
+   "kind": "D",
+   "x": 93.58,
+   "y": 78.59,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D4",
+   "board": "main",
+   "kind": "D",
+   "x": 25.08,
+   "y": 80.02,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D7",
+   "board": "main",
+   "kind": "D",
+   "x": 58.49,
+   "y": 62.46,
+   "vertical": false,
+   "value": null,
+   "model": "1S2473"
+  },
+  {
+   "ref": "D22",
+   "board": "main",
+   "kind": "D",
+   "x": 93.6,
+   "y": 77.79,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D23",
+   "board": "main",
+   "kind": "D",
+   "x": 96.12,
+   "y": 77.77,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D24",
+   "board": "main",
+   "kind": "D",
+   "x": 98.74,
+   "y": 77.86,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D27",
+   "board": "main",
+   "kind": "D",
+   "x": 181.15,
+   "y": 53.98,
+   "vertical": false,
+   "value": null,
+   "model": "1S2473"
+  },
+  {
+   "ref": "D28",
+   "board": "main",
+   "kind": "D",
+   "x": 184.97,
+   "y": 71.71,
+   "vertical": false,
+   "value": null,
+   "model": "1S2473"
+  },
+  {
+   "ref": "D29",
+   "board": "main",
+   "kind": "D",
+   "x": 185.17,
+   "y": 80.74,
+   "vertical": false,
+   "value": null,
+   "model": "1S2473"
+  },
+  {
+   "ref": "D33",
+   "board": "main",
+   "kind": "D",
+   "x": 203.12,
+   "y": 102.75,
+   "vertical": false,
+   "value": null,
+   "model": "1S2473"
+  },
+  {
+   "ref": "D34",
+   "board": "main",
+   "kind": "D",
+   "x": 209.94,
+   "y": 92.05,
+   "vertical": false,
+   "value": null,
+   "model": "VCAH"
+  },
+  {
+   "ref": "D35",
+   "board": "main",
+   "kind": "D",
+   "x": 225.04,
+   "y": 63.84,
+   "vertical": false,
+   "value": null,
+   "model": "VCAD"
+  },
+  {
+   "ref": "D36",
+   "board": "main",
+   "kind": "D",
+   "x": 240.68,
+   "y": 35.98,
+   "vertical": false,
+   "value": null,
+   "model": "1S2473"
+  },
+  {
+   "ref": "D37",
+   "board": "main",
+   "kind": "D",
+   "x": 253.9,
+   "y": 36.28,
+   "vertical": false,
+   "value": null,
+   "model": "1S2473"
+  },
+  {
+   "ref": "D40",
+   "board": "main",
+   "kind": "D",
+   "x": 287.42,
+   "y": 41.69,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D41",
+   "board": "main",
+   "kind": "D",
+   "x": 285.48,
+   "y": 59.75,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D42",
+   "board": "main",
+   "kind": "D",
+   "x": 281.61,
+   "y": 69.84,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D43",
+   "board": "main",
+   "kind": "D",
+   "x": 70.74,
+   "y": 62.09,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D44",
+   "board": "main",
+   "kind": "D",
+   "x": 3.6,
+   "y": 93.17,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D302",
+   "board": "sub",
+   "kind": "D",
+   "x": 108.28,
+   "y": -23.71,
+   "vertical": true,
+   "value": null,
+   "model": "1S2473"
+  },
+  {
+   "ref": "D303",
+   "board": "sub",
+   "kind": "D",
+   "x": 226.96,
+   "y": -14.89,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D304",
+   "board": "sub",
+   "kind": "D",
+   "x": 233.32,
+   "y": -10.2,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D401",
+   "board": "switch",
+   "kind": "D",
+   "x": 23.33,
+   "y": 144.02,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D402",
+   "board": "switch",
+   "kind": "D",
+   "x": 30.32,
+   "y": 123.5,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D403",
+   "board": "switch",
+   "kind": "D",
+   "x": 34.0,
+   "y": 123.51,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D404",
+   "board": "switch",
+   "kind": "D",
+   "x": 92.58,
+   "y": 133.16,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D405",
+   "board": "switch",
+   "kind": "D",
+   "x": 181.28,
+   "y": 131.83,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D407",
+   "board": "switch",
+   "kind": "D",
+   "x": 103.7,
+   "y": 140.14,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D415",
+   "board": "switch",
+   "kind": "D",
+   "x": 109.24,
+   "y": 140.07,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D416",
+   "board": "switch",
+   "kind": "D",
+   "x": 122.81,
+   "y": 140.2,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D417",
+   "board": "switch",
+   "kind": "D",
+   "x": 136.04,
+   "y": 140.09,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D418",
+   "board": "switch",
+   "kind": "D",
+   "x": 149.24,
+   "y": 140.01,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D420",
+   "board": "switch",
+   "kind": "D",
+   "x": 175.12,
+   "y": 139.96,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D421",
+   "board": "switch",
+   "kind": "D",
+   "x": 186.47,
+   "y": 139.92,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D422",
+   "board": "switch",
+   "kind": "D",
+   "x": 202.37,
+   "y": 139.9,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D423",
+   "board": "switch",
+   "kind": "D",
+   "x": 215.38,
+   "y": 139.96,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D424",
+   "board": "switch",
+   "kind": "D",
+   "x": 228.75,
+   "y": 139.81,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D425",
+   "board": "switch",
+   "kind": "D",
+   "x": 241.99,
+   "y": 139.8,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D426",
+   "board": "switch",
+   "kind": "D",
+   "x": 255.63,
+   "y": 139.83,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D428",
+   "board": "switch",
+   "kind": "D",
+   "x": 285.93,
+   "y": 156.21,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "D430",
+   "board": "switch",
+   "kind": "D",
+   "x": 280.96,
+   "y": 121.25,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "Q2",
+   "board": "main",
+   "kind": "Q",
+   "x": 35.8,
+   "y": 72.54,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "Q3",
+   "board": "main",
+   "kind": "Q",
+   "x": 27.13,
+   "y": 27.42,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "Q14",
+   "board": "main",
+   "kind": "Q",
+   "x": 105.57,
+   "y": 57.74,
+   "vertical": false,
+   "value": null,
+   "model": "2SC945"
+  },
+  {
+   "ref": "Q15",
+   "board": "main",
+   "kind": "Q",
+   "x": 102.26,
+   "y": 42.08,
+   "vertical": false,
+   "value": null,
+   "model": "2SA733"
+  },
+  {
+   "ref": "Q16",
+   "board": "main",
+   "kind": "Q",
+   "x": 145.06,
+   "y": 30.61,
+   "vertical": false,
+   "value": null,
+   "model": "2SC945"
+  },
+  {
+   "ref": "Q18",
+   "board": "main",
+   "kind": "Q",
+   "x": 146.32,
+   "y": 42.25,
+   "vertical": false,
+   "value": null,
+   "model": "2SA733"
+  },
+  {
+   "ref": "Q19",
+   "board": "main",
+   "kind": "Q",
+   "x": 147.12,
+   "y": 50.57,
+   "vertical": false,
+   "value": null,
+   "model": "2SC945"
+  },
+  {
+   "ref": "Q26",
+   "board": "main",
+   "kind": "Q",
+   "x": 173.43,
+   "y": 91.29,
+   "vertical": false,
+   "value": null,
+   "model": "2SC945"
+  },
+  {
+   "ref": "Q30",
+   "board": "main",
+   "kind": "Q",
+   "x": 184.58,
+   "y": 50.46,
+   "vertical": false,
+   "value": null,
+   "model": "2SC945"
+  },
+  {
+   "ref": "Q33",
+   "board": "main",
+   "kind": "Q",
+   "x": 198.71,
+   "y": 52.38,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "Q36",
+   "board": "main",
+   "kind": "Q",
+   "x": 204.01,
+   "y": 93.82,
+   "vertical": false,
+   "value": null,
+   "model": "2SC945"
+  },
+  {
+   "ref": "Q38",
+   "board": "main",
+   "kind": "Q",
+   "x": 215.86,
+   "y": 90.71,
+   "vertical": false,
+   "value": null,
+   "model": "2SC945"
+  },
+  {
+   "ref": "Q40",
+   "board": "main",
+   "kind": "Q",
+   "x": 222.82,
+   "y": 55.62,
+   "vertical": false,
+   "value": null,
+   "model": "2SC945"
+  },
+  {
+   "ref": "Q43",
+   "board": "main",
+   "kind": "Q",
+   "x": 274.28,
+   "y": 53.59,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "Q44",
+   "board": "main",
+   "kind": "Q",
+   "x": 278.19,
+   "y": 46.36,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "Q46",
+   "board": "main",
+   "kind": "Q",
+   "x": 282.69,
+   "y": 88.76,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "Q301",
+   "board": "sub",
+   "kind": "Q",
+   "x": 97.36,
+   "y": -8.67,
+   "vertical": false,
+   "value": null,
+   "model": "2SC945"
+  },
+  {
+   "ref": "Q302",
+   "board": "sub",
+   "kind": "Q",
+   "x": 107.62,
+   "y": -1.64,
+   "vertical": false,
+   "value": null,
+   "model": "2SA733"
+  },
+  {
+   "ref": "Q303",
+   "board": "sub",
+   "kind": "Q",
+   "x": 106.89,
+   "y": -18.91,
+   "vertical": false,
+   "value": null,
+   "model": "2SC945"
+  },
+  {
+   "ref": "Q306",
+   "board": "sub",
+   "kind": "Q",
+   "x": 141.32,
+   "y": -16.61,
+   "vertical": false,
+   "value": null,
+   "model": "2SA733"
+  },
+  {
+   "ref": "Q309",
+   "board": "sub",
+   "kind": "Q",
+   "x": 196.99,
+   "y": -15.46,
+   "vertical": false,
+   "value": null,
+   "model": "2SC945"
+  },
+  {
+   "ref": "Q401",
+   "board": "switch",
+   "kind": "Q",
+   "x": 3.24,
+   "y": 131.57,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "Q402",
+   "board": "switch",
+   "kind": "Q",
+   "x": 3.37,
+   "y": 154.67,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "Q403",
+   "board": "switch",
+   "kind": "Q",
+   "x": 46.26,
+   "y": 143.2,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "Q406",
+   "board": "switch",
+   "kind": "Q",
+   "x": 88.21,
+   "y": 138.18,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "Q408",
+   "board": "switch",
+   "kind": "Q",
+   "x": 138.95,
+   "y": 135.07,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "Q409",
+   "board": "switch",
+   "kind": "Q",
+   "x": 151.19,
+   "y": 137.37,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "Q410",
+   "board": "switch",
+   "kind": "Q",
+   "x": 203.11,
+   "y": 136.6,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "Q411",
+   "board": "switch",
+   "kind": "Q",
+   "x": 212.11,
+   "y": 136.51,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "Q412",
+   "board": "switch",
+   "kind": "Q",
+   "x": 227.41,
+   "y": 136.81,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R4",
+   "board": "main",
+   "kind": "R",
+   "x": 9.65,
+   "y": 56.57,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R5",
+   "board": "main",
+   "kind": "R",
+   "x": 16.66,
+   "y": 55.88,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R7",
+   "board": "main",
+   "kind": "R",
+   "x": 10.86,
+   "y": 84.48,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R8",
+   "board": "main",
+   "kind": "R",
+   "x": 11.03,
+   "y": 94.73,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R11",
+   "board": "main",
+   "kind": "R",
+   "x": 28.16,
+   "y": 102.39,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R12",
+   "board": "main",
+   "kind": "R",
+   "x": 177.01,
+   "y": 81.12,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R14",
+   "board": "main",
+   "kind": "R",
+   "x": 30.37,
+   "y": 40.52,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R16",
+   "board": "main",
+   "kind": "R",
+   "x": 28.47,
+   "y": 16.32,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R18",
+   "board": "main",
+   "kind": "R",
+   "x": 37.59,
+   "y": 14.14,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R21",
+   "board": "main",
+   "kind": "R",
+   "x": 39.77,
+   "y": 31.32,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R24",
+   "board": "main",
+   "kind": "R",
+   "x": 66.99,
+   "y": 86.81,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R27",
+   "board": "main",
+   "kind": "R",
+   "x": 48.35,
+   "y": 31.06,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R36",
+   "board": "main",
+   "kind": "R",
+   "x": 54.77,
+   "y": 33.99,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R37",
+   "board": "main",
+   "kind": "R",
+   "x": 62.26,
+   "y": 25.73,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R38",
+   "board": "main",
+   "kind": "R",
+   "x": 68.59,
+   "y": 25.25,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R39",
+   "board": "main",
+   "kind": "R",
+   "x": 74.33,
+   "y": 21.96,
+   "vertical": false,
+   "value": 4700.0,
+   "model": null
+  },
+  {
+   "ref": "R41",
+   "board": "main",
+   "kind": "R",
+   "x": 73.96,
+   "y": 25.1,
+   "vertical": false,
+   "value": 47000.0,
+   "model": null
+  },
+  {
+   "ref": "R43",
+   "board": "main",
+   "kind": "R",
+   "x": 74.33,
+   "y": 34.16,
+   "vertical": false,
+   "value": 4700.0,
+   "model": null
+  },
+  {
+   "ref": "R44",
+   "board": "main",
+   "kind": "R",
+   "x": 74.24,
+   "y": 37.28,
+   "vertical": false,
+   "value": 4700.0,
+   "model": null
+  },
+  {
+   "ref": "R46",
+   "board": "main",
+   "kind": "R",
+   "x": 73.11,
+   "y": 85.86,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R47",
+   "board": "main",
+   "kind": "R",
+   "x": 75.58,
+   "y": 85.91,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R48",
+   "board": "main",
+   "kind": "R",
+   "x": 88.52,
+   "y": 84.48,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R49",
+   "board": "main",
+   "kind": "R",
+   "x": 91.68,
+   "y": 84.26,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R50",
+   "board": "main",
+   "kind": "R",
+   "x": 94.64,
+   "y": 84.37,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R51",
+   "board": "main",
+   "kind": "R",
+   "x": 97.86,
+   "y": 40.87,
+   "vertical": true,
+   "value": 22000.0,
+   "model": null
+  },
+  {
+   "ref": "R52",
+   "board": "main",
+   "kind": "R",
+   "x": 90.42,
+   "y": 35.78,
+   "vertical": true,
+   "value": 10000.0,
+   "model": null
+  },
+  {
+   "ref": "R53",
+   "board": "main",
+   "kind": "R",
+   "x": 80.87,
+   "y": 36.3,
+   "vertical": true,
+   "value": 100.0,
+   "model": null
+  },
+  {
+   "ref": "R54",
+   "board": "main",
+   "kind": "R",
+   "x": 82.31,
+   "y": 26.33,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R55",
+   "board": "main",
+   "kind": "R",
+   "x": 90.4,
+   "y": 29.42,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R56",
+   "board": "main",
+   "kind": "R",
+   "x": 94.4,
+   "y": 27.82,
+   "vertical": true,
+   "value": 10000.0,
+   "model": null
+  },
+  {
+   "ref": "R57",
+   "board": "main",
+   "kind": "R",
+   "x": 112.74,
+   "y": 5.76,
+   "vertical": false,
+   "value": 47000.0,
+   "model": null
+  },
+  {
+   "ref": "R62",
+   "board": "main",
+   "kind": "R",
+   "x": 97.86,
+   "y": 45.8,
+   "vertical": true,
+   "value": 4700.0,
+   "model": null
+  },
+  {
+   "ref": "R67",
+   "board": "main",
+   "kind": "R",
+   "x": 101.18,
+   "y": 53.87,
+   "vertical": true,
+   "value": 10000.0,
+   "model": null
+  },
+  {
+   "ref": "R68",
+   "board": "main",
+   "kind": "R",
+   "x": 110.05,
+   "y": 54.01,
+   "vertical": true,
+   "value": 10000.0,
+   "model": null
+  },
+  {
+   "ref": "R69",
+   "board": "main",
+   "kind": "R",
+   "x": 115.37,
+   "y": 52.75,
+   "vertical": false,
+   "value": 22000.0,
+   "model": null
+  },
+  {
+   "ref": "R70",
+   "board": "main",
+   "kind": "R",
+   "x": 105.88,
+   "y": 67.32,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R71",
+   "board": "main",
+   "kind": "R",
+   "x": 107.38,
+   "y": 76.39,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R72",
+   "board": "main",
+   "kind": "R",
+   "x": 110.81,
+   "y": 71.69,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R75",
+   "board": "main",
+   "kind": "R",
+   "x": 119.7,
+   "y": 71.92,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R76",
+   "board": "main",
+   "kind": "R",
+   "x": 114.26,
+   "y": 91.08,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R77",
+   "board": "main",
+   "kind": "R",
+   "x": 117.05,
+   "y": 91.36,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R78",
+   "board": "main",
+   "kind": "R",
+   "x": 120.72,
+   "y": 89.99,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R79",
+   "board": "main",
+   "kind": "R",
+   "x": 124.2,
+   "y": 88.34,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R81",
+   "board": "main",
+   "kind": "R",
+   "x": 139.85,
+   "y": 84.5,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R82",
+   "board": "main",
+   "kind": "R",
+   "x": 146.06,
+   "y": 84.32,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R83",
+   "board": "main",
+   "kind": "R",
+   "x": 148.61,
+   "y": 108.12,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R84",
+   "board": "main",
+   "kind": "R",
+   "x": 156.23,
+   "y": 112.51,
+   "vertical": true,
+   "value": 22000.0,
+   "model": null
+  },
+  {
+   "ref": "R86",
+   "board": "main",
+   "kind": "R",
+   "x": 165.52,
+   "y": 113.76,
+   "vertical": false,
+   "value": 10000.0,
+   "model": null
+  },
+  {
+   "ref": "R87",
+   "board": "main",
+   "kind": "R",
+   "x": 168.05,
+   "y": 106.44,
+   "vertical": false,
+   "value": 4700.0,
+   "model": null
+  },
+  {
+   "ref": "R88",
+   "board": "main",
+   "kind": "R",
+   "x": 166.77,
+   "y": 91.69,
+   "vertical": false,
+   "value": 22000.0,
+   "model": null
+  },
+  {
+   "ref": "R89",
+   "board": "main",
+   "kind": "R",
+   "x": 163.72,
+   "y": 74.73,
+   "vertical": false,
+   "value": 22000.0,
+   "model": null
+  },
+  {
+   "ref": "R93",
+   "board": "main",
+   "kind": "R",
+   "x": 156.46,
+   "y": 54.86,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R96",
+   "board": "main",
+   "kind": "R",
+   "x": 152.03,
+   "y": 52.98,
+   "vertical": true,
+   "value": 10000.0,
+   "model": null
+  },
+  {
+   "ref": "R103",
+   "board": "main",
+   "kind": "R",
+   "x": 141.62,
+   "y": 24.05,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R107",
+   "board": "main",
+   "kind": "R",
+   "x": 149.78,
+   "y": 27.02,
+   "vertical": false,
+   "value": 330.0,
+   "model": null
+  },
+  {
+   "ref": "R109",
+   "board": "main",
+   "kind": "R",
+   "x": 179.67,
+   "y": 5.43,
+   "vertical": false,
+   "value": 10000.0,
+   "model": null
+  },
+  {
+   "ref": "R113",
+   "board": "main",
+   "kind": "R",
+   "x": 158.13,
+   "y": 36.93,
+   "vertical": false,
+   "value": 22000.0,
+   "model": null
+  },
+  {
+   "ref": "R116",
+   "board": "main",
+   "kind": "R",
+   "x": 172.42,
+   "y": 33.04,
+   "vertical": true,
+   "value": 1000000.0,
+   "model": null
+  },
+  {
+   "ref": "R120",
+   "board": "main",
+   "kind": "R",
+   "x": 166.42,
+   "y": 50.95,
+   "vertical": false,
+   "value": 27000.0,
+   "model": null
+  },
+  {
+   "ref": "R121",
+   "board": "main",
+   "kind": "R",
+   "x": 173.34,
+   "y": 50.66,
+   "vertical": false,
+   "value": 15000.0,
+   "model": null
+  },
+  {
+   "ref": "R122",
+   "board": "main",
+   "kind": "R",
+   "x": 167.81,
+   "y": 54.27,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R123",
+   "board": "main",
+   "kind": "R",
+   "x": 175.63,
+   "y": 54.39,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R129",
+   "board": "main",
+   "kind": "R",
+   "x": 176.0,
+   "y": 84.05,
+   "vertical": false,
+   "value": 10000.0,
+   "model": null
+  },
+  {
+   "ref": "R132",
+   "board": "main",
+   "kind": "R",
+   "x": 173.92,
+   "y": 106.55,
+   "vertical": false,
+   "value": 22000.0,
+   "model": null
+  },
+  {
+   "ref": "R133",
+   "board": "main",
+   "kind": "R",
+   "x": 176.79,
+   "y": 113.57,
+   "vertical": false,
+   "value": 220.0,
+   "model": null
+  },
+  {
+   "ref": "R141",
+   "board": "main",
+   "kind": "R",
+   "x": 185.41,
+   "y": 74.48,
+   "vertical": false,
+   "value": 220.0,
+   "model": null
+  },
+  {
+   "ref": "R144",
+   "board": "main",
+   "kind": "R",
+   "x": 191.62,
+   "y": 58.39,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R145",
+   "board": "main",
+   "kind": "R",
+   "x": 195.31,
+   "y": 57.38,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R148",
+   "board": "main",
+   "kind": "R",
+   "x": 186.25,
+   "y": 41.82,
+   "vertical": false,
+   "value": 680000.0,
+   "model": null
+  },
+  {
+   "ref": "R149",
+   "board": "main",
+   "kind": "R",
+   "x": 202.24,
+   "y": 5.84,
+   "vertical": false,
+   "value": 22000.0,
+   "model": null
+  },
+  {
+   "ref": "R150",
+   "board": "main",
+   "kind": "R",
+   "x": 203.53,
+   "y": 27.66,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R152",
+   "board": "main",
+   "kind": "R",
+   "x": 206.59,
+   "y": 38.83,
+   "vertical": false,
+   "value": 100000.0,
+   "model": null
+  },
+  {
+   "ref": "R155",
+   "board": "main",
+   "kind": "R",
+   "x": 214.21,
+   "y": 46.64,
+   "vertical": true,
+   "value": 100000.0,
+   "model": null
+  },
+  {
+   "ref": "R165",
+   "board": "main",
+   "kind": "R",
+   "x": 200.92,
+   "y": 90.28,
+   "vertical": false,
+   "value": 68000.0,
+   "model": null
+  },
+  {
+   "ref": "R173",
+   "board": "main",
+   "kind": "R",
+   "x": 210.78,
+   "y": 106.05,
+   "vertical": false,
+   "value": 1000000.0,
+   "model": null
+  },
+  {
+   "ref": "R178",
+   "board": "main",
+   "kind": "R",
+   "x": 222.81,
+   "y": 98.11,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R181",
+   "board": "main",
+   "kind": "R",
+   "x": 212.9,
+   "y": 75.2,
+   "vertical": false,
+   "value": 33000.0,
+   "model": null
+  },
+  {
+   "ref": "R182",
+   "board": "main",
+   "kind": "R",
+   "x": 221.55,
+   "y": 74.59,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R187",
+   "board": "main",
+   "kind": "R",
+   "x": 220.85,
+   "y": 33.34,
+   "vertical": true,
+   "value": 100000.0,
+   "model": null
+  },
+  {
+   "ref": "R188",
+   "board": "main",
+   "kind": "R",
+   "x": 225.36,
+   "y": 26.7,
+   "vertical": false,
+   "value": 100000.0,
+   "model": null
+  },
+  {
+   "ref": "R191",
+   "board": "main",
+   "kind": "R",
+   "x": 232.65,
+   "y": 30.33,
+   "vertical": true,
+   "value": 22000.0,
+   "model": null
+  },
+  {
+   "ref": "R192",
+   "board": "main",
+   "kind": "R",
+   "x": 225.92,
+   "y": 42.92,
+   "vertical": false,
+   "value": 100000.0,
+   "model": null
+  },
+  {
+   "ref": "R193",
+   "board": "main",
+   "kind": "R",
+   "x": 234.76,
+   "y": 42.73,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R194",
+   "board": "main",
+   "kind": "R",
+   "x": 228.24,
+   "y": 49.07,
+   "vertical": false,
+   "value": 100000.0,
+   "model": null
+  },
+  {
+   "ref": "R195",
+   "board": "main",
+   "kind": "R",
+   "x": 227.22,
+   "y": 59.0,
+   "vertical": true,
+   "value": 100000.0,
+   "model": null
+  },
+  {
+   "ref": "R199",
+   "board": "main",
+   "kind": "R",
+   "x": 239.44,
+   "y": 52.66,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R200",
+   "board": "main",
+   "kind": "R",
+   "x": 243.71,
+   "y": 56.72,
+   "vertical": false,
+   "value": 22000.0,
+   "model": null
+  },
+  {
+   "ref": "R204",
+   "board": "main",
+   "kind": "R",
+   "x": 240.73,
+   "y": 90.5,
+   "vertical": true,
+   "value": 5600.0,
+   "model": null
+  },
+  {
+   "ref": "R205",
+   "board": "main",
+   "kind": "R",
+   "x": 237.14,
+   "y": 99.35,
+   "vertical": true,
+   "value": 39000.0,
+   "model": null
+  },
+  {
+   "ref": "R206",
+   "board": "main",
+   "kind": "R",
+   "x": 240.23,
+   "y": 99.37,
+   "vertical": true,
+   "value": 39000.0,
+   "model": null
+  },
+  {
+   "ref": "R207",
+   "board": "main",
+   "kind": "R",
+   "x": 227.61,
+   "y": 109.61,
+   "vertical": true,
+   "value": 39000.0,
+   "model": null
+  },
+  {
+   "ref": "R209",
+   "board": "main",
+   "kind": "R",
+   "x": 248.03,
+   "y": 107.34,
+   "vertical": true,
+   "value": 100000.0,
+   "model": null
+  },
+  {
+   "ref": "R210",
+   "board": "main",
+   "kind": "R",
+   "x": 254.74,
+   "y": 112.38,
+   "vertical": false,
+   "value": 1000.0,
+   "model": null
+  },
+  {
+   "ref": "R214",
+   "board": "main",
+   "kind": "R",
+   "x": 254.69,
+   "y": 90.58,
+   "vertical": false,
+   "value": 100000.0,
+   "model": null
+  },
+  {
+   "ref": "R215",
+   "board": "main",
+   "kind": "R",
+   "x": 248.65,
+   "y": 74.66,
+   "vertical": false,
+   "value": 100000.0,
+   "model": null
+  },
+  {
+   "ref": "R218",
+   "board": "main",
+   "kind": "R",
+   "x": 258.04,
+   "y": 41.73,
+   "vertical": false,
+   "value": 1000.0,
+   "model": null
+  },
+  {
+   "ref": "R219",
+   "board": "main",
+   "kind": "R",
+   "x": 257.94,
+   "y": 44.46,
+   "vertical": false,
+   "value": 47000.0,
+   "model": null
+  },
+  {
+   "ref": "R221",
+   "board": "main",
+   "kind": "R",
+   "x": 262.85,
+   "y": 87.27,
+   "vertical": false,
+   "value": 33000.0,
+   "model": null
+  },
+  {
+   "ref": "R222",
+   "board": "main",
+   "kind": "R",
+   "x": 263.98,
+   "y": 91.51,
+   "vertical": true,
+   "value": 560.0,
+   "model": null
+  },
+  {
+   "ref": "R223",
+   "board": "main",
+   "kind": "R",
+   "x": 262.5,
+   "y": 108.27,
+   "vertical": true,
+   "value": 560.0,
+   "model": null
+  },
+  {
+   "ref": "R224",
+   "board": "main",
+   "kind": "R",
+   "x": 267.63,
+   "y": 114.03,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R227",
+   "board": "main",
+   "kind": "R",
+   "x": 274.32,
+   "y": 94.86,
+   "vertical": false,
+   "value": 150000.0,
+   "model": null
+  },
+  {
+   "ref": "R228",
+   "board": "main",
+   "kind": "R",
+   "x": 273.17,
+   "y": 91.66,
+   "vertical": false,
+   "value": 150000.0,
+   "model": null
+  },
+  {
+   "ref": "R229",
+   "board": "main",
+   "kind": "R",
+   "x": 273.36,
+   "y": 88.57,
+   "vertical": false,
+   "value": 150000.0,
+   "model": null
+  },
+  {
+   "ref": "R230",
+   "board": "main",
+   "kind": "R",
+   "x": 273.39,
+   "y": 85.62,
+   "vertical": false,
+   "value": 150000.0,
+   "model": null
+  },
+  {
+   "ref": "R231",
+   "board": "main",
+   "kind": "R",
+   "x": 273.08,
+   "y": 82.42,
+   "vertical": false,
+   "value": 150000.0,
+   "model": null
+  },
+  {
+   "ref": "R232",
+   "board": "main",
+   "kind": "R",
+   "x": 273.26,
+   "y": 79.35,
+   "vertical": false,
+   "value": 150000.0,
+   "model": null
+  },
+  {
+   "ref": "R233",
+   "board": "main",
+   "kind": "R",
+   "x": 278.36,
+   "y": 60.48,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R234",
+   "board": "main",
+   "kind": "R",
+   "x": 280.93,
+   "y": 53.37,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R235",
+   "board": "main",
+   "kind": "R",
+   "x": 280.96,
+   "y": 35.35,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R237",
+   "board": "main",
+   "kind": "R",
+   "x": 285.7,
+   "y": 26.58,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R239",
+   "board": "main",
+   "kind": "R",
+   "x": 280.35,
+   "y": 79.23,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R240",
+   "board": "main",
+   "kind": "R",
+   "x": 283.34,
+   "y": 76.82,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R242",
+   "board": "main",
+   "kind": "R",
+   "x": 288.74,
+   "y": 86.88,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R245",
+   "board": "main",
+   "kind": "R",
+   "x": 287.4,
+   "y": 103.47,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R246",
+   "board": "main",
+   "kind": "R",
+   "x": 286.62,
+   "y": 114.03,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R247",
+   "board": "main",
+   "kind": "R",
+   "x": 8.0,
+   "y": 107.73,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R301",
+   "board": "sub",
+   "kind": "R",
+   "x": 89.27,
+   "y": -9.39,
+   "vertical": false,
+   "value": 22000.0,
+   "model": null
+  },
+  {
+   "ref": "R302",
+   "board": "sub",
+   "kind": "R",
+   "x": 93.3,
+   "y": -5.21,
+   "vertical": true,
+   "value": 10000.0,
+   "model": null
+  },
+  {
+   "ref": "R304",
+   "board": "sub",
+   "kind": "R",
+   "x": 101.06,
+   "y": -1.23,
+   "vertical": false,
+   "value": 10000.0,
+   "model": null
+  },
+  {
+   "ref": "R313",
+   "board": "sub",
+   "kind": "R",
+   "x": 125.98,
+   "y": -14.51,
+   "vertical": false,
+   "value": 100000.0,
+   "model": null
+  },
+  {
+   "ref": "R314",
+   "board": "sub",
+   "kind": "R",
+   "x": 125.21,
+   "y": -8.54,
+   "vertical": false,
+   "value": 100000.0,
+   "model": null
+  },
+  {
+   "ref": "R317",
+   "board": "sub",
+   "kind": "R",
+   "x": 148.02,
+   "y": -19.54,
+   "vertical": false,
+   "value": 680000.0,
+   "model": null
+  },
+  {
+   "ref": "R318",
+   "board": "sub",
+   "kind": "R",
+   "x": 156.44,
+   "y": -24.94,
+   "vertical": false,
+   "value": 820.0,
+   "model": null
+  },
+  {
+   "ref": "R319",
+   "board": "sub",
+   "kind": "R",
+   "x": 156.42,
+   "y": -15.25,
+   "vertical": false,
+   "value": 39000.0,
+   "model": null
+  },
+  {
+   "ref": "R320",
+   "board": "sub",
+   "kind": "R",
+   "x": 163.89,
+   "y": -19.62,
+   "vertical": true,
+   "value": 22000.0,
+   "model": null
+  },
+  {
+   "ref": "R321",
+   "board": "sub",
+   "kind": "R",
+   "x": 145.15,
+   "y": -30.52,
+   "vertical": true,
+   "value": 100.0,
+   "model": null
+  },
+  {
+   "ref": "R322",
+   "board": "sub",
+   "kind": "R",
+   "x": 148.31,
+   "y": -30.82,
+   "vertical": true,
+   "value": 10000.0,
+   "model": null
+  },
+  {
+   "ref": "R324",
+   "board": "sub",
+   "kind": "R",
+   "x": 159.25,
+   "y": -35.28,
+   "vertical": true,
+   "value": 1000000.0,
+   "model": null
+  },
+  {
+   "ref": "R325",
+   "board": "sub",
+   "kind": "R",
+   "x": 162.13,
+   "y": -35.41,
+   "vertical": true,
+   "value": 1000000.0,
+   "model": null
+  },
+  {
+   "ref": "R326",
+   "board": "sub",
+   "kind": "R",
+   "x": 170.81,
+   "y": -35.28,
+   "vertical": false,
+   "value": 15000.0,
+   "model": null
+  },
+  {
+   "ref": "R328",
+   "board": "sub",
+   "kind": "R",
+   "x": 168.51,
+   "y": -16.1,
+   "vertical": false,
+   "value": 22000.0,
+   "model": null
+  },
+  {
+   "ref": "R329",
+   "board": "sub",
+   "kind": "R",
+   "x": 166.86,
+   "y": -5.42,
+   "vertical": true,
+   "value": 47000.0,
+   "model": null
+  },
+  {
+   "ref": "R330",
+   "board": "sub",
+   "kind": "R",
+   "x": 170.03,
+   "y": -4.99,
+   "vertical": true,
+   "value": 47000.0,
+   "model": null
+  },
+  {
+   "ref": "R331",
+   "board": "sub",
+   "kind": "R",
+   "x": 173.08,
+   "y": -5.23,
+   "vertical": true,
+   "value": 680000.0,
+   "model": null
+  },
+  {
+   "ref": "R334",
+   "board": "sub",
+   "kind": "R",
+   "x": 181.37,
+   "y": -16.38,
+   "vertical": false,
+   "value": 100.0,
+   "model": null
+  },
+  {
+   "ref": "R336",
+   "board": "sub",
+   "kind": "R",
+   "x": 183.4,
+   "y": -20.52,
+   "vertical": true,
+   "value": 1000000.0,
+   "model": null
+  },
+  {
+   "ref": "R343",
+   "board": "sub",
+   "kind": "R",
+   "x": 204.72,
+   "y": -4.27,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R344",
+   "board": "sub",
+   "kind": "R",
+   "x": 199.13,
+   "y": -0.46,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R345",
+   "board": "sub",
+   "kind": "R",
+   "x": 209.99,
+   "y": -7.64,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R350",
+   "board": "sub",
+   "kind": "R",
+   "x": 205.03,
+   "y": -34.89,
+   "vertical": true,
+   "value": 4700.0,
+   "model": null
+  },
+  {
+   "ref": "R352",
+   "board": "sub",
+   "kind": "R",
+   "x": 227.47,
+   "y": -26.57,
+   "vertical": false,
+   "value": 100.0,
+   "model": null
+  },
+  {
+   "ref": "R353",
+   "board": "sub",
+   "kind": "R",
+   "x": 237.99,
+   "y": -5.65,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R354",
+   "board": "sub",
+   "kind": "R",
+   "x": 251.12,
+   "y": -4.13,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R355",
+   "board": "sub",
+   "kind": "R",
+   "x": 263.81,
+   "y": -11.19,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R401",
+   "board": "switch",
+   "kind": "R",
+   "x": 11.43,
+   "y": 131.64,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R402",
+   "board": "switch",
+   "kind": "R",
+   "x": 10.4,
+   "y": 140.55,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R403",
+   "board": "switch",
+   "kind": "R",
+   "x": 10.32,
+   "y": 145.83,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R404",
+   "board": "switch",
+   "kind": "R",
+   "x": 10.73,
+   "y": 154.65,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R406",
+   "board": "switch",
+   "kind": "R",
+   "x": 54.38,
+   "y": 123.2,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R407",
+   "board": "switch",
+   "kind": "R",
+   "x": 65.11,
+   "y": 123.69,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R408",
+   "board": "switch",
+   "kind": "R",
+   "x": 68.37,
+   "y": 123.79,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R409",
+   "board": "switch",
+   "kind": "R",
+   "x": 71.43,
+   "y": 123.22,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R410",
+   "board": "switch",
+   "kind": "R",
+   "x": 74.48,
+   "y": 123.31,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R411",
+   "board": "switch",
+   "kind": "R",
+   "x": 80.34,
+   "y": 124.74,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R412",
+   "board": "switch",
+   "kind": "R",
+   "x": 56.87,
+   "y": 133.95,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R413",
+   "board": "switch",
+   "kind": "R",
+   "x": 60.03,
+   "y": 134.15,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R414",
+   "board": "switch",
+   "kind": "R",
+   "x": 62.95,
+   "y": 134.06,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R415",
+   "board": "switch",
+   "kind": "R",
+   "x": 65.85,
+   "y": 133.93,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R416",
+   "board": "switch",
+   "kind": "R",
+   "x": 51.94,
+   "y": 138.43,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R417",
+   "board": "switch",
+   "kind": "R",
+   "x": 66.39,
+   "y": 142.67,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R418",
+   "board": "switch",
+   "kind": "R",
+   "x": 78.19,
+   "y": 137.45,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R420",
+   "board": "switch",
+   "kind": "R",
+   "x": 120.0,
+   "y": 135.56,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R421",
+   "board": "switch",
+   "kind": "R",
+   "x": 133.21,
+   "y": 131.03,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R422",
+   "board": "switch",
+   "kind": "R",
+   "x": 144.26,
+   "y": 129.89,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R423",
+   "board": "switch",
+   "kind": "R",
+   "x": 196.79,
+   "y": 125.93,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R424",
+   "board": "switch",
+   "kind": "R",
+   "x": 227.09,
+   "y": 130.84,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R426",
+   "board": "switch",
+   "kind": "R",
+   "x": 246.65,
+   "y": 125.81,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R427",
+   "board": "switch",
+   "kind": "R",
+   "x": 260.25,
+   "y": 123.08,
+   "vertical": true,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R429",
+   "board": "switch",
+   "kind": "R",
+   "x": 273.55,
+   "y": 120.29,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R431",
+   "board": "switch",
+   "kind": "R",
+   "x": 266.66,
+   "y": 144.12,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R432",
+   "board": "switch",
+   "kind": "R",
+   "x": 266.87,
+   "y": 150.48,
+   "vertical": false,
+   "value": null,
+   "model": null
+  },
+  {
+   "ref": "R433",
+   "board": "switch",
+   "kind": "R",
+   "x": 266.74,
+   "y": 156.56,
+   "vertical": false,
+   "value": null,
+   "model": null
+  }
+ ],
+ "big": [
+  {
+   "ref": "IC1",
+   "kind": "IC",
+   "board": "main",
+   "x0": 21.41,
+   "y0": 87.16,
+   "x1": 26.61,
+   "y1": 104.47,
+   "pins": 14,
+   "notch": "N",
+   "marking": "HD14584BP"
+  },
+  {
+   "ref": "IC2",
+   "kind": "IC",
+   "board": "main",
+   "x0": 21.41,
+   "y0": 37.84,
+   "x1": 26.61,
+   "y1": 56.88,
+   "pins": 14,
+   "notch": "N",
+   "marking": "HD14013BP"
+  },
+  {
+   "ref": "IC3",
+   "kind": "IC",
+   "board": "main",
+   "x0": 57.76,
+   "y0": 37.84,
+   "x1": 62.95,
+   "y1": 56.88,
+   "pins": 14,
+   "notch": "N",
+   "marking": "HD14001BP"
+  },
+  {
+   "ref": "IC4",
+   "kind": "IC",
+   "board": "main",
+   "x0": 58.62,
+   "y0": 91.49,
+   "x1": 110.54,
+   "y1": 106.2,
+   "pins": 28,
+   "notch": "E",
+   "marking": "uPD650C-128"
+  },
+  {
+   "ref": "IC5",
+   "kind": "IC",
+   "board": "main",
+   "x0": 108.29,
+   "y0": 30.05,
+   "x1": 113.48,
+   "y1": 36.97,
+   "pins": 8,
+   "notch": "N",
+   "marking": "NJM2904D"
+  },
+  {
+   "ref": "IC6",
+   "kind": "IC",
+   "board": "main",
+   "x0": 130.44,
+   "y0": 68.99,
+   "x1": 147.75,
+   "y1": 73.32,
+   "pins": 14,
+   "notch": "W",
+   "marking": "HD14011BP"
+  },
+  {
+   "ref": "IC7",
+   "kind": "IC",
+   "board": "main",
+   "x0": 128.71,
+   "y0": 88.03,
+   "x1": 133.9,
+   "y1": 109.66,
+   "pins": 18,
+   "notch": "N",
+   "marking": "uPD444C"
+  },
+  {
+   "ref": "IC8",
+   "kind": "IC",
+   "board": "main",
+   "x0": 139.96,
+   "y0": 88.03,
+   "x1": 145.15,
+   "y1": 109.66,
+   "pins": 18,
+   "notch": "N",
+   "marking": "uPD444C"
+  },
+  {
+   "ref": "IC10",
+   "kind": "IC",
+   "board": "main",
+   "x0": 165.92,
+   "y0": 27.46,
+   "x1": 171.97,
+   "y1": 36.97,
+   "pins": 8,
+   "notch": "N",
+   "marking": "uPC4558C"
+  },
+  {
+   "ref": "IC11",
+   "kind": "IC",
+   "board": "main",
+   "x0": 168.51,
+   "y0": 61.55,
+   "x1": 181.49,
+   "y1": 64.66,
+   "pins": 8,
+   "notch": "W",
+   "marking": "AN6912"
+  },
+  {
+   "ref": "IC12",
+   "kind": "IC",
+   "board": "main",
+   "x0": 224.41,
+   "y0": 96.25,
+   "x1": 231.68,
+   "y1": 106.63,
+   "pins": 8,
+   "notch": "N",
+   "marking": "NJM2904D"
+  },
+  {
+   "ref": "IC14",
+   "kind": "IC",
+   "board": "main",
+   "x0": 222.16,
+   "y0": 24.86,
+   "x1": 227.35,
+   "y1": 31.78,
+   "pins": 8,
+   "notch": "N",
+   "marking": "NJM2904D"
+  },
+  {
+   "ref": "IC15",
+   "kind": "IC",
+   "board": "main",
+   "x0": 248.12,
+   "y0": 78.51,
+   "x1": 254.18,
+   "y1": 87.16,
+   "pins": 8,
+   "notch": "N",
+   "marking": "uPC4558C"
+  },
+  {
+   "ref": "IC16",
+   "kind": "IC",
+   "board": "main",
+   "x0": 271.48,
+   "y0": 97.54,
+   "x1": 276.67,
+   "y1": 113.98,
+   "pins": 14,
+   "notch": "N",
+   "marking": "HD14584BP"
+  },
+  {
+   "ref": "IC9",
+   "kind": "IC",
+   "board": "sub",
+   "x0": 171.97,
+   "y0": -27.49,
+   "x1": 177.17,
+   "y1": -18.84,
+   "pins": 8,
+   "notch": "N",
+   "marking": "NJM2904D"
+  },
+  {
+   "ref": "IC13",
+   "kind": "IC",
+   "board": "sub",
+   "x0": 240.76,
+   "y0": -21.87,
+   "x1": 245.96,
+   "y1": -11.48,
+   "pins": 8,
+   "notch": "N",
+   "marking": "IC13"
+  },
+  {
+   "ref": "TM1",
+   "kind": "TM",
+   "board": "main",
+   "x": 12.76,
+   "y": 109.14,
+   "d": 8.65,
+   "marking": "TM1 100KB"
+  },
+  {
+   "ref": "TM2",
+   "kind": "TM",
+   "board": "main",
+   "x": 43.05,
+   "y": 70.72,
+   "d": 8.65,
+   "marking": "TM2 220KB"
+  },
+  {
+   "ref": "TM3",
+   "kind": "TM",
+   "board": "main",
+   "x": 185.82,
+   "y": 27.97,
+   "d": 9.52,
+   "marking": "TM3 10KB"
+  },
+  {
+   "ref": "T1",
+   "kind": "T",
+   "board": "main",
+   "x0": 118.33,
+   "y0": 106.2,
+   "x1": 124.38,
+   "y1": 112.25,
+   "marking": "T1 S74230"
+  },
+  {
+   "ref": "J1",
+   "kind": "J",
+   "board": "main",
+   "x0": 2.38,
+   "y0": 4.09,
+   "x1": 24.01,
+   "y1": 31.78,
+   "marking": "HLJ0305"
+  },
+  {
+   "ref": "J2",
+   "kind": "J",
+   "board": "main",
+   "x0": 47.37,
+   "y0": 4.96,
+   "x1": 67.27,
+   "y1": 16.21,
+   "marking": ""
+  },
+  {
+   "ref": "J3",
+   "kind": "J",
+   "board": "main",
+   "x0": 214.37,
+   "y0": 4.09,
+   "x1": 221.29,
+   "y1": 17.07,
+   "marking": ""
+  },
+  {
+   "ref": "J4",
+   "kind": "J",
+   "board": "main",
+   "x0": 227.35,
+   "y0": 4.09,
+   "x1": 234.27,
+   "y1": 17.07,
+   "marking": ""
+  },
+  {
+   "ref": "J5",
+   "kind": "J",
+   "board": "main",
+   "x0": 236.0,
+   "y0": 4.09,
+   "x1": 255.04,
+   "y1": 32.65,
+   "marking": "HLJ0305"
+  },
+  {
+   "ref": "J6",
+   "kind": "J",
+   "board": "main",
+   "x0": 255.39,
+   "y0": 4.09,
+   "x1": 274.08,
+   "y1": 32.65,
+   "marking": "HLJ0305"
+  },
+  {
+   "ref": "J7",
+   "kind": "J",
+   "board": "main",
+   "x0": 274.42,
+   "y0": 4.09,
+   "x1": 284.46,
+   "y1": 14.48,
+   "marking": ""
+  },
+  {
+   "ref": "SW1",
+   "kind": "SW",
+   "board": "main",
+   "x0": 25.74,
+   "y0": 6.69,
+   "x1": 42.18,
+   "y1": 13.61,
+   "marking": ""
+  },
+  {
+   "ref": "CN1",
+   "kind": "SIP",
+   "board": "main",
+   "x0": 58.62,
+   "y0": 109.14,
+   "x1": 81.98,
+   "y1": 111.73,
+   "marking": ""
+  },
+  {
+   "ref": "CN2",
+   "kind": "SIP",
+   "board": "main",
+   "x0": 84.58,
+   "y0": 109.14,
+   "x1": 109.67,
+   "y1": 111.73,
+   "marking": ""
+  },
+  {
+   "ref": "T2",
+   "kind": "REG",
+   "board": "main",
+   "x": 288.79,
+   "y": 54.28,
+   "d": 12.11,
+   "marking": "MC102C"
+  },
+  {
+   "ref": "VR1",
+   "kind": "VRS",
+   "board": "main",
+   "x": 43.89,
+   "y": 54.16,
+   "d": 19.0,
+   "marking": "1MC"
+  },
+  {
+   "ref": "VR2",
+   "kind": "VR",
+   "board": "main",
+   "x": 87.9,
+   "y": 17.46,
+   "d": 16.8,
+   "marking": "10KB"
+  },
+  {
+   "ref": "VR3",
+   "kind": "VR",
+   "board": "main",
+   "x": 110.29,
+   "y": 17.54,
+   "d": 16.8,
+   "marking": "50KB"
+  },
+  {
+   "ref": "VR4",
+   "kind": "VR",
+   "board": "main",
+   "x": 132.49,
+   "y": 17.49,
+   "d": 16.8,
+   "marking": "50KB"
+  },
+  {
+   "ref": "VR5",
+   "kind": "VR",
+   "board": "main",
+   "x": 154.85,
+   "y": 17.36,
+   "d": 16.8,
+   "marking": "50KB"
+  },
+  {
+   "ref": "VR6",
+   "kind": "VR",
+   "board": "main",
+   "x": 177.11,
+   "y": 17.36,
+   "d": 16.8,
+   "marking": "50KB"
+  },
+  {
+   "ref": "VR7",
+   "kind": "VR",
+   "board": "main",
+   "x": 199.52,
+   "y": 17.3,
+   "d": 16.8,
+   "marking": "50KB"
+  },
+  {
+   "ref": "VR8",
+   "kind": "VRS",
+   "board": "main",
+   "x": 260.95,
+   "y": 53.61,
+   "d": 18.4,
+   "marking": "50KA"
+  },
+  {
+   "ref": "SW3",
+   "kind": "ROT",
+   "board": "main",
+   "x": 88.34,
+   "y": 53.83,
+   "d": 24.0,
+   "marking": "SRM1018"
+  },
+  {
+   "ref": "SW4",
+   "kind": "ROT",
+   "board": "main",
+   "x": 132.84,
+   "y": 53.81,
+   "d": 24.0,
+   "marking": "SRM1034"
+  },
+  {
+   "ref": "SW2",
+   "kind": "SW",
+   "board": "main",
+   "x0": 38.72,
+   "y0": 78.51,
+   "x1": 46.51,
+   "y1": 107.93,
+   "marking": "SQPR24P22S"
+  }
+ ]
+}

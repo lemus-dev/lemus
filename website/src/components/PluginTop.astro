@@ -1,10 +1,11 @@
 ---
-// The top of a plugin's page, the same on every one: its name, the downloads, the beta note and
-// the data sheet (the page adds its own rows in the "data" slot). After a download starts, once
+// The top of a plugin's page, the same on every one: its name, the downloads, a line pointing to
+// Lemus Plugin Manager, the beta note and the data sheet (the page adds its own rows in the "data" slot). After a download starts, once
 // per visitor, a dialog says it has started, how to open the unsigned installer, and offers the
 // mailing list.
 import MailForm from './MailForm.astro';
 import { assetOf, downloadLinks, platformsOf, sourceOf, type Machine } from '../data/machines';
+import { manager } from '../data/manager';
 
 interface Props {
   machine: Machine;
@@ -39,9 +40,12 @@ const rom = m.withoutRom === 'voice'
 
 <div id="download" class="dl">
 {m.release ? (
+<>
 <div class="buttons">
 {downloads.map((d, i) => <a href={d.href} class:list={['btn', { ghost: i > 0 }]} data-dl={d.os} data-file={d.file}>{d.label}</a>)}
 </div>
+{manager.release && <p class="via">Or use the <a href="/plugin-manager">Lemus Plugin Manager</a></p>}
+</>
 ) : (
 <p class="partial unreleased">Not available for download yet. The first release, a beta, is being prepared.</p>
 )}
@@ -124,6 +128,7 @@ if (dialog) {
 .version { padding: 0 8px; border: 1.5px solid var(--amber); color: var(--amber); font: 13px var(--mono); }
 .tick { color: var(--green); }
 .beta { font-size: 15px; color: var(--ink2); max-width: 34em; }
+.via { margin-top: -4px !important; font-size: 15px; color: var(--ink2); }
 
 .data { border: 2px solid var(--ink); min-width: 0; }
 .data-head { padding: 9px 16px; border-bottom: 2px solid var(--ink); background: var(--paper2); font-family: var(--display); font-weight: 700; font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; }

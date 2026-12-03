@@ -75,6 +75,12 @@ Wikimedia Commons unit (`docs/sources.md`) unless it says otherwise.
 
 ## Plan, in order
 
+**Next release: an endless tail.** Its own sequencer plays with no notes coming in, so
+`getTailLengthSeconds()` should return infinity (JUCE's kInfiniteTail; RULES.md, "The shell"):
+Bitwig's default suspend and Cubase stop calling a plugin once its tail has passed with no notes in,
+except on the selected track, and the sequencer stops for good. Found on ro-mono-303 (2026-12-03);
+one line, no sound change.
+
 1. An uncompressed recording of a real unit's hats and ride, to compare their waveforms (accuracy;
    waits on data)
 2. The MIDI velocity runs (unit 2) against OS 3.00's level = velocity / 8 (accuracy; the

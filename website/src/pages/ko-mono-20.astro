@@ -45,7 +45,7 @@ const db = (d: number) => (d < 0 ? '−' : '') + Math.abs(d).toFixed(1) + ' dB';
 <Fragment slot="data">
 <div><dt class="lbl">Filter boards</dt><dd>Rev 1 (KORG35) and Rev 2 (KLM-307), in SERVICE</dd></div>
 <div><dt class="lbl">Patch panel</dt><dd>35 jacks, with your DAW's audio into ESP or EXT SIGNAL IN</dd></div>
-<div><dt class="lbl">CPU</dt><dd>21 % of one core at 48 kHz holding a note, on an M-series Mac, all on your DAW's audio thread. Everything at once with both filters self-oscillating takes about 47 %, and once it has gone quiet the circuit sleeps and its output is exact zeros.</dd></div>
+<div><dt class="lbl">CPU</dt><dd>19 % of one core at 48 kHz holding a note, on an M-series Mac, all on your DAW's audio thread. Everything at once with both filters self-oscillating takes about 33 %, a filter at CUTOFF 10 with PEAK at 10 about 65 %, and both there at once a whole core. Once it has gone quiet the circuit sleeps and its output is exact zeros.</dd></div>
 </Fragment>
 </PluginTop>
 

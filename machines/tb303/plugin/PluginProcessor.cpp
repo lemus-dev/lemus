@@ -15,35 +15,41 @@ constexpr float kPowerOnFrom = 0.005f;
 // FULL CUT OFF (SERVICE, PARTS: VR3's law): how high the cutoff reaches at full CUT OFF (the ring at
 // full RESONANCE, no env mod), 1.2 to 3 kHz, as a unit whose CUT OFF pot has the share of its
 // track at mid rotation that gets there (TM3 still holds cutoff centre). Real units spread from
-// Din Sync's ~1.4 kHz (the measured unit's own law) to acidvoice.com's ~3.3 kHz. It ships at
-// 2.3 kHz, a typical unit's (the nominal parts give ~2.2, Whittle's typical ~2.5): the measured
-// unit is at the dark end.
-constexpr float kTopLowHz = 1200, kTopHighHz = 3000, kTopDefaultHz = 2300;
+// Din Sync's ~1.4 kHz (the measured unit's own law) to acidvoice.com's ~3.3 kHz; the nominal parts
+// give ~2.2 kHz, Whittle's typical unit ~2.5. It ships at the measured unit's own law at the
+// factory's TM3 (2.5 ms): 1.46 kHz. The measured units, trimmed slower, reach 1.37 (Din Sync's) and
+// 1.42 kHz (#275000). Model 1 shipped 2.3 kHz, which sessions saved then keep (they saved it).
+constexpr float kTopLowHz = 1200, kTopHighHz = 3000, kTopDefaultHz = 1460;
 
-// The pot law against the top it gives, at the unit's calibration: (log Hz, log share at mid),
-// Hz rising. Worked out once, on the message thread (the parameter layout asks first).
-const std::vector<std::pair<double, double>> &topLaw()
+// The pot law against the top it gives, at each model's unit: (log Hz, log share at mid), Hz
+// rising. Worked out once, on the message thread (the parameter layout asks first).
+const std::vector<std::pair<double, double>> &topLaw(int model)
 {
-	static const auto law = [] {
-		auto c = tb303::unitCalibration();
-		std::vector<double> mids{c.taperAMid}; // the unit's own law exactly, and a grid around it
-		for (double m = 0.6; m > 0.003; m *= 0.94)
-			if (std::abs(m / c.taperAMid - 1) > 0.01)
-				mids.push_back(m);
-		std::sort(mids.begin(), mids.end(), std::greater<>());
-		std::vector<std::pair<double, double>> pts;
-		for (double m : mids) {
-			c.cutoffTaperMid = m;
-			pts.push_back({std::log(tb303::fullCutOffHz(c)), std::log(m)});
+	static const auto laws = [] {
+		std::array<std::vector<std::pair<double, double>>, TB303Processor::kModelVersion> all;
+		for (int m = 1; m <= TB303Processor::kModelVersion; ++m) {
+			auto c = tb303::unitCalibration(m);
+			if (m >= 2) // at the factory's TM3 (model 1: the unit's own ring)
+				c.vcfRingHz = tb303::trims::tm3RingHz(TB303Processor::trimDefaults(m).tm3);
+			std::vector<double> mids{c.taperAMid}; // the unit's own law exactly, and a grid around it
+			for (double x = 0.6; x > 0.003; x *= 0.94)
+				if (std::abs(x / c.taperAMid - 1) > 0.01)
+					mids.push_back(x);
+			std::sort(mids.begin(), mids.end(), std::greater<>());
+			auto &pts = all[size_t(m - 1)];
+			for (double x : mids) {
+				c.cutoffTaperMid = x;
+				pts.push_back({std::log(tb303::fullCutOffHz(c)), std::log(x)});
+			}
 		}
-		return pts;
+		return all;
 	}();
-	return law;
+	return laws[size_t(std::clamp(model, 1, TB303Processor::kModelVersion) - 1)];
 }
 
-double potMidForTop(double hz)
+double potMidForTop(double hz, int model)
 {
-	const auto &law = topLaw();
+	const auto &law = topLaw(model);
 	const double x = std::log(hz);
 	if (x <= law.front().first)
 		return std::exp(law.front().second);
@@ -95,7 +101,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout TB303Processor::createLayout
 	// The service trimmers (SERVICE on the bar), as rotations; not automatable, as on the board.
 	// Each one's text is what it alone sets, from its trimmed value.
 	namespace tr = tb303::trims;
-	const tr::Trims nominal;
+	const tr::Trims nominal = trimDefaults();
 	auto trim = [](const char *id, const String &name, double def, std::function<String(double)> text) {
 		return std::make_unique<AudioParameterFloat>(
 			ParameterID{id, 1}, name, NormalisableRange<float>(0.0f, 1.0f, 0.0f), float(def),
@@ -111,7 +117,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout TB303Processor::createLayout
 	}));
 	p.push_back(trim("tm5", "TM5 Width", nominal.tm5, [](double v) { return String(1 / tr::width(v), 3) + " V/oct"; }));
 	p.push_back(trim("tm6", "TM6 CV", nominal.tm6, [](double v) { return String(5.3333 * tr::cvRef(v), 3) + " V"; }));
-	topLaw();
+	topLaw(kModelVersion);
 	NormalisableRange<float> top(kTopLowHz, kTopHighHz);
 	top.setSkewForCentre(std::sqrt(kTopLowHz * kTopHighHz)); // even in octaves along the bar
 	p.push_back(std::make_unique<AudioParameterFloat>(
@@ -207,7 +213,7 @@ double TB303Processor::tempoBpm(double knob, double rScale)
 
 tb303::trims::Trims TB303Processor::trims() const
 {
-	const tb303::trims::Trims nominal;
+	const auto nominal = trimDefaults(m_modelVersion.load());
 	const double def[6] = {nominal.tm1, nominal.tm2, nominal.tm3, nominal.tm4, nominal.tm5, nominal.tm6};
 	double v[6];
 	for (size_t i = 0; i < 6; ++i)
@@ -217,7 +223,7 @@ tb303::trims::Trims TB303Processor::trims() const
 
 bool TB303Processor::trimAtFactory(int i) const
 {
-	const tb303::trims::Trims nominal;
+	const auto nominal = trimDefaults(m_modelVersion.load());
 	const double def[6] = {nominal.tm1, nominal.tm2, nominal.tm3, nominal.tm4, nominal.tm5, nominal.tm6};
 	return std::abs(double(m_trims[size_t(i)]->load()) - def[i]) < 1e-4;
 }
@@ -265,8 +271,8 @@ void TB303Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 bool TB303Processor::calibrationChanged()
 {
 	bool changed = false;
-	for (size_t i = 0; i < 7; ++i) {
-		const float v = i < 6 ? m_trims[i]->load() : m_fullCutOff->load();
+	for (size_t i = 0; i < 8; ++i) {
+		const float v = i < 6 ? m_trims[i]->load() : i == 6 ? m_fullCutOff->load() : float(m_modelVersion.load());
 		changed = changed || v != m_lastCal[i];
 		m_lastCal[i] = v;
 	}
@@ -275,13 +281,16 @@ bool TB303Processor::calibrationChanged()
 
 void TB303Processor::applyCalibration()
 {
-	tb303::Calibration c = tb303::unitCalibration();
+	const int model = m_modelVersion.load();
+	tb303::Calibration c = tb303::unitCalibration(model);
 	const auto t = trims();
-	if (t.tm3 != trimDefaults().tm3) // at its default TM3 is the unit's ring exactly
+	if (model >= 2 || t.tm3 != trimDefaults(model).tm3) // model 1: at its default TM3 is the unit's ring exactly
 		c.vcfRingHz = tb303::trims::tm3RingHz(t.tm3);
 	c.vcoScale = tb303::trims::vcoScale(t);
 	c.tuneCents = tb303::trims::tuneCents(t);
-	c.cutoffTaperMid = potMidForTop(m_fullCutOff->load());
+	// At its default (model 2 on) FULL CUT OFF is the unit's own law exactly.
+	const float top = m_fullCutOff->load();
+	c.cutoffTaperMid = model >= 2 && std::abs(top - kTopDefaultHz) < 0.5f ? 0.0 : potMidForTop(top, model);
 	m_voice.setCalibration(c);
 	m_machine.setIrqSeconds(tb303::trims::irqSeconds(t.tm2));
 }
@@ -567,7 +576,7 @@ juce::AudioProcessorEditor *TB303Processor::createEditor()
 void TB303Processor::getStateInformation(juce::MemoryBlock &destData)
 {
 	auto state = m_params.copyState();
-	state.setProperty("model", m_modelVersion, nullptr);
+	state.setProperty("model", m_modelVersion.load(), nullptr);
 	// The board as it is: pattern RAM, the CPU and its own RAM (the selected pattern, the mode it
 	// is in), the latches. Without the ROM the CPU doesn't run: the board as the session left it.
 	const auto ram = [this] {

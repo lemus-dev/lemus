@@ -11,6 +11,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
 #include <atomic>
+#include <limits>
 
 // The TB-303: the original sequencer firmware on its CPU board model, driving the voice
 // board model. MIDI notes play the voice directly (velocity >= 100 accents, legato slides),
@@ -35,7 +36,10 @@ public:
 	bool acceptsMidi() const override { return true; }
 	bool producesMidi() const override { return false; }
 	bool isMidiEffect() const override { return false; }
-	double getTailLengthSeconds() const override { return 0.5; }
+	// Its own sequencer plays without the host's notes, so its tail is endless: hosts that stop
+	// calling a plugin once its tail has passed with no notes coming in (Bitwig's "Trust plugin"
+	// suspend, Cubase) would stop the sequencer for good. Idle, it sleeps by itself (exact zeros).
+	double getTailLengthSeconds() const override { return std::numeric_limits<double>::infinity(); }
 
 	int getNumPrograms() override { return 1; }
 	int getCurrentProgram() override { return 0; }
@@ -52,13 +56,17 @@ public:
 	// The model version a session is saved with (the state's "model"), so old projects keep their
 	// sound: a change to the model that changes the sound bumps kModelVersion and keeps the old
 	// behaviour for sessions saved with an older version. Sessions saved before there was one are 1.
-	static constexpr int kModelVersion = 1;
+	// 2 (2026-12): the knobs against their dials, the unit refitted with them (tb303::unitCalibration),
+	// TM3 at 2.5 ms and FULL CUT OFF at the measured unit's law there, 1.46 kHz (a session saved
+	// before it keeps the 2.3 kHz it saved).
+	static constexpr int kModelVersion = 2;
+	static_assert(kModelVersion == tb303::kLatestModel);
 	// With SYNC, the sequencer's gate rises about 1.6 ms after the host's grid on average: the
 	// firmware's 1.8 ms interrupt polls the clock (each step lands 0.9-2.6 ms after its edge). The
 	// plugin reports that as its latency, so the host lines the steps up with its grid, and holds
 	// MIDI back by as much (it skips the CPU), so notes stay on theirs.
 	static constexpr double kLatencySeconds = 0.0016;
-	int modelVersion() const { return m_modelVersion; }
+	int modelVersion() const { return m_modelVersion.load(); }
 	const lemus::Artwork &artwork() const { return m_artwork; }
 	void setArtwork(lemus::Artwork artwork) override { m_artwork = std::move(artwork); } // the view reads it when it's built
 
@@ -90,7 +98,16 @@ public:
 	// Whether trimmer i (0-5) is at the factory's trim: within 1e-4 of its travel counts (a host
 	// may hand a parameter back a hair off), and gives the unit's exact value.
 	bool trimAtFactory(int i) const;
-	static tb303::trims::Trims trimDefaults() { return {}; }
+	// The factory trims of a model: TM3 at a 2.5 ms ring, the slow end of the service notes' tolerance
+	// (model 1: its fitted unit's). From model 2 that is a little brighter than both measured units
+	// (2.65 and 2.8 ms): on the filter, err on the high side (decided 2026-12-03; 2.0 ms, tried
+	// first, put CUT OFF 5 ~5.5 semitones over #275000's).
+	static tb303::trims::Trims trimDefaults(int = kModelVersion)
+	{
+		tb303::trims::Trims t;
+		t.tm3 = tb303::trims::tm3For(tb303::unitCalibration(1).vcfRingHz);
+		return t;
+	}
 
 	// SERVICE view's instruments: the check points' signals, one frame per host sample, kept
 	// while the view shows them (setScopeOn). The voice stays awake meanwhile, as the real
@@ -131,8 +148,8 @@ private:
 	bool m_romOk = false;
 	lemus::Artwork m_artwork;
 	double m_rate = 44100;
-	int m_modelVersion = kModelVersion;
-	std::array<float, 7> m_lastCal{}; // the trims and FULL CUT OFF as last applied
+	std::atomic<int> m_modelVersion{kModelVersion}; // set on load (message thread), read by the audio thread
+	std::array<float, 8> m_lastCal{}; // the trims, FULL CUT OFF and the model version as last applied
 	bool calibrationChanged();
 
 	// Clock generation

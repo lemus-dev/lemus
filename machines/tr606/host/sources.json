@@ -1,0 +1,16 @@
+{
+  "tr606.lemus": {
+    "label": "lemus",
+    "plugin": "ro-drums-606",
+    "names": {
+      "ac_level": "Accent",
+      "bd_level": "Bass Drum",
+      "sd_level": "Snare Drum",
+      "tom_level": "L/H Tom",
+      "cy_level": "Cymbal",
+      "hh_level": "O/C Hihat",
+      "volume": "Volume",
+      "tempo": "Tempo"
+    }
+  }
+}

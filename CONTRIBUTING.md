@@ -216,6 +216,7 @@ Every round runs all of it, before and after. Tool paths are the machine's (`mac
 | `tools/service/check.py` | the service manual's checks |
 | `tools/compare/` | per unit, per event, against the real recordings: levels in dB, pitch in cents, times in ms |
 | A/B scenes | `host/scenes/` (synthetic, public); scenes of the real recordings against the model, sample-aligned, in the private folder; played in Lemus AB, rendered by `lemus-render` (`tools/host/README.md`) |
+| `tools/host/abscan.py` | every A/B scene with a recording, frame by frame and band by band, level-matched as Lemus AB is: the version under test against the recording and the shipped version. It flags the scenes and bands that moved away from the recording, and energy the recording doesn't have (a whistle, clicks), with when and where. Run it on every round that moves the sound, before anyone listens |
 | `auval -v aumu\|aumf <CODE> Lmus` | the AU as installed |
 
 Digital machines replace the SPICE suite with an oracle replay (bit-exact cases). Effects use

@@ -1,0 +1,102 @@
+{
+ "name": "tr606-voices",
+ "bpm": 120,
+ "beats": 28,
+ "tail": 2.5,
+ "playing": false,
+ "params": {
+  "ac_level": 1.0,
+  "volume": 0.7,
+  "bd_level": 0.7,
+  "sd_level": 0.7,
+  "tom_level": 0.7,
+  "cy_level": 0.7,
+  "hh_level": 0.7
+ },
+ "notes": [
+  {
+   "at": 0,
+   "note": 36,
+   "len": 0.1,
+   "vel": 64
+  },
+  {
+   "at": 2,
+   "note": 36,
+   "len": 0.1,
+   "vel": 127
+  },
+  {
+   "at": 4,
+   "note": 38,
+   "len": 0.1,
+   "vel": 64
+  },
+  {
+   "at": 6,
+   "note": 38,
+   "len": 0.1,
+   "vel": 127
+  },
+  {
+   "at": 8,
+   "note": 43,
+   "len": 0.1,
+   "vel": 64
+  },
+  {
+   "at": 10,
+   "note": 43,
+   "len": 0.1,
+   "vel": 127
+  },
+  {
+   "at": 12,
+   "note": 50,
+   "len": 0.1,
+   "vel": 64
+  },
+  {
+   "at": 14,
+   "note": 50,
+   "len": 0.1,
+   "vel": 127
+  },
+  {
+   "at": 16,
+   "note": 49,
+   "len": 0.1,
+   "vel": 64
+  },
+  {
+   "at": 18,
+   "note": 49,
+   "len": 0.1,
+   "vel": 127
+  },
+  {
+   "at": 20,
+   "note": 46,
+   "len": 0.1,
+   "vel": 64
+  },
+  {
+   "at": 22,
+   "note": 46,
+   "len": 0.1,
+   "vel": 127
+  },
+  {
+   "at": 24,
+   "note": 42,
+   "len": 0.1,
+   "vel": 64
+  },
+  {
+   "at": 26,
+   "note": 42,
+   "len": 0.1,
+   "vel": 127
+  }
+ ]
+}

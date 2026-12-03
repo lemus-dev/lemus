@@ -338,8 +338,8 @@ int main(int argc, char **argv)
 		check(finite, "random settings and notes stay finite and bounded");
 	}
 
-	// 6. Calibration: TM3 at the ends of the service notes' tolerance (3.0 and 2.0 ms) moves the ring
-	// at cutoff centre 0.5 ms either way from the unit's 2.5 ms.
+	// 6. Calibration: TM3 0.5 ms either side of the factory's ring (2.5 ms) moves the ring at cutoff
+	// centre 0.5 ms either way.
 	{
 		namespace tr = tb303::trims;
 		const float tm3Unit = p.params().getParameter("tm3")->getDefaultValue();
@@ -347,7 +347,8 @@ int main(int argc, char **argv)
 		const float vals[] = {0.5f, 0.5f, 1.0f, 0.0f, 0.0f, 0.0f, 0.6f, 0.0f, tm3Unit};
 		for (size_t i = 0; i < std::size(knobs); ++i)
 			p.params().getParameter(knobs[i])->setValueNotifyingHost(vals[i]);
-		const float trims[] = {float(tr::tm3For(1000 / 3.0)), tm3Unit, float(tr::tm3For(500))};
+		const double unitMs = 1000 / tr::tm3RingHz(tm3Unit);
+		const float trims[] = {float(tr::tm3For(1000 / (unitMs + 0.5))), tm3Unit, float(tr::tm3For(1000 / (unitMs - 0.5)))};
 		double hz[3];
 		for (int t = 0; t < 3; ++t) {
 			p.params().getParameter("tm3")->setValueNotifyingHost(trims[t]);
@@ -361,7 +362,7 @@ int main(int argc, char **argv)
 		}
 		// Anticlockwise lengthens the ring (lower cutoff), clockwise shortens it.
 		const double ringMs = 1000.0 / hz[1];
-		std::printf("      cutoff at centre %.0f Hz; TM3 at 3.0 / 2.0 ms %.0f / %.0f Hz\n", hz[1], hz[0], hz[2]);
+		std::printf("      cutoff at centre %.0f Hz; TM3 0.5 ms slower / faster %.0f / %.0f Hz\n", hz[1], hz[0], hz[2]);
 		check(std::abs(hz[0] * (ringMs + 0.5) / 1000 - 1) < 0.03 && std::abs(hz[2] * (ringMs - 0.5) / 1000 - 1) < 0.03,
 		      "TM3 moves the ring by 0.5 ms each way across the notes' tolerance");
 
@@ -603,6 +604,24 @@ int main(int argc, char **argv)
 	check(xml != nullptr && xml->getIntAttribute("model") == TB303Processor::kModelVersion &&
 	          q.modelVersion() == TB303Processor::kModelVersion,
 	      "the session records the model version");
+	{
+		// A session saved by model 1 (to 0.2.8) keeps model 1, and the FULL CUT OFF it saved; a new
+		// instance is the latest model at the measured unit's own FULL CUT OFF.
+		auto old = juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize()));
+		old->setAttribute("model", 1);
+		juce::MemoryBlock oldState;
+		juce::AudioProcessor::copyXmlToBinary(*old, oldState);
+		TB303Processor r(&rom);
+		check(std::abs(r.params().getRawParameterValue("fullcutoff")->load() - 1460.0f) < 1.0f,
+		      "a new instance starts at FULL CUT OFF 1.46 kHz, the measured unit's law at TM3 2.5 ms");
+		check(std::isinf(r.getTailLengthSeconds()), "an endless tail: hosts keep running its sequencer");
+		r.setStateInformation(oldState.getData(), int(oldState.getSize()));
+		check(r.modelVersion() == 1, "a session saved by model 1 stays model 1");
+		old->removeAttribute("model");
+		juce::AudioProcessor::copyXmlToBinary(*old, oldState);
+		r.setStateInformation(oldState.getData(), int(oldState.getSize()));
+		check(r.modelVersion() == 1, "a session saved before model versions is model 1");
+	}
 	juce::MemoryBlock state2;
 	q.getStateInformation(state2);
 	check(state2.getSize() > 3000, "state carries pattern memory");

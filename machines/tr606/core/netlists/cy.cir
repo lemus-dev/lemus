@@ -1,0 +1,123 @@
+* TR-606 CYMBAL, voice board (service notes p.5, grid P-U 4-17; docs/circuit/cy.md).
+* Inputs: data (the CY instrument line from the CPU board, p5 L-2, CMOS high at +B while CY is
+* on, and left high between steps), trig (the common TRIG line, p5 N-2: main board Q11's emitter, a
+* pulse as wide as the CPU's PI2, about 4.7 V unaccented and up to about 14 V accented: no separate
+* accent line), hi (IC15A, the metallic source's high band), lo (IC15B, its low band, through the "*"
+* connector). Output: out (VR6 CY LEVEL's wiper, loaded by R109 10k into the mixer's summing bus).
+* Controls: level (VR6 50KB).
+* Gate Q28/Q29 passes the trig through R141 into two envelopes: D28 charges C49, which Q35
+* follows (R183/R184, and R185/C61/R186 to the low band's VCA Q39: slow rise, long fall); D29
+* charges C47 (R165/C48), which with half of Q35's emitter (R181) feeds the high band's VCA Q38
+* through R166. Each VCA is a "swing" stage: the band drives its base through a capacitor (1M bias
+* from +15E), and the envelope's resistor feeds its collector through a diode, so the envelope node
+* carries the gated band. Q38's node is high-passed by C62, C63 and IC12B (Sallen-Key, gain 2;
+* C75/R204), Q39's by C59/C60 and Q40 (Sallen-Key follower) then low-passed by R198/C78 (R200);
+* both meet at VR6's top.
+.param d34is=2.52n c49leak=1e15 c47=1u c48=2.2u c47leak=1e15 c48leak=1e15 c61leak=1e15 c61=2.2u r181=33k r184=15k vcadis=2.52n hiscale=1 loscale=1 r204=5.6k r200=22k c78=0.0033u c64=0.0022u c65=1u r180=1meg c77=0.0022u c76=0.047u r202=1meg
+.model VCAD D(IS={vcadis} N=1.752 RS=0.568)
+* D34 (the high band's VCA) on its own: its saturation current sets where the band stops passing as
+* the envelope runs down (calibration: cy.d34is)
+.model VCAH D(IS={d34is} N=1.752 RS=0.568)
+VB15E b15e 0 15
+VDATA data 0 input data
+VTRIG trigsrc 0 input trig
+* the current this voice draws from the TRIG line, through a 1 ohm sense resistor (the board sums
+* the voices' into trig.cir's iload: TRIG's driver Q11 sags with what it supplies)
+RTRIGSENSE trigsrc trig 1
+VHI hisrc 0 input hi
+EHI hi 0 hisrc 0 {hiscale}
+VLO losrc 0 input lo
+ELO lo 0 losrc 0 {loscale}
+* gate: Q28 on with CY data pulls Q29's base down; Q29 passes the trig
+R89 data q28b 22k
+R125 q28b 0 10k
+Q28 q28c q28b 0 2SC945
+R126 q28c q29b 10k
+R127 trig q29b 4.7k
+Q29 q29c q29b trig 2SA733
+R141 q29c t 220
+* slow envelope: C49 (R163 + R164 to ground), Q35 follower
+D28 t b35 1S2473
+C49 b35 0 1u leak={c49leak}
+R163 b35 r163 1meg
+R164 r163 0 1meg
+Q35 b15e b35 e35 2SC945
+R183 e35 m 15k
+R184 m 0 {r184}
+R185 e35 f 33k
+C61 f 0 {c61} leak={c61leak}
+R186 f w 33k
+* fast envelope: C47 (R165 + C48 to ground)
+D29 t l 1S2473
+C47 l 0 {c47} leak={c47leak}
+R165 l c48 68k
+C48 c48 0 {c48} leak={c48leak}
+R166 l v 22k
+R181 m v {r181}
+* high-band VCA Q38: envelope node v, band through C65
+D34 v q38c VCAH
+C64 q38c 0 {c64}
+C65 hi q38b {c65}
+R180 b15e q38b {r180}
+Q38 q38c q38b q38e 2SC945
+R179 q38e 0 100
+* low-band VCA Q39: envelope node w, band through C76
+D35 w q39c VCAD
+C77 q39c 0 {c77}
+C76 lo q39b {c76}
+R202 b15e q39b {r202}
+Q39 q39c q39b q39e 2SC945
+R201 q39e 0 100
+* Q39's path: Sallen-Key high-pass C59/C60, R159 (to Q40's emitter), R195/R196 (base bias);
+* then C79, the R198/C78 low-pass and R200 to VR6
+C59 w x 0.0022u
+C60 x q40b 0.0022u
+R159 x e40 22k
+R196 b15e q40b 100k
+R195 q40b 0 100k
+Q40 b15e q40b e40 2SC945
+R197 e40 0 22k
+C79 e40 c79 0.01u
+R198 c79 z 47k
+C78 z 0 {c78}
+R200 z vr {r200}
+* Q38's path: C62 and C63 in series (as drawn: no other part at their junction), Sallen-Key
+* high-pass C63/C73 with R203 to IC12B's output and R207/R208 (bias), gain 1 + R205/R206 above
+* C71's corner; then R204 and C75 to VR6
+C62 v c62 0.0022u
+C63 c62 y 0.001u
+C73 y p12b 0.001u
+R203 y o12b 18k
+R207 b15e p12b 39k
+R208 p12b 0 39k
+X12B p12b n12b o12b opamp {gbw29} 1e5 {sat29} {sr29} {mid29}
+R205 n12b o12b 39k
+R206 n12b c71 39k
+C71 c71 0 1u
+R204 o12b c75 {r204}
+C75 c75 vr 1u
+* CY LEVEL (VR6 50KB, pin 3 grounded) and R109 to the mixer's summing bus, a virtual ground at
+* audio (IC14A through C56): the load
+P6 vr wiper 0 50k level
+R109 wiper 0 10k
+* Partitions (the TR-808's): the gate and both envelopes; each band's VCA (the high band's with
+* IC12B's high-pass, whose Sallen-Key loop can't take a sample's delay); the low band's path to R198;
+* the output. They meet at R166, R181 and R186 (the envelopes into the VCAs' nodes), R204 (IC12B's
+* output) and R198, each side taking the other's node voltage (a sample late where it runs first).
+* The VCAs don't sleep on their own: the band keeps swinging their bases, and one woken from a
+* stale state jolts the attack (26 dB off the whole circuit's).
+.part env in=v,w RTRIGSENSE R89 R125 Q28 R126 R127 Q29 R141 D28 C49 R163 R164 Q35 R183 R184 R185 C61
++ R186 D29 C47 R165 C48 R166 R181
+.part hi in=l,m,c75 R166 R181 EHI D34 C64 C65 R180 Q38 R179 C62 C63 C73 R203 R207 R208 X12B R205
++ R206 C71 R204
+.part lo in=f,z R186 ELO D35 C77 C76 R202 Q39 R201 C59 C60 R159 R196 R195 Q40 R197 C79 R198
+.part out in=o12b,c79 R204 C75 R198 C78 R200 P6 R109
+.control level 0.8
+.output itrig trigsrc trig
+.output out wiper
+.output b35 b35
+.output l l
+.output v v
+.output w w
+.output hp12 o12b
+.output hp40 e40

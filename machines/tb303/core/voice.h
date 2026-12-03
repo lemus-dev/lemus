@@ -44,11 +44,29 @@ struct Calibration {
 	double vcaSwing = 1;        // the BA662 output's swing either side of its bias, against the reverse-engineered chip's
 	double c13UF = 1.0;         // C13, the accent sweep's capacitor (1 uF electrolytic)
 	double vr4bOhms = 50e3;     // VR4-B, RESONANCE's second gang in the accent sweep (50k B)
+	// The knobs against their dials: each pot's track runs from <knob>DialLow to <knob>DialHigh of
+	// the knob's turn (0 and 1: the dial is the track), before its law (taperA, taperB).
+	double cutoffDialLow = 0, cutoffDialHigh = 1, resDialLow = 0, resDialHigh = 1;
+	double envModDialLow = 0, envModDialHigh = 1, decayDialLow = 0, decayDialHigh = 1;
+	double accentDialLow = 0, accentDialHigh = 1;
+	// The top of the range. ladderIMax: where Q11's saturation soft-limits the ladder current (its
+	// collector nearing node E, ~0.65 mA estimated). resLossI: a loss in the resonance loop growing
+	// with the ladder current, the loop's gain over 1 + (I / resLossI)^2 (0: none).
+	double ladderIMax = 0.65e-3, resLossI = 0;
+	double r72Ohms = 100e3;     // R72, the accent sweep's wiper into the cutoff summing node
+	// The hiss a note carries: the BA662's input noise (nV/sqrt(Hz), white; 0: none). It goes through
+	// the VCA with the signal, so it comes and goes with each note.
+	double vcaNoiseNv = 0;
 };
 
 // The unit Lemus plays: the defaults above with the trims and open part values fitted to a real
 // TB-303 (Din Sync's reference recordings, 400 notes; tools/compare/dinsync_fit.py, docs/model.md).
-inline Calibration unitCalibration()
+// `model` is the plugin's model version (plugin/PluginProcessor.h): a session keeps the unit it was
+// saved with. 1: as fitted 2026-10 (to 0.2.8). 2 (2026-12): the knobs against their dials. From
+// model 2 the plugin ships this unit with TM3 at 2.5 ms (its factory trims), not at the fitted ring
+// below; tb303render --unit is the unit as fitted.
+constexpr int kLatestModel = 2;
+inline Calibration unitCalibration(int model = kLatestModel)
 {
 	Calibration c;
 	c.vcfRingHz = 400;        // TM3 at a 2.5 ms ring, the slow end of the service tolerance
@@ -71,6 +89,37 @@ inline Calibration unitCalibration()
 	// sweep charges C13 faster and reaches as high as acidvoice.com's unit's (it was 1.3-2.3
 	// semitones short), and Din Sync's accented notes' first 150 ms come closer too.
 	c.vr4bOhms = 37.5e3;
+	if (model >= 2) {
+		// Every knob against its dial, fitted to both measured units (docs/model.md, "The knobs
+		// against their dials"): CUT OFF's, RESONANCE's and ACCENT's tracks start ~16-18 % into the
+		// knob's turn, ENV MOD's and DECAY's at once; RESONANCE's and ACCENT's end at 90 and 84 %.
+		// Refitted with them (Din Sync's 400 notes, score 4.89 -> 3.75): CUT OFF and ENV MOD's law,
+		// DECAY's, and TM3 at a 2.65 ms ring at the knob's centre (#275000: 2.7 ms).
+		c.vcfRingHz = 376.7;
+		c.taperAMid = 0.2424;
+		c.decayTaperMid = 0.178;
+		c.cutoffDialLow = 0.18;
+		c.envModDialLow = 0;
+		c.resDialLow = 0.18;
+		c.resDialHigh = 0.90;
+		c.accentDialLow = 0.16;
+		c.accentDialHigh = 0.84;
+		// The resonance near the top of the range: both measured units' whistle at 10-16 kHz (every
+		// knob 100 %) stands 4-6 dB under the schematic's, which SPICE and the model agree on, while
+		// at low cutoffs full RESONANCE matches within 0.1 dB. Fitted to Din Sync's note (score
+		// 3.75 -> 3.69); mechanism not known.
+		c.resLossI = 1.1e-3;
+		// The accent at CUT OFF 0, too dark on all three real units: refitted with Din Sync's 400 notes
+		// and both units' accents (score 3.69 -> 3.64, the accent's brightness 13.9 -> 12.7 dB RMS):
+		// the sweep's R72 14 % under its 100k, the MEG's peak 9.58 V, ENV MOD acting from the start of
+		// its turn. What is left (its 30-120 ms, 10-18 dB dark) no part on the schematic gives.
+		c.r72Ohms = 86e3;
+		c.megPeakV = 9.583;
+		// The hiss a note carries: both units' notes hiss white, 14 dB over the recordings' floor between
+		// notes (#275000; the VCA lets it through with the note), at the same level against the note on
+		// both (within 1 dB at 2-16 kHz) with 16 nV/sqrt(Hz) at the BA662's input.
+		c.vcaNoiseNv = 16;
+	}
 	return c;
 }
 

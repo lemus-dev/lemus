@@ -2,8 +2,10 @@
 import Base from '../layouts/Base.astro';
 import MailForm from '../components/MailForm.astro';
 import { getImage } from 'astro:assets';
-import { platforms } from '../data/machines';
+import { platforms, assetOf } from '../data/machines';
 import { byGroup, cardImages, cardClips } from '../data/cards';
+import { manager } from '../data/manager';
+import managerShot from '../assets/plugin-manager/list.png';
 
 // Each card's panel picture: a URL, made a WebP when it's an imported image.
 const pictures: Record<string, string> = {};
@@ -11,13 +13,23 @@ for (const g of byGroup) for (const m of g.items) {
   const img = cardImages[m.slug] ?? '/media/ro-mono-303/voice-mode.png';
   pictures[m.slug] = typeof img === 'string' ? img : (await getImage({ src: img, format: 'webp', width: 720, quality: 82 })).src;
 }
+// Lemus Plugin Manager's section: its downloads and a picture of its list.
+const mr = manager.release;
+const managerPic = await getImage({ src: managerShot, format: 'webp', width: 1200, quality: 85 });
+const managerDownloads = mr
+  ? [
+      { label: 'macOS', href: assetOf(mr, mr.mac) },
+      { label: 'Windows', href: assetOf(mr, mr.windows) },
+      ...(mr.linux ? [{ label: 'Linux', href: assetOf(mr, mr.linux) }] : []),
+    ]
+  : [];
 ---
 <Base title="Lemus · Emulations of legacy music equipment" description="Lemus is an independent project that makes free plugins of synths, drum machines and effects that aren't made any more. We're not affiliated with or endorsed by the makers of the originals. Each plugin runs its original firmware if it has any, and its circuits are modelled from the schematics. For macOS and Windows." current="home">
 <section class="sheet">
 <div class="col hero">
 <h1 class="h1">Emulations of legacy music equipment.</h1>
 <p class="lede">Lemus is an independent project that makes free plugins of synths, drum machines and effects that aren't made any more. We're not affiliated with or endorsed by the makers of the originals. Each plugin runs its original firmware if it has any, and we model its circuits from the schematics.</p>
-<div class="buttons"><a href="/download" class="btn">Download</a></div>
+<div class="buttons"><a href="/download" class="btn">Download</a>{mr && <a href="/plugin-manager" class="btn ghost">Plugin Manager</a>}</div>
 <div class="platforms">{platforms.map(([os, formats]) => <span>{os}: {formats}</span>)}</div>
 </div>
 </section>
@@ -51,6 +63,29 @@ for (const g of byGroup) for (const m of g.items) {
 </section>
 ))}
 </div>
+
+{mr && (
+<section id="plugin-manager" class="sheet">
+<div class="col sec pm">
+<h2 class="h2 tap">Plugin Manager</h2>
+<div class="pm-grid">
+<div class="pm-text">
+<p class="pm-lede">Lemus Plugin Manager installs the plugins for you, and when one has a new version it shows what changed and updates it with a click. It also shows which ROMs and artwork each plugin has found, and if you drop ROM files on its window it copies them to the right folder.</p>
+<div class="buttons">
+{managerDownloads.map((d) => <a href={d.href} class="btn">{d.label}</a>)}
+</div>
+<div class="pm-meta">
+<span class="version">{mr.version}{mr.stage && ` ${mr.stage}`}</span>
+<a href="/plugin-manager">More about it</a>
+<a href="/plugin-manager#changes">Changes</a>
+</div>
+<p class="pm-note">It's optional - every plugin keeps its own download too.</p>
+</div>
+<a href="/plugin-manager" class="pm-shot mount" tabindex="-1" aria-hidden="true"><img src={managerPic.src} alt="" width="1200" height="768" loading="lazy"></a>
+</div>
+</div>
+</section>
+)}
 
 <section id="mailing-list" class="sheet">
 <div class="col band-wrap">
@@ -117,6 +152,17 @@ audio.addEventListener('ended', () => { audio.currentTime = 0; show(); });
 .what { font-size: 16px; line-height: 1.4; }
 .clip { display: none; font: 12px var(--mono); color: var(--wire-text); }
 .playing .clip { display: block; }
+
+.pm { padding-block: 56px 72px; }
+.pm-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 32px 56px; align-items: center; }
+@media (min-width: 980px) { .pm-grid { grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); } }
+.pm-text { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.pm-lede { margin: 0; font-size: 19px; line-height: 1.5; max-width: 32em; }
+.pm-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; font-size: 15px; }
+.version { padding: 0 8px; border: 1.5px solid var(--amber); color: var(--amber); font: 13px var(--mono); }
+.pm-note { margin: 0; font-size: 15px; color: var(--ink2); }
+.pm-shot { display: block; padding: 28px; min-width: 0; }
+.pm-shot img { display: block; width: 100%; height: auto; box-shadow: 0 0 0 1.5px var(--ink), 6px 6px 0 rgba(22, 26, 38, 0.12); }
 
 .band-wrap { padding-block: 16px 88px; }
 .band { --tap-y: 38px; border: 2px solid var(--ink); background: var(--tint); padding: 22px 24px 24px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px 48px; }

@@ -1,10 +1,11 @@
 ---
-// What changed in each version of a plugin, from machines.ts, in a box that opens.
+// What changed in each version of a plugin (machines.ts) or of the Plugin Manager (manager.ts), in a
+// box that opens.
 import Fold from './Fold.astro';
 import type { Machine } from '../data/machines';
 
 interface Props {
-  machine: Machine;
+  machine: Pick<Machine, 'changes'>;
 }
 const { machine: m } = Astro.props;
 const latest = m.changes[0];

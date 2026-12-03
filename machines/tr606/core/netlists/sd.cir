@@ -1,0 +1,111 @@
+* TR-606 SNARE DRUM, main (voice) board (service notes p.5, grid D-H 3-17; docs/circuit/sd.md).
+* Inputs: data, the SD instrument line (p.5 left edge "SD", CMOS high at about +B = 6 V); trig,
+* the common TRIG line (p.5 left edge, p.4 Q11's emitter: 0 V idle, about 4.7 V during PI2's
+* pulse, up to about 14.2 V with ACCENT at AC LEVEL max; the accent reaches the voice only as the
+* TRIG level); wn, the white noise at IC10B's output pin 7 (the "(TP)", NOISE LEVEL 1 Vp-p, p.5
+* F-18), from the noise netlist; C51 couples it, so its DC level doesn't matter.
+* Output: out, VR4's wiper, loaded by R102 10k into the mix bus (IC14A's virtual ground through
+* C56; the mix netlist has R102 again). Controls: level (VR4 SD LEVEL 50k B).
+* Target revision (S/N 161000 on): R97/C110 are the EXR-P R-C network CR97 (4.7k in parallel with
+* 0.001 uF, the same values); IC10 is a uPC4558C (a JRC2904 before S/N 159500).
+* Parts the unit's calibration sets: C32/C33 (sd.c32, sd.c33) and Q17's inverse gain (sd.q17br, its
+* own model: the generic 2SC945's BR 6 holds Q17 on too hard as it lets go, so the attack sweeps
+* higher than any unit's plain hit).
+.param c32=0.027u c33=0.027u q17br=6 rdf=7.2meg
+.model Q17M NPN(IS=1.1e-14 BF=300 BR={q17br} NF=1 NR=1 VAF=110 ISE=1e-14 NE=1.5)
+VB15F b15f 0 15
+VTRIG trigsrc 0 input trig
+* the current this voice draws from the TRIG line, through a 1 ohm sense resistor (the board sums
+* the voices' into trig.cir's iload: TRIG's driver Q11 sags with what it supplies)
+RTRIGSENSE trigsrc trig 1
+VDATA data 0 input data
+VWN wn 0 input wn
+* trigger gate: Q19 on with SD data pulls Q18's base down through R95; Q18 (PNP, emitter on the
+* TRIG line) passes the common trig to node t. CR97 = R97 with C110 across it.
+R91 data q19b 22k
+R96 q19b 0 10k
+Q19 q19c q19b 0 2SC945
+R95 q18b q19c 10k
+R97 trig q18b 4.7k
+C110 trig q18b 0.001u
+Q18 t q18b trig 2SA733
+* the pulse, divided 1/11 by R98/R99 and differentiated by C34 (52 us) into IC10A's + input n,
+* biased at 15 x 47/169 = 4.17 V by R101/R113/R118 (R101 decoupled by C28)
+R98 t a 10k
+R99 a 0 1k
+C34 a n 0.0033u
+R118 n 0 47k
+R113 n c28 22k
+R101 b15f c28 100k
+C28 c28 0 47u
+* IC10A bridged T: C33/C32 .027, R112 820k bridge, centre leg R107 330 then R115 680 to ground,
+* Q17 across R115: 204.8 Hz (Q 14) with Q17 off, 358 Hz (Q 25) with it saturated; tau 22 ms.
+* RDF32/RDF33: the capacitors' own loss (a polyester film's dissipation factor, 0.4 % at the tone):
+* the tone dies away in 20.7 ms (tau) rather than 22.3; the seven units' 17.7-20.8 ms, Alex Ball's 20.8
+X10A n v o opamp {gbw} 1e5 {opsat} {sr} {mid}
+C33 v m {c33}
+RDF33 v m {rdf}
+C32 m o {c32}
+RDF32 m o {rdf}
+R112 v o 820k
+R107 m k 330
+R115 k 0 680
+Q17 k q17b 0 Q17M
+* ATTACK: Q16 (collector fed by R104 18k) charges C31 during the trig; C31 runs down R105/R114
+* and holds Q17 on for the first milliseconds, which raises the pitch
+R106 t q16b 100k
+R104 b15f q16c 18k
+Q16 q16c q16b e16 2SC945
+C31 e16 0 0.47u
+R105 e16 q17b 27k
+R114 q17b 0 47k
+* noise envelope: the trig charges C35 through R100 and D26; it runs down R120, C37, R121 to e2
+* (C38), and through D27 into the swing VCA Q30, whose base the white noise chops (R147 1M bias)
+R100 t d26a 1k
+D26 d26a e0 1S2473
+C35 e0 0 0.47u
+R120 e0 e1 27k
+C37 e1 0 0.056u
+R121 e1 e2 15k
+C38 e2 0 0.0015u
+D27 e2 x 1S2473
+C39 x 0 0.0022u
+Q30 x q30b q30e 2SC945
+R146 q30e 0 100
+R147 b15f q30b 1meg
+C51 wn q30b 0.047u
+* the noise's high-pass: C52, C58 .0018, R153 22k bootstrapped from Q32's emitter, R155/R152
+* 100k bias (7.5 V): Sallen-Key, 2.67 kHz, Q 0.75; Q32 emitter follower, R154 22k
+C52 e2 hp1 0.0018u
+C58 hp1 q32b 0.0018u
+R153 hp1 e32 22k
+R155 b15f q32b 100k
+R152 q32b 0 100k
+Q32 b15f q32b e32 2SC945
+R154 e32 0 22k
+* the sum at VR4's top: the noise through C57 .01 and R111 10k, the tone through R110 68k and C30
+C57 e32 r111a 0.01u
+R111 r111a lv 10k
+R110 o r110b 68k
+C30 r110b lv 1u
+* LEVEL (VR4 50k B) and the mix resistor R102 10k into the bus (a virtual ground at audio)
+P4 lv out 0 50k level
+R102 out 0 10k
+* Partitions: the gate and the noise envelope's first stage (D26/C35, charged straight from the
+* gate); the resonator with its pitch envelope (Q16/C31 and Q17, which bends it from the edge of
+* conduction, stay with it); the rest of the noise envelope, its swing VCA (Q30), the high-pass (Q32)
+* and the output. They meet at R98 and R106 (the gate's output into the resonator's trigger and Q16),
+* R120 (C35 into the envelope's second stage) and R110 (IC10A's output), each side taking the other's
+* node voltage (a sample late where it runs first): the gate a switch on TRIG while it passes, a
+* capacitor and an op-amp's output, which the far side barely moves.
+.part gate in=a,q16b,e1 RTRIGSENSE R91 R96 Q19 R95 R97 C110 Q18 R98 R106 R100 D26 C35 R120
+.part res in=t,r110b RDF32 RDF33 R98 R99 C34 R118 R113 R101 C28 X10A C33 C32 R112 R107 R115 Q17 R106
++ R104 Q16 C31 R105 R114 R110
+.part noise in=e0,o R120 C37 R121 C38 D27 C39 Q30 R146 R147 C51 C52 C58 R153 R155 R152 Q32 R154 C57
++ R111 R110 C30 P4 R102
+.control level 0.8
+.output itrig trigsrc trig
+.output out out
+.output res o
+.output env e2
+.output snap e32

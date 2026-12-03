@@ -86,7 +86,8 @@ cutoffs and the static tests' log-spectral distance.
 
 **Service trimmers.** The plugin's SERVICE view turns the six trimmers, each as a rotation
 (0-1, a linear track) wired so clockwise raises what the service notes measure with it
-(`core/trims.h`). Their defaults are the unit: every adjustment on spec, TM3 at the fitted 2.5 ms.
+(`core/trims.h`). Their defaults are the unit: every adjustment on spec, TM3 at 2.5 ms, the slow end
+of the tolerance (model 1's fitted unit's; model 2's fits 2.65 ms).
 
 | Trimmer | In the circuit | The model | Travel |
 |---|---|---|---|
@@ -342,6 +343,46 @@ within its part's tolerance. The real unit against its own retakes scores 2.39.
 | VR4-B (RESONANCE's accent-sweep gang, 50k B) | 50k | 37.5k | fitted to the accent sweeps (below), not the score |
 | Score | 9.76 | 4.89 | (Roland-fitted calibration: 7.11) |
 
+That is model 1 (to 0.2.8). **Model 2 (2026-12): the knobs against their dials.** On both measured
+units the knobs act later in their turn than their scales say, and the accent and resonance more
+steeply: Din Sync's ACCENT at 25 % gives no accent at all and at 75 % ~3 dB more than model 1's
+(at 50 and 100 % the same), #275000's at 30 % and 80 % the same way (`tools/compare/owner.py
+accent`, each position matched to the model's ACCENT that gives its lift over 5-150 ms); #275000's
+CUT OFF ticks fit model 1's own law once its track starts later (`owner.py cutoff`: 79 → 44 cents
+RMS). Each pot's track now runs between two points of the knob's turn (`Calibration::
+cutoffDialLow` ..., before the pot's own law), fitted with the unit refitted around them
+(`dinsync_fit.py`'s score, coordinate search):
+
+| | Model 1 | Model 2 |
+|---|---|---|
+| CUT OFF's track | 0-100 % of the turn | 18-100 % |
+| ENV MOD's | 0-100 % | 0-100 % |
+| DECAY's | 0-100 % | 0-100 % |
+| RESONANCE's | 0-100 % | 18-90 % |
+| ACCENT's | 0-100 % | 16-84 % (both units' accents; Din Sync's notes alone: 18-82 %) |
+| CUT OFF, ENV MOD (50k A): share at mid | 21.5 % | 24.2 % |
+| DECAY (1M A): share at mid | 14 % | 17.8 % |
+| TM3: ring at the knob's centre | 2.5 ms | 2.65 ms fitted (#275000: 2.80 ms); ships 2.5 ms |
+| Full CUT OFF | 1.35 kHz | 1.37 kHz fitted (#275000: 1.42 kHz); ships 1.46 kHz |
+| The resonance loop's loss at the top of the range | none | over 1 + (I_ladder / 1.1 mA)^2 |
+| R72 (the accent sweep into the cutoff) | 100k | 86k |
+| MEG peak | 9.3 V | 9.58 V |
+| BA662 input noise (the hiss a note carries) | none | 16 nV/sqrt(Hz), white |
+| Score | 4.89 | 3.68 fitted (its recordings' floor counts against the hiss) (model 1 as it shipped, 2.3 kHz: 9.88) |
+
+The loss: both units' resonance at 10-16 kHz (every knob 100 %, the envelope's sweep) stands
+4-6 dB under the schematic's, while SPICE agrees with the model there and full RESONANCE at low
+cutoffs matches Din Sync's unit within 0.1 dB. What in a real unit takes it isn't known; the loss
+is fitted to Din Sync's note and grows with the ladder current, so low cutoffs keep their
+resonance. Both units' sweep there also starts ~2 semitones above ours.
+
+Both units' TM3 sits past the service notes' 2.5 ms limit, read at the knob's centre as the notes
+set it. The plugin ships TM3 at that limit, 2.5 ms, the filter erring high (decided 2026-12-03):
+every CUT OFF ~1 semitone above the fitted unit's, full CUT OFF 1.46 kHz. The notes' own 2.0 ms,
+tried first, put CUT OFF 5 ~5.5 semitones over #275000's and sounded too bright against it.
+`tb303render --unit` is the unit as fitted. Whether the dials are the pots' travel past their tracks or the knobs' scales against the
+pots isn't known; a knob's travel measured against its scale would tell.
+
 The pot laws carry most of it. With the nominal parts every model is an octave too bright with
 CUT OFF, RESONANCE, ENV MOD and DECAY at 100 % (e.g. the resonant peak at 0.4 s: real 5.2 kHz,
 nominal 10.3 kHz), mostly from DECAY's top end: going from 75 to 100 % raises the late cutoff by
@@ -355,15 +396,17 @@ Mean difference from the real unit (saw / square):
 | | LSD | brightness 0-0.1 s | brightness 0.6-1.2 s | resonant peak | level |
 |---|---|---|---|---|---|
 | Real unit, retake | 2.5 / 2.2 dB | 41 / 60 c | 33 / 30 c | 95 / 43 c | 0.1 dB |
-| Fitted unit | 3.0 / 2.9 dB | 375 / 392 c | 184 / 174 c | 145 / 135 c | 0.8 dB |
+| Fitted unit, model 1 | 2.9 / 2.9 dB | 388 / 410 c | 184 / 174 c | 148 / 135 c | 0.8 dB |
+| Fitted unit, model 2 | 2.6 / 2.6 dB | 242 / 272 c | 84 / 94 c | 152 / 98 c | 0.4 dB |
 | Roland's software | 3.3 / 3.3 dB | 718 / 812 c | 374 / 326 c | 385 / 333 c | 1.8 / 1.6 dB |
 | Nominal parts | 4.6 / 4.7 dB | 495 / 508 c | 406 / 378 c | 619 / 513 c | 1.1 / 1.0 dB |
 
 Note by note the fitted unit is closer to the real one than Roland's software on 63 % of the
 notes for the spectrum, 76 % for early brightness, 84 % for late brightness, 88 % for the
 resonant peak and 76 % for level. Median errors: LSD 2.7 dB (Roland 2.9), late brightness 9 %
-(23 %), resonant peak 6 % (22 %), level 0.4 dB (1.4 dB). What remains: brightness in the first
-100 ms (~25 %), and the sets with the other knobs at 25 % (resonant peak ~250 cents high).
+(23 %), resonant peak 6 % (22 %), level 0.4 dB (1.4 dB). What remained in model 1: brightness in the first
+100 ms (~25 %), and the sets with the other knobs at 25 % (resonant peak ~250 cents high); model 2
+halves both (+121 cents at 25 %, −142 at 75 %).
 
 **The attack.** Measured against the same point of the waveform three periods later (so the wave
 shape cancels), the real unit's plain notes are within 1.3 dB of full level 1 ms after the sound
@@ -418,13 +461,12 @@ gives ~2.5 kHz as the typical stock maximum. Units spread this far; TM3 moves th
 law, not the top alone, so the FULL CUT OFF control (VR3 CUT OFF, under PARTS in SERVICE) sets the top,
 1.2 to 3 kHz of ring at full CUT OFF: the CUT OFF pot's share of its track at mid rotation (TM3
 holding cutoff centre) that reaches it, from a table of the model's own top against that share
-(`fullCutOffHz`), within ~1 % in the running voice. The fitted unit's law (21.5 %) gives 1.35
+(`fullCutOffHz`), within ~1 % in the running voice. Model 1's fitted law (21.5 %) gives 1.35
 kHz; Roland's software reaches ~1.8 kHz (14.3 %), the nominal parts ~2.2 kHz (8.7 %), Whittle's
 typical ~2.5 kHz (6.4 %), 3 kHz takes ~3 %. Reaching acidvoice.com's 3.3 kHz this way takes an
-extreme law; that unit is probably trimmed brighter as well. The plugin ships at 2.3 kHz, a typical
-unit's, rather than the fitted unit's 1.35 kHz, which is at the dark end of the units we know of;
-the comparisons with Din Sync's unit (and `tb303render`, which starts from the fitted unit) use
-1.35 kHz.
+extreme law; that unit is probably trimmed brighter as well. Model 1 shipped at 2.3 kHz, a
+typical unit's; model 2 ships the fitted unit's own law at TM3 2.5 ms (1.46 kHz; the
+fitted unit 1.37, #275000 1.42). `tb303render --unit` starts from the fitted unit.
 
 A lower share at mid steepens the whole upper half of the pot, not only its end: at 2.5 kHz,
 CUT OFF 60 % rings ~1040 Hz on acidvoice.com's "303_60" settings, where that unit's resonance
