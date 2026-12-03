@@ -118,6 +118,7 @@ constexpr int kLinNever = 1 << 30;
 // method's extra iterations.
 const int kPlainPorts = std::getenv("MS20_PLAIN") ? std::atoi(std::getenv("MS20_PLAIN")) : 6;
 const double kChordRatio = std::getenv("MS20_CHORD") ? std::atof(std::getenv("MS20_CHORD")) : 0.1;
+constexpr int kChordRetry = 32; // newtonT: solves that factor afresh after a failed chord step
 
 // Tools: MS20_HIST prints, at exit, each circuit's samples by how they were stepped, with their
 // Newton iterations, and why linear mode ended or couldn't start.
@@ -1544,6 +1545,32 @@ void Circuit::setLinearTolerance(double volts)
 void Circuit::load(const Netlist &netlist)
 {
 	m_net = netlist;
+	// Two diodes of one model back to back across the same nodes (a limiter in an op-amp's feedback)
+	// are one device with one port: the currents add, i = IS (e^(v/nV_T) - e^(-v/nV_T)), and their
+	// series resistances become one (the reverse diode's few nanoamps through it: nanovolts).
+	// MS20_NOPAIRS=1 (tools): as two.
+	static const bool noPairs = std::getenv("MS20_NOPAIRS") != nullptr;
+	if (!noPairs) {
+		std::vector<char> gone(m_net.elements.size(), 0);
+		for (size_t a = 0; a < m_net.elements.size(); ++a) {
+			auto &e = m_net.elements[a];
+			if (e.kind != 'D' || gone[a] || e.pair)
+				continue;
+			for (size_t b = a + 1; b < m_net.elements.size(); ++b) {
+				const auto &f = m_net.elements[b];
+				if (f.kind == 'D' && !gone[b] && !f.pair && f.model == e.model && f.nodes[0] == e.nodes[1] && f.nodes[1] == e.nodes[0]) {
+					e.pair = true;
+					gone[b] = 1;
+					break;
+				}
+			}
+		}
+		size_t k = 0;
+		for (size_t a = 0; a < m_net.elements.size(); ++a)
+			if (!gone[a])
+				m_net.elements[k++] = m_net.elements[a];
+		m_net.elements.resize(k);
+	}
 	// A diode's series resistance gets an internal node.
 	std::vector<Netlist::Element> extra;
 	for (auto &e : m_net.elements) {
@@ -1682,6 +1709,7 @@ void Circuit::load(const Netlist &netlist)
 		if (e.kind == 'D' || e.kind == 'Q' || e.kind == 'J' || e.kind == 'M' || e.kind == 'B') {
 			Device d;
 			d.model = &m_net.models.at(e.model);
+			d.pair = e.pair;
 			d.port = int(m_portPlus.size());
 			d.sign = d.model->type == Netlist::Model::Pnp || d.model->type == Netlist::Model::Pjf
 			              || d.model->type == Netlist::Model::Pmos
@@ -1837,7 +1865,7 @@ void Circuit::load(const Netlist &netlist)
 			const double vt = n * kVt;
 			m_portVt[size_t(d.port + k)] = vt;
 			m_portVcrit[size_t(d.port + k)] = vt * std::log(vt / (std::sqrt(2.0) * m.is));
-			m_portSign[size_t(d.port + k)] = d.sign;
+			m_portSign[size_t(d.port + k)] = d.pair ? 0.0 : d.sign; // 0: a pair, limited whichever way it goes
 		}
 	}
 	// the ports by how Newton limits them (newtonT): unlimited, an open collector, a limiter's input,
@@ -1869,6 +1897,7 @@ void Circuit::load(const Netlist &netlist)
 	m_dxPrev.assign(np, 0.0);
 	m_vOld.assign(np, 0.0);
 	m_vSave.assign(np, 0.0);
+	m_per.size(int(np));
 	m_iSave.assign(np, 0.0);
 	m_jac.assign(np * np, 0.0);
 	m_ra.assign(np, 0.0);
@@ -2460,6 +2489,13 @@ void Circuit::buildLevel(Level &L, bool allBackwardEuler)
 	if (m.type == Netlist::Model::Diode) {
 		double e;
 		const double x = safeExp(v[p] * d.kf, e);
+		if (d.pair) { // the reverse diode's current subtracts (each with its gmin)
+			double er;
+			const double y = safeExp(-v[p] * d.kf, er);
+			i[p] = m.is * (x - y) + 2 * kGmin * v[p];
+			jac[p * m_np + p] = m.is * (e + er) * d.kf + 2 * kGmin;
+			return;
+		}
 		i[p] = m.is * (x - 1) + kGmin * v[p];
 		jac[p * m_np + p] = m.is * e * d.kf + kGmin;
 		return;
@@ -3031,6 +3067,59 @@ void Circuit::sparseAnalyse(const std::vector<double> &S)
 	sp.zeros.assign(size_t(m_np) + 1, 0.0);
 	sp.fiLevel = nullptr;
 	sp.ok = true;
+	// the pattern's hash, and its generated code if core/sparse_gen.cpp has it (MS20_NOGEN=1, tools:
+	// the loops)
+	{
+		std::uint64_t h = 1469598103934665603ull;
+		auto mix = [&](long x) {
+			h ^= std::uint64_t(x);
+			h *= 1099511628211ull;
+		};
+		auto mixAll = [&](const auto &v) {
+			mix(long(v.size()));
+			for (auto x : v)
+				mix(long(x));
+		};
+		mix(nd);
+		mix(sp.nL);
+		mix(sp.nnz);
+		mixAll(sp.lBeg);
+		mixAll(sp.lRow);
+		mixAll(sp.uBeg);
+		mixAll(sp.updBeg);
+		mixAll(sp.upd);
+		mixAll(sp.lToF);
+		mixAll(sp.uToB);
+		mixAll(sp.fRow);
+		mixAll(sp.fCol);
+		mixAll(sp.fStart);
+		mixAll(sp.bRow);
+		mixAll(sp.bCol);
+		mixAll(sp.bStart);
+		// and the device blocks' places (the generated stamp, scatter and gather)
+		mix(m_np);
+		for (const auto &pr : sp.pairs) {
+			mix(pr.port);
+			for (int x : pr.node)
+				mix(x);
+			for (int x : pr.t)
+				mix(x);
+		}
+		mixAll(sp.pairNodes);
+		for (int di : sp.others) {
+			mix(m_devices[size_t(di)].port);
+			mix(m_devices[size_t(di)].ports);
+		}
+		mixAll(sp.stamp);
+		mixAll(sp.portP);
+		mixAll(sp.portM);
+		sp.hash = h;
+		sp.gen = nullptr;
+		static const bool noGen = std::getenv("MS20_NOGEN") != nullptr;
+		for (int g = 0; g < kSparseGenCount && !noGen; ++g)
+			if (kSparseGen[g].hash == h)
+				sp.gen = &kSparseGen[g];
+	}
 	if (kDcDebug)
 		std::fprintf(stderr, "%s: sparse Newton on %d of %d unknowns (%d ports), %d entries, %ld multiply-adds a factorisation\n", m_name.c_str(), nd, n,
 		             m_np, sp.nnz, sp.ops);
@@ -3181,6 +3270,8 @@ bool Circuit::sparseFactor(double *__restrict val, double *__restrict dinv, doub
 	// the solve's coefficients written where its passes take them, L's (lr) and U's rows over their
 	// pivots (u1: the back pass multiplies b by dinv first); with b, its forward pass done too
 	const auto &sp = m_sp;
+	if (sp.gen)
+		return sp.gen->factor(val, dinv, lr, u1, b);
 	const int nd = sp.nd, uOff = nd + sp.nL;
 	const int *lb = sp.lBeg.data(), *ub = sp.uBeg.data(), *ubeg = sp.updBeg.data(), *upd = sp.upd.data();
 	const int *lToF = sp.lToF.data(), *uToB = sp.uToB.data(), *lRow = sp.lRow.data();
@@ -3225,9 +3316,13 @@ bool Circuit::factorSparse(Level &L, double *r)
 	const double *jac = m_jac.data();
 	const int *fArg = ls.fArg.data();
 	double *K = ls.K.data();
-	copyN(ls.Y.data(), sp.nnz + 1, K);
 	// port column c of the device on ports k .. k + n - 1: factor()'s test
+	// the filter blocks: every column stamped, none tested (MS20_NOCHORDSKIP=1, tools: tested)
+	static const bool testCols = std::getenv("MS20_NOCHORDSKIP") != nullptr;
+	const bool allActive = m_chordSkipOn && !testCols;
 	auto activeCol = [&](int k, int n, int c, bool always) {
+		if (allActive)
+			return true;
 		double bound = 0;
 		bool first = true;
 		for (int q = k; q < k + n; ++q) {
@@ -3268,10 +3363,16 @@ bool Circuit::factorSparse(Level &L, double *r)
 	const int nPairs = int(sp.pairs.size());
 	// with r, the step's right side b = V^T G' r built as the blocks are (as sparseScatter)
 	double *b = r ? m_sp.b.data() : nullptr;
-	if (b)
+	static const bool noGenStamp = std::getenv("MS20_NOGENSTAMP") != nullptr; // tools: the loops
+	const bool genStamp = allActive && sp.gen && !noGenStamp;
+	if (genStamp)
+		sp.gen->stamp(K, ls.Y.data(), jac, gp, ls.gs.data(), pf, low2, b, r);
+	else
+		copyN(ls.Y.data(), sp.nnz + 1, K);
+	if (b && !genStamp)
 		for (int k = 0; k <= nd; ++k)
 			b[k] = 0;
-	for (int pi = 0; pi < nPairs; ++pi) {
+	for (int pi = 0; pi < nPairs && !genStamp; ++pi) {
 		const auto &pr = sp.pairs[size_t(pi)];
 		const int k = pr.port;
 		const double *j0 = jac + k * np, *j1 = j0 + np;
@@ -3309,6 +3410,8 @@ bool Circuit::factorSparse(Level &L, double *r)
 	double *gs = ls.gs.data();
 	const int *st = sp.stamp.data();
 	for (int di : sp.others) {
+		if (genStamp)
+			break;
 		const auto &d = m_devices[size_t(di)];
 		const int k = d.port, n = d.ports;
 		const bool always = d.model->type == Netlist::Model::Slew;
@@ -3326,7 +3429,7 @@ bool Circuit::factorSparse(Level &L, double *r)
 		}
 	}
 	ls.dense = false;
-	if (b) {
+	if (b && !genStamp) {
 		// the others' share of b
 		const int *pP = sp.portP.data(), *pM = sp.portM.data();
 		for (int di : sp.others) {
@@ -3414,6 +3517,10 @@ void Circuit::sparseScatter(const Level &L, const double *r, double *b) const
 	// b = V^T G' r
 	const auto &sp = m_sp;
 	const auto &ls = L.sp;
+	if (sp.gen) {
+		sp.gen->scatter(b, r, ls.gp.data(), ls.gs.data());
+		return;
+	}
 	const int nd = sp.nd;
 	for (int k = 0; k <= nd; ++k)
 		b[k] = 0;
@@ -3453,13 +3560,20 @@ void Circuit::sparseFinish(const Level &L, double *r, double *b) const
 	const double *dinv = ls.dinv.data();
 	for (int k = 0; k < nd; ++k)
 		b[k] *= dinv[k];
-	spRowPass(b, ls.U1.data(), sp.bRow.data(), sp.bCol.data(), sp.bStart.data(), int(sp.bRow.size()));
+	if (sp.gen)
+		sp.gen->back(b, ls.U1.data());
+	else
+		spRowPass(b, ls.U1.data(), sp.bRow.data(), sp.bCol.data(), sp.bStart.data(), int(sp.bRow.size()));
 	sparseGather(r, b);
 }
 
 void Circuit::sparseGather(double *r, double *b) const
 {
 	const auto &sp = m_sp;
+	if (sp.gen) {
+		sp.gen->gather(r, b);
+		return;
+	}
 	b[sp.nd] = 0;
 	const int nPairs = int(sp.pairs.size());
 	const int *__restrict pn = sp.pairNodes.data();
@@ -3489,7 +3603,10 @@ void Circuit::solveSparse(Level &L, double *r)
 		sparseGather(r, b);
 		return;
 	}
-	spRowPass(b, ls.Lr.data(), sp.fRow.data(), sp.fCol.data(), sp.fStart.data(), int(sp.fRow.size()));
+	if (sp.gen)
+		sp.gen->forward(b, ls.Lr.data());
+	else
+		spRowPass(b, ls.Lr.data(), sp.fRow.data(), sp.fCol.data(), sp.fStart.data(), int(sp.fRow.size()));
 	sparseFinish(L, r, b);
 }
 
@@ -3551,7 +3668,17 @@ template <int NP> bool Circuit::newtonT(Level &L, const double *p, double *v, do
 	double *r = m_r.data();
 	int *sig = m_sigPorts.data();
 	double last = 0;
-	bool fresh = false, plain = false;
+	// setChordSkip: after a solve whose chord step didn't shrink the residual tenfold, the next
+	// kChordRetry solves factor afresh from their first iteration (a KORG35 self-oscillating at its
+	// top moves too far between steps for the last factorisation; MS20_NOCHORDSKIP=1, tools: off)
+	static const bool noSkip = std::getenv("MS20_NOCHORDSKIP") != nullptr;
+	// (that first factorisation then serves the solve's later iterations as their chord, until one
+	// fails to shrink the residual: MS20_PLAINSKIP=1, tools: a fresh one every iteration instead)
+	static const bool plainSkip = std::getenv("MS20_PLAINSKIP") != nullptr;
+	const bool freshFirst = m_chordSkip > 0;
+	bool fresh = false, plain = freshFirst && plainSkip, factored = false;
+	if (m_chordSkip > 0)
+		--m_chordSkip;
 	if (m_afterControl)
 		for (int a : m_portClass[2])
 			m_dxPrev[size_t(a)] = 0;
@@ -3638,10 +3765,13 @@ template <int NP> bool Circuit::newtonT(Level &L, const double *p, double *v, do
 		// this solve gets a fresh factorisation (plain Newton).
 		// (A small system factors afresh each iteration, but its first one of a step reuses the
 		// last step's factorisation: the operating point has hardly moved.)
+		if (m_chordSkipOn && !noSkip && it > 0 && worst > kChordRatio * last && !fresh && np > kPlainPorts)
+			m_chordSkip = kChordRetry;
 		if ((it > 0 && worst > kChordRatio * last && !fresh) || (np <= kPlainPorts && it > 0))
 			plain = true;
 		last = worst;
-		if (!L.luValid || plain) {
+		if (!L.luValid || plain || (freshFirst && it == 0)) {
+			factored = true;
 			// (the sparse Newton solves the step as it factors)
 			if (!(L.sp.on ? factorSparse(L, r) : factor<NP>(L))) {
 				L.luValid = false;
@@ -3665,6 +3795,33 @@ template <int NP> bool Circuit::newtonT(Level &L, const double *p, double *v, do
 			for (int a = 0; a < np; ++a)
 				v[a] += r[a];
 			(L.sp.on ? deviceCurrentsSparse(v, i, m_jac.data()) : deviceCurrents(v, i, m_jac.data()));
+			m_stats.worstResidual = std::max(m_stats.worstResidual, stepMax);
+			return true;
+		}
+		// setStepAccept: a fresh Newton step this small is taken as the answer (Newton's error after
+		// it goes as the step squared over a junction's V_T: 1 mV leaves about 20 uV), the currents
+		// there from the Jacobian it was solved with rather than the devices again
+		double junctionStep = 0; // the largest step at a junction (the linear ports' are exact)
+		if (m_stepAccept > 0 && (fresh || factored)) {
+			for (int a : m_portClass[3])
+				junctionStep = std::max(junctionStep, std::abs(r[a]));
+			// an op-amp's input stage or output clipper moving by a twentieth of its knee or more
+			// is no small step either (a load's transient, slewing)
+			for (int a : m_portClass[2])
+				if (std::abs(r[a]) * m_portVcrit[size_t(a)] > 0.05)
+					junctionStep = 1e30;
+		}
+		if (m_stepAccept > 0 && (fresh || factored) && junctionStep < m_stepAccept) {
+			for (const auto &d : m_devices)
+				for (int a = d.port; a < d.port + d.ports; ++a) {
+					double di = 0;
+					for (int b = d.port; b < d.port + d.ports; ++b)
+						di += m_jac[size_t(a * np + b)] * r[b];
+					i[a] += di;
+				}
+			for (int a = 0; a < np; ++a)
+				v[a] += r[a];
+			m_current = false;
 			m_stats.worstResidual = std::max(m_stats.worstResidual, stepMax);
 			return true;
 		}
@@ -3710,7 +3867,9 @@ template <int NP> bool Circuit::newtonT(Level &L, const double *p, double *v, do
 			v[a] = vn;
 		}
 		for (int a : m_portClass[3]) {
-			const double s = m_portSign[size_t(a)];
+			double s = m_portSign[size_t(a)];
+			if (s == 0) // a pair: limited as the junction it is going into
+				s = v[a] + r[a] >= 0 ? 1 : -1;
 			const double vold = s * v[a];
 			v[a] = s * limitJunction(vold + s * r[a], vold, m_portVt[size_t(a)], m_portVcrit[size_t(a)], s * m_vSave[size_t(a)], m_afterControl);
 		}
@@ -3779,15 +3938,24 @@ bool Circuit::advance(int lv, const double *u)
 		m_vSave[size_t(a)] = m_v[size_t(a)];
 		m_iSave[size_t(a)] = m_i[size_t(a)];
 	}
+	// the period's guess (setPeriodicPredictor), whether or not it is used, so both are judged
+	auto &per = m_per;
+	if (per.enabled) {
+		if (lv != 0 || m_inEdge || !m_prevValid)
+			per.reset();
+		per.guessed = lv == 0 && !m_inEdge && per.prepare();
+	}
 	if (lv == 0 && !m_inEdge && m_prevValid && m_predict.use()) {
 		// Start Newton from the ports' straight-line continuation of the last two steps (a
-		// resonator's smooth swing), with the junctions limited as Newton's own steps are.
+		// resonator's smooth swing), or a period ago where that has lately guessed better, with
+		// the junctions limited as Newton's own steps are.
+		const bool byPeriod = per.guessed && per.errPeriod < per.errLine;
 		for (int a = 0; a < np; ++a) {
 			const double v = m_v[size_t(a)];
-			double vp = v + (v - m_vOld[size_t(a)]);
+			double vp = byPeriod ? per.guess[size_t(a)] : v + (v - m_vOld[size_t(a)]);
 			const double vt = m_portVt[size_t(a)];
 			if (vt > 0) {
-				const double sg = m_portSign[size_t(a)];
+				const double sg = m_portSign[size_t(a)] != 0 ? m_portSign[size_t(a)] : vp >= 0 ? 1 : -1;
 				vp = sg * limitJunction(sg * vp, sg * v, vt, m_portVcrit[size_t(a)], sg * v, false);
 			} else if (vt < 0) {
 				vp = v;
@@ -3845,6 +4013,22 @@ bool Circuit::advance(int lv, const double *u)
 					break;
 				}
 			}
+		}
+		if (per.enabled) {
+			// each guess's error at this step (weighted as Newton judges the ports), averaged
+			if (per.guessed) {
+				double eLine = 0, ePer = 0;
+				const double *w = m_portWeight.data();
+				for (int a = 0; a < np; ++a) {
+					const double v = m_v[size_t(a)];
+					eLine = std::max(eLine, std::abs(2 * m_vSave[size_t(a)] - m_vOld[size_t(a)] - v) * w[a]);
+					ePer = std::max(ePer, std::abs(per.guess[size_t(a)] - v) * w[a]);
+				}
+				constexpr double k = 1.0 / 16;
+				per.errLine += k * (eLine - per.errLine);
+				per.errPeriod += k * (ePer - per.errPeriod);
+			}
+			per.push(m_v.data());
 		}
 		copyN(m_vSave.data(), np, m_vOld.data());
 		m_prevValid = true;
@@ -4119,6 +4303,7 @@ void Circuit::setDecimation(bool on)
 
 void Circuit::retime(double ratio)
 {
+	m_per.reset(); // its history is in the old steps
 	if (!m_decim || ratio == 1.0 || m_qRing.empty())
 		return;
 	constexpr int mask = kDecimRing - 1, ys = kDecimDelay + 1;
@@ -4447,6 +4632,230 @@ void Circuit::stepSample()
 		m_uLast[size_t(k)] = m_u[size_t(k)];
 }
 
+void Circuit::Periodic::size(int ports)
+{
+	np = ports;
+	ring.assign(size_t(kRing * np), 0.0);
+	mean.assign(size_t(np), 0.0);
+	swing.assign(size_t(np), 0.0);
+	guess.assign(size_t(np), 0.0);
+	ref = -1;
+	reset();
+}
+
+void Circuit::Periodic::push(const double *v)
+{
+	double *slot = &ring[size_t((n % kRing) * np)];
+	const double *last = n > 0 ? &ring[size_t(((n - 1) % kRing) * np)] : nullptr;
+	constexpr double k = 1.0 / 64;
+	if (n == 0)
+		for (int a = 0; a < np; ++a)
+			mean[size_t(a)] = v[a];
+	for (int a = 0; a < np; ++a) {
+		mean[size_t(a)] += k * (v[a] - mean[size_t(a)]);
+		swing[size_t(a)] += k * (std::abs(v[a] - mean[size_t(a)]) - swing[size_t(a)]);
+	}
+	// the reference: the port that swings most (picked again every 256 steps)
+	if ((n & 255) == 0) {
+		int best = -1;
+		double big = 1e-4;
+		for (int a = 0; a < np; ++a)
+			if (swing[size_t(a)] > big) {
+				big = swing[size_t(a)];
+				best = a;
+			}
+		if (best != ref) {
+			ref = best;
+			crossings = 0;
+			lastCross = -1;
+			period = 0;
+		}
+	}
+	if (ref >= 0 && last) {
+		const double m = mean[size_t(ref)], p = last[ref] - m, c = v[ref] - m;
+		if (p < 0 && c >= 0) {
+			const double t = double(n - 1) + p / (p - c);
+			if (lastCross >= 0) {
+				const double T = t - lastCross;
+				if (T >= 3 && T <= kRing - 8) {
+					period = crossings >= 1 && std::abs(T - period) < 0.25 * period ? 0.7 * period + 0.3 * T : T;
+					++crossings;
+				} else {
+					crossings = 0;
+				}
+			}
+			lastCross = t;
+		}
+	}
+	std::copy(v, v + np, slot);
+	++n;
+}
+
+double Circuit::Periodic::at(int port, double x) const
+{
+	const long i = long(std::floor(x));
+	const double f = x - double(i);
+	auto y = [&](long j) { return ring[size_t((j % kRing) * np + port)]; };
+	const double y0 = y(i - 1), y1 = y(i), y2 = y(i + 1), y3 = y(i + 2);
+	return y1 + 0.5 * f * (y2 - y0 + f * (2 * y0 - 5 * y1 + 4 * y2 - y3 + f * (3 * (y1 - y2) + y3 - y0)));
+}
+
+bool Circuit::Periodic::prepare()
+{
+	// the next step (n): the last ports plus the change over the step a period before
+	if (crossings < 3 || period < 3 || double(n) < period + 4 || period + 4 > kRing - 4)
+		return false;
+	const double x1 = double(n) - period, x0 = x1 - 1; // a period before the next step, and the last
+	if (x0 - 1 < double(n - kRing + 1) || x1 + 2 > double(n - 1))
+		return false;
+	const double *last = &ring[size_t(((n - 1) % kRing) * np)];
+	// at(a, x1) - at(a, x0), the rows and the fraction found once (x0 = x1 - 1: the same fraction,
+	// the rows one back; `at` is the same sum a port at a time)
+	const long i1 = long(std::floor(x1));
+	const double f = x1 - double(i1);
+	const double *r[5];
+	for (int k = 0; k < 5; ++k)
+		r[k] = &ring[size_t((((i1 - 2 + k) % kRing) + kRing) % kRing * np)];
+	for (int a = 0; a < np; ++a) {
+		const double z0 = r[0][a], y0 = r[1][a], y1 = r[2][a], y2 = r[3][a], y3 = r[4][a];
+		const double v1 = y1 + 0.5 * f * (y2 - y0 + f * (2 * y0 - 5 * y1 + 4 * y2 - y3 + f * (3 * (y1 - y2) + y3 - y0)));
+		const double v0 = y0 + 0.5 * f * (y1 - z0 + f * (2 * z0 - 5 * y0 + 4 * y1 - y2 + f * (3 * (y0 - y1) + y2 - z0)));
+		guess[size_t(a)] = last[a] + (v1 - v0);
+	}
+	return true;
+}
+
+std::string Circuit::sparseCode(const std::string &name) const
+{
+	// sparseFactor and spRowPass's two passes for this pattern, straight through: the same
+	// operations in the same order (the generated code gives the loops' results to the bit)
+	const auto &sp = m_sp;
+	std::ostringstream o;
+	if (!sp.ok)
+		return "";
+	const int nd = sp.nd, uOff = nd + sp.nL;
+	o << "// " << m_name << ": " << nd << " unknowns, " << sp.nnz << " entries, " << sp.ops << " multiply-adds a factorisation\n";
+	o << "bool " << name << "_factor(double *__restrict val, double *__restrict dinv, double *__restrict lr, double *__restrict u1, double *__restrict b)\n{\n";
+	o << "\tbool ok = true;\n";
+	for (int k = 0; k < nd; ++k) {
+		const int ub0 = sp.uBeg[size_t(k)], nu = sp.uBeg[size_t(k) + 1] - ub0;
+		o << "\t{\n\t\tconst double piv = val[" << k << "];\n\t\tconst double inv = 1 / piv;\n\t\tdinv[" << k << "] = inv;\n";
+		for (int u = 0; u < nu; ++u)
+			o << "\t\tu1[" << sp.uToB[size_t(ub0 + u)] << "] = val[" << uOff + ub0 + u << "] * inv;\n";
+		if (sp.lBeg[size_t(k) + 1] > sp.lBeg[size_t(k)])
+			o << "\t\tconst double bk = b ? b[" << k << "] : 0.0;\n";
+		o << "\t\tdouble big = 0;\n";
+		for (int e = sp.lBeg[size_t(k)]; e < sp.lBeg[size_t(k) + 1]; ++e) {
+			o << "\t\t{\n\t\t\tconst double x = val[" << nd + e << "];\n\t\t\tbig = std::max(big, std::abs(x));\n\t\t\tconst double f = x * inv;\n";
+			o << "\t\t\tlr[" << sp.lToF[size_t(e)] << "] = f;\n\t\t\tif (b)\n\t\t\t\tb[" << sp.lRow[size_t(e)] << "] -= f * bk;\n";
+			const int t0 = sp.updBeg[size_t(e)];
+			for (int u = 0; u < nu; ++u)
+				o << "\t\t\tval[" << sp.upd[size_t(t0 + u)] << "] -= f * val[" << uOff + ub0 + u << "];\n";
+			o << "\t\t}\n";
+		}
+		o << "\t\tok = ok && std::abs(piv) > 1e-9 * big && std::isfinite(piv);\n\t}\n";
+	}
+	o << "\treturn ok;\n}\n\n";
+	auto pass = [&](const char *fn, const char *cvName, const std::vector<int> &tr, const std::vector<int> &tc, const std::vector<char> &ts) {
+		o << "void " << name << "_" << fn << "(double *__restrict b, const double *__restrict " << cvName << ")\n{\n";
+		const size_t nt = tr.size();
+		for (size_t t = 0; t < nt; ++t) {
+			if (ts[t])
+				o << "\t{\n\t\tdouble s = b[" << tr[t] << "];\n";
+			o << "\t\ts -= " << cvName << "[" << t << "] * b[" << tc[t] << "];\n";
+			if (t + 1 == nt || ts[t + 1])
+				o << "\t\tb[" << tr[t] << "] = s;\n\t}\n";
+		}
+		o << "}\n\n";
+	};
+	pass("forward", "lr", sp.fRow, sp.fCol, sp.fStart);
+	pass("back", "u1", sp.bRow, sp.bCol, sp.bStart);
+	// factorSparse's stamps with every column active, sparseScatter and sparseGather: the loops'
+	// statements with their places written in
+	const int np = m_np, nPairs = int(sp.pairs.size());
+	const int *st = sp.stamp.data(), *pP = sp.portP.data(), *pM = sp.portM.data();
+	auto pairB = [&](int pi, const char *g00, const char *g01, const char *g10, const char *g11, const int *node, int k) {
+		o << "\t\t\tconst double r0 = r[" << k << "], r1 = r[" << k + 1 << "];\n";
+		o << "\t\t\tconst double y0 = " << g00 << " * r0 + " << g01 << " * r1, y1 = " << g10 << " * r0 + " << g11 << " * r1;\n";
+		o << "\t\t\tb[" << node[0] << "] += y0 + y1;\n\t\t\tb[" << node[1] << "] -= y0;\n\t\t\tb[" << node[2] << "] -= y1;\n";
+		(void)pi;
+	};
+	auto othersB = [&](const char *ind) {
+		for (int di : sp.others) {
+			const auto &d = m_devices[size_t(di)];
+			const int k = d.port, n = d.ports;
+			for (int q = k; q < k + n; ++q) {
+				o << ind << "{\n" << ind << "\tdouble y = 0;\n";
+				for (int j = 0; j < n; ++j)
+					o << ind << "\ty += gs[" << q * 3 + j << "] * r[" << k + j << "];\n";
+				o << ind << "\tb[" << pP[q] << "] += y;\n" << ind << "\tb[" << pM[q] << "] -= y;\n" << ind << "}\n";
+			}
+		}
+	};
+	o << "void " << name << "_stamp(double *__restrict K, const double *__restrict Y, const double *__restrict jac, double *__restrict gp,\n"
+	  << "\tdouble *__restrict gs, const double *__restrict pf, const double *__restrict low2, double *__restrict b, const double *__restrict r)\n{\n";
+	o << "\tfor (int k = 0; k < " << sp.nnz + 1 << "; ++k)\n\t\tK[k] = Y[k];\n";
+	o << "\tif (b)\n\t\tfor (int k = 0; k <= " << nd << "; ++k)\n\t\t\tb[k] = 0;\n";
+	for (int pi = 0; pi < nPairs; ++pi) {
+		const auto &pr = sp.pairs[size_t(pi)];
+		const int k = pr.port;
+		const int *t = pr.t;
+		o << "\t{\n";
+		o << "\t\tconst double j00 = jac[" << k * np + k << "], j10 = jac[" << (k + 1) * np + k << "], j01 = jac[" << k * np + k + 1 << "], j11 = jac["
+		  << (k + 1) * np + k + 1 << "];\n";
+		o << "\t\tconst double *f = pf + " << 6 * pi << ";\n\t\tconst double lo = low2[" << pi << "] * 1e8;\n";
+		o << "\t\tconst bool act0 = genPairActive(f, lo, j00, j10) != 0, act1 = genPairActive(f, lo, j01, j11) != 0;\n";
+		o << "\t\tconst double g00 = act0 ? j00 : 0.0, g10 = act0 ? j10 : 0.0, g01 = act1 ? j01 : 0.0, g11 = act1 ? j11 : 0.0;\n";
+		o << "\t\tgp[" << 4 * pi << "] = g00;\n\t\tgp[" << 4 * pi + 1 << "] = g01;\n\t\tgp[" << 4 * pi + 2 << "] = g10;\n\t\tgp[" << 4 * pi + 3
+		  << "] = g11;\n";
+		o << "\t\tconst double c0 = g00 + g10, c1 = g01 + g11;\n";
+		o << "\t\tK[" << t[0] << "] += c0 + c1;\n\t\tK[" << t[1] << "] -= c0;\n\t\tK[" << t[2] << "] -= c1;\n";
+		o << "\t\tK[" << t[3] << "] -= g00 + g01;\n\t\tK[" << t[4] << "] += g00;\n\t\tK[" << t[5] << "] += g01;\n";
+		o << "\t\tK[" << t[6] << "] -= g10 + g11;\n\t\tK[" << t[7] << "] += g10;\n\t\tK[" << t[8] << "] += g11;\n";
+		o << "\t\tif (b) {\n";
+		pairB(pi, "g00", "g01", "g10", "g11", pr.node, k);
+		o << "\t\t}\n\t}\n";
+	}
+	for (int di : sp.others) {
+		const auto &d = m_devices[size_t(di)];
+		const int k = d.port, n = d.ports;
+		for (int c = k; c < k + n; ++c)
+			for (int q = k; q < k + n; ++q) {
+				const int *t = st + (q * 3 + (c - k)) * 4;
+				o << "\t{\n\t\tconst double g = jac[" << q * np + c << "];\n\t\tgs[" << q * 3 + (c - k) << "] = g;\n";
+				o << "\t\tK[" << t[0] << "] += g;\n\t\tK[" << t[1] << "] -= g;\n\t\tK[" << t[2] << "] -= g;\n\t\tK[" << t[3] << "] += g;\n\t}\n";
+			}
+	}
+	o << "\tif (b) {\n";
+	othersB("\t\t");
+	o << "\t}\n}\n\n";
+	o << "void " << name << "_scatter(double *__restrict b, const double *__restrict r, const double *__restrict gp, const double *__restrict gs)\n{\n";
+	o << "\tfor (int k = 0; k <= " << nd << "; ++k)\n\t\tb[k] = 0;\n";
+	const int *pn = sp.pairNodes.data();
+	for (int pi = 0; pi < nPairs; ++pi) {
+		const int *q = pn + 4 * pi;
+		o << "\t{\n\t\tconst double r0 = r[" << q[0] << "], r1 = r[" << q[0] + 1 << "];\n";
+		o << "\t\tconst double y0 = gp[" << 4 * pi << "] * r0 + gp[" << 4 * pi + 1 << "] * r1, y1 = gp[" << 4 * pi + 2 << "] * r0 + gp[" << 4 * pi + 3
+		  << "] * r1;\n";
+		o << "\t\tb[" << q[1] << "] += y0 + y1;\n\t\tb[" << q[2] << "] -= y0;\n\t\tb[" << q[3] << "] -= y1;\n\t}\n";
+	}
+	othersB("\t");
+	o << "}\n\n";
+	o << "void " << name << "_gather(double *__restrict r, double *__restrict b)\n{\n\tb[" << nd << "] = 0;\n";
+	for (int pi = 0; pi < nPairs; ++pi) {
+		const int *q = pn + 4 * pi;
+		o << "\t{\n\t\tconst double zx = b[" << q[1] << "];\n\t\tr[" << q[0] << "] -= zx - b[" << q[2] << "];\n\t\tr[" << q[0] + 1 << "] -= zx - b["
+		  << q[3] << "];\n\t}\n";
+	}
+	for (int di : sp.others) {
+		const auto &d = m_devices[size_t(di)];
+		for (int q = d.port; q < d.port + d.ports; ++q)
+			o << "\tr[" << q << "] -= b[" << pP[q] << "] - b[" << pM[q] << "];\n";
+	}
+	o << "}\n\n";
+	return o.str();
+}
+
 std::string Circuit::portName(int port) const
 {
 	static const char *types[] = {"D", "NPN", "PNP", "NJF", "PJF", "NMOS", "PMOS", "OTA", "CMP", "LIM", "SLEW"};
@@ -4532,6 +4941,12 @@ int Circuit::deviceWindow(const Device &d, const double *v0, const char *&why) c
 	switch (m.type) {
 	case Netlist::Model::Diode:
 		junction(p, m.is, m.n * kVt, 1, lin.zeff[size_t(p)]);
+		if (d.pair) { // either diode's error: the narrower of the two windows
+			const double lo = lin.lo[size_t(p)], hi = lin.hi[size_t(p)];
+			junction(p, m.is, m.n * kVt, -1, lin.zeff[size_t(p)]);
+			lin.lo[size_t(p)] = std::max(lo, lin.lo[size_t(p)]);
+			lin.hi[size_t(p)] = std::min(hi, lin.hi[size_t(p)]);
+		}
 		break;
 	case Netlist::Model::Npn:
 	case Netlist::Model::Pnp: {
@@ -5082,7 +5497,8 @@ template <int K> bool Circuit::relinearizeT(const Device &d, const double *v, co
 	// more than a few V_T (pnjlim's), a channel half a volt away
 	for (int q = P; q < P + k; ++q) {
 		const double vt = m_portVt[size_t(q)], dv = v[q] - lin.v0[size_t(q)];
-		if (vt > 0 && m_portSign[size_t(q)] * v[q] > m_portVcrit[size_t(q)] && m_portSign[size_t(q)] * dv > 2 * vt) {
+		const double sq = m_portSign[size_t(q)] != 0 ? m_portSign[size_t(q)] : v[q] >= 0 ? 1 : -1;
+		if (vt > 0 && sq * v[q] > m_portVcrit[size_t(q)] && sq * dv > 2 * vt) {
 			why = "past vcrit";
 			return false;
 		}
@@ -5823,6 +6239,8 @@ std::string Circuit::toSpice(const std::vector<std::vector<std::pair<double, dou
 		}
 		case 'D':
 			o << nm << " " << node(e.nodes[0]) << " " << node(e.nodes[1]) << " " << e.model << "\n";
+			if (e.pair)
+				o << nm << "_r " << node(e.nodes[1]) << " " << node(e.nodes[0]) << " " << e.model << "\n";
 			break;
 		case 'Q':
 		case 'J':

@@ -216,6 +216,7 @@ Scene Scene::load(const juce::File &file, const Templates &templates, juce::Stri
 			out.params = objectToMap(src["params"]);
 			out.gainDb = src.getProperty("gainDb", 0.0);
 			out.preroll = src.getProperty("preroll", 0.0);
+			out.channel = juce::jlimit(1, 16, int(src.getProperty("channel", 1)));
 			if (const auto clip = src["clip"]; clip.isObject()) {
 				out.clipLevel = clip.getProperty("level", 0.0);
 				out.clipBias = clip.getProperty("bias", 0.0);

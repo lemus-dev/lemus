@@ -146,9 +146,17 @@ void Machine::build()
 	m_xRamp2 = m_board.externalIndex("ramp2");
 	m_filterRate[0].cv = m_board.signalIndex("hcv");
 	m_filterRate[1].cv = m_board.signalIndex("lcv");
+	// MS20_NOPERIOD=1 (tools): Newton's first guess the straight line only
+	static const bool noPeriod = std::getenv("MS20_NOPERIOD") != nullptr;
 	for (auto &f : m_filterRate) {
 		f.index = m_board.blockIndex(f.block);
 		f.hot = false;
+		// a KORG35 near its top rings or oscillates above the band: Newton starts from a period ago
+		if (f.index >= 0 && !noPeriod)
+			m_board.setPeriodicPredictor(f.block, true);
+		// and at its top self-oscillating, the last factorisation is too far off a step later
+		if (f.index >= 0)
+			m_board.setChordSkip(f.block, true);
 	}
 	m_b6 = m_board.signalIndex("b6");
 	m_b7 = m_board.signalIndex("b7");
@@ -234,8 +242,10 @@ void Machine::start()
 	for (auto &f : m_filterRate) {
 		f.over = 1;
 		f.hold = 0;
-		if (f.hot && f.index >= 0)
+		if (f.hot && f.index >= 0) {
 			m_board.setTolerance(f.index, 0.0);
+			m_board.setStepAccept(f.block, 0.0);
+		}
 		f.hot = false;
 		m_board.setOver(f.block, 1);
 	}
@@ -277,10 +287,17 @@ void Machine::pickFilterRates(const double *v)
 		    (cv > hotCv || (f.over > 2 && cv > hotCv - (kHotCv - kHotCvLow))))
 			want = hotOver;
 		static const double hotTol = std::getenv("MS20_HOTTOL") ? std::atof(std::getenv("MS20_HOTTOL")) : kHotTolerance;
-		const bool hot = want > 2 && forced == 0;
-		if (hot != f.hot && f.index >= 0) {
+		// at 8x Newton to kFastTolerance (a KORG35 ringing above the band stays out of linear mode
+		// there), at kHotOver to kHotTolerance (improvements.md, 2026-12-01)
+		const bool hot = want >= 2 && forced == 0;
+		if ((hot != f.hot || (hot && want != f.over)) && f.index >= 0) {
 			f.hot = hot;
-			m_board.setTolerance(f.index, hot ? hotTol : 0.0);
+			static const double tol8 = std::getenv("MS20_TOL8") ? std::atof(std::getenv("MS20_TOL8")) : kFastTolerance;
+			m_board.setTolerance(f.index, !hot ? 0.0 : want > 2 ? hotTol : tol8);
+			// and a fresh Newton step under kFastAccept (kHotAccept) at a junction ends the solve
+			static const double acc8 = std::getenv("MS20_ACC8") ? std::atof(std::getenv("MS20_ACC8")) : kFastAccept;
+			static const double acc16 = std::getenv("MS20_ACC16") ? std::atof(std::getenv("MS20_ACC16")) : kHotAccept;
+			m_board.setStepAccept(f.block, !hot ? 0.0 : want > 2 ? acc16 : acc8);
 		}
 		if (want != f.over) {
 			f.over = want;

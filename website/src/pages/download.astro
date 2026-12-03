@@ -2,13 +2,13 @@
 import Base from '../layouts/Base.astro';
 import Stub from '../components/Stub.astro';
 import Prerelease from '../components/Prerelease.astro';
-import { machines, downloadLinks, platforms, sourceOf } from '../data/machines';
+import { machines, downloadLinks, platformsOf, sourceOf } from '../data/machines';
 import { manager } from '../data/manager';
 ---
-<Base title="Download · Lemus" description="Download Lemus plugins for macOS and Windows. Each machine is a separate, free plugin." current="download">
+<Base title="Download · Lemus" description="Download Lemus plugins for macOS, Windows and Linux. Each machine is a separate, free plugin." current="download">
 <Stub heading="Download">
 <p>Lemus plugins are free. Each machine is a separate plugin.</p>
-{manager.release && <p><a href="/plugin-manager">Lemus Plugin Manager</a> installs, updates and removes them all, for macOS and Windows. It's optional.</p>}
+{manager.release && <p><a href="/plugin-manager">Lemus Plugin Manager</a> installs, updates and removes them all, for macOS, Windows and Linux. It's optional.</p>}
 <ul class="machines">
 {machines.map((m) => {
   const links = downloadLinks(m);
@@ -23,10 +23,11 @@ import { manager } from '../data/manager';
 <div class="buttons">
 <a href={links.mac} class="btn">macOS</a>
 <a href={links.windows} class="btn">Windows</a>
+{links.linux && <a href={links.linux} class="btn">Linux</a>}
 </div>
 <div class="meta">
 <span>Version {m.release.version}{m.release.stage && ` ${m.release.stage}`}, source: <a href={sourceOf(m.release)}>{m.release.tag} on GitHub</a> (GNU AGPLv3)</span>
-{platforms.map(([os, formats]) => <span>{os}: {formats}</span>)}
+{platformsOf(m.release).map(([os, formats]) => <span>{os}: {formats}</span>)}
 </div>
 <Prerelease release={m.release} />
 </>
@@ -46,6 +47,10 @@ import { manager } from '../data/manager';
 <div>
 <h3 class="h3">Windows</h3>
 <p>Copy the .vst3 folder to your VST3 folder (C:\Program Files\Common Files\VST3 by default, or any folder your DAW scans) and rescan plugins in your DAW. The .exe is the standalone app. Nothing is signed yet: keep the download if the browser warns, and choose More info › Run anyway if SmartScreen stops the app.</p>
+</div>
+<div>
+<h3 class="h3">Linux</h3>
+<p>Unpack the archive, then copy the .vst3 folder to ~/.vst3 or the .lv2 folder to ~/.lv2, whichever your DAW loads, and rescan plugins. The file named after the plugin is the standalone app, and it runs from anywhere. It needs a 64-bit PC with Ubuntu 22.04, Debian 12, Fedora 36 or anything newer.</p>
 </div>
 <p>Windows releases are to be signed with free code signing provided by <a href="https://signpath.io">SignPath.io</a>, certificate by <a href="https://signpath.org">SignPath Foundation</a>: see the <a href="/code-signing">code signing policy</a>.</p>
 <p>ROM images aren't included: see <a href="/support#rom">Support</a>.</p>

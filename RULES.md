@@ -54,6 +54,17 @@ another plugin, add a rule here or sharpen the one that covers it.
   Users read "the measured unit".
 - At the default knobs a DAW's level comes out about level: measure in against out on the factory
   programs (al-fx-quad's unity INPUT left them 7-17 dB under, reported as no sound).
+- The level standard (from 2026-12-01, for new machines; a released one keeps its level until it
+  is changed on purpose with a `kModelVersion` bump): 0 VU = -18 dBFS (EBU R68). An instrument: a
+  four-note chord of its default sound (C4 E4 G4 C5, velocity 100) at about -18 dBFS RMS over the
+  chord's first second, peaks around -6 dBFS; a drum machine: its default kit's loudest voice by
+  peak at its default level, peaks around -6 dBFS (on the SP-12 the loudest by peak and by RMS
+  differ). A monophonic instrument: one note of its default sound (C4, velocity 100) at about -18
+  dBFS RMS over its first second. The unit's own levels between its patches, voices and controls
+  are kept, and its other outputs (channel jacks, a metronome out) keep their level against the
+  main output, even where one hit there goes over 0 dBFS (the SP-12's jacks are 13 dB hotter than
+  its mix). An effect: unity at the default knobs, a nominal input at -18 dBFS. Denser playing may
+  go over 0 dBFS (floating point: nothing clips before the DAW's master).
 - Defaults decide what users meet first: sync on by default made the 303 play whenever the host did.
 - A firmware sequencer under host sync reports its step lag as latency and holds host MIDI back to
   match (the 303, 808, 909, 101).
@@ -117,9 +128,15 @@ another plugin, add a rule here or sharpen the one that covers it.
 - Lemus AB and lemus-render ask for stereo on every output bus, and a plugin that accepts gets its
   aux buses switched on: where plugging a jack takes its channel out of the mix, accept only mono or
   disabled there, or the main output goes silent (em-drums-12).
+- A processor writes every channel of the buffer each block, zeroing the ones it has nothing for:
+  a host can hand over channels of output buses that are off, and left alone they carry whatever
+  was in memory (1e35 in lemus-render's aux channels, ro-drums-707).
 
 ### Circuits and solvers
 
+- Raising a machine's level can break checks that bound peaks by full scale: they assumed 0 dBFS
+  sat at the output's rails. Bound blow-up checks (corners) by the rails in volts instead
+  (ob-poly-1000).
 - An unconverged solve is silent in every check that compares: count convergence and check the
   corners nobody recorded with `<id>corners` (ro-mono-101's VCF self-oscillation came out as white
   noise, golden renders included).
@@ -153,7 +170,21 @@ another plugin, add a rule here or sharpen the one that covers it.
   CUTOFF 10 locked at 8, 7 and 6 steps a period at 8x from PEAK 9.25, 0.5-5.7 dB under).
 - Where the step size sets the error, a Newton tolerance far under it buys nothing: measure the two
   apart and loosen Newton in that region only (ko-mono-20's LPF at 16x near its top: 10 uV to 3 mV
-  moved the level under 0.05 dB and took 19 % of the instructions).
+  moved the level under 0.05 dB and took 19 % of the instructions). Check the bands under the note
+  too: the error Newton leaves builds up in the capacitors as low-frequency content (ko-mono-20's
+  8x zone: 0.3 mV put it 25 dB under the note, 0.1 mV 50 dB).
+- While a circuit rings or self-oscillates steadily, start Newton from a period ago (the ports'
+  period from their crossings, moved by the last step's change), kept only while it guesses better
+  than the straight line; and after a chord step fails, factor afresh for a while (ko-mono-20's
+  KORG35s at their tops: 25-31 % fewer instructions with generated straight-line LU code).
+- Before simplifying a circuit for speed, freeze its devices group by group at a fine step against
+  the full one: what keeps the sound may leave most of the cost (ko-mono-20's KORG35: exact with its
+  buffer, CV summer and gain stage's output clipper linear, +4 dB with its cutoff transistors; the
+  9 live ports cost as much as the 18).
+- A block stepped faster than the rate it hands its outputs on at low-passes them over its steps
+  first, never a bare sample of the steps: what it makes above the band folds back (ko-mono-20's HPF
+  oscillating at 51 kHz: the fourth harmonic folded to a 12 kHz whistle 25 dB over the note, in the
+  64x reference solve too). Render a suspect patch at 4x the output rate to see what is really there.
 - Before judging a solver change against a pitch bar in ppm, see what nudging Newton's own tolerance
   does to it: a change of path moves the measure (ro-drums-909's VCOs moved 10.9 ppm for 1 %).
 - Cut a circuit into `.part` partitions only at a resistor whose far node something holds (a
@@ -179,6 +210,8 @@ another plugin, add a rule here or sharpen the one that covers it.
   own rate, by level envelope at the host's (al-drums-16).
 - Prefer MAME's ROM set over other dumps of the same chip (the HR-16's other U16 dump had 13 bad
   bytes at 64 KB bank boundaries).
+- An HD44780 in 2-line mode counts its address 27h → 40h and 67h → 00h (and back): an OS that
+  writes both lines in one run of 80 leaves line 2 stale otherwise (ko-digital-1, ev-fx-3000).
 
 ### Measuring and references
 

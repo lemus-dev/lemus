@@ -37,7 +37,8 @@ async function assetsOf(tag: string) {
 async function downloadsOf(r: Release) {
   const assets = await assetsOf(r.tag);
   const out: Record<string, Download> = {};
-  for (const [system, file] of [['mac', r.mac], ['windows', r.windows]] as const) {
+  for (const [system, file] of [['mac', r.mac], ['windows', r.windows], ['linux', r.linux]] as const) {
+    if (!file) continue;
     const a = assets.get(file);
     if (a) out[system] = { url: assetOf(r, file), ...a };
   }

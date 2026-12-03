@@ -22,12 +22,12 @@ juce::AudioProcessor::BusesProperties LemusProcessor::buses()
 	auto b = kInstrument ? BusesProperties().withOutput("Output", stereo, true)
 	                     : BusesProperties().withInput("Input", stereo, true).withOutput("Output", stereo, true);
 #ifdef LEMUS_MACHINE
-	// a machine's own plugin: its other outputs too, and an instrument's side-chain input
-	// (MachineInfo::outputs, sideChain)
+	// a machine's own plugin: its other outputs too, and its side-chain input (MachineInfo::outputs,
+	// sideChain)
 	if (const auto *info = lemus::findMachine(LEMUS_MACHINE)) {
 		for (const auto &name : info->outputs)
 			b = b.withOutput(name, info->stereoOutputs ? stereo : juce::AudioChannelSet::mono(), false);
-		if (kInstrument && info->sideChain.isNotEmpty())
+		if (info->sideChain.isNotEmpty())
 			b = b.withInput(info->sideChain, stereo, false);
 	}
 #endif
@@ -86,6 +86,12 @@ bool LemusProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const
 				return false;
 		return true;
 	}
+	// an effect's side-chain (MachineInfo::sideChain): off, mono or stereo
+	for (int b = 1; b < layouts.inputBuses.size(); ++b) {
+		const auto &set = layouts.inputBuses.getReference(b);
+		if (!set.isDisabled() && set != juce::AudioChannelSet::mono() && set != juce::AudioChannelSet::stereo())
+			return false;
+	}
 	const auto in = layouts.getMainInputChannelSet();
 #ifdef LEMUS_MACHINE
 	// a machine's own plugin: mono in, stereo out too where the machine takes it
@@ -143,11 +149,11 @@ void LemusProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		m->processBlock(buffer, midi);
 		return;
 	}
-	// Empty instance: an effect passes its input through (a mono input to both sides), an
-	// instrument is silent.
-	const int from = kInstrument ? 0 : getTotalNumInputChannels();
+	// Empty instance: an effect passes its main input through (a mono input to both sides), an
+	// instrument is silent; the rest (a side-chain's channels) is zeroed.
+	const int from = kInstrument ? 0 : getMainBusNumInputChannels(), outs = getMainBusNumOutputChannels();
 	for (int ch = from; ch < buffer.getNumChannels(); ++ch) {
-		if (from == 1)
+		if (from == 1 && ch < outs)
 			buffer.copyFrom(ch, 0, buffer, 0, 0, buffer.getNumSamples());
 		else
 			buffer.clear(ch, 0, buffer.getNumSamples());

@@ -23,11 +23,12 @@ under "Known differences" below, and `docs/improvements.md` has the details.
   Rev 1. Its limiter diodes, two resonance trims and VCA drive come from that recording (they're
   not printed or have no procedure), and with them its scream matches within 2 dB band by band.
 - **CPU.** We measure at 48 kHz on an M-series Mac (`ms20bench`), on one thread. A held note takes
-  about 22 % of a core, and the heaviest workload, everything at once with both filters
-  self-oscillating, about 48 %. The Rev 2 takes about 44 %. A note's start costs most: the worst
-  64-sample block takes 0.7-1.1 of its own time, a 128-sample one at most 0.8. The one place it
-  can't keep up is the LPF near the top of its CUTOFF with PEAK high (CUTOFF 9.5-10, PEAK 8-10),
-  which takes 0.6-2 cores on its own, so expect crackles there for now.
+  about 20 % of a core, and the heaviest workload, everything at once with both filters
+  self-oscillating, about 33 %. The Rev 2 takes about 37 %. A note's start costs most: the worst
+  64-sample block takes 0.7-1.0 of its own time, a 128-sample one at most 0.8. A filter at the top
+  of its CUTOFF with PEAK up rings above the audio band and costs more: a held note takes 40-70 % of
+  a core with one filter there, about one core with both at CUTOFF and PEAK 10, so expect crackles
+  there with small buffers.
 
 ### Known differences
 

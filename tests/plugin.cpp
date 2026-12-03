@@ -171,6 +171,64 @@ juce::CallOutBox *findCallOut(juce::Component &c)
 	return nullptr;
 }
 
+// Logic and GarageBand send an instrument about 420 bytes of tuning SysEx at every Play (a master
+// fine tuning and a MIDI tuning dump, universal real time). A firmware fed host MIDI through a UART
+// at MIDI speed takes 0.32 ms a byte, so unless SysEx not for the machine is dropped first the
+// first notes come about 130 ms late (RULES.md; the TR-909's forum t/67, ob-poly-1000 before
+// release). Two fresh instances from the private ROM folder, rendered offline: a note alone, and the
+// same note just after such a dump; the note may not move by 5 ms.
+void testSysExAtPlay()
+{
+	if (!LemusProcessor::kInstrument)
+		return; // an effect has no note to time
+	std::printf("\nA host's SysEx at Play\n");
+	lemus::romfolder::setOverride(juce::File(juce::String(LEMUS_PRIVATE_DIR) + "/roms"));
+	lemus::setRomPromptAnswered(kId, true); // kept in memory: the ROM folder is overridden
+	auto onset = [](bool sysex, int channel) {
+		LemusProcessor p;
+		if (p.machine() == nullptr)
+			return -2;
+		p.setNonRealtime(true); // as a bounce: a firmware booting on its own thread is waited for
+		MidiEvents ev;
+		if (sysex) {
+			std::vector<uint8_t> dump(418, 0x10);
+			dump[0] = 0x7f, dump[1] = 0x7f, dump[2] = 0x08; // all devices, MIDI tuning standard
+			ev.push_back({kAfterPowerOn, juce::MidiMessage::createSysExMessage(dump.data(), int(dump.size()))});
+		}
+		ev.push_back({kAfterPowerOn, juce::MidiMessage::noteOn(channel, 48, uint8_t(100))});
+		ev.push_back({kAfterPowerOn + int(kRate / 2), juce::MidiMessage::noteOff(channel, 48)});
+		juce::AudioBuffer<float> silence(2, int(kAfterPowerOn + kRate));
+		silence.clear();
+		const auto out = render(p, silence, ev);
+		float top = 0;
+		for (int c = 0; c < out.getNumChannels(); ++c)
+			top = std::max(top, out.getMagnitude(c, kAfterPowerOn, out.getNumSamples() - kAfterPowerOn));
+		if (top < 0.01f)
+			return -1;
+		for (int i = kAfterPowerOn; i < out.getNumSamples(); ++i)
+			for (int c = 0; c < out.getNumChannels(); ++c)
+				if (std::fabs(out.getSample(c, i)) > 0.1f * top)
+					return i - kAfterPowerOn;
+		return -1;
+	};
+	// channel 1, or 10 for a machine that listens there only as it ships (the TR-707: OMNI off)
+	int channel = 1;
+	int plain = onset(false, channel);
+	if (plain == -2) {
+		std::printf("  (skipped: no ROMs for %s in the private folder)\n", kId.toRawUTF8());
+		return;
+	}
+	if (plain == -1) {
+		channel = 10;
+		plain = onset(false, channel);
+	}
+	const int after = onset(true, channel);
+	const auto ms = [](int n) { return n < 0 ? juce::String("none") : juce::String(n * 1000.0 / kRate, 1) + " ms"; };
+	check(plain >= 0 && after >= 0 && std::abs(after - plain) < int(0.005 * kRate),
+	      "a 420-byte tuning SysEx just before a note doesn't delay it (note 48, channel " + juce::String(channel) + ": " + ms(plain) +
+	          ", after the SysEx " + ms(after) + ")");
+}
+
 // The host closes the window with a call-out open (About, State, ROMs) the way JUCE's AU wrapper
 // does: its holder deletes every component still in it, the editor and anything else. A call-out
 // launched into that window with launchAsynchronously is a member of its callback, not a heap object
@@ -227,6 +285,7 @@ int main(int argc, char **argv)
 	testRomTexts();
 	testOutputs();
 	testSessions();
+	testSysExAtPlay();      // it and the next point the ROM folder at the private one
 	testCloseWithCallOut(); // last: it points the ROM folder at the private one
 	finish();
 	return g_failures == 0 ? 0 : 1;

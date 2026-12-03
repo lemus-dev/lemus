@@ -19,11 +19,26 @@ found it, and what is planned. "Real" is a Rev 1 unit (two KORG35s) unless it sa
   on the cutoff. Another unit (QjZgZodB614, scene 31, a square at PEAK 9.9) is pulled about as
   often as ours. Waits on data: another Rev 1 unit's LPF self-oscillating over the oscillators with
   vibrato, to tell this unit from the circuit.
+- **A filter self-oscillating above the band, over a note** (2026-12-03). With CUTOFF near 10 and
+  PEAK up, a KORG35 oscillates at 30-51 kHz and the note pulls it: onto one of the note's harmonics
+  (clean: -70 to -100 dBFS between the harmonics), onto a half or a third of one (lines at
+  (k + 1/2) f0), or not at all (its sidebands f_osc +- k f0 reach into the band, -40 to -60 dBFS
+  under a note at -20 to -50). Which of these a setting gets moves with anything: the step (8x, 16x,
+  32x, 64x and 128x each give their own map; 32x and 64x differ by 20 dB at single settings, in
+  both directions), PEAK by a tenth, the rate. No step size converges to one answer, so there is
+  none to match; a real unit's would move with its temperature. Measured on a held C4 at 48 kHz
+  (`ms20bench` with `MS20_CUSTOM`, `MS20_FILTER_OVER`): LPF CUTOFF 9.5 PEAK 10 -40 dBFS at 8x and
+  16x, -72 to -78 from 32x up; LPF CUTOFF 8 PEAK 8 -50 at 8x, -34 at 32x; HPF CUTOFF 10 PEAK 6 -57
+  at 8x, -71 at 16x, -79 at 32x, -61 at 64x. Both filters at 10/10 (a patch at -60 dBFS): 7-10 dB
+  more below 200 Hz at 16x than from 32x up (-81 against -88 to -91 dBFS), not the tolerance's
+  (1e-3 to 1e-5 V the same). Waits on data: a real unit's held note at these settings (the 96 kHz
+  recording asked for).
 - **Device noise in the filters.** The KORG35s have none here. Self-oscillating alone
   (t8t17yEHHUQ, scene 46) the real line has a noise skirt 35-50 dB over ours: -50 dB at +-2 %,
   -61 to -67 dB at +-5 %, -73 to -84 dB at +-20 %. Noise of 1.4 pA/rtHz into C28's node (or
   35 nV/rtHz at IC11a's input) gives that skirt (circuitrun, 2026-11-25); it moves neither the pull
-  above nor any level. Plan item 2.
+  above nor any level. Tried as a fixed current 2026-12-03 and not kept (Tried and dropped): right at
+  that one setting only. Waits on data (Plan 1b).
 - **Units' filter trims.** At mid settings our HPF rings 0.3-0.45 of the knob high on three units
   (g6OfcNTvJow, 2d8UXDNJvkI, t8t17yEHHUQ) and agrees near 5 (the 7-4 trim); the LPF sits 0.1-0.25
   low on two; 2d8UXDNJvkI's HPF rings about 9 dB harder over pink noise than ours at its PEAK
@@ -280,7 +295,13 @@ found it, and what is planned. "Real" is a Rev 1 unit (two KORG35s) unless it sa
 
 - **CPU:** `ms20bench`'s `everything-44k` under 60 % of a core at 48 kHz (raised 2026-11-23 for the
   KORG35s at 8x, which take the grit and ticks out of their self-oscillation near the top; 52 %
-  since 2026-11-22 for the trapezoidal gain stages). Last measured (2026-11-29, CPU round 8, one
+  since 2026-11-22 for the trapezoidal gain stages). Last measured 2026-12-01 (CPU round 10, one
+  thread, `ms20bench time 2`): everything-44k 34.6 % (8,391 Mins/s), the other Rev 1 workloads
+  16-20 %, the Rev 2 ones 28-39 %; the tops: hpftop-peak5 42 %, hpftop 70 %, top 60 %, bothtop
+  110 % (since 2026-12-02, the outputs' low-pass and 1 mV in the 16x zone: hpftop 74 %, top 69 %,
+  bothtop 113 %, by instructions: 17,427, 16,099 and 26,378 Mins/s; since CPU round 11 the same
+  day, the generated stamps: everything-44k 7,933 Mins/s (33 %), hpftop 15,941 (67 %), top 14,778
+  (63 %), bothtop 23,813 (102 %)); worst 64-sample block 69-73 %, everything-44k 97 %, Rev 2 83-98 % (Done). Before that (2026-11-29, CPU round 8, one
   thread, `ms20bench time 5`, load average 8): everything-44k 47.8 % of a core, the other workloads
   16-22 %; worst 64-sample block 72-77 %, everything-44k 108 % (a note event at 0.51 s), Rev 2
   86-111 %. Before (2026-11-24, CPU round 4: the
@@ -355,8 +376,10 @@ found it, and what is planned. "Real" is a Rev 1 unit (two KORG35s) unless it sa
    pots' bottom (one unit; Pot tapers); the resonance's asymmetry, SIGNAL OUT's level and second
    harmonic (`docs/compare.md` lists what would settle each). The scenes and the readings they come
    from: `private/ms20/reference/scenes/ab/` and `events/`.
-1b. Accuracy: the KORG35s' device noise (above): noise sources into C15/C28's nodes at the measured
-   skirt's level, both filters; a few percent of CPU.
+1b. Accuracy, waits on data: the KORG35s' device noise (above). One recording's skirt at one
+   setting doesn't say how the noise goes with CUTOFF, and a fixed current is wrong away from it
+   (Tried and dropped, 2026-12-03). What would settle it: a real unit's noise between a held note's
+   harmonics, or its self-oscillation's skirt, at three or more CUTOFFs, uncompressed.
 2. Accuracy: noise's 1/f and burst components (no recording isolates them).
 3. CPU: the worst blocks. Measured since 2026-11-29 with `lemusdeadline_instrument ms20 --paced`
    at 128 and 1024 (tests/deadline.cpp: notes, chords, every knob swept, as a DAW's audio thread)
@@ -507,6 +530,53 @@ Reverb listings, repair blogs and threads (`private/ms20/reference/youtube/SOURC
 
 ## Tried and dropped
 
+- 2026-12-03: **the 8x zone's outputs low-passed over its two steps** (as the 16x zone's since
+  2026-12-02; a Kaiser sinc over 2 and 4 published samples, `MS20_FIR8`, a trial). No gain where it
+  was looked for: LPF CUTOFF 9.5 PEAK 10 -39.9 to -40.1 dBFS between the harmonics, CUTOFF 10 PEAK
+  8.5 -60.1 to -60.4, the HPF's CUTOFF 9-10 PEAK 5-8.5 within 1 dB but two settings (CUTOFF 10
+  PEAK 7: -79 to -85, a line at 17.9 kHz, -89 dBFS, gone; PEAK 8: -60 to -64). What stands between
+  the harmonics there is the oscillation's lock (Known inaccuracies), not a folded harmonic; and
+  the filter would add 1.25 samples at 192 kHz of delay that every crossing of 6.5 kHz steps
+  through. Not kept.
+- 2026-12-03: **the KORG35s' device noise as a fixed current** (1.4 pA/rtHz into C28's and C15's
+  nodes, the level one recording's skirt asks for; `MS20_FNOISE`, a trial). On the default patch's
+  held note it puts hiss at -58 dBFS from 300 Hz to 20 kHz and -52 below 200 Hz, 36 dB under the
+  note (before, -86 and -89): the HPF at CUTOFF 0 is megohms at pin 5, and a current that doesn't
+  fall with the control current is volts of noise there. Shot noise does fall with it, but is 6
+  times or more under the skirt's level where that was measured, so the skirt's source isn't
+  known (the recording's chain, the CV). CPU level (note-48k 5,067 to 4,784 Mins/s, selfosc 3,982
+  to 4,107). The inputs alone moved every render by rounding. Not kept; waits on data (Plan 1b).
+- 2026-12-03: **Newton's F i through Y's own sparse factors** (F = -V Y^-1 V^T: scatter the
+  currents, the generated forward and back passes over Y factored once a build, gather, in place
+  of the dense np x np product). Slower: the dense product is 4.7 % of bothtop's samples and
+  vectorises; the passes are one dependency chain. Instructions +0.5-0.6 % (bothtop 23,852 to
+  23,997 Mins/s), cycles +6 % (4,312 to 4,573 Mcyc/s; hpftop and top the same), a normal note
+  level. Agreed with the dense product to 5e-11 of its largest entry. Not kept.
+- 2026-12-02: **the hot zone at 8x with the outputs' low-pass** (the zone's 16x and every cheaper
+  setting had been judged against renders that held the 12 kHz alias, so 8x was tried again with
+  the low-pass in the two-steps path too, `MS20_HOTOVER=2` and a patch's `MS20_FIR8=4`). Worse on
+  both counts: the noise between the note's harmonics 10-18 dB up (HPF 10/10 -55 dBFS against
+  -65, LPF 10/10 -47 against -65, both -53 against -63; Newton at 0.1 or 1 mV alike), so the grit
+  that took the zone to 16x was the step size's own; and twice the instructions (hpftop 33,700
+  Mins/s against 17,400, top 29,400 against 16,100, bothtop 56,400 against 26,400: Newton's
+  iterations and shorter steps at 8x there, as before 2026-11-30).
+- 2026-12-01 (CPU round 10, the filters at their tops), patches and numbers in
+  `build/ms20-zone-model/`: **a simplified KORG35 in the zone** (devices frozen at their averaged
+  operating point, the rest solved as a small Newton with the frozen ports folded into the step's
+  matrices). Exact at 64x with Q1-Q3, the diodes and IC8b/IC11a's input stage live (buffer, CV
+  summer and the gain stage's output clipper linear: 0.0 dB every band), +4 dB with Q2/Q3 frozen;
+  the 9 live ports cost as much as the 18 (HPF top PEAK 5 55 %, PEAK 10 no gain): about 15
+  `exp`/`tanh` an iteration and 4-5 iterations at PEAK 10. **An inline `exp`** (Taylor to r^13, or
+  a 128-entry table): 1-10 % dearer than Apple's. **The chord skip by its recent failure rate**
+  (instead of 32 solves after each failure): the rate hovers near half at the LPF's top, dearer
+  everywhere. **A second-order period guess** (the last step's change against its own a period
+  before): no fewer iterations. **The HPF at 4x at its top:** -10 to -25 % but 1.5-4 dB off the 64x
+  solve, no closer than 8x. **PEAK held under the onset:** the ringing alone keeps the cost.
+  **12x in the zone** (three steps a sample, the same publishing rule as 16x, the switch from 8x
+  -53 dBFS on a plain note): 2.14 iterations a step against 1.57, the same iterations in all (-2 %
+  instructions), the LPF 0.7-1.7 dB off the 64x solve and the HPF at PEAK 10 +8 to +17 dB: out.
+  **HPF and LPF in SIMD lanes:** not built; the two circuits' patterns, iteration counts and step
+  paths differ, so they can't run in lock step (only a second thread would run them side by side).
 - 2026-11-29 (the LPF's top): **the LPF at 16x while 8x holds** (`build/ms20-lpf-options/A-lpf-16x-
   while-8x-holds.patch`; -27 % at CUTOFF/PEAK 10/10, bit-exact elsewhere). Decided against,
   2026-11-29: in the A/B (scene 397, PEAK swept 9 to 10) the 64x render sounded clean and the most
@@ -634,6 +704,107 @@ Reverb listings, repair blogs and threads (`private/ms20/reference/youtube/SOURC
   self-oscillation's pitch moves 1.3 cents).
 ## Done
 
+- 2026-12-03, accuracy round 16: **the filters' tops, what is left.** No change to the sound (18
+  of 18 golden renders byte for byte round 11's). Three items looked at and closed: the 8x zone's
+  bare step handed on (no folded harmonic to speak of there; Tried and dropped), the content below
+  200 Hz with both filters at 10/10 and the noise between the harmonics in the 8x zone (the
+  oscillation's lock state, which no step size settles: Known inaccuracies), and the KORG35s'
+  device noise (a fixed current is wrong away from the one setting measured: Tried and dropped,
+  Plan 1b waits on data). `ms20bench` gained `MS20_CUSTOM="lpfCutoff,lpfPeak,hpfCutoff,hpfPeak"`
+  (a held note at those settings, custom-48k) and `MS20_BENCH_RATE`.
+- 2026-12-02, CPU round 11: **the sparse Newton's stamps as generated code.** `factorSparse`'s
+  K = Y + the device blocks (with every column stamped, the filter blocks' way, and the step's
+  right side as it goes), `sparseScatter` and `sparseGather` written straight through per pattern
+  with their places in the code (`Circuit::sparseCode`: `_stamp`, `_scatter`, `_gather` beside
+  `_factor`, `_forward`, `_back`; `core/sparse_gen.cpp` by `ms20sparsegen`; the pattern's hash now
+  takes the blocks' places too). The loops' statements in the loops' order: every `ms20bench`
+  workload byte for byte (18 of 18 against b521bc7). Instructions: hpftop -8.5 %, top -8.2 %,
+  bothtop -9.6 %, the other tops -6 to -8 %, everything-44k -5.5 %, the Rev 2 workloads -4 to
+  -5 %, note 0 (its filters in linear mode). `MS20_NOGENSTAMP=1` (tools): the stamp's loops;
+  `MS20_NOGEN=1`: all of them. Looked at and left: the step's two matrix products and Newton's F i
+  are dense (15-19 % zeros, which move with the knobs: the vector kernel stays); the devices'
+  cost is their `exp` and `tanh`. Checks: service, corners (0 failing, 1 KNOWN), SPICE 78/78,
+  plugintest, the host test, auval.
+- 2026-12-02: **the 12 kHz whistle at the filters' tops** (Chris's listen to the CPU round's A/B:
+  the build before and after sounded alike, and both "broken" beside the 64x solve with the HPF at
+  CUTOFF 10 and PEAK up). Why: the HPF there self-oscillates at 51 kHz, and a filter block at four
+  steps a sample or more handed its outputs on at the board's rate (192 kHz at 48 kHz) as a bare
+  sample of the steps (`Board::stepOn`, the third step), so the oscillation's fourth harmonic
+  (204 kHz) folded to 12.2 kHz at -45 dBFS, 25 dB over the note's own harmonics. The 64x and 128x
+  solves had it too (a clean tone at 12.18 kHz; at 16x it sits at 12.8 kHz and smears), so the
+  earlier "3-19 dB off the 64x solve" was this alias moving, not the step size. Two changes: (1)
+  the outputs low-passed over the steps before they are handed on (a Kaiser-windowed sinc at the
+  board rate's Nyquist, `Board::kOutFir` = 4 published samples long, published at the next sample:
+  0.75 of a sample at 192 kHz later than before; three running means of a sample's steps or 3
+  samples left the both-filters case rumbling, 6 and 8 did no better); (2) Newton in the 16x zone
+  to 1 mV and its step accept to 1 mV (`kHotTolerance`, `kHotAccept`, from 3 and 5 mV: with the
+  whistle gone the solver's noise between the harmonics showed; the LPF at 10/10 -63 to -73 dBFS,
+  tighter than 1 mV gave nothing). Result at 48 kHz (`ms20bench`, noise between the note's
+  harmonics 300 Hz-20 kHz, dBFS; before, after, the 64x solve): HPF 10/10 -43, -65, -70; LPF 10/10
+  -42, -65, -71; both -43, -63, -70; the note's bands within 3 dB of the 64x solve (HPF 10/10 3 dB
+  over, evenly). What is left is 16x's own (the zone at 32x: -71 to -80, at 1.0 / 0.9 / 1.65 s a
+  second of audio; Chris: not worth it). Instructions: top-48k +15 %, hpftop +5 %, bothtop +3 %,
+  everything and note +0.1 % (about 0.69, 0.74 and 1.13 s a second of audio on an M5 Max).
+  Not done: the 8x path (two steps a sample, `held`) still hands on a bare step (PEAK 5-8.5 at the
+  top; measured clean on the HPF cases, the LPF near its onset noisy at any rate). A one-solve step
+  at 32x (the step accept wide open): 3 % cheaper than 32x, 10 dB off, unstable with both at the
+  top. Checks: service, corners (0 failing, 1 KNOWN, from 3), SPICE 78/78, plugintest, the host
+  test, auval. A/B: Lemus AB 464-469 (private `scenes/top-alias`), Chris: "they sound good".
+  Tools: `MS20_OUTFIR=0 MS20_HOTTOL=3e-3 MS20_ACC16=5e-3` is the build before, byte for byte.
+- 2026-12-01, CPU round 10: **the filters at their tops** (a user's report: the HPF at CUTOFF 10
+  costs a lot even at PEAK 5). Why: a Rev 1 KORG35 at the top of its CUTOFF rings above the band
+  (the HPF at CUTOFF 10 self-oscillates from PEAK 4.5, 31 kHz there, 49 kHz at 10; at 9.5 from PEAK
+  6, at 9 from 8, 16 kHz), which swings Q2/Q3 out of linear mode's windows, at 8x or 16x; the HPF's
+  tone passing into the LPF (at its default top) takes the LPF out of linear mode too. Five changes:
+  (1) Newton to `kFastTolerance` (0.1 mV) whenever a filter runs at 8x (`Machine::pickFilterRates`;
+  0.3 mV and 1 mV left the error under the note 25 and 17 dB down, measured in the bands under the
+  fundamental); (2) back-to-back diodes of one model as one device with one port
+  (`Circuit::load`, `Element::pair`, `Device::pair`: D9/D10, D20/D21 and every other pair; the
+  reverse diode's nanoamps through the shared series resistance: nanovolts; the SPICE deck still
+  writes two); (3) Newton's first guess a period ago in the filter blocks while that guesses better
+  than the straight line (`Circuit::setPeriodicPredictor`, `Periodic`: the period from the most
+  active port's crossings, the ports a period ago moved by the last step's change; HPF top PEAK 10
+  3.56 to 2.53 iterations a step, PEAK 5 2.22 to 1.53, the LPF behind it 1.76 to 1.16; the LPF's own
+  self-oscillation at its top changes shape with the note's level and gains nothing); (4) the sparse
+  factorisation and both solve passes as generated straight-line code (`core/sparse_gen.cpp` from
+  `tools/sparsegen`, found by the pattern's hash, else the loops: bit-identical, -6 to -12 %); (5)
+  in the filter blocks, after a chord step that fails, 32 solves that factor afresh from their first
+  iteration (`Circuit::setChordSkip`: the LPF at its top PEAK 10 wasted a chord step every sample;
+  -15 % there). Instructions (Mins/s, `ms20bench time 2`, before to after): note 5,395 to 4,983
+  (-7.6 %), everything-44k 11,258 to 9,425 (-16 %), the Rev 2 workloads -8 to -12 %, top-48k 23,996
+  to 17,565 (-27 %), top-cut95 -28 %, hpftop-48k 29,507 to 20,279 (-31 %), hpftop-peak5 15,408 to
+  11,561 (-25 %), bothtop 46,356 to 31,812 (-31 %); share of a core: hpftop-peak5 65 to 45 %,
+  hpftop 126 to 84 %, top 99 to 73 %, bothtop 198 to 133 %. Paced at 48 kHz: at 1024 the worst
+  block 90 % (116-117 % before), at 128 5 of 27,600 over (93): VOLUME's boot (164 %) and the LPF's
+  PEAK held at the top (101-111 %). Sound: the note's bands within 0.1-0.3 dB of before everywhere
+  but the HPF at PEAK 10, whose output at 16x is 1-5 dB off the 64x solve before and after and
+  moved by up to 2 dB (towards it); against the 64x solve, before and after are as close in every
+  A/B scene (Lemus AB 429-434, `private/ms20/reference/scenes/cpu-tops/`). Tool switches back to
+  before (bit-identical on every workload together): `MS20_TOL8=1e-5 MS20_NOPAIRS=1 MS20_NOPERIOD=1
+  MS20_NOGEN=1 MS20_NOCHORDSKIP=1`. Service 46/46, corners 0 failing 0 unconverged 1 KNOWN (EG 2
+  10 into both at 44.1 kHz, flatness 0.295), SPICE suite 78/78, plugintest, host test, auval pass.
+  Still open: the HPF at CUTOFF 10 and PEAK 9-10 is 13-19 dB off the 64x solve in its worst band
+  (its oscillation needs finer steps than 16x; before and after alike).
+  Later the same day (the round's second half; target: both tops under one core): (6) a fresh
+  Newton step under `kFastAccept` (1 mV, 8x) or `kHotAccept` (5 mV, 16x) at every junction, with no
+  op-amp input stage or clipper moving a twentieth of its knee, ends the solve, the currents from
+  the step's own Jacobian (`Circuit::setStepAccept`; at 10 mV the HPF's top came out 10 dB off, and
+  without the op-amp test a session loaded into a running plugin thumped: plugintest caught it);
+  (7) in fresh-first solves the first factorisation serves the later iterations as their chord;
+  (8) the period guess's rows and fraction found once a step; the filter blocks stamp every column
+  untested. Mins/s from the round's start: top-48k 23,996 to 13,985 (-42 %), hpftop 29,507 to 16,599
+  (-44 %), hpftop-peak5 15,408 to 10,519 (-32 %), bothtop 46,356 to 25,582 (-45 %), everything-44k
+  11,258 to 8,391 (-25 %), note -8 %; share of a core (quiet machine): top 60 %, hpftop 70 %,
+  hpftop-peak5 42 %, bothtop 110 %. Paced: 1024 worst 84 %, 128 5 of 27,600 over (VOLUME's boot
+  158 %, the LPF's PEAK at its top up to 116 %). Each case as close to the 64x solve as before.
+  Checks as above; corners 3 KNOWN (two more both-PEAK-10 cases at flatness 0.20-0.23). All
+  switches back (bit-identical): the five above and `MS20_ACC8=0 MS20_ACC16=0`. What is left costs
+  by iterations, not steps: with both at the top the LPF takes 2.5 iterations a step (1.6 alone),
+  driven by the HPF's 49 kHz tone, and a step is latency-bound (18 chained divisions, the
+  exponentials). At CUTOFF 10 PEAK 10 the LPF is small-signal stable (ngspice AC: no peak, -3 dB at
+  13.9 kHz, the specification's 15 kHz; charge storage to TR 1 us moves neither): the 50 kHz
+  oscillation is a large-signal limit cycle that needs a kick. ngspice's transient stalls on it and
+  the recordings stop at 16 kHz, so only our solver shows it.
 - 2026-12-01, Linux: `core/vco.h` used `size_t` without `<cstddef>`, which Apple's `<array>` brings
   in and Linux's doesn't, so 0.1.1 didn't build there (found building the release tags for Linux,
   and reported in GitHub #10). Now included.

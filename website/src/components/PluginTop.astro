@@ -4,7 +4,7 @@
 // per visitor, a dialog says it has started, how to open the unsigned installer, and offers the
 // mailing list.
 import MailForm from './MailForm.astro';
-import { assetOf, downloadLinks, platforms, sourceOf, type Machine } from '../data/machines';
+import { assetOf, downloadLinks, platformsOf, sourceOf, type Machine } from '../data/machines';
 
 interface Props {
   machine: Machine;
@@ -12,8 +12,8 @@ interface Props {
 }
 const { machine: m, lede } = Astro.props;
 const links = downloadLinks(m);
-// A Linux build, once a release has one (an optional `linux` file name next to mac and windows).
-const linuxFile = m.release ? (m.release as { linux?: string }).linux : undefined;
+// A Linux build, when the release has one.
+const linuxFile = m.release?.linux;
 const downloads: { os: string; label: string; href: string; file?: string }[] = m.release
   ? [
       { os: 'mac', label: 'Download for macOS', href: links.mac, file: m.release.mac },
@@ -63,7 +63,7 @@ const rom = m.withoutRom === 'voice'
 <div><dt class="lbl">Emulates</dt><dd>{m.emulates} ({m.year}), {m.type}</dd></div>
 {!ownRom && <div><dt class="lbl">ROM</dt><dd>{rom.mark && <><span class="mono tick">{rom.mark}</span> </>}{rom.text}{m.withoutRom !== 'not-needed' && <> <a href="#rom">ROM images</a></>}</dd></div>}
 <Fragment set:html={data} />
-<div><dt class="lbl">Formats</dt><dd>{platforms.map(([os, formats]) => `${os} (${m.standalone === false ? formats.replace(/, standalone$/, '') : formats})`).join(', ')}</dd></div>
+<div><dt class="lbl">Formats</dt><dd>{platformsOf(m.release).map(([os, formats]) => `${os} (${m.standalone === false ? formats.replace(/, standalone$/, '') : formats})`).join(', ')}</dd></div>
 </dl>
 </div>
 </div>
@@ -89,7 +89,7 @@ const SEEN = 'lemus-download-dialog';
 const WARN: Record<string, string> = {
   mac: "It isn't signed yet, so macOS warns you the first time you open it.",
   windows: "It isn't signed yet, so Windows warns you the first time you run it.",
-  linux: "It isn't signed yet.",
+  linux: "Unpack it, then copy the .vst3 to ~/.vst3 or the .lv2 to ~/.lv2.",
 };
 const dialog = document.querySelector<HTMLDialogElement>('[data-got]');
 if (dialog) {

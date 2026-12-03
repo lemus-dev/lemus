@@ -26,6 +26,7 @@ add_library(lemus_ms20core STATIC
   ${MS20_DIR}/core/board.cpp
   ${MS20_DIR}/core/vco.cpp
   ${MS20_DIR}/core/machine.cpp
+  ${MS20_DIR}/core/sparse_gen.cpp
   ${MS20_GENERATED}
 )
 target_include_directories(lemus_ms20core PUBLIC ${LEMUS_MACHINES_DIR} ${CMAKE_BINARY_DIR}/generated)
@@ -61,7 +62,7 @@ set(MS20_PLUGIN_INCLUDES ${MS20_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHINES_D
 set_source_files_properties(${MS20_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${MS20_PLUGIN_INCLUDES}")
 
 lemus_machine(ms20 instrument)
-lemus_plugin(ms20 NAME "ko-mono-20" CODE K20m VERSION 0.1.2 STAGE beta STANDALONE
+lemus_plugin(ms20 NAME "ko-mono-20" CODE K20m VERSION 0.1.3 STAGE beta STANDALONE
   DESCRIPTION "Emulation of the Korg MS-20. Not affiliated with Korg.")
 function(lemus_add_ms20 target)
   target_sources(${target} PRIVATE ${MS20_DIR}/ms20.cpp ${MS20_PLUGIN_SOURCES})
@@ -95,6 +96,12 @@ target_link_libraries(ms20render PRIVATE lemus_ms20core)
 # The service manual's adjustment procedure on the model (tools/service): checks, and the trims.
 add_executable(ms20service ${MS20_DIR}/tools/service/main.cpp)
 target_link_libraries(ms20service PRIVATE lemus_ms20core)
+
+# The sparse Newton's straight-line code for every block that uses it (tools/sparsegen), written to
+# core/sparse_gen.cpp: run it after a netlist change that moves a block's pattern (a stale pattern
+# only falls back to the loops).
+add_executable(ms20sparsegen ${MS20_DIR}/tools/sparsegen/main.cpp)
+target_link_libraries(ms20sparsegen PRIVATE lemus_ms20core)
 
 # The workloads: cost, golden renders, checks against them (tools/bench).
 add_executable(ms20bench ${MS20_DIR}/tools/bench/main.cpp)

@@ -80,7 +80,7 @@ int main(int argc, char **argv)
 {
 	if (argc < 2) {
 		std::fprintf(stderr, "usage: ms20render OUT.wav [--rate HZ] [--seconds S] [--note KEY,ON,OFF]... [--set N=V]... "
-		                     "[--probe A,B] [--csv FILE] [--summary] [--rev2]\n");
+		                     "[--probe A,B] [--csv FILE] [--summary] [--rev2] [--patch IN=OUT]... [--tone HZ,LEVEL]\n");
 		return 2;
 	}
 	const char *wav = argv[1];
@@ -94,6 +94,9 @@ int main(int argc, char **argv)
 	std::vector<std::string> probes;
 	const char *csv = nullptr;
 	bool summary = false, rev2 = false;
+	ms20::Patch patch;
+	bool patched = false;
+	double toneHz = 0, toneAmp = 0;
 	for (int i = 2; i < argc; ++i) {
 		const std::string a = argv[i];
 		auto next = [&] { return i + 1 < argc ? std::string(argv[++i]) : std::string(); };
@@ -119,6 +122,13 @@ int main(int argc, char **argv)
 				probes.push_back(p);
 		} else if (a == "--csv")
 			csv = argv[++i];
+		else if (a == "--patch") { // IN=OUT, Jack numbers (core/patch.h; 255: the host's input)
+			int in = 0, o = 0;
+			std::sscanf(next().c_str(), "%d=%d", &in, &o);
+			patch.connect(ms20::Jack(in), o);
+			patched = true;
+		} else if (a == "--tone") // HZ,VOLTS-ish: a sine at the host's input, full scale 1
+			std::sscanf(next().c_str(), "%lf,%lf", &toneHz, &toneAmp);
 		else if (a == "--summary")
 			summary = true;
 		else if (a == "--rev2")
@@ -129,6 +139,8 @@ int main(int argc, char **argv)
 	if (rev2)
 		m.setFilterRev(ms20::Machine::FilterRev::Rev2);
 	m.setControls(c);
+	if (patched)
+		m.setPatch(patch);
 	m.prepare(rate);
 	const int n = int(seconds * rate);
 	std::vector<float> out(static_cast<size_t>(n));
@@ -144,7 +156,8 @@ int main(int argc, char **argv)
 			if (i == int(note.off * rate))
 				m.setKey(note.key, false);
 		}
-		m.render(&out[size_t(i)], 1, nullptr);
+		const float tin = float(toneAmp * std::sin(6.283185307179586 * toneHz * i / rate));
+		m.render(&out[size_t(i)], 1, toneHz > 0 ? &tin : nullptr);
 		for (size_t k = 0; k < idx.size(); ++k)
 			trace[k].push_back(idx[k] >= 0 ? m.board().signalAt(idx[k]) : 0.0);
 		(void)t;

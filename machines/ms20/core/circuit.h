@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <map>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -81,6 +82,24 @@ namespace ms20::circuit {
 //   .output <name> <node> [<node>]                     (a voltage to read, node minus node)
 //   .control <name> <default>
 //   .param <name>=<value> ...                          ({name} anywhere is replaced by its value)
+// Generated sparse Newton code (core/sparse_gen.cpp, written by tools/sparsegen from the running
+// machine): a circuit whose sparse pattern hashes to `hash` factors and solves with these straight-
+// line functions instead of the loops over its pattern, the same operations in the same order.
+struct SparseGen {
+	std::uint64_t hash;
+	bool (*factor)(double *__restrict val, double *__restrict dinv, double *__restrict lr, double *__restrict u1, double *__restrict b);
+	void (*forward)(double *__restrict b, const double *__restrict lr);
+	void (*back)(double *__restrict b, const double *__restrict u1);
+	// factorSparse's K = Y + the device blocks (every column stamped: the filter blocks' way), with r
+	// the step's right side into b; sparseScatter; sparseGather
+	void (*stamp)(double *__restrict K, const double *__restrict Y, const double *__restrict jac, double *__restrict gp, double *__restrict gs,
+	              const double *__restrict pf, const double *__restrict low2, double *__restrict b, const double *__restrict r);
+	void (*scatter)(double *__restrict b, const double *__restrict r, const double *__restrict gp, const double *__restrict gs);
+	void (*gather)(double *__restrict r, double *__restrict b);
+};
+extern const SparseGen kSparseGen[];
+extern const int kSparseGenCount;
+
 struct Netlist {
 	struct Element {
 		char kind = 0;          // R C D Q J M B V I E X P S
@@ -96,6 +115,7 @@ struct Netlist {
 		double taperPow = 0;    // P: the share the rotation to this power (p<gamma), when not 0
 		double taperX0 = -1, taperAt = 0, taperShare = 0; // P, the j law (taperX0 >= 0): see above
 		bool taperRev = false;                               // P, the j law: the reverse (jr)
+		bool pair = false;      // D: an anti-parallel pair (Circuit::load merges two), one port
 		bool be = false;        // C: integrated by backward Euler
 		double theta = 0;       // C (an op-amp's pole): the theta method's theta (0: as the kind decides)
 		double ron = 0.1, roff = 1e9;
@@ -240,6 +260,22 @@ public:
 	// After a rate change by `ratio` (new steps per old step), the decimation's history resampled
 	// to the new step, so the outputs keep their delay in time across the change.
 	void retime(double ratio);
+	// Newton's first guess while the circuit rings or oscillates steadily (a KORG35 near the top of
+	// its cutoff): the ports a period ago, moved by the last step's change, where that has lately
+	// guessed better than the straight line (Periodic). Off by default.
+	void setPeriodicPredictor(bool on) { m_per.enabled = on; m_per.reset(); }
+	// After a solve whose first (chord) step failed to shrink the residual, the next solves factor
+	// afresh from the start for a while (a KORG35 self-oscillating at its top). Off by default.
+	void setChordSkip(bool on) { m_chordSkipOn = on; m_chordSkip = 0; }
+	// A fresh Newton step under `volts` (weighted as the ports are judged) ends the solve, with the
+	// currents taken from the step's own Jacobian. 0 (the default): off.
+	void setStepAccept(double volts) { m_stepAccept = volts; }
+	// The sparse Newton's pattern, hashed (0 if the circuit doesn't use it), and the C++ that
+	// factors and solves it straight through (tools/sparsegen), its functions named <name>_factor,
+	// <name>_forward and <name>_back.
+	std::uint64_t sparseHash() const { return m_sp.ok ? m_sp.hash : 0; }
+	std::string sparseCode(const std::string &name) const;
+	bool sparseGenerated() const { return m_sp.gen != nullptr; }
 	// The output the decimation will give at the next step if no quarter of the solver's comes in
 	// (its delay line's next sample): what a block at the old rate would publish next.
 	double pendingOutput(int index) const;
@@ -339,6 +375,7 @@ private:
 		// a diode's or BJT's 1 / (n V_T) for its terms (forward, reverse, B-E and B-C leakage),
 		// 1 / VAF, 1 / BF, 1 / BR: products rather than divisions in each Newton iteration
 		double kf = 0, kr = 0, ke = 0, kc = 0, kaf = 0, kbf = 0, kbr = 0;
+		bool pair = false; // a diode pair back to back (Netlist::Element::pair): conducts either way
 	};
 	// The state-space system for one step size (row-major matrices). Level 0 is the sample, level
 	// n a quarter of level n-1.
@@ -452,6 +489,8 @@ private:
 		std::vector<char> fStart, bStart;
 		std::vector<int> lToF, uToB; // each L entry's forward term, each U entry's back term
 		long ops = 0, fallbacks = 0;
+		std::uint64_t hash = 0;          // the pattern's (sparseHash)
+		const SparseGen *gen = nullptr;  // its generated code, if any
 		std::vector<double> b;       // scratch (nd + 1)
 		// newtonT's F i, for the currents fiI with fiLevel's F (its sp.build); zeros (scratch)
 		std::vector<double> fi, fiI, zeros;
@@ -656,6 +695,35 @@ private:
 			steps = iterations = 0;
 		}
 	} m_predict;
+	// setPeriodicPredictor: the converged ports of the last kRing full steps, the period of the most
+	// active port's swing (its upward crossings of its own average, to a fraction of a step), and
+	// both guesses' recent errors.
+	struct Periodic {
+		static constexpr int kRing = 128;
+		bool enabled = false;
+		int np = 0;
+		long n = 0; // steps pushed since the history broke
+		std::vector<double> ring, mean, swing, guess;
+		int ref = -1, crossings = 0;
+		double lastCross = -1, period = 0;
+		double errLine = 1, errPeriod = 1; // the guesses' recent (weighted) errors, volts
+		bool guessed = false;
+		void reset()
+		{
+			n = 0;
+			crossings = 0;
+			lastCross = -1;
+			period = 0;
+			guessed = false;
+		}
+		void size(int ports);
+		void push(const double *v);
+		bool prepare(); // the guess for the next step into `guess` (false: no steady period)
+		double at(int port, double x) const; // a port's history at fractional step x (Catmull-Rom)
+	} m_per;
+	bool m_chordSkipOn = false; // setChordSkip
+	double m_stepAccept = 0;    // setStepAccept (0: off)
+	int m_chordSkip = 0;        // newtonT: solves left that factor afresh first (a chord step failed)
 	double m_tolerance = defaultTolerance(); // Newton: largest port-voltage residual accepted, volts
 	double m_linTol = defaultLinearTolerance(); // linear mode's tolerance, volts
 	static double defaultTolerance();

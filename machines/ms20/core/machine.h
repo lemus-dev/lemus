@@ -179,7 +179,7 @@ private:
 		int over = 1;     // steps a 4x sample now
 		int hold = 0;     // samples before it may change again
 		int index = -1;   // its block (Board::blockIndex)
-		bool hot = false; // stepping at kHotOver with kHotTolerance
+		bool hot = false; // at 8x or more: Newton to kFastTolerance (8x) or kHotTolerance
 	};
 	std::array<FilterRate, 2> m_filterRate{{{"hpf"}, {"lpf"}}};
 	// A Rev 1 KORG35 with its PEAK from kHotPeak up and its cutoff at the top of its range (CV over
@@ -188,11 +188,19 @@ private:
 	// circuit's glides: the level 0.5-5.7 dB under the converged one, and each jump of the lock a burst
 	// between the note's harmonics (improvements.md, Plan 3 (a)). There it steps at kHotOver times the
 	// audio path's rate (4: 16x, where the locks are too fine to hear), with Newton's tolerance
-	// kHotTolerance (the step size, not Newton, sets the error there). Tools: MS20_HOTOVER,
-	// MS20_HOTPEAK, MS20_HOTCV, MS20_HOTTOL.
+	// kHotTolerance (the step size, not Newton, sets the error there). At 8x, where a resonance rings
+	// above the band and keeps the block out of linear mode (the HPF's top from PEAK 4.5), Newton
+	// stops at kFastTolerance: with the periodic first guess, -20 % there, the note's bands within
+	// 0.05 dB, the error Newton leaves in the low band 50 dB or more under the note (at 0.3 mV,
+	// 25 dB; at 1 mV, 17: improvements.md, 2026-12-01). Tools:
+	// MS20_HOTOVER, MS20_HOTPEAK, MS20_HOTCV, MS20_HOTTOL, MS20_TOL8.
 	static constexpr double kHotPeak = 9.0, kHotCv = 4.5, kHotCvLow = 4.4;
 	static constexpr int kHotOver = 4;
-	static constexpr double kHotTolerance = 3e-3; // volts (the circuits' own 1e-5 elsewhere)
+	static constexpr double kHotTolerance = 1e-3; // volts (the circuits' own 1e-5 elsewhere)
+	static constexpr double kFastTolerance = 1e-4; // volts, at 8x
+	// Circuit::setStepAccept in the two zones: a fresh Newton step under this at every junction ends
+	// the solve without the devices worked out again (its error goes as the step squared over V_T)
+	static constexpr double kFastAccept = 1e-3, kHotAccept = 1e-3; // volts
 	void pickFilterRates(const double *v);
 	// the MVCA's CdS cell (PC1), which the solver can't model: its resistance follows the LED
 	// current by docs/circuit/klm128.md §3.3's law, stepped only while MVCA OUT is patched

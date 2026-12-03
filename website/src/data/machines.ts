@@ -7,6 +7,7 @@ export interface Release {
   stage?: 'alpha' | 'beta'; // a pre-release: shown next to the version, with the unsigned-installer warning
   mac: string; // installer file names, attached to the GitHub release (see assetOf)
   windows: string;
+  linux?: string; // releases since Linux came (2026-12-01); a release without one has no Linux download
 }
 
 // What a version changed, for its GitHub release and the plugin's what's-new window (via
@@ -40,7 +41,7 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '303 bass acid sequencer roland',
     nav: true,
-    release: { version: '0.2.8', tag: 'ro-mono-303-v0.2.8', stage: 'beta', mac: 'ro-mono-303-0.2.8-mac.pkg', windows: 'ro-mono-303-0.2.8-windows.zip' },
+    release: { version: '0.2.8', tag: 'ro-mono-303-v0.2.8', stage: 'beta', mac: 'ro-mono-303-0.2.8-mac.pkg', windows: 'ro-mono-303-0.2.8-windows.zip', linux: 'ro-mono-303-0.2.8-linux.tar.gz' },
     changes: [
       {
         version: '0.2.8',
@@ -152,7 +153,7 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '909 drums drum machine rhythm composer roland',
     nav: true,
-    release: { version: '0.2.12', tag: 'ro-drums-909-v0.2.12', stage: 'beta', mac: 'ro-drums-909-0.2.12-mac.pkg', windows: 'ro-drums-909-0.2.12-windows.zip' },
+    release: { version: '0.2.12', tag: 'ro-drums-909-v0.2.12', stage: 'beta', mac: 'ro-drums-909-0.2.12-mac.pkg', windows: 'ro-drums-909-0.2.12-windows.zip', linux: 'ro-drums-909-0.2.12-linux.tar.gz' },
     changes: [
       {
         version: '0.2.12',
@@ -252,7 +253,7 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '808 drums drum machine rhythm composer roland',
     nav: true,
-    release: { version: '0.1.10', tag: 'ro-drums-808-v0.1.10', stage: 'beta', mac: 'ro-drums-808-0.1.10-mac.pkg', windows: 'ro-drums-808-0.1.10-windows.zip' },
+    release: { version: '0.1.10', tag: 'ro-drums-808-v0.1.10', stage: 'beta', mac: 'ro-drums-808-0.1.10-mac.pkg', windows: 'ro-drums-808-0.1.10-windows.zip', linux: 'ro-drums-808-0.1.10-linux.tar.gz' },
     changes: [
       {
         version: '0.1.10',
@@ -325,7 +326,7 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'virus c access virtual analog va synth dsp osirus',
     nav: true,
-    release: { version: '0.1.3', tag: 'ac-digital-vc-v0.1.3', stage: 'beta', mac: 'ac-digital-vc-0.1.3-mac.pkg', windows: 'ac-digital-vc-0.1.3-windows.zip' },
+    release: { version: '0.1.3', tag: 'ac-digital-vc-v0.1.3', stage: 'beta', mac: 'ac-digital-vc-0.1.3-mac.pkg', windows: 'ac-digital-vc-0.1.3-windows.zip', linux: 'ac-digital-vc-0.1.3-linux.tar.gz' },
     changes: [
       {
         version: '0.1.3',
@@ -361,7 +362,7 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'quadraverb quadgt gt alesis guitar preamp amp distortion overdrive cabinet reverb delay chorus multi effects',
     nav: true,
-    release: { version: '0.1.4', tag: 'al-fx-quadgt-v0.1.4', stage: 'beta', mac: 'al-fx-quadgt-0.1.4-mac.pkg', windows: 'al-fx-quadgt-0.1.4-windows.zip' },
+    release: { version: '0.1.4', tag: 'al-fx-quadgt-v0.1.4', stage: 'beta', mac: 'al-fx-quadgt-0.1.4-mac.pkg', windows: 'al-fx-quadgt-0.1.4-windows.zip', linux: 'al-fx-quadgt-0.1.4-linux.tar.gz' },
     changes: [
       {
         version: '0.1.4',
@@ -409,7 +410,7 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '101 sh101 sh-101 mono synth bass lead arpeggio sequencer roland',
     nav: true,
-    release: { version: '0.1.6', tag: 'ro-mono-101-v0.1.6', stage: 'beta', mac: 'ro-mono-101-0.1.6-mac.pkg', windows: 'ro-mono-101-0.1.6-windows.zip' },
+    release: { version: '0.1.6', tag: 'ro-mono-101-v0.1.6', stage: 'beta', mac: 'ro-mono-101-0.1.6-mac.pkg', windows: 'ro-mono-101-0.1.6-windows.zip', linux: 'ro-mono-101-0.1.6-linux.tar.gz' },
     changes: [
       {
         version: '0.1.6',
@@ -465,8 +466,19 @@ export const machines: Machine[] = [
     standalone: false,
     keywords: 'rat proco pro co distortion pedal white face lm308 guitar 303 acid fuzz overdrive effect',
     nav: true,
-    release: { version: '0.1.1', tag: 'pr-dist-r-v0.1.1', stage: 'beta', mac: 'pr-dist-r-0.1.1-mac.pkg', windows: 'pr-dist-r-0.1.1-windows.zip' },
+    release: { version: '0.1.2', tag: 'pr-dist-r-v0.1.2', stage: 'beta', mac: 'pr-dist-r-0.1.2-mac.pkg', windows: 'pr-dist-r-0.1.2-windows.zip', linux: 'pr-dist-r-0.1.2-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.2',
+        notes: [
+          'Now on Linux, as a VST3 and an LV2.',
+          "The footswitch looks like the real one, with the bright chrome ring round the plunger and the nut's knurled edge, and it goes down while you hold it.",
+          'The knob pointers start near the centre, as on the pedal, and the shadow under the pedal no longer runs past its right side.',
+          'INPUT is the same slider as on the other plugins, so a click sets it where you click.',
+          'DISTORTION, FILTER and VOLUME read to two decimals.',
+          "The ? list no longer mentions keys the pedal doesn't have.",
+        ],
+      },
       {
         version: '0.1.1',
         notes: [
@@ -486,7 +498,7 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'xpander oberheim matrix-12 matrix 12 poly polyphonic analog six voice module cem3372 cem3374 filter modes fm modulation',
     nav: true,
-    release: { version: '0.1.2', tag: 'ob-poly-xp-v0.1.2', stage: 'beta', mac: 'ob-poly-xp-0.1.2-mac.pkg', windows: 'ob-poly-xp-0.1.2-windows.zip' },
+    release: { version: '0.1.2', tag: 'ob-poly-xp-v0.1.2', stage: 'beta', mac: 'ob-poly-xp-0.1.2-mac.pkg', windows: 'ob-poly-xp-0.1.2-windows.zip', linux: 'ob-poly-xp-0.1.2-linux.tar.gz' },
     changes: [
       {
         version: '0.1.2',
@@ -514,7 +526,7 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'bass station rack novation bassstation analogue mono monophonic bass dco 24db 12db filter 1u module mn1880',
     nav: true,
-    release: { version: '0.1.2', tag: 'no-mono-bsr-v0.1.2', stage: 'beta', mac: 'no-mono-bsr-0.1.2-mac.pkg', windows: 'no-mono-bsr-0.1.2-windows.zip' },
+    release: { version: '0.1.2', tag: 'no-mono-bsr-v0.1.2', stage: 'beta', mac: 'no-mono-bsr-0.1.2-mac.pkg', windows: 'no-mono-bsr-0.1.2-windows.zip', linux: 'no-mono-bsr-0.1.2-linux.tar.gz' },
     changes: [
       {
         version: '0.1.2',
@@ -543,8 +555,9 @@ export const machines: Machine[] = [
     withoutRom: 'not-needed',
     keywords: 'ms20 ms-20 korg korg35 klm-307 lm13600 rev 1 rev 2 semi-modular patch analogue mono monophonic filter scream esp external signal processor',
     nav: true,
-    release: { version: '0.1.1', tag: 'ko-mono-20-v0.1.1', stage: 'beta', mac: 'ko-mono-20-0.1.1-mac.pkg', windows: 'ko-mono-20-0.1.1-windows.zip' },
+    release: { version: '0.1.2', tag: 'ko-mono-20-v0.1.2', stage: 'beta', mac: 'ko-mono-20-0.1.2-mac.pkg', windows: 'ko-mono-20-0.1.2-windows.zip', linux: 'ko-mono-20-0.1.2-linux.tar.gz' },
     changes: [
+      { version: '0.1.2', notes: ['Now on Linux, as a VST3, an LV2 and a standalone app.'] },
       {
         version: '0.1.1',
         notes: [
@@ -567,7 +580,7 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'quadraverb quadraverb plus quad qv alesis reverb delay chorus flange leslie eq ring modulator resonator sampler multi effects',
     nav: true,
-    release: { version: '0.1.1', tag: 'al-fx-quad-v0.1.1', stage: 'beta', mac: 'al-fx-quad-0.1.1-mac.pkg', windows: 'al-fx-quad-0.1.1-windows.zip' },
+    release: { version: '0.1.1', tag: 'al-fx-quad-v0.1.1', stage: 'beta', mac: 'al-fx-quad-0.1.1-mac.pkg', windows: 'al-fx-quad-0.1.1-windows.zip', linux: 'al-fx-quad-0.1.1-linux.tar.gz' },
     changes: [
       {
         version: '0.1.1',
@@ -591,8 +604,17 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: 'drumulator emu e-mu drum machine drums sampled 8-bit z80 ssm2044 1983',
     nav: true,
-    release: { version: '0.1.0', tag: 'em-drums-d-v0.1.0', stage: 'beta', mac: 'em-drums-d-0.1.0-mac.pkg', windows: 'em-drums-d-0.1.0-windows.zip' },
-    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
+    release: { version: '0.1.1', tag: 'em-drums-d-v0.1.1', stage: 'beta', mac: 'em-drums-d-0.1.1-mac.pkg', windows: 'em-drums-d-0.1.1-windows.zip', linux: 'em-drums-d-0.1.1-linux.tar.gz' },
+    changes: [
+      {
+        version: '0.1.1',
+        notes: [
+          'Now on Linux, as a VST3, an LV2 and a standalone app.',
+          "The ROMs window lists the factory tape (Drumulator Save3.wav) as optional, and says what you're missing without it: the memory starts cleared.",
+        ],
+      },
+      { version: '0.1.0', notes: ['The first release, a beta.'] },
+    ],
   },
   {
     slug: 'ko-digital-1',
@@ -603,7 +625,7 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'm1 korg workstation digital rompler pcm ai synthesis v50 mde universe piano organ 2 house 1988',
     nav: true,
-    release: { version: '0.1.0', tag: 'ko-digital-1-v0.1.0', stage: 'beta', mac: 'ko-digital-1-0.1.0-mac.pkg', windows: 'ko-digital-1-0.1.0-windows.zip' },
+    release: { version: '0.1.0', tag: 'ko-digital-1-v0.1.0', stage: 'beta', mac: 'ko-digital-1-0.1.0-mac.pkg', windows: 'ko-digital-1-0.1.0-windows.zip', linux: 'ko-digital-1-0.1.0-linux.tar.gz' },
     changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
   },
   {
@@ -615,7 +637,7 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'hr16 hr-16 alesis drum machine drums sampled 16-bit 80c31 dm3ag 1987',
     nav: true,
-    release: { version: '0.1.0', tag: 'al-drums-16-v0.1.0', stage: 'beta', mac: 'al-drums-16-0.1.0-mac.pkg', windows: 'al-drums-16-0.1.0-windows.zip' },
+    release: { version: '0.1.0', tag: 'al-drums-16-v0.1.0', stage: 'beta', mac: 'al-drums-16-0.1.0-mac.pkg', windows: 'al-drums-16-0.1.0-windows.zip', linux: 'al-drums-16-0.1.0-linux.tar.gz' },
     changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
   },
   {
@@ -627,7 +649,7 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'hr16b hr-16b hr-16:b alesis drum machine drums sampled 16-bit 80c31 dm3ag 1989',
     nav: true,
-    release: { version: '0.1.0', tag: 'al-drums-16b-v0.1.0', stage: 'beta', mac: 'al-drums-16b-0.1.0-mac.pkg', windows: 'al-drums-16b-0.1.0-windows.zip' },
+    release: { version: '0.1.0', tag: 'al-drums-16b-v0.1.0', stage: 'beta', mac: 'al-drums-16b-0.1.0-mac.pkg', windows: 'al-drums-16b-0.1.0-windows.zip', linux: 'al-drums-16b-0.1.0-linux.tar.gz' },
     changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
   },
 ];
@@ -651,13 +673,22 @@ export const sourceOf = (r: Release) => `https://github.com/lemus-dev/lemus/tree
 export const assetOf = (r: Release, file: string) =>
   `https://github.com/lemus-dev/lemus/releases/download/${r.tag}/${file}`;
 
-export const downloadLinks = (m: Machine) =>
+export const downloadLinks = (m: Machine): { mac: string; windows: string; linux?: string } =>
   m.release
-    ? { mac: assetOf(m.release, m.release.mac), windows: assetOf(m.release, m.release.windows) }
+    ? {
+        mac: assetOf(m.release, m.release.mac),
+        windows: assetOf(m.release, m.release.windows),
+        linux: m.release.linux && assetOf(m.release, m.release.linux),
+      }
     : { mac: '/download', windows: '/download' };
 
-// Each system the plugins run on, and the formats for it.
+// Each system the plugins run on, and the formats for it. Linux: Ubuntu 22.04, Debian 12, Fedora 36 or
+// newer (built on Ubuntu 22.04, glibc 2.35), for releases with a Linux file (platformsOf).
 export const platforms: [string, string][] = [
   ['macOS 11+', 'Universal: AU, VST3, standalone'],
   ['Windows 10+', 'VST3, standalone'],
+  ['Linux', 'x64: VST3, LV2, standalone'],
 ];
+
+// The systems a release is for: Linux only once it has a Linux file.
+export const platformsOf = (r: Release | null) => platforms.filter(([os]) => os !== 'Linux' || !!r?.linux);

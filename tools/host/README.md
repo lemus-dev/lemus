@@ -128,6 +128,7 @@ A **source** is a plugin or a recording:
 | `params` | in the plugin's own names, after the scene's |
 | `gainDb` | added to the output |
 | `preroll` | seconds the plugin runs before the scene, the transport stopped and no notes, its output dropped: a machine switched on beforehand, past its power-on (the TR-909's muted master) |
+| `channel` | the MIDI channel the scene's notes, controllers and programs reach this source on, 1-16 (default 1): `10` for a machine that listens there only as it ships (the TR-707) |
 | `clip` | `{"level": L, "bias": b}`: a soft clip on a plugin's output, `L * (tanh(x / L + b) - tanh(b))`, standing in for a recording chain that squashed the peaks of a recording it is compared with; with `"hard": true` a hard clip instead (the same with tanh replaced by a limit at ±1), for one that cut them flat |
 | `audio` | instead of a plugin: a recording, played from the scene's start |
 

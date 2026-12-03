@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <chrono>
+#include <cmath>
 #include <cstdio>
 #include <cstdlib>
 #include <functional>
@@ -202,6 +203,7 @@ void Board::moveRate(Block &b, double *values)
 		b.held = b.late[size_t(b.latePos)];
 		b.heldValid = true;
 		b.lateOn = false;
+		b.firOver = 0;
 		setRate(2);
 	}
 }
@@ -438,6 +440,78 @@ void Board::stepOn(int group, double *values)
 			int &p = b->latePos;
 			for (size_t j = 0; j < b->outputs.size(); ++j)
 				values[size_t(b->outputs[j].second)] = b->late[size_t(p)][j];
+			// The outputs low-passed over the steps before they are handed on at the board's rate: a
+			// KORG35 oscillating above the band (the HPF at CUTOFF 10, PEAK 10: 51 kHz) has harmonics past
+			// that rate's Nyquist, and a bare sample of the steps folded them into the band (the fourth,
+			// 204 kHz, to 12 kHz, louder than the note). A windowed sinc at that Nyquist, kOutFir
+			// published samples long (3 let the both-filters case rumble, 6 and 8 did no better), and
+			// published at the next sample: 0.75 of a sample later than the third step published two
+			// samples on was (improvements.md, 2026-12-02).
+			// MS20_OUTFIR=N (tools): N samples long; 0: the third step's outputs, as before
+			static const int firLen = std::getenv("MS20_OUTFIR") ? std::atoi(std::getenv("MS20_OUTFIR")) : kOutFir;
+			const bool fir = firLen != 0;
+			if (fir) {
+				// firLen < 0 (tools): three running means of a sample's steps
+				const int n = firLen < 0 ? 3 * b->over - 2 : firLen * b->over;
+				const size_t no = b->outputs.size();
+				if (b->firOver != b->over) {
+					std::vector<double> h(1, 1.0);
+					if (firLen < 0) {
+						for (int pass = 0; pass < 3; ++pass) {
+							std::vector<double> g(h.size() + size_t(b->over) - 1, 0.0);
+							for (size_t i = 0; i < h.size(); ++i)
+								for (int k = 0; k < b->over; ++k)
+									g[i + size_t(k)] += h[i] / b->over;
+							h.swap(g);
+						}
+					} else {
+						// a Kaiser-windowed sinc at the board rate's Nyquist
+						static const double betaEnv = std::getenv("MS20_OUTFIR_BETA") ? std::atof(std::getenv("MS20_OUTFIR_BETA")) : 0.0;
+						const double beta = betaEnv > 0 ? betaEnv : firLen >= 6 ? 7.0 : firLen >= 4 ? 4.5 : 3.4;
+						auto i0 = [](double x) {
+							double s = 1, t = 1;
+							for (int k = 1; k < 40; ++k) {
+								t *= (x / (2 * k)) * (x / (2 * k));
+								s += t;
+							}
+							return s;
+						};
+						h.assign(size_t(n), 0.0);
+						double sum = 0;
+						for (int t = 0; t < n; ++t) {
+							const double m = t - 0.5 * (n - 1), x = 3.14159265358979323846 * m / b->over, r = 2.0 * m / (n - 1);
+							h[size_t(t)] = (std::abs(x) < 1e-12 ? 1.0 : std::sin(x) / x) * i0(beta * std::sqrt(std::max(0.0, 1 - r * r))) / i0(beta);
+							sum += h[size_t(t)];
+						}
+						for (auto &v : h)
+							v /= sum;
+					}
+					b->fir.swap(h);
+					b->firRing.assign(no * size_t(n), 0.0);
+					for (size_t j = 0; j < no; ++j)
+						std::fill_n(b->firRing.begin() + long(j) * n, n, b->circuit.output(b->outputs[j].first));
+					b->firOver = b->over;
+					b->firPos = 0;
+				}
+				for (int k = 0; k < b->over; ++k) {
+					b->circuit.step();
+					for (size_t j = 0; j < no; ++j)
+						b->firRing[j * size_t(n) + size_t(b->firPos)] = b->circuit.output(b->outputs[j].first);
+					b->firPos = b->firPos + 1 == n ? 0 : b->firPos + 1;
+				}
+				for (size_t j = 0; j < no; ++j) {
+					double acc = 0;
+					const double *q = b->firRing.data() + j * size_t(n);
+					int at = b->firPos;
+					for (int t = 0; t < n; ++t) {
+						acc += b->fir[size_t(t)] * q[at];
+						at = at + 1 == n ? 0 : at + 1;
+					}
+					b->late[size_t(p ^ 1)][j] = acc; // the next sample's
+				}
+				p ^= 1;
+				continue;
+			}
 			for (int k = 0; k < b->over; ++k) {
 				b->circuit.step();
 				if (k == 2)

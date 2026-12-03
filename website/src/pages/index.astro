@@ -12,11 +12,11 @@ for (const g of byGroup) for (const m of g.items) {
   pictures[m.slug] = typeof img === 'string' ? img : (await getImage({ src: img, format: 'webp', width: 720, quality: 82 })).src;
 }
 ---
-<Base title="Lemus · Emulations of legacy music equipment" description="Lemus is an independent project that makes free plugins of synths, drum machines and effects that aren't made any more. Each one runs its original firmware if it has any, and its circuits are modelled from the schematics. For macOS and Windows." current="home">
+<Base title="Lemus · Emulations of legacy music equipment" description="Lemus is an independent project that makes free plugins of synths, drum machines and effects that aren't made any more. We're not affiliated with or endorsed by the makers of the originals. Each plugin runs its original firmware if it has any, and its circuits are modelled from the schematics. For macOS and Windows." current="home">
 <section class="sheet">
 <div class="col hero">
 <h1 class="h1">Emulations of legacy music equipment.</h1>
-<p class="lede">Lemus is an independent project that makes free plugins of synths, drum machines and effects that aren't made any more. Each one runs its original firmware if it has any, and we model its circuits from the schematics.</p>
+<p class="lede">Lemus is an independent project that makes free plugins of synths, drum machines and effects that aren't made any more. We're not affiliated with or endorsed by the makers of the originals. Each plugin runs its original firmware if it has any, and we model its circuits from the schematics.</p>
 <div class="buttons"><a href="/download" class="btn">Download</a></div>
 <div class="platforms">{platforms.map(([os, formats]) => <span>{os}: {formats}</span>)}</div>
 </div>

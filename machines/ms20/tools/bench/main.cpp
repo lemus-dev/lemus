@@ -151,6 +151,43 @@ std::vector<Case> cases()
 	top("top-peak95-48k", 10, 9.5);
 	top("top-peak9-48k", 10, 9);
 	top("top-cut95-48k", 9.5, 10);
+	// the HPF at its top (a user's report: CPU high there even at PEAK 5; at CUTOFF 10 it
+	// oscillates above the band from PEAK 4.5), and both filters at their tops, a note held
+	auto hpfTop = [&](const char *name, double cutoff, double peak, bool lpfToo) {
+		all.push_back({name, 48000, 2,
+		               [cutoff, peak, lpfToo](Controls &c) {
+			               c.hpfCutoff = cutoff;
+			               c.hpfPeak = peak;
+			               if (lpfToo) {
+				               c.lpfCutoff = 10;
+				               c.lpfPeak = 10;
+			               }
+		               },
+		               {{12, 0.1, 1.9}}});
+	};
+	hpfTop("hpftop-48k", 10, 10, false);
+	hpfTop("hpftop-peak5-48k", 10, 5, false);
+	hpfTop("hpftop-peak7-48k", 10, 7, false);
+	hpfTop("bothtop-48k", 10, 10, true);
+	top("top-peak85-48k", 10, 8.5);
+	// MS20_CUSTOM="lpfCutoff,lpfPeak,hpfCutoff,hpfPeak" (tools; under 0: the default): custom-48k, a note held
+	if (const char *cu = std::getenv("MS20_CUSTOM")) {
+		double v[4] = {-1, -1, -1, -1};
+		std::sscanf(cu, "%lf,%lf,%lf,%lf", &v[0], &v[1], &v[2], &v[3]);
+		const double a = v[0], b = v[1], c2 = v[2], d = v[3];
+		all.push_back({"custom-48k", 48000, 2,
+		               [a, b, c2, d](Controls &c) {
+			               if (a >= 0) c.lpfCutoff = a;
+			               if (b >= 0) c.lpfPeak = b;
+			               if (c2 >= 0) c.hpfCutoff = c2;
+			               if (d >= 0) c.hpfPeak = d;
+		               },
+		               {{12, 0.1, 1.9}}});
+	}
+	// MS20_BENCH_RATE=N (tools): every workload at N Hz
+	if (const char *r = std::getenv("MS20_BENCH_RATE"))
+		for (auto &c : all)
+			c.rate = std::atof(r);
 	return all;
 }
 

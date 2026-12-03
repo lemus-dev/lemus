@@ -7,13 +7,20 @@ export const manager: { slug: string; page: string; release: Release | null; cha
   slug: 'lemus-plugin-manager',
   page: '/plugin-manager',
   release: {
-    version: '0.2.3',
-    tag: 'lemus-plugin-manager-v0.2.3',
+    version: '0.2.4',
+    tag: 'lemus-plugin-manager-v0.2.4',
     stage: 'beta',
-    mac: 'lemus-plugin-manager-0.2.3-mac.pkg',
-    windows: 'lemus-plugin-manager-0.2.3-windows.zip',
+    mac: 'lemus-plugin-manager-0.2.4-mac.pkg',
+    windows: 'lemus-plugin-manager-0.2.4-windows.zip',
+    linux: 'lemus-plugin-manager-0.2.4-linux.tar.gz',
   },
   changes: [
+    {
+      version: '0.2.4',
+      notes: [
+        'Now on Linux. It installs each plugin\'s VST3 to ~/.vst3, its LV2 to ~/.lv2 and its app to ~/.local/share/Lemus, with an entry in your applications menu, and never asks for a password.',
+      ],
+    },
     {
       version: '0.2.3',
       notes: [

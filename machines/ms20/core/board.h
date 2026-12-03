@@ -19,6 +19,10 @@ namespace ms20 {
 
 class Board {
 public:
+	// the filter blocks' output low-pass at 4 steps a sample or more, in published samples (stepOn)
+	static constexpr int kOutFir = 4;
+
+public:
 	// The blocks, in the order they run, with the netlist texts (models prepended).
 	struct BlockSpec {
 		std::string name;
@@ -54,6 +58,15 @@ public:
 			b.loadedTolerance = b.circuit.tolerance();
 		b.circuit.setTolerance(volts > 0 ? volts : b.loadedTolerance);
 	}
+
+	// A block's circuit, by index (blockIndex, blockNames' order), for tools.
+	const circuit::Circuit &circuitAt(int block) const { return m_blocks[size_t(block)]->circuit; }
+
+	// A block's periodic predictor (Circuit::setPeriodicPredictor), by name.
+	void setPeriodicPredictor(const std::string &block, bool on) { m_blocks[size_t(blockIndex(block))]->circuit.setPeriodicPredictor(on); }
+	void setStepAccept(const std::string &block, double volts) { m_blocks[size_t(blockIndex(block))]->circuit.setStepAccept(volts); }
+	// A block's chord skip (Circuit::setChordSkip), by name.
+	void setChordSkip(const std::string &block, bool on) { m_blocks[size_t(blockIndex(block))]->circuit.setChordSkip(on); }
 
 	// A control by name in every block that has it (the panel's parameter ids, `<id>_<position>`
 	// for a switch position, `trim_<VR>` for a trim, `key_<n>` for a key contact), 0-1.
@@ -146,6 +159,9 @@ private:
 		std::vector<double> late[2];    // the third step's outputs of the last two samples (late[latePos] the older)
 		int latePos = 0;
 		bool stepped = false;           // moveRate took this sample's steps
+		// at 4 or more: the outputs low-passed over the steps before they are published (stepOn)
+		std::vector<double> fir, firRing;
+		int firOver = 0, firPos = 0;
 		double loadedTolerance = 0;     // setTolerance: the circuit's own (0: not changed yet)
 		std::vector<std::pair<int, int>> inputs;  // circuit input, wire (index into m_wires)
 		std::vector<std::pair<int, int>> outputs; // circuit output, signal

@@ -159,19 +159,19 @@ Player::Player(juce::AudioPluginFormatManager &formats, const Scene &scene, cons
 	// asks for note-ons first.
 	const double spb = scene.samplesPerBeat();
 	for (const auto &n : scene.notes) {
-		m_events.push_back({int64_t(std::llround(n.at * spb)), juce::MidiMessage::noteOn(1, n.note, juce::uint8(n.velocity))});
-		m_events.push_back({int64_t(std::llround((n.at + n.len) * spb)), juce::MidiMessage::noteOff(1, n.note)});
+		m_events.push_back({int64_t(std::llround(n.at * spb)), juce::MidiMessage::noteOn(m_source.channel, n.note, juce::uint8(n.velocity))});
+		m_events.push_back({int64_t(std::llround((n.at + n.len) * spb)), juce::MidiMessage::noteOff(m_source.channel, n.note)});
 	}
 	for (const auto &c : scene.controllers)
-		m_events.push_back({int64_t(std::llround(c.at * spb)), juce::MidiMessage::controllerEvent(1, c.cc, c.value)});
+		m_events.push_back({int64_t(std::llround(c.at * spb)), juce::MidiMessage::controllerEvent(m_source.channel, c.cc, c.value)});
 	std::vector<std::pair<int64_t, juce::MidiMessage>> programs;
 	for (const auto &p : scene.programs) {
 		const auto t = int64_t(std::llround(p.at * spb));
 		if (p.bank >= 0) {
-			programs.push_back({t, juce::MidiMessage::controllerEvent(1, 0, p.bank >> 7)});
-			programs.push_back({t, juce::MidiMessage::controllerEvent(1, 32, p.bank & 127)});
+			programs.push_back({t, juce::MidiMessage::controllerEvent(m_source.channel, 0, p.bank >> 7)});
+			programs.push_back({t, juce::MidiMessage::controllerEvent(m_source.channel, 32, p.bank & 127)});
 		}
-		programs.push_back({t, juce::MidiMessage::programChange(1, p.program)});
+		programs.push_back({t, juce::MidiMessage::programChange(m_source.channel, p.program)});
 	}
 	m_events.insert(m_events.begin(), programs.begin(), programs.end());
 	const auto rank = [](const juce::MidiMessage &m) {
@@ -257,8 +257,8 @@ void Player::reset()
 	bool held = false;
 	for (int k = 0; k < 128; ++k)
 		for (; m_held[size_t(k)] > 0; --m_held[size_t(k)])
-			midi.addEvent(juce::MidiMessage::noteOff(1, k), 0), held = true;
-	midi.addEvent(juce::MidiMessage::allNotesOff(1), 0);
+			midi.addEvent(juce::MidiMessage::noteOff(m_source.channel, k), 0), held = true;
+	midi.addEvent(juce::MidiMessage::allNotesOff(m_source.channel), 0);
 	const int64_t total = held ? std::max<int64_t>(1, std::llround(kKeyUp * m_scene.rate)) : 1;
 	for (int64_t done = 0; done < total;) {
 		const int n = int(std::min<int64_t>(m_work.getNumSamples(), total - done));
@@ -320,7 +320,7 @@ void Player::process(juce::AudioBuffer<float> &out, int64_t position)
 		if (m_now >= release)
 			for (int k = 0; k < 128; ++k)
 				for (; m_held[size_t(k)] > 0; --m_held[size_t(k)])
-					midi.addEvent(juce::MidiMessage::noteOff(1, k), 0);
+					midi.addEvent(juce::MidiMessage::noteOff(m_source.channel, k), 0);
 		while (m_next < m_events.size() && m_events[m_next].first < m_now + n) {
 			const auto &[at, msg] = m_events[m_next++];
 			if (at >= release && (msg.isNoteOn() || msg.isNoteOff()))

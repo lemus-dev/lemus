@@ -33,11 +33,13 @@ struct MachineInfo {
 	std::vector<juce::String> outputs = {};
 	// Those outputs as stereo pairs (a synth's OUT 2 and OUT 3) rather than mono jacks.
 	bool stereoOutputs = false;
-	// An instrument's audio input (a synth's external inputs), named; empty for none. The machine's
-	// own plugin declares it as a stereo side-chain, off until the host routes something to it, and
-	// the machine takes the same layout. The machine reads it only while the host has it on: with
-	// nothing routed, some hosts hand an instrument its own last output there. Hosts with several
-	// machines have none.
+	// An instrument's audio input (a synth's external inputs) or an effect's side-chain return (a
+	// compressor's SIDE CHAIN jacks), named; empty for none. The machine's own plugin declares it as
+	// a stereo side-chain after the main input, off until the host routes something to it, and the
+	// machine takes the same layout. The machine reads it only while the host has it on: with nothing
+	// routed, some hosts hand an instrument its own last output there, and a host may turn it on
+	// with nothing in it (lemus-render turns every bus on), so a jack the unit normals takes its own
+	// plug on the panel (a3630). Hosts with several machines have none.
 	juce::String sideChain = {};
 	// An effect that also takes one input to both outputs (a stereo effects unit fed one guitar).
 	// The machine's own plugin offers mono in, stereo out besides the matching layouts, and the
