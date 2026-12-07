@@ -361,6 +361,24 @@ Waits on data:
 
 ## Done
 
+- 2026-12-07, fix, found porting the SYNC start to ro-drums-606 (0.3.0, released that day, had it):
+  a start that came even 1.6 ms past a 16th played the whole pattern a 16th late, the next bar
+  starting on step 16. The first clock waited for a 16th to begin, and a host that compensates
+  latency runs the track ahead of its timeline, so a start from a bar comes with the first block
+  already past it, by the 303's own 1.6 ms and by any plugin after it on the track (Logic: the
+  TR-909's forum t/67). 0.2.8 started within that clock. Reproduced first (`--synclab` I: starts
+  0 to 100 ms past a beat; 1.6 ms and more: step 1 +120 ms, the next bar on note 50). Now the first
+  clock is that of the 16th the song is in, and each of the song's clocks goes out once, at its own
+  time or as soon after as the firmware can take it (high and low for 1.15 interrupt periods each):
+  step 1 comes 3.3 to 5 ms after the start, the clocks missed in a burst, the next steps within
+  1.2 ms of the grid and the next bar on step 1, for starts 1.6 to 60 ms past a beat at 125 BPM. In
+  a 16th's last clock (5 of 6 begun; 100 ms past at 125 BPM) there is no time to catch up and the
+  pattern starts on the next 16th, as before. With a burst the first step's gate is as short as the
+  burst. A loop of whole 16ths counts on from the new place; a start on a 16th, and the clock while
+  it runs, are sample for sample as in 0.3.0. `--synclab` A to H as before; `tb303plugintest`
+  passes with two new checks (a start past a bar; a start in a 16th's last clock) in place of "a
+  start between two 16ths begins on the next one"; host test passes; golden renders bit-exact,
+  models 1 and 2. Not tried in Logic.
 - 2026-12-07, a user's report: with SYNC, the timing "drifting or slightly unstable" against a
   hardware 303 on DIN sync. Reproduced (`tb303plugintest --synclab`: every step of a 16-step pattern
   against a fake host's 16ths, over starts, starts inside the song, long runs, position jitter, a

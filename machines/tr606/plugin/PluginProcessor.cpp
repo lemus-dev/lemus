@@ -237,8 +237,36 @@ void TR606Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 				bpm = *b;
 		}
 	const bool synced = power && syncOn && hostPlaying;
-	if (synced && !m_hostWasPlaying)
+	const double perSample = bpm / 60.0 / m_rate; // quarters
+	const double irqSamples = m_intSeconds.load() * m_rate; // TM-1: the firmware's polling
+	const int syncGap = int(std::ceil(kSyncGap * irqSamples));
+	const auto syncRestart = [this, irqSamples] {
+		m_syncRun = m_syncClock = m_syncLine = false;
+		m_syncLineFor = 1 << 20;
+		m_syncStopLeft = std::max(0, int(kSyncStop * irqSamples) - m_runLowSamples);
+	};
+	if (synced && !m_hostWasPlaying) {
 		m_runFF = false; // the host takes over; RUN/STOP runs the unit again afterwards
+		syncRestart();
+	} else if (synced) {
+		// The host moved (a jump, or it stopped calling for a while): if the song's 16ths no longer
+		// fall where the clock had them, start again, as a master does that sends stop, the new
+		// position and continue. A loop of whole 16ths goes on without a break, the clocks counted
+		// on from the new place.
+		const double moved = ppq - m_syncExpected, in16ths = moved * 4;
+		if (std::abs(moved) > 0.01) {
+			if (std::abs(in16ths - std::round(in16ths)) > 0.02) {
+				m_runLowSamples = 0;
+				syncRestart();
+			} else {
+				m_syncNext += 6 * std::llround(in16ths);
+			}
+		}
+	} else {
+		m_syncRun = m_syncClock = m_syncLine = false;
+		m_syncLineFor = 1 << 20;
+	}
+	m_syncExpected = ppq + n * perSample;
 	m_hostWasPlaying = synced;
 
 	{
@@ -300,12 +328,44 @@ void TR606Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		m_tclk[size_t(i)] = power && m_osc.pulsed() ? 1 : 0;
 		bool clock = tp3;
 		if (synced) {
-			const double phase = (ppq + i * bpm / 60.0 / m_rate) * 24.0;
-			clock = phase - std::floor(phase) < 0.5;
+			const double at = ppq + i * perSample, phase = at * 24.0;
+			const auto songClock = int64_t(std::floor(phase)); // the song's clock now
+			const bool high = phase - std::floor(phase) < 0.5;
+			if (m_syncStopLeft > 0) {
+				--m_syncStopLeft;
+			} else if (!m_syncRun) {
+				m_syncRun = true;
+				m_syncSinceRun = 0;
+			}
+			if (m_syncRun && !m_syncClock) {
+				// the first clock: that of the 16th the song is in, unless it is in its last clock
+				const int64_t first = int64_t(std::floor(at * 4)) * 6;
+				if (m_syncSinceRun >= syncGap && songClock - first >= 0 && songClock - first < kSyncLate) {
+					m_syncClock = true;
+					m_syncNext = first;
+				}
+				++m_syncSinceRun;
+			}
+			if (m_syncClock) {
+				// each of the song's clocks once: up at its own time, or once the line has been low long
+				// enough for the firmware to have seen it, and down with the song's, or sooner for the next
+				m_syncLineFor = std::min(m_syncLineFor + 1, 1 << 20);
+				if (!m_syncLine && m_syncNext <= songClock && m_syncLineFor >= syncGap) {
+					m_syncLine = true;
+					m_syncLineFor = 0;
+					++m_syncNext;
+				} else if (m_syncLine && m_syncLineFor >= syncGap && (!high || songClock != m_syncNext - 1)) {
+					m_syncLine = false;
+					m_syncLineFor = 0;
+				}
+			}
+			clock = m_syncClock && m_syncLine;
 		}
+		const bool runLine = synced ? m_syncRun : run;
+		m_runLowSamples = runLine ? 0 : std::min(m_runLowSamples + 1, 1 << 20);
 		if (m_romOk && power) {
 			using S = tr606::Machine::Status;
-			m_machine.setStatus(S::Run, run);
+			m_machine.setStatus(S::Run, runLine);
 			m_machine.setStatus(S::Clock, clock);
 			m_machine.setStatus(S::Tap, m_tapDown);
 			m_machine.tick(m_rate);

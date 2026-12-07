@@ -15,6 +15,7 @@
 
 #include <array>
 #include <atomic>
+#include <limits>
 #include <memory>
 #include <vector>
 
@@ -45,8 +46,11 @@ public:
 	bool acceptsMidi() const override { return true; }
 	bool producesMidi() const override { return true; }
 	bool isMidiEffect() const override { return false; }
-	// The longest sound played at the lowest tune (docs/improvements.md, "Tail"), and the filters.
-	double getTailLengthSeconds() const override { return 6.0; }
+	// With no notes coming in its own sequencer plays, so its tail is endless: hosts that stop
+	// calling a plugin once its tail has passed with no notes coming in (Bitwig's "Trust plugin"
+	// suspend, Cubase) would stop it for good. Idle, it sleeps by itself. (A hit's own tail: the
+	// longest sound at the lowest tune, 6 s; docs/improvements.md, "Tail".)
+	double getTailLengthSeconds() const override { return std::numeric_limits<double>::infinity(); }
 
 	int getNumPrograms() override { return 1; }
 	int getCurrentProgram() override { return 0; }

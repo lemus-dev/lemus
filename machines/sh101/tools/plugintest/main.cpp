@@ -304,6 +304,31 @@ void testSyncArpeggio()
 	}
 	check(steps >= 14 && steps <= 17, "arpeggio steps in 2 s", juce::String(steps));
 	check(maxErr < 0.006, "steps on the 16th grid", juce::String(maxErr * 1000, 2) + " ms max error");
+
+	// A host that compensates latency runs the track ahead of its timeline: a start from a bar comes
+	// a few ms past it (the plugin's own latency, and any plugin's after it). The arpeggio steps at
+	// once and then on the host's 16ths; it waited for the next 16th, every step a 16th late.
+	for (const double ahead : {0.0055, 0.030}) {
+		r.head.playing = false;
+		r.run(0.5);
+		int kcv = -1;
+		r.run(0.01, {}, [&](const SH101Processor::Snapshot &s, double) { kcv = s.lines.kcv; });
+		r.head.ppq = 8 + ahead * r.head.bpm / 60;
+		r.head.playing = true;
+		const double bar = r.time - ahead; // when the bar was, on the runner's clock
+		std::vector<double> at;
+		r.run(0.6, {}, [&](const SH101Processor::Snapshot &s, double t) {
+			if (s.lines.kcv != kcv) {
+				at.push_back(t - bar);
+				kcv = s.lines.kcv;
+			}
+		});
+		const bool ok = at.size() >= 4 && at[0] < ahead + 0.008 && at[1] > 0.125 && at[1] < 0.132 && at[2] > 0.250 && at[2] < 0.257;
+		check(ok, "a start a few ms past a bar steps at once, then on the host's 16ths",
+		      at.size() < 3 ? juce::String(int(at.size())) + " steps"
+		                    : juce::String(ahead * 1000, 1) + " ms past: steps " + juce::String(at[0] * 1000, 1) + ", " + juce::String(at[1] * 1000, 1) + ", "
+		                          + juce::String(at[2] * 1000, 1) + " ms after the bar");
+	}
 }
 
 // The pitch the CPU asks for, as a MIDI note: KCV code c at 8' plays MIDI 36 + c, and RANGE
@@ -715,6 +740,7 @@ void testIdle()
 	const auto idle = r.run(1.0);
 	rr.run(1.0);
 	check(p.voiceAsleep() && peakOf(idle) == 0.0f, "a settled voice sleeps and puts out exact zeros");
+	check(std::isinf(p.getTailLengthSeconds()), "an endless tail: hosts keep running its sequencer and arpeggio");
 	const double asleepMs = timed(r, 5.0);
 	rr.run(5.0);
 	const auto woken = note(r), awake = note(rr);

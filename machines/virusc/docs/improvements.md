@@ -103,11 +103,6 @@ but 1024 Sounds!"). The panel's layout and colours come from photos (`docs/panel
 
 ## Plan, in order
 
-**Next release, if it applies: an endless tail.** If the arpeggiator can keep playing with no notes
-coming in (hold), `getTailLengthSeconds()` should return infinity (JUCE's kInfiniteTail; RULES.md,
-"The shell"): Bitwig's default suspend and Cubase stop calling a plugin once its tail has passed
-with no notes in, except on the selected track. Found on ro-mono-303 (2026-12-03).
-
 1. More of the real recordings: C40, D19 and F10 from the same video, the KC's bank A 0-50; better
    still, isolated notes on known programs (accuracy, waits on data).
 2. Oracle replay: the sound with the note at the same time since boot on both, which the fresh boots
@@ -150,6 +145,12 @@ None yet.
 
 ## Done
 
+- 2026-12-07, fix: an endless tail (`getTailLengthSeconds`: JUCE's kInfiniteTail; 8 s before), for
+  the next version. Its arpeggiator on HOLD plays on with no notes coming in, and a host that stops
+  calling a plugin once its tail has passed with no notes in (Bitwig's default suspend, Cubase)
+  stopped it for good unless its track was selected (found on ro-mono-303, a user in Bitwig). Idle,
+  it still sleeps by itself. No sound change; a check in `viruscplugintest`, which passes. Not tried
+  in Bitwig.
 - 2026-12-04, behaviour, for the next version: SysEx not Access's (00 20 33), nor a universal identity
   request, stays out of the firmware (RULES.md). Logic and GarageBand send about 420 bytes of tuning
   SysEx at each Play; through the UART at MIDI speed it delayed the first note from 8.1 ms to 141.9 ms

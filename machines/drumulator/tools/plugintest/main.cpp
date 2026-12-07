@@ -194,6 +194,7 @@ void testSleep()
 	p->prepareToPlay(kRate, kBlock);
 	const auto first = run(*p, 1.5, {{0.1, on(38, 127)}});
 	check(p->asleep(), "settled after a hit, it sleeps");
+	check(std::isinf(p->getTailLengthSeconds()), "an endless tail: hosts keep running its sequencer");
 	const auto quiet = run(*p, 0.5);
 	check(peak(quiet) > 0.0f && peak(quiet) < kHissPeak, "asleep: only the modelled hiss, its peak under -90 dBFS");
 	const auto again = run(*p, 1.0, {{0.1, on(38, 127)}});
@@ -424,6 +425,57 @@ void testSyncHost()
 	check(peak(still) < kHissPeak, "with the transport stopped, the unit waits for the clock");
 	check(peak(rolling) > 0.01f, "with it rolling, the recorded segment plays from the host's clock");
 	check(peak(stopped, size_t(0.8 * kRate)) < kHissPeak, "and stops with it");
+
+	// A host that compensates latency runs the track ahead of its timeline: a start from a bar comes
+	// a few ms past it. The segment starts at once and its later sounds fall where a start on the bar
+	// puts them (the first 24th was skipped: every step a clock, 21 ms, late).
+	auto startAt = [&](double aheadMs) {
+		key(drumulator::kRunStop); // from the top again
+		key(drumulator::kRunStop);
+		run(*p, 0.5);
+		ph.ppq = 8 + aheadMs / 1000 * ph.bpm / 60;
+		ph.playing = true;
+		std::vector<float> roll;
+		for (int b = 0; b < int(2.5 * kRate / kBlock); ++b) {
+			const auto y = run(*p, double(kBlock) / kRate);
+			roll.insert(roll.end(), y.begin(), y.end());
+			ph.ppq += kBlock / kRate * ph.bpm / 60.0;
+		}
+		ph.playing = false;
+		run(*p, 0.5);
+		// its sounds' onsets (the click on each beat among them, 0.011 at its peak), ms after the bar:
+		// a 1 ms block over 0.004 and 3 times the loudest of the 4-20 ms before
+		const int w = int(kRate / 1000);
+		std::vector<float> env;
+		for (size_t i = 0; i + size_t(w) <= roll.size(); i += size_t(w)) {
+			float m = 0;
+			for (int k = 0; k < w; ++k)
+				m = std::max(m, std::abs(roll[i + size_t(k)]));
+			env.push_back(m);
+		}
+		std::vector<double> t;
+		for (size_t k = 0; k < env.size(); ++k) {
+			float before = 0;
+			for (size_t j = k >= 20 ? k - 20 : 0; j + 4 <= k; ++j)
+				before = std::max(before, env[j]);
+			if (env[k] > 0.004f && env[k] > 3 * before && (t.empty() || double(k) + aheadMs - t.back() > 40))
+				t.push_back(double(k) + aheadMs);
+		}
+		return t;
+	};
+	const auto onBar = startAt(0);
+	bool ok = onBar.size() >= 2 && onBar[0] < 6;
+	for (const double aheadMs : {3.0, 30.0}) {
+		const auto t = startAt(aheadMs);
+		ok = ok && t.size() + 1 >= onBar.size() && t.size() >= 3 && t[0] - aheadMs < 6; // (the window ends that much sooner)
+		double worst = 0;
+		for (size_t j = 1; j < t.size() && j < onBar.size(); ++j)
+			worst = std::max(worst, std::abs(t[j] - onBar[j]));
+		ok = ok && worst < 4.5;
+		std::printf("      a start %.0f ms past a bar: the first sound %.0f ms after the start, the %d later ones within %.0f ms of a start on the bar\n", aheadMs,
+		            t.empty() ? -1.0 : t[0] - aheadMs, int(t.size()) - 1, worst);
+	}
+	check(ok, "a start a few ms past a bar (a host running the track ahead) starts at once, the later sounds on the host's grid");
 }
 
 void testStress()

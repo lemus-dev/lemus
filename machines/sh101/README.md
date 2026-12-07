@@ -216,8 +216,8 @@ The docs and tools refer to material this repo can't contain:
 - MAME sources.
 
 It lives in the Lemus private folder (`~/src/lemus/private/sh101`) at the paths the docs give, and
-`tools/link-private.sh` links it in here as `private/`. The ROM and artwork pack are in
-`~/src/lemus/private/roms/sh101/`, and the ROM download script is in `private/tools/`.
+`tools/link-private.sh` links it in here as `private/`. The tools read the ROM from `roms/sh101/` in
+the private folder, where your own dump goes.
 
 ## Status
 

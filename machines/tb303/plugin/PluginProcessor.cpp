@@ -449,7 +449,8 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	const double irqSamples = tb303::trims::irqSeconds(trims().tm2) * m_rate; // TM2: the firmware's polling
 	const int syncGap = int(std::ceil(kSyncGap * irqSamples));
 	const auto syncRestart = [this, irqSamples] {
-		m_syncRun = m_syncClock = m_syncPending = false;
+		m_syncRun = m_syncClock = m_syncLine = false;
+		m_syncLineFor = 1 << 20;
 		m_syncStopLeft = std::max(0, int(kSyncStop * irqSamples) - m_runLowSamples);
 	};
 	if (synced && !m_hostWasPlaying) {
@@ -457,15 +458,21 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		syncRestart();
 	} else if (synced) {
 		// The host moved (a jump, or it stopped calling for a while): if the song's 16ths no longer
-		// fall where the clock had them, start again on the next one, as a master does that sends
-		// stop, the new position and continue. A loop of whole 16ths goes on without a break.
+		// fall where the clock had them, start again, as a master does that sends stop, the new
+		// position and continue. A loop of whole 16ths goes on without a break, the clocks counted
+		// on from the new place.
 		const double moved = ppq - m_syncExpected, in16ths = moved * 4;
-		if (std::abs(moved) > 0.01 && std::abs(in16ths - std::round(in16ths)) > 0.02) {
-			m_runLowSamples = 0;
-			syncRestart();
+		if (std::abs(moved) > 0.01) {
+			if (std::abs(in16ths - std::round(in16ths)) > 0.02) {
+				m_runLowSamples = 0;
+				syncRestart();
+			} else {
+				m_syncNext += 6 * std::llround(in16ths);
+			}
 		}
 	} else {
-		m_syncRun = m_syncClock = m_syncPending = false;
+		m_syncRun = m_syncClock = m_syncLine = false;
+		m_syncLineFor = 1 << 20;
 	}
 	m_syncExpected = ppq + n * perSample;
 	m_hostWasPlaying = synced;
@@ -505,6 +512,7 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		bool clock = internalClock && !masterIdle;
 		if (synced) {
 			const double at = ppq + i * perSample, phase = at * 24.0;
+			const auto songClock = int64_t(std::floor(phase)); // the song's clock now
 			const bool high = phase - std::floor(phase) < 0.5;
 			if (m_syncStopLeft > 0) {
 				--m_syncStopLeft;
@@ -513,15 +521,28 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 				m_syncSinceRun = 0;
 			}
 			if (m_syncRun && !m_syncClock) {
-				if (std::floor(at * 4) > std::floor((at - perSample) * 4))
-					m_syncPending = true; // a 16th of the song starts at this sample: its clock is the first
-				else if (m_syncPending && !high)
-					m_syncPending = false; // too fast a clock for the gap: the next 16th's, then
-				if (m_syncPending && m_syncSinceRun >= syncGap)
+				// the first clock: that of the 16th the song is in, unless it is in its last clock
+				const int64_t first = int64_t(std::floor(at * 4)) * 6;
+				if (m_syncSinceRun >= syncGap && songClock - first >= 0 && songClock - first < kSyncLate) {
 					m_syncClock = true;
+					m_syncNext = first;
+				}
 				++m_syncSinceRun;
 			}
-			clock = m_syncClock && high;
+			if (m_syncClock) {
+				// each of the song's clocks once: up at its own time, or once the line has been low long
+				// enough for the firmware to have seen it, and down with the song's, or sooner for the next
+				m_syncLineFor = std::min(m_syncLineFor + 1, 1 << 20);
+				if (!m_syncLine && m_syncNext <= songClock && m_syncLineFor >= syncGap) {
+					m_syncLine = true;
+					m_syncLineFor = 0;
+					++m_syncNext;
+				} else if (m_syncLine && m_syncLineFor >= syncGap && (!high || songClock != m_syncNext - 1)) {
+					m_syncLine = false;
+					m_syncLineFor = 0;
+				}
+			}
+			clock = m_syncClock && m_syncLine;
 		}
 		const bool runLine = synced ? m_syncRun : m_internalRun;
 		m_runLowSamples = runLine ? 0 : std::min(m_runLowSamples + 1, 1 << 20);

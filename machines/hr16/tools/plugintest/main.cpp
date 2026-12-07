@@ -176,6 +176,7 @@ void testSleep(hr16::Model m, const char *name)
 	p->prepareToPlay(kRate, kBlock);
 	run(*p, 3.0);
 	check(p->asleep(), "asleep after a quiet start");
+	check(std::isinf(p->getTailLengthSeconds()), "an endless tail: hosts keep running its sequencer");
 	const auto quiet = run(*p, 0.5);
 	check(peak(quiet) == 0.0f, "asleep, the output is exact zeros");
 	const auto a = run(*p, 1.0, {{100, juce::MidiMessage::noteOn(10, 38, juce::uint8(127))}});

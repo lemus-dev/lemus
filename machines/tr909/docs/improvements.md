@@ -97,12 +97,6 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
 
 ## Plan, in order
 
-**Next release: an endless tail.** Its own sequencer plays with no notes coming in, so
-`getTailLengthSeconds()` should return infinity (JUCE's kInfiniteTail; RULES.md, "The shell"):
-Bitwig's default suspend and Cubase stop calling a plugin once its tail has passed with no notes in,
-except on the selected track, and the sequencer stops for good. Found on ro-mono-303 (2026-12-03);
-one line, no sound change.
-
 1. **CPU**: the busy kit under half a core, with a golden-render bench showing the sound unchanged.
    2026-10-22 took it 17 % lower (Done); what is left needs a decision (the two below) or
    another treatment of the flips:
@@ -288,6 +282,11 @@ one line, no sound change.
 
 ## Done
 
+- 2026-12-07, fix: an endless tail (`getTailLengthSeconds`: JUCE's kInfiniteTail; 2 s before), for
+  the next version. Its own sequencer plays with no notes coming in, and a host that stops calling a
+  plugin once its tail has passed with no notes in (Bitwig's default suspend, Cubase) stopped it for
+  good unless its track was selected (found on ro-mono-303, a user in Bitwig). Idle, it still sleeps
+  by itself. No sound change; a check in `tr909plugintest`, which passes. Not tried in Bitwig.
 - 2026-11-30, fix (forum t/94: a drum part played from a piano roll, SYNC off, in REAPER and FL
   Studio on Windows; now and then a beat went silent, or one seemed to come extra): the firmware
   lost MIDI bytes. The receive interrupt (162F) ranks below the A/D's and the tempo tick's, and

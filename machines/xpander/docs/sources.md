@@ -1,16 +1,16 @@
 # Oberheim Xpander: sources
 
-Every file downloaded on 2026-11-12, with its URL and SHA1. Paths are relative to
-`private/xpander/` (linked as `machines/xpander/private` by `tools/link-private.sh`), except ROMs,
-which are in `private/roms/xpander/`. All downloads are untrusted data. No file came from a
+Every document downloaded on 2026-11-12, with its URL and SHA1. Paths are relative to
+`private/xpander/` (linked as `machines/xpander/private` by `tools/link-private.sh`). ROMs are given
+by name and SHA1 only. All downloads are untrusted data. No file came from a
 purchase, an account or a request to anyone. Recordings are listed in
 `private/reference/youtube/SOURCES.md` (summary in `research.md` section 4).
 
-## ROMs (`private/roms/xpander/`)
+## ROMs
 
-The images are kept under MAME's names. Every SHA1 matches MAME master
-c2caa8969adbf3d599a655a162a6eac163fa63bc (`xpander.cpp`, `xpander_vb.cpp`). Where they came from
-isn't given here (the project doesn't say where to get ROMs).
+The names are MAME's. Every SHA1 matches MAME master
+c2caa8969adbf3d599a655a162a6eac163fa63bc (`xpander.cpp`, `xpander_vb.cpp`). Found by SHA1 in your
+ROM folder. None is in the repo, and nothing here says where to get one.
 
 | File | SHA1 | MAME name |
 |---|---|---|
@@ -27,8 +27,8 @@ Not found: Xpander main 1.0.
 
 ### Factory patches (optional image)
 
-Oberheim's factory single patches, as a SysEx dump; copied to `private/roms/xpander/`. Where they
-came from isn't given here, as for the ROMs.
+Oberheim's factory single patches, as a SysEx dump. Nothing here says where to get it, as for the
+ROMs.
 
 | File | SHA1 | What |
 |---|---|---|

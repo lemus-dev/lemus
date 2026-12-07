@@ -10,6 +10,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
 #include <atomic>
+#include <limits>
 
 // The TR-808: the original firmware on its CPU board model, driving the voicing board model. MIDI
 // notes play the voices directly (velocity 100 and up accents), as Roland's own software does. With
@@ -35,7 +36,10 @@ public:
 	bool acceptsMidi() const override { return true; }
 	bool producesMidi() const override { return false; }
 	bool isMidiEffect() const override { return false; }
-	double getTailLengthSeconds() const override { return 2.0; }
+	// With no notes coming in its own sequencer plays, so its tail is endless: hosts that stop
+	// calling a plugin once its tail has passed with no notes coming in (Bitwig's "Trust plugin"
+	// suspend, Cubase) would stop it for good. Idle, it sleeps by itself.
+	double getTailLengthSeconds() const override { return std::numeric_limits<double>::infinity(); }
 
 	int getNumPrograms() override { return 1; }
 	int getCurrentProgram() override { return 0; }
@@ -234,6 +238,20 @@ private:
 	std::array<std::atomic<bool>, tr808::kVoices> m_cables{};
 	bool m_tapDown = false;
 	bool m_hostWasPlaying = false;
+	// SYNC: each of the host's clocks goes out once, at its own time (2 ms after the grid) or as soon
+	// after as the firmware can take it (high and low for kSyncGap, its 1.9 ms polling and a little,
+	// each). A start begins with the clock of the 16th the song is in, kSyncGap after the run line
+	// at the soonest: a host that compensates latency runs the track ahead of its timeline, so a
+	// start from a bar comes a few ms past it, with that 16th's clock already up (the firmware then
+	// mostly waited for the next clock: every step a clock late, about three starts in four). The
+	// clocks it has missed go out in a burst, the next step on the grid. In a 16th's last clock
+	// (kSyncLate) there is no time for that: the rhythm starts on the next 16th.
+	static constexpr double kSyncGap = 0.0019;
+	static constexpr int kSyncLate = 5; // clocks of a 16th begun when a start still starts on it
+	bool m_syncClock = false, m_syncLine = false;
+	int m_syncSinceRun = 0, m_syncLineFor = 1 << 20;
+	int64_t m_syncNext = 0;    // the song's clock (24ths of a quarter) the line sends next
+	double m_syncExpected = 0; // where the host's position should be at the next block
 
 	struct KeyEvent {
 		int key;

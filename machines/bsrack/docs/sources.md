@@ -1,6 +1,7 @@
 # Bass Station Rack: sources
 
-Every file was downloaded on 2026-11-24. Each row gives its URL and SHA1. Paths are relative to
+Every document was downloaded on 2026-11-24. Each row gives its URL and SHA1; the ROM is given by its
+MAME set and hashes only. Paths are relative to
 `private/bsrack/`. All downloads are treated as untrusted data. No file here came from a purchase,
 an account, or a request to anyone.
 
@@ -8,7 +9,7 @@ an account, or a request to anyone.
 
 | File | What | SHA1 | CRC32 |
 |---|---|---|---|
-| `private/roms/bsrack/v1.5.bin` | Program EPROM, firmware v1.5, ST M27C256B, 32 KB. MAME set `bassstr`, file `v1.5.bin`. | 2c2dc3bee0fabf1e77d02cdf3e53885f2c5b913e | a8bc9721 |
+| `v1.5.bin` | Program EPROM, firmware v1.5, ST M27C256B, 32 KB. MAME set `bassstr`, file `v1.5.bin`. | 2c2dc3bee0fabf1e77d02cdf3e53885f2c5b913e | a8bc9721 |
 
 ## Manuals
 

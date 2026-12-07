@@ -381,6 +381,25 @@ int syncLab(const juce::MemoryBlock &rom)
 			}
 		std::printf("  a gap of %.2f s: afterwards a bar's first 16th plays note %d (36 is step 1), lags %+6.2f to %+6.2f ms\n", gap, note, lo, hi);
 	}
+
+	std::printf("I. a host that runs the track ahead of its timeline (latency compensation): the first block is already past the 16th\n");
+	for (double q0 : {0.0, 8.0})
+		for (double aheadMs : {0.0, 1.6, 5.0, 12.0, 25.0, 60.0, 100.0}) {
+			labStop(p, ph, 0.4, rate);
+			LabHost h;
+			h.songAt = plain(h.bpm, q0 + aheadMs / 1000 * h.bpm / 60);
+			const auto r = labRun(p, ph, h, 4.0);
+			int downbeat = -1;
+			double lo = 1e9, hi = -1e9;
+			for (size_t i = 1; i < r.size(); ++i) {
+				if (downbeat < 0 && std::abs(r[i].song - (q0 + 4)) < 0.03)
+					downbeat = r[i].note;
+				lo = std::min(lo, labLag(r[i], h.bpm));
+				hi = std::max(hi, labLag(r[i], h.bpm));
+			}
+			std::printf("  %5.1f ms past beat %.0f: step 1 (note %d) %+7.2f ms after that beat, the others %+6.2f to %+6.2f ms off the 16ths, the next bar starts on note %d\n",
+			            aheadMs, q0, r.empty() ? -1 : r[0].note, r.empty() ? 0.0 : (r[0].song - q0) * 60.0 / h.bpm * 1000, lo, hi, downbeat);
+		}
 	return 0;
 }
 
@@ -393,7 +412,7 @@ void check(bool ok, const char *what)
 }
 
 // SYNC against a host, as hosts start, move and pause (the cases of --synclab that failed before the
-// plugin became a careful DIN master: PluginProcessor.h, kSyncGapSeconds).
+// plugin became a careful DIN master: PluginProcessor.h, kSyncGap).
 void syncChecks(const juce::MemoryBlock &rom)
 {
 	FakePlayHead ph;
@@ -426,18 +445,40 @@ void syncChecks(const juce::MemoryBlock &rom)
 		check(notStep1 == 0 && firstHi < 5.5, "and each start plays step 1 first, within 5.5 ms of its 16th");
 	}
 	{
-		// A start between two 16ths: the pattern begins on the next one.
+		// A host that compensates latency runs the track ahead of its timeline: a start from a bar
+		// comes with the first block already past it, by the 303's own latency and that of any plugin
+		// after it (Logic; 0.3.0 waited for the next 16th then, the whole pattern a 16th late). Step 1
+		// plays at once, the steps after it on the grid, and the next bar starts on step 1 again.
 		bool ok = true;
-		for (double q : {16.1, 17.37}) {
+		double worst = 0;
+		for (double aheadMs : {1.6, 12.0, 60.0}) {
 			labStop(p, ph, 0.4, rate);
 			LabHost h;
-			h.songAt = from(q);
-			const auto r = labRun(p, ph, h, 1.5);
-			ok = ok && r.size() >= 10 && r[0].note == 36 && std::abs(r[0].song - std::ceil(q * 4) / 4) < 0.01;
-			for (const auto &x : r)
-				ok = ok && std::abs(labLag(x, bpm)) < 1.5;
+			h.songAt = from(8 + aheadMs / 1000 * bpm / 60);
+			const auto r = labRun(p, ph, h, 2.5);
+			worst = std::max(worst, r.empty() ? 1e9 : (r[0].song - 8) * 60.0 / bpm * 1000 - aheadMs);
+			bool bar = false;
+			ok = ok && r.size() >= 17 && r[0].note == 36;
+			for (size_t i = 1; i < r.size(); ++i) {
+				ok = ok && std::abs(labLag(r[i], bpm)) < 1.5;
+				bar = bar || (std::abs(r[i].song - 12) < 0.03 && r[i].note == 36);
+			}
+			ok = ok && bar;
 		}
-		check(ok, "a start between two 16ths begins on the next one, every step on the host's grid");
+		std::printf("      starts 1.6, 12 and 60 ms past a bar: step 1 up to %.2f ms after the start\n", worst);
+		check(ok && worst < 6.5, "a start past a bar (a host running the track ahead) plays step 1 at once, the rest on the grid, the next bar on step 1");
+	}
+	{
+		// In a 16th's last clock there is no time to catch up: the pattern begins on the next one.
+		labStop(p, ph, 0.4, rate);
+		LabHost h;
+		const double q = 16 + 0.25 * 5.5 / 6;
+		h.songAt = from(q);
+		const auto r = labRun(p, ph, h, 1.5);
+		bool ok = r.size() >= 10 && r[0].note == 36 && std::abs(r[0].song - 16.25) < 0.01;
+		for (const auto &x : r)
+			ok = ok && std::abs(labLag(x, bpm)) < 1.5;
+		check(ok, "a start in a 16th's last clock begins on the next 16th, every step on the host's grid");
 	}
 	{
 		// The host skips ahead by something that isn't whole 16ths (a jump, or a host that stopped

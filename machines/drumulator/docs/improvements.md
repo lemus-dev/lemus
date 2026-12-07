@@ -75,12 +75,6 @@ Wikimedia Commons unit (`docs/sources.md`) unless it says otherwise.
 
 ## Plan, in order
 
-**Next release: an endless tail.** Its own sequencer plays with no notes coming in, so
-`getTailLengthSeconds()` should return infinity (JUCE's kInfiniteTail; RULES.md, "The shell"):
-Bitwig's default suspend and Cubase stop calling a plugin once its tail has passed with no notes in,
-except on the selected track, and the sequencer stops for good. Found on ro-mono-303 (2026-12-03);
-one line, no sound change.
-
 1. An uncompressed recording of a real unit's hats and ride, to compare their waveforms (accuracy;
    waits on data)
 2. The MIDI velocity runs (unit 2) against OS 3.00's level = velocity / 8 (accuracy; the
@@ -120,6 +114,23 @@ panel dimension.
 
 ## Done
 
+- 2026-12-07, fix, for the next version: SYNC when the host starts past a 16th. A host that
+  compensates latency runs the track ahead of its timeline, so a start from a bar comes a few ms
+  past it (Logic; the TR-909's forum t/67). A start more than a twentieth of a clock past a 24th
+  skipped that clock, so the unit counted one behind: every step a clock (21 ms at 120 BPM) late,
+  all 40 of 40 starts 3 ms past a bar (first sound 19-22 ms after the start; 1-4 ms for a start
+  right on the bar). Now each of the song's 24ths goes out once; a start begins with the 16th the
+  song is in, the 24ths of it already begun at once (a 1 ms pulse and 2 ms low each), and in a
+  16th's last clock with the next 16th (`plugin/PluginProcessor.h`, kSyncLate). After: starts 3 and
+  30 ms past a bar sound 2 ms after the start, their later sounds within 3 ms of a start on the bar
+  (before: 21 and 15 ms, the later ones 23 and 43 ms off). A start on a 24th and the clock while it
+  runs are as before. One new check in `drumulatorplugintest`; it and the host test pass (the bench
+  renders the machine without the plugin). Not tried in a DAW.
+- 2026-12-07, fix: an endless tail (`getTailLengthSeconds`: JUCE's kInfiniteTail; 0.9 s before), for
+  the next version. Its own sequencer plays with no notes coming in, and a host that stops calling a
+  plugin once its tail has passed with no notes in (Bitwig's default suspend, Cubase) stopped it for
+  good unless its track was selected (found on ro-mono-303, a user in Bitwig). Idle, it still sleeps
+  by itself. No sound change; a check in `drumulatorplugintest`, which passes. Not tried in Bitwig.
 - 2026-12-01, Linux: `core/analog.h` used `size_t` without `<cstddef>`, which Apple's headers bring
   in and Linux's don't, so 0.1.0 didn't build there (found building the release tags for Linux).
   Now included.

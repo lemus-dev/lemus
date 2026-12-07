@@ -41,8 +41,24 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '303 bass acid sequencer roland',
     nav: true,
-    release: { version: '0.2.8', tag: 'ro-mono-303-v0.2.8', stage: 'beta', mac: 'ro-mono-303-0.2.8-mac.pkg', windows: 'ro-mono-303-0.2.8-windows.zip', linux: 'ro-mono-303-0.2.8-linux.tar.gz' },
+    release: { version: '0.3.0', tag: 'ro-mono-303-v0.3.0', stage: 'beta', mac: 'ro-mono-303-0.3.0-mac.pkg', windows: 'ro-mono-303-0.3.0-windows.zip', linux: 'ro-mono-303-0.3.0-linux.tar.gz' },
     changes: [
+      {
+        version: '0.3.0',
+        notes: [
+          'A new voice, closer to recordings of five real units.',
+          'The knobs act as they do on real 303s: CUT OFF, RESONANCE, ENV MOD and ACCENT do almost nothing for the first fifth of their turn.',
+          'ACCENT is within about 1.5 dB of the real units (it was up to 4 dB short above half), and its sweep no longer shoots too high with RESONANCE up.',
+          'ENV MOD no longer opens the filter too far at low settings.',
+          "The resonance's whistle near the top of the range is as loud as on real 303s (it was a few dB louder).",
+          'Notes carry the faint hiss of a real 303.',
+          "With Sync to Host on, every start is on the DAW's grid. About every other start used to run the whole pattern one sync clock late (20 ms at 125 BPM).",
+          'Bitwig: the sequencer no longer stops when its track is soloed but not selected.',
+          'It ships calibrated as the service notes say: TM3 at 2 ms, full CUT OFF at 2.3 kHz. TM3 and VR3 CUT OFF in SERVICE set it to your own unit.',
+          'Projects saved with 0.2.8 or earlier keep their sound.',
+          "About credits the recordings it's fitted to.",
+        ],
+      },
       {
         version: '0.2.8',
         notes: [

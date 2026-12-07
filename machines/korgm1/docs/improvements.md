@@ -154,10 +154,12 @@ at 48 kHz** for p00-busy16-48k (was 5 % at 4.1 %).
 
 ## Plan
 
-**Next release, if it applies: an endless tail.** If the plugin lets the M1's own sequencer play (no
-notes coming in), `getTailLengthSeconds()` should return infinity (JUCE's kInfiniteTail; RULES.md,
-"The shell"): Bitwig's default suspend and Cubase stop calling a plugin once its tail has passed
-with no notes in, except on the selected track. Found on ro-mono-303 (2026-12-03).
+**Decision: an endless tail.** The plugin lets the M1's own sequencer play (no notes coming in), so by
+RULES.md, "The shell", `getTailLengthSeconds()` should return infinity (JUCE's kInfiniteTail; 12 s
+now): Bitwig's default suspend and Cubase stop calling a plugin once its tail has passed with no
+notes in, except on the selected track. But the M1 doesn't sleep by itself yet, so with an endless
+tail those hosts would never suspend an idle M1 either. Left at 12 s on 2026-12-07 (the other
+machines with a sequencer got the endless tail then): either with the cost, or once it sleeps.
 
 1. Accuracy (optional, waits on data): Overdrive and Distortion's internal level (gap 7), fitted
    at 22. Settles with the output level (gap 6). The 03R/W's Distortion is no witness yet: its

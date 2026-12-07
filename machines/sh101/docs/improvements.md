@@ -241,12 +241,6 @@ Muso, Perfect Circuit, AutomaticGainsay, Once Upon a Synth).
 
 ## Plan, in order
 
-**Next release: an endless tail.** Its own sequencer and arpeggio plays with no notes coming in, so
-`getTailLengthSeconds()` should return infinity (JUCE's kInfiniteTail; RULES.md, "The shell"):
-Bitwig's default suspend and Cubase stop calling a plugin once its tail has passed with no notes in,
-except on the selected track, and either stops for good. Found on ro-mono-303 (2026-12-03); one
-line, no sound change.
-
 1. **Drift** (accuracy): the oscillators' slow wander with temperature, always on with no setting
    (no machine has a drift or noise-off switch, decided 2026-11-24), as the Minimoog's
    (`machines/minimoog/docs/model.md`, "Oscillators' noise and drift"): cents per kelvin from this
@@ -350,6 +344,25 @@ Waits on data:
 
 ## Done
 
+- 2026-12-07, fix, for the next version: SYNC when the host starts past a step. A host that
+  compensates latency runs the track ahead of its timeline, so a start from a bar comes a few ms
+  past it (the plugin's own latency, 3.5 ms and the voice's, and that of any plugin after it: Logic;
+  the TR-909's forum t/67). The first clock edge waited for the next grid line, so the arpeggio and
+  the sequencer played every step a step late: of 40 starts 3 ms past a bar at 120 BPM, HOST 1/16,
+  all 40 stepped 124-127 ms after the start (1-4 ms for a start right on the bar). Now the first
+  edge is on the line the transport starts in when it starts in that step's first half with 5 ms of
+  it left (the square is high then, so the CPU steps at once), else on the next line. After: starts
+  5.5 and 30 ms past a bar step 8.2 and 32.7 ms after the bar, then 127-128 and 253 ms after it (the
+  16ths at 125 and 250, and the firmware's own lag). A start on a line is as before: the bench's
+  renders bit-exact against the code before; `sh101plugintest` (two new checks) and the host test
+  pass. Not tried in a DAW. Left: a start in a step's second half still begins on the next line, a
+  step late (62 ms and more past at 120 BPM, HOST 1/16).
+- 2026-12-07, fix: an endless tail (`getTailLengthSeconds`: JUCE's kInfiniteTail; 36 s before), for
+  the next version. Its own sequencer and arpeggio play with no notes coming in, and a host that
+  stops calling a plugin once its tail has passed with no notes in (Bitwig's default suspend,
+  Cubase) stopped it for good unless its track was selected (found on ro-mono-303, a user in
+  Bitwig). Idle, it still sleeps by itself. No sound change; a check in `sh101plugintest`, which
+  passes. Not tried in Bitwig.
 - 2026-11-29, UX (Chris's rule): the sliders (0-10) and TUNE (-5..+5) read to two decimals (a
   tenth was too coarse to tune by, ko-mono-20's VCO 2 PITCH). TUNE had no inverse for typed text,
   so a host took typed "1" as the top: it now sets the position it reads as.

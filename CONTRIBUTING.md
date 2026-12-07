@@ -64,7 +64,7 @@ a sampler, a reverb), or circuit only (an analog synth, an effect).
 - `private/<id>/reference/`: what the model is checked against: recordings of real units (a
   folder per unit with a README: whose, what, knob settings if known), captures, vendor renders,
   MAME's source for the CPU core.
-- `private/roms/<id>/`: the ROM images.
+- `private/roms/<id>/`: your own ROM dumps, for the tests and tools.
 
 Builds don't need it; without it, the ROM checks and comparisons are skipped.
 
@@ -104,8 +104,9 @@ Every source is downloaded and kept in the private folder.
 
 - `machines/<id>/docs/sources.md`: every file with its URL and SHA1. ROMs are the exception: say
   whose dump it is (or which MAME set) and give its SHA1, never where to download it nor an
-  upload's own name (an archive's collection, item or zip name). Nothing in the repo, code
-  included, says where to get a ROM.
+  upload's own name (an archive's collection, item or zip name). Nor that one was downloaded or
+  where a copy is kept: give the file name, no path. Nothing in the repo, code included, says
+  where to get a ROM.
 - `machines/<id>/docs/research.md`: a section per block (facts, models found, disagreements,
   recommendation), a table of constants, the open questions.
 

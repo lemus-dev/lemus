@@ -74,12 +74,6 @@ found it, and what is planned. One tracker for both models (machines/hr16b is th
 
 ## Plan, in order
 
-**Next release: an endless tail.** Its own sequencer (al-drums-16 and al-drums-16b) plays with no
-notes coming in, so `getTailLengthSeconds()` should return infinity (JUCE's kInfiniteTail; RULES.md,
-"The shell"): Bitwig's default suspend and Cubase stop calling a plugin once its tail has passed
-with no notes in, except on the selected track, and the sequencer stops for good. Found on
-ro-mono-303 (2026-12-03); one line, no sound change.
-
 1. Pan 2 from a recording if one has it (accuracy; waits on data)
 2. The START/STOP footswitch's input (behaviour)
 3. The README and the plugin's text in `website/COPY.md`'s voice, before ship (ux)
@@ -98,6 +92,12 @@ recording (the output level); the board's schematic (the hold capacitors and the
 
 ## Done
 
+- 2026-12-07, fix: an endless tail (`getTailLengthSeconds`: JUCE's kInfiniteTail; 6 s before), for
+  the next version. Its own sequencer (al-drums-16 and al-drums-16b) plays with no notes coming in,
+  and a host that stops calling a plugin once its tail has passed with no notes in (Bitwig's default
+  suspend, Cubase) stopped it for good unless its track was selected (found on ro-mono-303, a user
+  in Bitwig). Idle, it still sleeps by itself. No sound change; a check in `hr16plugintest`, which
+  passes. Not tried in Bitwig.
 - 2026-11-30, release 0.1.0 beta (bit-exact against golden `build/hr16-golden-3`): before the first
   Windows build, the resampler's sample counter and saved phase and the processor's SYNC tick were
   `long` (32 bits on Windows: the `1L << 40` constants wouldn't compile, and a saved session's size

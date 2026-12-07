@@ -8,7 +8,7 @@ Sources:
   and flowchart), p.5 (TMP80C49P pinout), p.6 (D/A converter adjustment), p.9 (synth board
   circuit diagram, which holds the CPU) and p.10 (parts list). Pages were read from full-size
   renders (2550–7364 px wide), not from the OCR layer.
-- The ROM (`private/roms/sh101/tmp80c49p-6-7301.ic6`, fetched by `private/tools/fetch_roms.sh`),
+- The ROM (`tmp80c49p-6-7301.ic6`, Joe Britt's dump: "ROM sources" below),
   studied with `tools/dis49.py` and run on the MCS-48 core in `core/` with the board glue below,
   driven by `tools/sh101seq` (scripts and `--selftest`).
 - The *SH-101 Owner's Manual* (`private/docs/sh101-owners-manual-archiveorg-text.pdf`), for what
@@ -70,13 +70,9 @@ dump of the same code, but they never published it.
 
 | Source | File | Archive SHA1 | ROM SHA1 / CRC32 | Status |
 |---|---|---|---|---|
-| Joe Britt (2018-10-14; his README says it was read with a Data I/O 2900; the asm header is dated 2013-02-09) | `80C49_SH101.bin` (raw file, no archive) | – | `a84bb1758582dbb800001db3663eaf3fb9d0e25d` / `4d9cb13c` | **good**; installed as `private/roms/sh101/tmp80c49p-6-7301.ic6` |
+| Joe Britt (2018-10-14; his README says it was read with a Data I/O 2900; the asm header is dated 2013-02-09) | `80C49_SH101.bin` (raw file, no archive) | – | `a84bb1758582dbb800001db3663eaf3fb9d0e25d` / `4d9cb13c` | **good**; the driver's `tmp80c49p-6-7301.ic6` |
 | Florian Anwander (Last-Modified 2015-12-15) | `Roland_Sh101_8049_ROM.bin` | – | `aeab5adeb739e560f01850f874c6e2756448c9a0` / `3e4201c7` | **bad** |
-| The same file zipped with Florian's `readme.txt`, in several ROM collections | `Roland_Sh101_8049_ROM.zip` | `f7f480ee4a49cae6ded8b963db0fea80214919b9` | as above | bad |
-
-Every file was downloaded into its own scratch directory and only hashed, extracted with bsdtar
-and disassembled. One of those collections mirrors faithfully: its `Roland_Juno-6.zip` matches MAME's
-`upd8049c-238.ic56`, SHA1 `eebda5bb…`.
+| The same file zipped with Florian's `readme.txt` | `Roland_Sh101_8049_ROM.zip` | `f7f480ee4a49cae6ded8b963db0fea80214919b9` | as above | bad |
 
 **Why Florian's file is bad.**
 - From 0x0B0 on, 1,860 of its 1,872 bytes equal the low byte of their own address

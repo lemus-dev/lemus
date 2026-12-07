@@ -16,6 +16,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <atomic>
+#include <limits>
 #include <memory>
 #include <thread>
 #include <vector>
@@ -37,7 +38,10 @@ public:
 	bool acceptsMidi() const override { return true; }
 	bool producesMidi() const override { return true; }
 	bool isMidiEffect() const override { return false; }
-	double getTailLengthSeconds() const override { return 8.0; }
+	// With no notes coming in its arpeggiator on HOLD plays on, so its tail is endless: hosts that
+	// stop calling a plugin once its tail has passed with no notes coming in (Bitwig's "Trust
+	// plugin" suspend, Cubase) would stop it for good. Idle, it sleeps by itself.
+	double getTailLengthSeconds() const override { return std::numeric_limits<double>::infinity(); }
 
 	int getNumPrograms() override { return 1; }
 	int getCurrentProgram() override { return 0; }

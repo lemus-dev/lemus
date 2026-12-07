@@ -570,6 +570,7 @@ void stress(const juce::MemoryBlock &rom, double rate)
 	for (int i = 0; i < tail.getNumSamples(); ++i)
 		finite = finite && std::isfinite(tail.getSample(0, i));
 	check(finite && !p.snapshot().running && p.voiceAsleep(), "stress: afterwards the board stops and sleeps");
+	check(std::isinf(p.getTailLengthSeconds()), "an endless tail: hosts keep running its sequencer");
 }
 
 // The voices hit for a long time at the knobs' extremes on each board: once the long decays have
@@ -963,6 +964,32 @@ int main(int argc, char **argv)
 	check(on.size() >= 15 && nearBeat >= int(on.size()) - 1, "the sequencer plays in time with the host's transport");
 	ph.playing = false;
 	run(p, ph, 1.0, rate);
+	{
+		// A host that compensates latency runs the track ahead of its timeline: a start from a bar
+		// comes a few ms past it, with the 16th's clock already up. The firmware then mostly waited for
+		// the next clock, every step a clock (21 ms) late, about three starts in four. Now the rim shot
+		// on the bar plays at once and the next one on its own 8th (250 ms after the bar), each time.
+		bool ok = true;
+		for (const double aheadMs : {4.0, 30.0}) {
+			double firstHi = -1e9, nextLo = 1e9, nextHi = -1e9;
+			for (int k = 0; k < 8; ++k) {
+				run(p, ph, 0.6 + k * 0.00037, rate);
+				ph.ppq = 8 + aheadMs / 1000 * ph.bpm / 60;
+				ph.playing = true;
+				const auto t = onsets(run(p, ph, 0.5, rate), rate);
+				ph.playing = false;
+				const double first = t.empty() ? 1e3 : t[0] * 1000, next = t.size() < 2 ? 1e3 : t[1] * 1000 + aheadMs - 250;
+				firstHi = std::max(firstHi, first);
+				nextLo = std::min(nextLo, next);
+				nextHi = std::max(nextHi, next);
+			}
+			std::printf("      8 starts %.0f ms past a bar: the first rim shot up to %.0f ms after the start, the next %.0f to %.0f ms after its 8th\n", aheadMs,
+			            firstHi, nextLo, nextHi);
+			ok = ok && firstHi < 8.0 && nextLo > 1.0 && nextHi < 8.0;
+		}
+		check(ok, "a start past a bar (a host running the track ahead) plays the bar's step at once and the next steps on the grid");
+		run(p, ph, 1.0, rate);
+	}
 	{
 		// The reported latency (the firmware's lag behind the grid in SYNC) puts the steps on the
 		// grid once the host takes it off, and the MIDI notes, held back by as much, with them: the

@@ -80,7 +80,7 @@ set(TR606_PLUGIN_INCLUDES ${TR606_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHINES
 set_source_files_properties(${TR606_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${TR606_PLUGIN_INCLUDES}")
 
 lemus_machine(tr606 instrument)
-lemus_plugin(tr606 NAME "ro-drums-606" CODE R606 VERSION 0.1.0 STAGE beta STANDALONE
+lemus_plugin(tr606 NAME "ro-drums-606" CODE R606 VERSION 0.1.1 STAGE beta STANDALONE
   DESCRIPTION "Emulation of the Roland TR-606 Drumatix. Not affiliated with Roland.")
 function(lemus_add_tr606 target)
   target_sources(${target} PRIVATE ${TR606_DIR}/tr606.cpp ${TR606_PLUGIN_SOURCES})

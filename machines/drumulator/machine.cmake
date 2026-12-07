@@ -24,7 +24,7 @@ set(DRUMULATOR_PLUGIN_INCLUDES ${DRUMULATOR_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMU
 set_source_files_properties(${DRUMULATOR_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${DRUMULATOR_PLUGIN_INCLUDES}")
 
 lemus_machine(drumulator instrument)
-lemus_plugin(drumulator NAME "em-drums-d" CODE Eddr VERSION 0.1.1 STAGE beta STANDALONE
+lemus_plugin(drumulator NAME "em-drums-d" CODE Eddr VERSION 0.1.2 STAGE beta STANDALONE
   DESCRIPTION "Emulation of the E-mu Drumulator. Not affiliated with E-mu Systems.")
 function(lemus_add_drumulator target)
   target_sources(${target} PRIVATE ${DRUMULATOR_DIR}/drumulator.cpp ${DRUMULATOR_PLUGIN_SOURCES})

@@ -1,17 +1,20 @@
 # Sources
 
-What the QuadraVerb GT emulation is built and checked against. The files are private
-(`private/`, linked as `machines/qvgt/private`); paths below are relative to it, or to the
-private folder's `roms/qvgt/` for the firmware. Retrieved 2026-11-11.
+What the QuadraVerb GT emulation is built and checked against. The documents and recordings are
+private (`private/`, linked as `machines/qvgt/private`); paths below are relative to it. Retrieved
+2026-11-11.
 
 ## Firmware
 
+The plugin finds its firmware by SHA1 in your ROM folder. None is in the repo, and nothing here says
+where to get one.
+
 | File | From | SHA1 |
 |---|---|---|
-| `roms/qvgt/qvgtv103.bin` | Firmware v1.03, dumper unknown. 27C512 image as read, address lines A0-A7 reversed | 0ac063e74b6c6ecf9edda10824df9a79c621ccd9 |
-| `roms/qvgt/qvgtv100.bin` | Firmware v1.00, dumper unknown | f09ee9d50425a407fa33b6ac8eb79eca660e491f |
-| `reference/firmware/qv+v203.bin` | QuadraVerb Plus firmware v2.03, dumper unknown: same DSP programs family | 5f97c5cb6b209643bed6ec4046662c87c317a9ee |
-| `reference/firmware/quadraverb-fw-v107-raw.bin` | QuadraVerb firmware v1.07, dumper unknown: the original QuadraVerb, the firmware the DSP decode was first made on | 224b6a308552921e0fc6a916f900f57f6d5fa623 |
+| `qvgtv103.bin` | Firmware v1.03, dumper unknown. 27C512 image as read, address lines A0-A7 reversed | 0ac063e74b6c6ecf9edda10824df9a79c621ccd9 |
+| `qvgtv100.bin` | Firmware v1.00, dumper unknown | f09ee9d50425a407fa33b6ac8eb79eca660e491f |
+| `qv+v203.bin` | QuadraVerb Plus firmware v2.03, dumper unknown: same DSP programs family | 5f97c5cb6b209643bed6ec4046662c87c317a9ee |
+| `quadraverb-fw-v107-raw.bin` | QuadraVerb firmware v1.07, dumper unknown: the original QuadraVerb, the firmware the DSP decode was first made on | 224b6a308552921e0fc6a916f900f57f6d5fa623 |
 
 Descrambled (A0-A7 reversed back), the GT images start `02 00 E0` (LJMP 00E0h); v1.03 descrambled
 SHA1 59c05f8db694f151c6cfad1cece2ce61759f3e82, v1.00 3d9b5b4a300f8a3ff8d24bb21cf81c4bd0d8b5ee.

@@ -237,6 +237,7 @@ int main()
 		render(p, 100, noteOff(60));
 		render(p, 1500);
 		check(p.asleep(), "after the tail it sleeps");
+		check(std::isinf(p.getTailLengthSeconds()), "an endless tail: hosts keep running a held arpeggio");
 		std::vector<float> asleep;
 		render(p, 50, {}, &asleep);
 		bool zeros = true;

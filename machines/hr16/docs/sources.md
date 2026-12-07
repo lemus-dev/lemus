@@ -1,6 +1,6 @@
 # Sources
 
-Everything here is in the private folder (`private/hr16/`, linked as `machines/hr16/private`); the
+Everything here but the ROMs is in the private folder (`private/hr16/`, linked as `machines/hr16/private`); the
 repo holds only these paths. The HR-16:B (machines/hr16b) uses the same sources.
 
 ## ROMs
@@ -21,7 +21,7 @@ where to get one.
 | `2-27-0007.u15` | MAME set hr16b: sound mask ROM U15 | 524,288 | 319746db | 46b32a3ab2fbad67fb4566f607f578a2e9defd63 |
 | `hd44780_a00.bin` | MAME's HD44780 A00 character ROM | 4,096 | e459877c | 65cf075a988cdcbb316b9afdd0529b374a1a65ec |
 
-An older dump of U16 (kept in `private/roms/hr16/archive/`, SHA1
+An older dump of U16 (SHA1
 f2319e0323b301312c38d2abfc9f15017de7cf65) differs from MAME's in 13 bytes, all at 64 KB boundaries
 (00000h, 30000h-30003h, 50000h-50001h, 70000h-70005h); MAME's runs smoothly through them, the old
 one jumps: MAME's is the good read.

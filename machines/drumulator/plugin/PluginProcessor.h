@@ -15,6 +15,7 @@
 
 #include <array>
 #include <atomic>
+#include <limits>
 #include <vector>
 
 class DrumulatorProcessor : public juce::AudioProcessor, public lemus::ArtworkUser {
@@ -38,8 +39,11 @@ public:
 	bool acceptsMidi() const override { return true; }
 	bool producesMidi() const override { return false; }
 	bool isMidiEffect() const override { return false; }
-	// The ride, the longest sound (16,372 samples at 20,833 Hz), and the filters after it.
-	double getTailLengthSeconds() const override { return 0.9; }
+	// With no notes coming in its own sequencer plays, so its tail is endless: hosts that stop
+	// calling a plugin once its tail has passed with no notes coming in (Bitwig's "Trust plugin"
+	// suspend, Cubase) would stop it for good. Idle, it sleeps by itself. (A hit's own tail: the
+	// ride, 16,372 samples at 20,833 Hz, and the filters after it, 0.9 s.)
+	double getTailLengthSeconds() const override { return std::numeric_limits<double>::infinity(); }
 
 	int getNumPrograms() override { return 1; }
 	int getCurrentProgram() override { return 0; }
@@ -137,10 +141,18 @@ private:
 	std::vector<float> m_mixBuf;
 	std::array<std::vector<float>, drumulator::kJacks> m_jackBufs;
 
-	// SYNC: the host's position as a 24 ppqn clock (pulses 1 ms long)
+	// SYNC: the host's position as a 24 ppqn clock (pulses 1 ms long). Each of the song's 24ths goes
+	// out once, at its own time. A start begins with the 16th the song is in: a host that compensates
+	// latency runs the track ahead of its timeline, so a start from a bar comes a few ms past it, and
+	// the 24ths of that 16th it has missed go out at once, a pulse and 2 ms low each (skipping the
+	// first left every step a clock late). In a 16th's last clock (kSyncLate) the first pulse is the
+	// next 16th's.
 	static constexpr int64_t kNoTick = -(int64_t(1) << 40);
+	static constexpr int kSyncLate = 5; // 24ths of a 16th begun when a start still starts on it
 	int64_t m_lastTick = kNoTick;
 	int m_syncHigh = 0; // samples left of the pulse
+	int m_syncLow = 0;  // samples the line stays low after it, before the next pulse
+	int m_syncOwed = 0; // pulses still to send
 	bool m_wasPlaying = false;
 
 	// The host's MIDI, held back by kLatencySeconds until due.

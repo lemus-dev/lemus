@@ -79,9 +79,11 @@ CLEAR leaves it (16 steps, all rest). Pattern memory is saved with the session.
   firmware's steps come about 1.6 ms after the host's grid, as on a real 303 on DIN sync; the
   plugin reports that as its latency, so the host lines them up with the grid, and holds MIDI
   back by as much. The host is a careful sync master: RUN rises when it starts, and the first
-  clock is the song's next 16th, at least ~2 ms after RUN (a 303 can miss a clock that comes
-  with RUN and play the whole run a clock late), so the steps sit on the host's 16ths wherever
-  it starts; a start right on a 16th plays its first step up to ~5 ms late. Leave it
+  clock is that of the 16th the song is in, at least ~2 ms after RUN (a 303 can miss a clock
+  that comes with RUN and play the whole run a clock late). A start past a 16th, as a host that
+  compensates latency gives, plays that 16th's step at once and the clocks it missed in a burst;
+  in a 16th's last clock the pattern starts on the next one. So the steps sit on the host's
+  16ths wherever it starts; a start right on a 16th plays its first step up to ~5 ms late. Leave it
   off when you play the voice from MIDI, or the 303's own pattern runs alongside your notes.
   With SYNC off, RUN/STOP and TEMPO (40-300 BPM) run the internal clock.
 - **The unit:** the part values the schematic leaves open are fitted to a real TB-303 (Din Sync's
@@ -162,8 +164,8 @@ The docs and tools refer to material this repo can't contain: the service notes 
 manual, schematic renders, papers and forum threads, photos, Roland's TB-303 plugin renders,
 real-303 recordings and MAME sources. It lives in the Lemus private
 folder (`~/src/lemus/private/tb303`) at the paths the docs give, and `tools/link-private.sh`
-links it in here as `private/`. The ROM and artwork pack are in `~/src/lemus/private/roms/tb303/`,
-and the ROM download script is in `private/tools/`.
+links it in here as `private/`. The tools read the ROM from `roms/tb303/` in the private folder,
+where your own dump goes.
 
 ## Status
 

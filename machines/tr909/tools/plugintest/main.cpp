@@ -199,6 +199,7 @@ void sleep(TR909Processor &p, const juce::File &dir, double rate)
 	for (int i = first.getNumSamples() - tail; i < first.getNumSamples(); ++i)
 		zeros = zeros && first.getSample(0, i) == 0.0f && first.getSample(1, i) == 0.0f;
 	check(zeros && p.voiceAsleep(), "sleep: exact zeros once a bass drum has died away");
+	check(std::isinf(p.getTailLengthSeconds()), "an endless tail: hosts keep running its sequencer");
 	b.addEvent(juce::MidiMessage::noteOn(10, 36, juce::uint8(100)), int(0.01 * rate));
 	const auto second = run(p, ph, 0.5, rate, &b);
 	save(dir, "sleep-first.wav", first, rate);

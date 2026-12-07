@@ -1,20 +1,22 @@
 # Sources
 
-What the QuadraVerb emulation is built and checked against. The files are private (`private/`,
-linked as `machines/qv/private`); paths below are relative to it, or to the private folder's
-`roms/qv/` for the ROMs. Retrieved 2026-11-27 unless noted (most were kept from the QuadraVerb GT's
-research, `machines/qvgt/docs/sources.md`, and the earlier QuadraVerb work of 2026-10-04).
+What the QuadraVerb emulation is built and checked against. The documents and recordings are private
+(`private/`, linked as `machines/qv/private`); paths below are relative to it. Retrieved 2026-11-27
+unless noted (most were kept from the QuadraVerb GT's research, `machines/qvgt/docs/sources.md`, and
+the earlier QuadraVerb work of 2026-10-04).
 
 ## ROMs
 
+Found by SHA1 in your ROM folder. None is in the repo, and nothing here says where to get one.
+
 | File | Whose dump | SHA1 |
 |---|---|---|
-| `roms/qv/qvv203.bin` | QuadraVerb Plus firmware v2.03, dumper unknown. 27C512 image as read, A0-A7 reversed | 5f97c5cb6b209643bed6ec4046662c87c317a9ee |
-| `roms/qv/qvv107.bin` | QuadraVerb firmware v1.07, dumper unknown | 224b6a308552921e0fc6a916f900f57f6d5fa623 |
-| `roms/qv/hd44780_a00.bin` | HD44780 A00 character ROM, MAME's | 65cf075a988cdcbb316b9afdd0529b374a1a65ec |
+| `qvv203.bin` | QuadraVerb Plus firmware v2.03, dumper unknown. 27C512 image as read, A0-A7 reversed | 5f97c5cb6b209643bed6ec4046662c87c317a9ee |
+| `qvv107.bin` | QuadraVerb firmware v1.07, dumper unknown | 224b6a308552921e0fc6a916f900f57f6d5fa623 |
+| `hd44780_a00.bin` | HD44780 A00 character ROM, MAME's | 65cf075a988cdcbb316b9afdd0529b374a1a65ec |
 
-Descrambled, v1.07 starts `02 00 AB` and v2.03 `02 00 E0`. The same collection holds QuadraVerb
-v1.03 and Plus v2.00-2.02 (not used: v1.03 predates the rev F board, `research.md`).
+Descrambled, v1.07 starts `02 00 AB` and v2.03 `02 00 E0`. QuadraVerb v1.03 and Plus
+v2.00-2.02 are dumped too (not used: v1.03 predates the rev F board, `research.md`).
 
 ## Documents
 

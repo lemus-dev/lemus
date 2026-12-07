@@ -11,6 +11,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
 #include <atomic>
+#include <limits>
 
 // The SH-101: the original firmware on its CPU board model, driving the synth board model.
 // MIDI notes press the keyboard (the firmware does priority, arpeggio and the sequencer),
@@ -51,9 +52,12 @@ public:
 	bool acceptsMidi() const override { return true; }
 	bool producesMidi() const override { return false; }
 	bool isMidiEffect() const override { return false; }
-	// RELEASE at maximum keeps the output above -90 dB for up to 36 s after the gate closes (the
-	// ENV settles at 33 s); measured with all sources up, the VCF open and at full resonance.
-	double getTailLengthSeconds() const override { return 36.0; }
+	// With no notes coming in its own sequencer and arpeggio play, so its tail is endless: hosts
+	// that stop calling a plugin once its tail has passed with no notes coming in (Bitwig's "Trust
+	// plugin" suspend, Cubase) would stop it for good. Idle, it sleeps by itself. (A note's own
+	// tail: RELEASE at maximum keeps the output above -90 dB for up to 36 s after the gate
+	// closes.)
+	double getTailLengthSeconds() const override { return std::numeric_limits<double>::infinity(); }
 
 	int getNumPrograms() override { return 1; }
 	int getCurrentProgram() override { return 0; }

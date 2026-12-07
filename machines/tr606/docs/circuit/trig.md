@@ -107,7 +107,7 @@ Debug outputs: `s` (Q11's base), `n` (the AND node, Q10's base).
 
 ## 5. Timing (from the firmware)
 
-Measured by running the ROM (`private/roms/tr606/d650c-128.ic4`) on the CPU-board model
+Measured by running the ROM (`d650c-128.ic4`) on the CPU-board model
 (`tools/tr606seq` and a scratch port tracer, 1 µs resolution, 120 BPM at 24 clocks a quarter note).
 The coordinator's runs give the same pulse.
 

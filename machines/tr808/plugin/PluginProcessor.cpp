@@ -582,8 +582,20 @@ void TR808Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 				bpm = *b;
 		}
 	const bool synced = power && syncOn && hostPlaying;
-	if (synced && !m_hostWasPlaying)
+	const double perSample = bpm / 60.0 / m_rate; // quarters
+	const int syncGap = int(std::ceil(kSyncGap * m_rate));
+	if (synced && !m_hostWasPlaying) {
 		m_internalRun = false; // the host takes over; START/STOP runs the unit again afterwards
+		m_syncClock = m_syncLine = false;
+		m_syncSinceRun = 0;
+		m_syncLineFor = 1 << 20;
+	} else if (synced) {
+		// the host moved (a loop, a jump): the clocks are counted on from the new place
+		const double moved = ppq - m_syncExpected;
+		if (std::abs(moved) > 0.01)
+			m_syncNext += std::llround(moved * 24);
+	}
+	m_syncExpected = ppq + n * perSample;
 	m_hostWasPlaying = synced;
 
 	// Panel events
@@ -660,8 +672,30 @@ void TR808Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			// The host's 24 ppqn, its rising edges 2 ms after the grid: the firmware steps on the
 			// first rising edge it sees after the run line goes up, so the downbeat's edge comes
 			// just after the start (the steps then land about 4.5 ms after the grid).
-			const double phase = (ppq + i * bpm / 60.0 / m_rate) * 24.0 - 0.002 * bpm / 60.0 * 24.0;
-			clock = phase - std::floor(phase) < 0.5;
+			const double phase = (ppq + i * perSample) * 24.0 - 0.002 * bpm / 60.0 * 24.0;
+			const auto songClock = int64_t(std::floor(phase)); // the host's clock now
+			const bool high = phase - std::floor(phase) < 0.5;
+			if (!m_syncClock) {
+				// the first clock: that of the 16th the song is in, unless it is in its last clock
+				const int64_t first = int64_t(std::floor(phase / 6.0)) * 6;
+				if (m_syncSinceRun >= syncGap && songClock - first < kSyncLate) {
+					m_syncClock = true;
+					m_syncNext = first;
+				}
+				++m_syncSinceRun;
+			}
+			if (m_syncClock) {
+				m_syncLineFor = std::min(m_syncLineFor + 1, 1 << 20);
+				if (!m_syncLine && m_syncNext <= songClock && m_syncLineFor >= syncGap) {
+					m_syncLine = true;
+					m_syncLineFor = 0;
+					++m_syncNext;
+				} else if (m_syncLine && m_syncLineFor >= syncGap && (!high || songClock != m_syncNext - 1)) {
+					m_syncLine = false;
+					m_syncLineFor = 0;
+				}
+			}
+			clock = m_syncClock && m_syncLine;
 		}
 		bool edge = false;
 		if (m_romOk && power) {

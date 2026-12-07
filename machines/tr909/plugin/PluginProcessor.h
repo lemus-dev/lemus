@@ -9,6 +9,7 @@
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
 #include <atomic>
+#include <limits>
 #include <vector>
 
 // The TR-909: the original firmware (v4.0) on its CPU board model, driving the voicing board model
@@ -39,7 +40,10 @@ public:
 	bool acceptsMidi() const override { return true; }
 	bool producesMidi() const override { return true; } // the MIDI OUT jack (machine.cmake MIDI_OUT)
 	bool isMidiEffect() const override { return false; }
-	double getTailLengthSeconds() const override { return 2.0; }
+	// With no notes coming in its own sequencer plays, so its tail is endless: hosts that stop
+	// calling a plugin once its tail has passed with no notes coming in (Bitwig's "Trust plugin"
+	// suspend, Cubase) would stop it for good. Idle, it sleeps by itself.
+	double getTailLengthSeconds() const override { return std::numeric_limits<double>::infinity(); }
 
 	int getNumPrograms() override { return 1; }
 	int getCurrentProgram() override { return 0; }

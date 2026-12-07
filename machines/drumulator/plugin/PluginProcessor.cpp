@@ -154,7 +154,7 @@ void DrumulatorProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	for (auto &b : m_jackBufs)
 		b.assign(size_t(juce::jmax(1, samplesPerBlock)), 0.0f);
 	m_lastTick = kNoTick;
-	m_syncHigh = 0;
+	m_syncHigh = m_syncLow = m_syncOwed = 0;
 	m_hold = juce::roundToInt(kLatencySeconds * sampleRate);
 	m_samples = 0;
 	m_heldMidi.clear();
@@ -276,8 +276,10 @@ void DrumulatorProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
 				if (const auto b = pos->getBpm())
 					bpm = *b;
 			}
-	if (!playing)
+	if (!playing) {
 		m_lastTick = kNoTick;
+		m_syncOwed = 0;
+	}
 	const double ppqPerSample = bpm / 60.0 / juce::jmax(1.0, m_rate);
 	const int pulseLen = juce::jmax(1, juce::roundToInt(1e-3 * m_rate));
 
@@ -285,16 +287,28 @@ void DrumulatorProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
 		for (int i = from; i < to;) {
 			int len = to - i;
 			if (playing) {
-				// sample by sample: a 1 ms pulse at each 24th of a quarter note
+				// sample by sample: a 1 ms pulse for each 24th of a quarter note, at its own time or,
+				// for those a start has missed of the 16th it falls in, as soon as the line is free
 				const int64_t tick = int64_t(std::floor((ppq + i * ppqPerSample) * 24.0 + 1e-9));
 				if (tick != m_lastTick) {
-					if (m_lastTick != kNoTick || (ppq + i * ppqPerSample) * 24.0 - double(tick) < 0.05)
-						m_syncHigh = pulseLen;
-					m_lastTick = tick;
+					if (m_lastTick != kNoTick) {
+						++m_syncOwed;
+						m_lastTick = tick;
+					} else if (const int64_t begun = ((tick % 6) + 6) % 6; begun < kSyncLate) {
+						m_syncOwed = int(begun) + 1;
+						m_lastTick = tick;
+					}
+				}
+				if (m_syncOwed > 0 && m_syncHigh == 0 && m_syncLow == 0) {
+					m_syncHigh = pulseLen;
+					m_syncLow = 2 * pulseLen;
+					--m_syncOwed;
 				}
 				m_machine.board().setSyncIn(m_syncHigh > 0);
 				if (m_syncHigh > 0)
 					--m_syncHigh;
+				else if (m_syncLow > 0)
+					--m_syncLow;
 				len = 1;
 			} else if (m_wasPlaying || m_syncHigh > 0) {
 				m_syncHigh = 0;

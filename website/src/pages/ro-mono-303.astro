@@ -146,16 +146,16 @@ const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + 
 
 <Fold id="accuracy" heading="Accuracy" summary="We know of 5 places where ours still differs from a real one." open big>
 <dl class="diffs">
-<div><dt>Accented low notes</dt><dd>Low in CUT OFF, both real units lose a band around 260–330 Hz on accented notes, up to 16 dB on one harmonic, that ro-mono-303 keeps. Plain notes match.</dd></div>
-<div><dt>The accent's sweep</dt><dd>Fitted to one unit at one setting, ACCENT and RESONANCE full. There its accents peak within −70 to +30 cents of the real ones.</dd></div>
+<div><dt>The accent's sweep</dt><dd>With RESONANCE up, our accents still sweep a bit too high in their first 50 ms, by 1 to 4 semitones depending on the unit and the settings.</dd></div>
+<div><dt>Accents with CUT OFF down</dt><dd>With CUT OFF right down, the first 15 ms of an accent comes out darker than on both real units we measured.</dd></div>
 <div><dt>Loud accents</dt><dd>Both real units flatten their loudest accents; the BA662 VCA chip, as reverse engineered, doesn't. Its output is limited to match, but why the real chip does this isn't known.</dd></div>
-<div><dt>The start of a note</dt><dd>Against Din Sync's unit, brightness in the first 0.1 s is about 25 % off. Two takes of that unit differ by about 2 %.</dd></div>
-<div><dt>Units differ</dt><dd>With CUT OFF and RESONANCE full, Din Sync's unit tops out at about 1.4 kHz; Whittle gives about 2.5 kHz as typical. VR3 CUT OFF in SERVICE (1.2 to 3 kHz, 2.3 kHz by default) and the trimmers cover the spread.</dd></div>
+<div><dt>The start of a note</dt><dd>Against Din Sync's unit, brightness in the first 0.1 s is about 11 % off. Two takes of that unit differ by about 3 %.</dd></div>
+<div><dt>Units differ</dt><dd>Every real 303 we've compared is trimmed darker than Roland's service notes say. Ours ships the way the notes say, and TM3 and VR3 CUT OFF in SERVICE (1.2 to 3 kHz, 2.3 kHz by default) cover the spread.</dd></div>
 </dl>
 <div id="help" class="help">
 <div class="help-text">
 <h3 class="h3">Own a TB-303?</h3>
-<p>Recordings of real units close these gaps and go into blind A/B tests here, published under CC BY 4.0 with your name.</p>
+<p>Recordings of real units close these gaps. We keep them private and credit you in the plugin's About.</p>
 </div>
 <a href="/ro-mono-303/record" class="btn red">What to record</a>
 </div>
@@ -168,12 +168,12 @@ const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + 
 <thead><tr><th scope="col"><span class="sr">Source</span></th><th scope="col">Spectrum</th><th scope="col">Brightness, first 0.1 s</th><th scope="col">Brightness, later</th><th scope="col">Resonant peak</th><th scope="col">Level</th></tr></thead>
 <tbody>
 <tr class="dim"><th scope="row">Real unit, retaken</th><td class="num">2.5 / 2.2 dB</td><td class="num">41 / 60 ¢</td><td class="num">33 / 30 ¢</td><td class="num">95 / 43 ¢</td><td class="num">0.1 dB</td></tr>
-<tr class="ours"><th scope="row" class="mono">ro-mono-303</th><td class="num">2.9 / 2.9 dB</td><td class="num">388 / 410 ¢</td><td class="num">184 / 174 ¢</td><td class="num">148 / 135 ¢</td><td class="num">0.8 dB</td></tr>
+<tr class="ours"><th scope="row" class="mono">ro-mono-303</th><td class="num">2.5 / 2.5 dB</td><td class="num">160 / 202 ¢</td><td class="num">98 / 98 ¢</td><td class="num">166 / 105 ¢</td><td class="num">0.4 dB</td></tr>
 <tr><th scope="row">Roland's software</th><td class="num">3.3 / 3.3 dB</td><td class="num">718 / 812 ¢</td><td class="num">374 / 326 ¢</td><td class="num">385 / 333 ¢</td><td class="num">1.8 / 1.6 dB</td></tr>
 </tbody>
 </table>
 </div>
-<p class="dim">Note by note, ro-mono-303 is the closer of the two on 70–89 % of notes, depending on the measure. ro-mono-303 was calibrated on these recordings; Roland's software wasn't.</p>
+<p class="dim">ro-mono-303 was calibrated on these recordings, and is measured here with TM3 and VR3 CUT OFF set to that unit (2.65 ms, 1.37 kHz). Roland's software wasn't calibrated on them.</p>
 <p class="dim small">Measured with Roland's TB-303 software 1.0.9, KEYBOARD on, POSITION LOCK off.</p>
 </Fold>
 

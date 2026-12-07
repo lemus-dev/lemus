@@ -1763,7 +1763,7 @@ Full AudioRealism table: ride 0–100 % in 10 % steps = 28 065, 28 585, 30 090, 
 | B-2 | Hitachi IC Memories Data Book (1985), HN61256P/FP datasheet pp. 226–227 | https://bitsavers.trailing-edge.com/components/hitachi/_dataBooks/1985_M11_Hitachi_IC_Memories_Data_Book.pdf | `docs/papers/samples/hitachi_HN61256P_datasheet_1985_IC_Memories_pp226-227.pdf`, `hitachi_HN61256P_pinout.png` |
 | B-3 | Colin Fraser, "Cloning the TR-909 Cymbals" (2003) | http://www.colinfraser.com/tr909/909cyms.htm | `docs/papers/samples/colinfraser_909cyms.{html,txt}` |
 | B-4 | Colin Fraser, "808/909 Clone — Nine-Oh-Ninestein" (2002) | — | `docs/papers/samples/colinfraser_my909.{html,txt}`, `colinfraser_wavs/` |
-| B-5 | MAME `src/mame/roland/roland_tr909.cpp`; ROM set `tr909.zip` | https://github.com/mamedev/mame | `reference/mame/…`, `rom/`, `tools/fetch_roms.sh` |
+| B-5 | MAME `src/mame/roland/roland_tr909.cpp`; ROM set `tr909` | https://github.com/mamedev/mame | `reference/mame/…` |
 | B-6 | Trevor Page, 9090 Analogue Drum Synth: schematics 11 Sep 2006, user guide 16 Nov 2002 | — | `docs/papers/samples/trevorpage_9090/` |
 | B-7 | Gearspace thread 438818 "analog 909 hi hats" (Nov 2009) | https://gearspace.com/board/electronic-music-instruments-and-electronic-music-production/438818-analog-909-hi-hats.html (read via web.archive.org) | `docs/papers/samples/forum_gearspace_438818_analog_909_hi_hats_2009.txt` |
 | B-8 | Mod Wiggler, "Anyone have original 909 6-bit rom samples?" (2012) | — | `docs/papers/samples/forum_modwiggler_t71285_909_6bit_rom_samples_2012.txt` |

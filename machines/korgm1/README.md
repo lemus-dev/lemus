@@ -93,8 +93,9 @@ The panel opens on a close-up of the controls, and WHOLE UNIT shows the whole M1
 and all 61 keys. REAR turns it round so you can reach POWER, which boots it, and the LCD's CONTRAST.
 
 A saved session keeps the whole unit, so the programs, combinations, songs and global settings
-come back along with the page it was on. Only Korg's own SysEx reaches MIDI IN, so a DAW's tuning
-messages at Play don't hold up the first notes.
+come back along with the page it was on. Only Korg's own SysEx reaches MIDI IN, so Korg's dumps
+load (with EXCL set to ENA on GLOBAL's MIDI FILTERING page) and a DAW's tuning messages at Play
+don't hold up the first notes.
 
 On the computer keyboard, A W S E D F T G Y H U J K O L P ; ' play from C4 and Z and X move the
 octave. The number keys are the M1's numeric keys, the up and down arrows are UP and DOWN, and

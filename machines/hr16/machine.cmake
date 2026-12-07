@@ -7,7 +7,7 @@ set(HR16_ROMS ${LEMUS_PRIVATE_DIR}/roms)
 include(${HR16_DIR}/tools/cmake/plugin.cmake)
 
 lemus_machine(hr16 instrument)
-lemus_plugin(hr16 NAME "al-drums-16" CODE A16d VERSION 0.1.0 STAGE beta STANDALONE MIDI_OUT
+lemus_plugin(hr16 NAME "al-drums-16" CODE A16d VERSION 0.1.1 STAGE beta STANDALONE MIDI_OUT
   DESCRIPTION "Emulation of the Alesis HR-16. Not affiliated with Alesis.")
 function(lemus_add_hr16 target)
   target_sources(${target} PRIVATE ${HR16_DIR}/hr16.cpp)

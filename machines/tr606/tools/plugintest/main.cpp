@@ -526,6 +526,40 @@ void sequencer(const juce::MemoryBlock &rom, double rate, const juce::File &dir)
 	} else {
 		check(false, "the pattern follows the host (" + juce::String(int(ts.size())) + " onsets)");
 	}
+	{
+		// A clock that comes with RUN can be missed, the pattern then starting on the one after, a
+		// clock (25 ms at 100 BPM) late for the whole run: about every other start did. 16 starts,
+		// the host stopped a different time before each.
+		double lo = 1e9, hi = -1e9;
+		for (int k = 0; k < 16; ++k) {
+			run(p, ph, 0.7 + k * 0.00037, rate);
+			ph.ppq = 0;
+			ph.playing = true;
+			const auto t = onsets(run(p, ph, 0.3, rate), rate);
+			ph.playing = false;
+			const double first = t.empty() ? 1e3 : t[0] * 1000;
+			lo = std::min(lo, first);
+			hi = std::max(hi, first);
+		}
+		std::printf("      16 starts: the first step %.0f to %.0f ms after the host's start\n", lo, hi);
+		check(hi < 10.0, "SYNC: every start plays its first step within 10 ms of the host's start");
+		// A host that compensates latency runs the track ahead of its timeline: a start from a bar
+		// comes with the first block already past it. Step 1 plays at once and step 3, the next with
+		// a voice, on its own 16th (two 16ths, 300 ms, after the bar).
+		bool ok = true;
+		for (const double aheadMs : {2.7, 30.0}) {
+			run(p, ph, 0.7, rate);
+			ph.ppq = 8 + aheadMs / 1000 * ph.bpm / 60;
+			ph.playing = true;
+			const auto t = onsets(run(p, ph, 0.6, rate), rate);
+			ph.playing = false;
+			const double first = t.empty() ? 1e3 : t[0] * 1000, third = t.size() < 2 ? 1e3 : t[1] * 1000 + aheadMs - 300;
+			std::printf("      a start %.1f ms past a bar: step 1 %.0f ms after the start, step 3 %.1f ms after its 16th\n", aheadMs, first, third);
+			ok = ok && first < 10.0 && third > 0.0 && third < 6.0;
+		}
+		check(ok, "a start past a bar (a host running the track ahead) plays step 1 at once and the next steps on the grid");
+		run(p, ph, 0.5, rate);
+	}
 	set(p, "sync", 0.0f);
 
 	std::printf("\nState: parameters, RAM and CPU round trip\n");

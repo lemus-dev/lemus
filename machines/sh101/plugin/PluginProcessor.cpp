@@ -331,9 +331,15 @@ void SH101Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	const bool syncOn = m_params.getRawParameterValue(Id::sync)->load() > 0.5f;
 	const bool synced = syncOn && hostPlaying;
 	const double cpb = clocksPerBeat(choice(Id::clockDiv));
-	// The first clock edge is on the first grid line at or after where the transport starts.
-	if (synced && !m_hostWasPlaying)
-		m_syncStartPpq = std::ceil(ppq * cpb - 1e-6) / cpb;
+	// The first clock edge is on the grid line the transport starts in, if it starts in that step's
+	// first half with 5 ms of it left (the square is high then, so the CPU steps at once: a host that
+	// compensates latency runs the track ahead of its timeline, and a start from a bar comes a few ms
+	// past it; waiting for the next line played every step a step late). Otherwise on the next line.
+	if (synced && !m_hostWasPlaying) {
+		const double steps = ppq * cpb, line = std::floor(steps + 1e-6), into = steps - line;
+		const bool inIt = into < 0.5 && (0.5 - into) / cpb * 60.0 / bpm >= 0.005;
+		m_syncStartPpq = (inIt ? line : std::ceil(steps - 1e-6)) / cpb;
+	}
 	m_hostWasPlaying = synced;
 
 	auto performance = [this] {

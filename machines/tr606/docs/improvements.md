@@ -167,6 +167,23 @@ at known ACCENT settings.
 
 ## Done
 
+- 2026-12-07, fix, for the next version (found on ro-mono-303, a user's report of unsteady SYNC
+  timing): with SYNC, about every other start played the whole run one sync clock late (25 ms at 100
+  BPM). RUN and the first clock rose on the same sample, and the firmware can miss a clock that
+  comes with RUN and start on the one after. Reproduced first: 40 starts from the top, the host
+  stopped 0.37 ms longer before each: 19 had their first step 27-29 ms after the start, the others
+  4-7 ms. And a start between two 16ths began on the next clock, the pattern off the host's 16ths.
+  Now the host is a careful DIN master, as ro-mono-303's (`plugin/PluginProcessor.h`, kSyncGap): RUN
+  when it starts; the first clock that of the 16th the song is in, at least 1.15 interrupt periods
+  (TM-1; ~2.1 ms) after RUN; each of the song's clocks once, at its own time or as soon after as the
+  firmware can take it. So a host that starts past a 16th (one that compensates latency runs the
+  track ahead of its timeline: Logic, the TR-909's forum t/67) gets step 1 at once and the clocks it
+  missed in a burst, the next steps on the grid; in a 16th's last clock the pattern starts on the
+  next 16th. A jump off the 16ths drops RUN for 3 periods and starts again; a loop of whole 16ths
+  goes on. After: 16 starts all 4-7 ms (the 2.1 ms gap and the firmware's 2.1-3.3); starts 2.7 and
+  30 ms past a bar play step 1 5-6 ms after the start and step 3 3.0-3.7 ms after its 16th (the
+  reported latency is 2.7). Three checks in `tr606plugintest`; it and the host test pass; golden
+  renders identical on all 12 workloads (`build/tr606-golden-12`). Not tried in a DAW.
 - 2026-12-03, before the first Windows build (RULES: `long` is 32 bits there): the solver's counters
   (`Circuit::Stats`) and linear mode's run length (`lin.since`) are `int64_t`. At 96 kHz a voice
   left alone in linear mode would have wrapped `since` after about six hours, and leaving linear mode
