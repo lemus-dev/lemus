@@ -1,0 +1,310 @@
+---
+import Base from '../../layouts/Base.astro';
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'first-start', title: 'The first start' },
+    { id: 'artwork', title: 'Panel artwork' },
+  ] },
+  { id: 'panel', title: 'The panel', sub: [
+    { id: 'sections', title: 'Its sections' },
+    { id: 'keys', title: 'The keyboard and the wheels' },
+    { id: 'power', title: 'POWER' },
+  ] },
+  { id: 'bars', title: 'The bars', sub: [
+    { id: 'top-bar', title: 'The top bar' },
+    { id: 'state', title: 'State' },
+    { id: 'bottom-bar', title: 'The bottom bar' },
+    { id: 'rear', title: 'REAR' },
+  ] },
+  { id: 'daw', title: 'MIDI and your DAW', sub: [
+    { id: 'midi', title: 'MIDI' },
+    { id: 'ext-in', title: 'Audio in and the feedback cable' },
+    { id: 'automation', title: 'Automation and sessions' },
+  ] },
+  { id: 'keyboard', title: 'Keyboard and mouse' },
+];
+---
+<Base title="mo-mono-mmd user guide · Lemus" description="How to use mo-mono-mmd: panel artwork, the panel, the keyboard and wheels, the bars and REAR, MIDI, audio in from your DAW, the feedback cable, sessions and the computer keys." current="mo-mono-mmd">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/mo-mono-mmd">mo-mono-mmd</a> / User guide</nav>
+<h1><span class="nowrap">mo-mono-mmd</span> user guide</h1>
+<p class="lede">mo-mono-mmd is the Minimoog Model D, its whole circuit from the service manual, so its controls work as the unit's do and the owner's manual applies. This guide covers what the plugin adds. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+
+<h3 id="first-start">The first start</h3>
+<p>mo-mono-mmd is a circuit with no firmware, so it needs no ROM. A new instance starts as a unit that's been on a while, with oscillator 1 alone in the MIXER and your DAW's side-chain on INPUT EXT. SIGNAL.</p>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The nameplate on the walnut board has three blank places, and each takes an SVG or PNG of your own, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">Artwork</span> in the top bar shows which ones it found.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">mo-mono-mmd-maker.svg or .png</td><td>The moog logo</td><td>51.5 × 16.5 mm</td></tr>
+<tr><td class="mono">mo-mono-mmd-company.svg or .png</td><td>MUSIC INC. under it</td><td>23.0 × 3.4 mm</td></tr>
+<tr><td class="mono">mo-mono-mmd-name.svg or .png</td><td>The minimoog logotype</td><td>46.8 × 9.7 mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>The plain names <span class="mono">maker.svg</span>, <span class="mono">company.svg</span> and <span class="mono">name.svg</span> in <span class="path">artwork/minimoog/</span> work too.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="panel">
+<div class="eyebrow">2</div>
+<h2>The panel</h2>
+<p>The Minimoog's front panel and keyboard deck, measured from photos. Everything on it works as on the unit.</p>
+<img src="/media/mo-mono-mmd/panel.png" alt="The front panel above the keyboard deck" width="1200" height="752" style="width: 100%; height: auto;">
+
+<h3 id="sections">Its sections</h3>
+<ul>
+<li><span class="k">CONTROLLERS</span> - TUNE, GLIDE, MODULATION MIX and the OSCILLATOR MODULATION switch.</li>
+<li><span class="k">OSCILLATOR BANK</span> - the three oscillators' RANGE, FREQUENCY and WAVEFORM, with OSC. 3 CONTROL, which takes oscillator 3 off the keyboard to use it as a modulation source.</li>
+<li><span class="k">MIXER</span> - the levels of the three oscillators, EXTERNAL INPUT and NOISE, each with its switch, and the OVERLOAD lamp.</li>
+<li><span class="k">MODIFIERS</span> - the filter, its contour and the two KEYBOARD CONTROL switches, and the LOUDNESS CONTOUR.</li>
+<li><span class="k">OUTPUT</span> - VOLUME and MAIN OUTPUT, the A-440 tone, PHONES VOLUME and the PHONES jack, and POWER.</li>
+</ul>
+
+<h3 id="keys">The keyboard and the wheels</h3>
+<p>The 44 keys run from F2 to C6, so at 8' a key sounds at its MIDI pitch. The keyboard plays the lowest key held, and playing legato doesn't retrigger the contours, as on the unit.</p>
+<p>The PITCH and MOD. wheels stay where you leave them, because the originals have no spring, and PITCH has a detent at its centre.</p>
+
+<h3 id="power">POWER</h3>
+<p>The POWER rocker switches the Minimoog off and on, and the bottom bar says POWER OFF while it's off. Opening a session or a new instance isn't a power-on, so mo-mono-mmd starts settled, as if it had been on a while.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="bars">
+<div class="eyebrow">3</div>
+<h2>The bars</h2>
+
+<h3 id="top-bar">The top bar</h3>
+<ul>
+<li><span class="k">BETA</span> - this version is a beta, and About shows the version.</li>
+<li><span class="k">Artwork</span> - the ROM folder and the <a href="#artwork">artwork</a> it found, with their full paths, and Show, Change… and Rescan for the folder.</li>
+<li><span class="k">State</span> - see <a href="#state">State</a>.</li>
+<li><span class="k">About</span> - the version, the ROM folder and artwork in use, the <a href="/support#updates">update check</a>, and links to this guide, the site and the forum. A newer version shows as a button in the bar.</li>
+</ul>
+
+<h3 id="state">State</h3>
+<ul>
+<li><span class="k">Save to file…</span> - saves the instance, with every knob and switch and the feedback cable.</li>
+<li><span class="k">Load from file…</span> - loads one.</li>
+<li><span class="k">Reset…</span> - makes it a new instance, as at the <a href="#first-start">first start</a>.</li>
+</ul>
+
+<h3 id="bottom-bar">The bottom bar</h3>
+<dl class="legend">
+<div><dt>EXT IN</dt><dd>What's in INPUT EXT. SIGNAL, your DAW's side-chain or the feedback cable from PHONES, and a click swaps them (<a href="#ext-in">Audio in and the feedback cable</a>). It lights once sound comes in from your DAW, and while the cable is in.</dd></div>
+<div><dt>REAR</dt><dd>Turns the Minimoog round (<a href="#rear">REAR</a>).</dd></div>
+<div><dt>Status</dt><dd>The computer keys' range. While keys are latched it shows those instead, and while the unit is off, POWER OFF.</dd></div>
+<div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
+</dl>
+
+<h3 id="rear">REAR</h3>
+<p>The back shows what's in INPUT EXT. SIGNAL. The feedback cable from PHONES is orange, on the front too, and your DAW's side-chain shows as a blue cable once sound comes in. A click on the jack swaps them, as EXT IN does. The rear's other jacks aren't wired, since MIDI plays what S-TRIG would and a DAW has no control voltages to send.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="daw">
+<div class="eyebrow">4</div>
+<h2>MIDI and your DAW</h2>
+
+<h3 id="midi">MIDI</h3>
+<p>The Minimoog has no MIDI, so the plugin plays its keys from MIDI notes, with the keyboard's own low-note priority and single triggering. MIDI 41 is the low F, and notes past the 44 keys carry on up and down. Pitch bend turns the PITCH wheel and CC 1 the MOD. wheel, until you move that wheel with the mouse. Double-click a wheel to give it back to MIDI.</p>
+
+<h3 id="ext-in">Audio in and the feedback cable</h3>
+<p>INPUT EXT. SIGNAL is the plugin's side-chain. Route a track to it in your DAW, turn on the MIXER's EXT and raise EXTERNAL INPUT VOLUME, and the track runs through the filter and the VCA, the way owners ran guitars and drum machines through their Minimoogs. Hold a key (or send a MIDI note) to open the VCA. 0 dBFS is 1 V at the jack, and OVERLOAD lights when it's too hot.</p>
+<p>The feedback cable is the owners' trick of patching PHONES back into INPUT EXT. SIGNAL. Click EXT IN, the PHONES jack or the jack on the rear to plug it in, then turn up EXTERNAL INPUT VOLUME and PHONES VOLUME for drive. There's only one jack, so while the cable is in you won't hear your DAW's side-chain.</p>
+
+<h3 id="automation">Automation and sessions</h3>
+<p>Every knob and switch on the panel can be automated, and so can the feedback cable. A session saves the instance as <a href="#state">State</a> does, with the model's version, so if we change the sound later your old projects can still sound as they did.</p>
+<p>When it has gone quiet the circuit sleeps, though its hiss and drift carry on, as on the unit.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="keyboard">
+<div class="eyebrow">5</div>
+<h2>Keyboard and mouse</h2>
+<ul>
+<li><span class="k">Knobs</span> - drag up or down, with Shift for fine steps, or scroll. Double-click for the start position.</li>
+<li><span class="k">RANGE and WAVEFORM</span> - click for the next position, Shift-click or right-click for the one before, or drag round to one.</li>
+<li><span class="k">Rockers</span> - click to switch.</li>
+<li><span class="k">Keys</span> - click, or slide along them to play legato. A right-click holds a key down until you click it again.</li>
+<li><span class="k">The wheels</span> - drag up or down. Double-click to give one back to MIDI.</li>
+<li><span class="k">A W S E D F T G Y H U J K O L P ; '</span> - the keys from C4 at the start. <span class="k">Z, X</span> - octave down and up.</li>
+<li><span class="k">?</span> - shows the key list. <span class="k">Escape</span> closes it and lets go of held keys. Click the panel first, and Space goes to your DAW.</li>
+<li><span class="k">Window</span> - drag the bottom-right corner.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.narrow { max-width: 560px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.card { border: 2px solid var(--ink); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

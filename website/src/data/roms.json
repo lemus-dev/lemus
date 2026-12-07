@@ -755,6 +755,25 @@
           "label": "Computer Controlled"
         }
       ]
+    },
+    "mo-mono-mmd": {
+      "machine": "minimoog",
+      "roms": [],
+      "artwork": "minimoog.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "Moog logo"
+        },
+        {
+          "id": "company",
+          "label": "MUSIC INC."
+        },
+        {
+          "id": "name",
+          "label": "minimoog logotype"
+        }
+      ]
     }
   }
 }

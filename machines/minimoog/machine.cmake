@@ -13,7 +13,8 @@ foreach(f ${MINIMOOG_NETLISTS})
   list(APPEND MINIMOOG_NETLIST_NAMES ${n})
 endforeach()
 set(MINIMOOG_GENERATED ${CMAKE_BINARY_DIR}/generated/minimoog/netlists.h)
-string(REPLACE ";" "\;" MINIMOOG_NAMES_ARG "${MINIMOOG_NETLIST_NAMES}")
+# commas, not ;: the Visual Studio generator splits a ;-list in a custom command's argument, escaped or not
+string(REPLACE ";" "," MINIMOOG_NAMES_ARG "${MINIMOOG_NETLIST_NAMES}")
 add_custom_command(OUTPUT ${MINIMOOG_GENERATED}
   COMMAND ${CMAKE_COMMAND} -DDIR=${MINIMOOG_DIR}/core/netlists -DOUT=${MINIMOOG_GENERATED} "-DNAMES=${MINIMOOG_NAMES_ARG}"
           -P ${MINIMOOG_DIR}/tools/cmake/netlists.cmake

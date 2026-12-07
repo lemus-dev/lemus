@@ -1,0 +1,165 @@
+---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../layouts/Base.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
+import { bySlug } from '../data/machines';
+import panelShot from '../assets/mo-mono-mmd/panel.webp';
+import rearShot from '../assets/mo-mono-mmd/rear.webp';
+
+const m = bySlug('mo-mono-mmd');
+const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
+const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
+// Small copies for the view thumbnails.
+const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
+const thumb = { panelShot: await small(panelShot), rearShot: await small(rearShot) };
+
+// Moog's sound charts (the booklet that came with the Minimoog), each set as printed, playing one
+// line of a public-domain piece (Mutopia's public-domain editions): private/minimoog/demos/charts.
+const clips = [
+  { file: 'air', title: 'Bach, Air on the G String', detail: 'Sound chart 27, The Moog Sound' },
+  { file: 'toccata', title: 'Bach, Toccata in D minor', detail: "Sound chart 29, ELP's Aquatarkus, three sawtooths a fourth and a fifth apart" },
+  { file: 'mountain-king', title: 'Grieg, In the Hall of the Mountain King', detail: 'Sound chart 31, Bass Guitar' },
+  { file: 'romance', title: 'Saint-Saëns, Romance Op. 36', detail: 'Sound chart 10, Flute' },
+  { file: 'neapolitan-dance', title: 'Tchaikovsky, Neapolitan Dance', detail: "Sound chart 30, ELP's Trilogy" },
+  { file: 'invention-8', title: 'Bach, Invention No. 8', detail: 'Sound chart 44, Filter as Oscillator, the filter singing on its own' },
+];
+---
+<Base title="mo-mono-mmd · Lemus" description="mo-mono-mmd emulates the Moog Minimoog Model D, a mid-1970s unit modelled part by part from the service manual and checked against recordings of about twenty real ones. Free for macOS, Windows and Linux." current="mo-mono-mmd">
+<PluginTop machine={m}>
+<Fragment slot="data">
+<div><dt class="lbl">Unit</dt><dd>A Model D from the mid to late 1970s, serial numbers 5000 to 10174, with the old oscillator board</dd></div>
+<div><dt class="lbl">Audio in</dt><dd>INPUT EXT. SIGNAL takes your DAW's side-chain, or the owners' feedback cable from PHONES</dd></div>
+<div><dt class="lbl">CPU</dt><dd>27 % of one core at 48 kHz holding a note on two oscillators, on an M-series Mac, all on your DAW's audio thread. With the filter driven hard it takes about 38 %, and the feedback patch with everything at 10 about 58 %. Once it has gone quiet the circuit sleeps, though its hiss and drift carry on as on the unit.</dd></div>
+</Fragment>
+</PluginTop>
+
+<Panel src={panel.src} thumb={thumb.panelShot} alt="mo-mono-mmd: the Minimoog's front panel with CONTROLLERS, OSCILLATOR BANK, MIXER, MODIFIERS and OUTPUT, the blank nameplate on the walnut board, the 44 keys with GLIDE, DECAY and the PITCH and MOD wheels on the left, and the plugin bar with EXT IN and REAR" width={2588} height={1622} caption={"The Minimoog as a new instance opens."} views={[
+  { label: 'Back', src: rear.src, thumb: thumb.rearShot, alt: "mo-mono-mmd with REAR on: the Minimoog's back with the power sockets, the fuses, INPUT EXT. SIGNAL with an orange cable in it from PHONES, MAIN OUTPUT LOW and HIGH, the EXT. CONTROL INPUTS and S-TRIG", width: 2588, height: 1622, caption: "REAR on the plugin's bar turns the Minimoog round to INPUT EXT. SIGNAL, here with the feedback cable from PHONES in it. Your DAW's side-chain shows as a blue cable once sound comes in." },
+]} />
+
+<section id="hear" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="mo-mono-mmd" tracks={clips.map((c) => ({ src: `/media/mo-mono-mmd/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
+<p class="note">These are patches from Moog's own sound charts, the booklet that came with the Minimoog, set as printed and each playing one line of a public-domain piece. It's mo-mono-mmd alone, one take each, with no effects.</p>
+</div>
+</section>
+
+<section id="made" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">There's no Minimoog here, so we checked ours against the service manual's own procedures and against free recordings of about twenty real units.</p>
+
+<div class="numbers">
+<div class="measure">
+<div class="figure">
+<div class="big">All 25</div>
+<div class="what">of the service manual's checks pass</div>
+<div class="dim small">The filter starts to oscillate at EMPHASIS 7.74 (the manual asks for 7.5 to 8), and it tracks the keyboard within 7 cents over three octaves.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">1-2 dB</div>
+<div class="what">harmonic by harmonic against twelve real units' waveforms</div>
+<div class="dim small">That's the sawtooth, triangle, shark tooth and square, from recordings of twelve units of this period, nine of them freshly restored. The rectangles' widths and every waveform's level fall inside the units' spread.</div>
+</div>
+</div>
+</div>
+
+<ol class="steps">
+<li>
+<div class="step-n">01</div>
+<div class="step">
+<h3 class="h3">The circuit</h3>
+<p class="dim">We copied each board part by part from the service manual's schematics, and a circuit solver runs them, with every netlist matching ngspice running the same circuit within 0.2 %. The oscillators' cores run as a band-limited block built from the netlist's own response.</p>
+</div>
+</li>
+<li>
+<div class="step-n">02</div>
+<div class="step">
+<h3 class="h3">The service manual</h3>
+<p class="dim">Then we trimmed it with the manual's own adjustment procedures, the way a technician would, and tuned the oscillators with its Table 5-3, so MIDI 69 at 8' plays 440.4 Hz. All 25 of its checks pass, from the filter's range and tracking to the contours, the noise and the OVERLOAD lamp.</p>
+</div>
+</li>
+<li>
+<div class="step-n">03</div>
+<div class="step">
+<h3 class="h3">Real units</h3>
+<p class="dim">We compared ours with free recordings of about twenty vintage units, nine of them freshly restored and calibrated, plus Marc Doty's SN 5055 recorded in 2006 and again in 2024. Ours falls inside their spread for the waveforms and their levels, the filter's sweeps and its self-oscillation, the noise, the loudness contour's shapes and GLIDE at its top setting.</p>
+</div>
+</li>
+</ol>
+</div>
+</section>
+
+<Fold id="accuracy" heading="Accuracy" summary="We know of 7 places where ours still differs from a real one." open big>
+<dl class="diffs">
+<div><dt>Self-oscillation at full EMPHASIS</dt><dd>With EMPHASIS at 10, our filter's whistle comes out more distorted than on any of the sixteen units we measured, with its third harmonic 3 dB past the most distorted one. We think the VCA's output stage runs out of room as drawn.</dd></div>
+<div><dt>The top of the loudness contour</dt><dd>As drawn, the VCA saturates near the top, so full SUSTAIN is as loud as the contour's peak. On the two units we could measure, the peak was 0.5 and 1.3 dB above the sustain.</dd></div>
+<div><dt>The contours' times</dt><dd>We use the nominal parts, so the times printed round the knobs come out about 1.4 times ours. Old pots often measure high, which would explain it.</dd></div>
+<div><dt>GLIDE up</dt><dd>Our glides up are 17-29 % quicker than on the three units we could measure, though glides down fall either side.</dd></div>
+<div><dt>The triangle</dt><dd>With the MIXER turned up high, the triangle's second harmonic comes out up to 6 dB above SN 5055's.</dd></div>
+<div><dt>The A-440 tone</dt><dd>Its buffer follows the 1971 drawing, because built the way the later drawing has it the tone comes out at 387 Hz.</dd></div>
+<div><dt>Drift</dt><dd>Our oscillators wander about as much as SN 5055's, but SN 5529 (Legowelt's one-shots) wanders about ten times as much in pitch over a note.</dd></div>
+</dl>
+<div class="not">
+<h3 class="h3">Not emulated</h3>
+<p class="dim">On the rear, MAIN OUTPUT LOW, the EXT. CONTROL INPUTS and S-TRIG aren't wired, since MIDI plays what S-TRIG would and a DAW has no control voltages to send. The newer oscillator board (serial 10175 on) isn't wired in. The power rails are ideal, so there's no ripple, no warm-up from cold and no crosstalk through the wiring, and the oscillators don't lock to each other (owners say the originals chorus at unison rather than lock).</p>
+</div>
+<div id="help" class="help">
+<div class="help-text">
+<h3 class="h3">Own a Minimoog?</h3>
+<p>A scope trace of the filter self-oscillating at full EMPHASIS would tell us which part distorts it. A dry recording of the PHONES-to-INPUT EXT. SIGNAL patch with its knob settings written down would check our feedback, since the only clean ones we have are from the 2016 reissue.</p>
+</div>
+<a href="https://lemus.discourse.group" class="btn red">The forum</a>
+</div>
+</Fold>
+
+<RomArtwork machine={m}>
+<p>mo-mono-mmd is a circuit with no firmware, so it needs no ROM.</p>
+</RomArtwork>
+
+<Changes machine={m} />
+</Base>
+
+<style>
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
+.small { font-size: 15px; }
+
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
+.measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
+.measure + .measure { border-top: 1px solid var(--rule); }
+.figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.big { font: 700 56px/1 var(--display); font-variant-numeric: tabular-nums; }
+.what { font-weight: 500; }
+
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
+.steps > li + li { border-top: 1px solid var(--rule); }
+.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
+.step p { margin: 0; max-width: 52em; }
+
+.diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
+.diffs > div + div { border-top: 1px solid var(--rule); }
+.diffs > div::before { content: '≠'; grid-row: span 2; font: 700 24px/1.05 var(--mono); color: var(--red); }
+.diffs dt { font-family: var(--display); font-weight: 600; font-size: 23px; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; }
+.diffs dd { margin: 0; color: var(--ink2); font-size: 16px; }
+.not { max-width: 62em; display: flex; flex-direction: column; gap: 8px; }
+.not .h3 { font-size: 26px; letter-spacing: 0.02em; }
+.not p { margin: 0; font-size: 16px; }
+.help { max-width: 62em; box-sizing: border-box; border: 2px dashed var(--red); padding: 24px 26px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
+.help-text { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.help .h3 { font-size: 28px; font-weight: 700; letter-spacing: 0; }
+.help p { margin: 0; font-size: 16px; }
+</style>
