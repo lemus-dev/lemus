@@ -160,6 +160,13 @@ Font License 1.1 (its text is below):
 Copyright 2011 The Michroma Project Authors (https://github.com/googlefonts/Michroma-font)
 
 
+The Moog Minimoog's panel legends, where Futura isn't installed, use Jost
+(Medium and Bold), licensed under the SIL Open Font License 1.1 (its text is
+below):
+
+Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost)
+
+
 The Novation Bass Station Rack's panel legends use Liberation Sans Bold,
 licensed under the SIL Open Font License 1.1 (its text is below):
 

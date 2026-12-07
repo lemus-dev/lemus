@@ -1,0 +1,105 @@
+* MINIMOOG MODEL D NOISE GENERATOR, power supply board (PCB No. 3), Circuit No. 3, as the service
+* manual's Figure 9-8 draws it (lower left; docs/circuit/noise.md), with the front panel's NOISE
+* switch SW14 (Figure 9-17).
+* Q15 (2N3392, selected), its base-emitter junction in reverse breakdown fed from +10 V through
+* R47 75k / C25 (the quiet bias) and R67 470k, is the source; C12 couples it into Q12, a
+* common-emitter stage (R17 100k collector, R29 4.7M collector-to-base bias, C11 100p, NOISE LEVEL
+* trimmer R26 as its emitter resistor); Q4, an emitter follower, gives WHITE (pin 5 through C18).
+* R16 into C3+R8 and C2+R13 pinks it; Q3 (gain R3/R1) gives PINK (pin 6 through C20). R12/C7 and
+* Q6 with C22 on its collector low-pass it again: RED (pin 2 through C28, R59 100k to ground).
+* The whole generator runs between +10 V and -10 V: its "ground" rail is -10 V (pins 17, 18).
+* Input: noise, the junction's open-circuit noise voltage in volts (a white sequence; the SM calls
+* the source "-60 dB": 0.775 mV rms), in series with the breakdown voltage and the junction's
+* dynamic resistance (both PROVISIONAL stand-ins: the model has no avalanche junction).
+* Outputs: white, pink, red at the board pins 5, 6, 2; audio, SW14's audio common (to the mixer's
+* NOISE pot R10); mod, SW14's modulation common (to R24 24k and the MODULATION MIX pot, board 3
+* pin 4: modmix.cir).
+* Controls: noisesel (SW14: 0 = WHITE, audio white and modulation pink; 1 = PINK, audio pink
+* through R50 24k and modulation red). Trimmer: nzlevel (R26 NOISE LEVEL, a 2.5k rheostat).
+* Values as Figure 9-8 draws them; the parts list (Table 7-7) has 2.2 uF for C1, C4, C8, C20
+* (drawn 2.5): docs/circuit/noise.md, "Parts".
+* PROVISIONAL: Q15's breakdown voltage and dynamic resistance
+.param vbr=7 rz15=1k
+* NOISE LEVEL R26 (2.5k rheostat, Q12's emitter resistor): the control nzlevel, (1 - nzlevel) x 2.5k
+* (1 = no resistance, the most noise), set by SM 5.27 (both noises -5 +- 3 dB at HIGH OUTPUT,
+* VOLUME full) with the source at the SM's "-60 dB": tools/service/calibrate.py --noise
+* the panel's loads, controls in megohms (board.cpp sets them): aload on the audio common, the
+* mixer's NOISE pot R10 (25k linear) with its wiper's R48 11k into the mixer bus, (1 - k) 25k +
+* (k 25k || 11k) at NOISE VOLUME k (25k at 0, 7.9k at 10); mload on the modulation common, R24 24k
+* into board 3 pin 4, which the MODULATION MIX pot's noise end (mix x 25k to its grounded wiper)
+* and R62 43k (into the mix amp's virtual ground) load: 24k + (mix 25k || 43k), 39.8k at
+* MODULATION MIX fully clockwise
+VP10 p10 0 10
+VN10 n10 0 -10
+VNZ nzy nzx input noise
+* --- the source: R47/C25 a quiet +bias, R67 into Q15's emitter; Q15's base on -10 V, collector open
+R47 p10 c25 75k
+C25 c25 n10 10u
+R67 c25 e15 470k
+* Q15's reverse-biased base-emitter junction: breakdown voltage + noise behind its resistance
+VBR15 nzx n10 {vbr}
+RZ15 e15 nzy {rz15}
+* --- Q12: common emitter, R29 collector-to-base bias, C11 to the rail, R26 NOISE LEVEL
+C12 e15 q12b 5.6u
+R29 q12b q12c 4.7meg
+R17 p10 q12c 100k
+C11 q12c n10 100p
+Q12 q12c q12b q12e 2N3392
+P26 q12e n10 n10 2.5k nzlevel
+* --- Q4: emitter follower (C5 base to emitter), WHITE at pin 5 through C18
+R9 p10 q4c 470
+Q4 q4c q12c wh 2N3392
+C5 q12c wh 100p
+R19 wh n10 3.3k
+C18 wh p5 0.15u
+* --- pinking network: R16, C3+R8, C2+R13 (to the -10 V rail), into Q3 through C1
+R16 wh pk 10k
+C3 pk c3b 0.12u
+R8 c3b n10 3.3k
+C2 pk c2b 0.033u
+R13 c2b n10 220
+C1 pk q3b 2.5u
+* Q3: common emitter (R1 120), bias R6 + R7 from its collector, C4 at their junction
+R7 q3b c4 560k
+C4 c4 n10 2.5u
+R6 c4 q3c 560k
+R3 p10 q3c 3.3k
+Q3 q3c q3b q3e 2N3392
+R1 q3e n10 120
+C20 q3c p6 2.5u
+* --- red: R12/C7, then Q6 (R24 collector, C22 collector to rail, R15 emitter), RED through C28
+R12 q3c rd 10k
+C7 rd n10 0.15u
+C8 rd q6b 2.5u
+R28 q6b c10 2.2meg
+C10 c10 n10 0.1u
+R23 c10 q6c 2.2meg
+R24 p10 q6c 10k
+C22 q6c n10 0.15u
+Q6 q6c q6b q6e 2N3392
+R15 q6e n10 3.9k
+C28 q6c p2 10u
+R59 p2 0 100k
+* --- SW14 NOISE (front panel, DPDT): terminals 5, 2 the commons; 6 white, 4 pink via R50,
+* 3 pink, 1 red. WHITE (noisesel 0): 5-6 and 2-3; PINK (1): 4-5 and 1-2
+R50 p6 sw4 24k
+S14A sw5 p5 !noisesel
+S14B sw5 sw4 noisesel
+S14C sw2 p6 !noisesel
+S14D sw2 p2 noisesel
+PRL10 sw5 sw5 0 1meg aload
+PRLMOD sw2 sw2 0 1meg mload
+.control noisesel 0
+.control aload 0.025
+.control mload 0.0398
+.control nzlevel 1
+.output white p5
+.output pink p6
+.output red p2
+.output audio sw5
+.output mod sw2
+.output q12c q12c
+.output q4e wh
+.output q3c q3c
+.output q6c q6c
+.output e15 e15

@@ -1,0 +1,21 @@
+{
+  "minimoog.lemus": {
+    "label": "lemus",
+    "plugin": "mo-mono-mmd",
+    "preroll": 3,
+    "names": {
+      "tune": "Tune",
+      "glide": "Glide",
+      "cutoff": "Cutoff Frequency",
+      "res": "Emphasis",
+      "env": "Amount of Contour",
+      "fattack": "Filter Attack Time",
+      "fdecay": "Filter Decay Time",
+      "fsustain": "Filter Sustain Level",
+      "attack": "Loudness Attack Time",
+      "decay": "Loudness Decay Time",
+      "sustain": "Loudness Sustain Level",
+      "volume": "Volume"
+    }
+  }
+}

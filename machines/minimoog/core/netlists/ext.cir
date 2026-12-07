@@ -1,0 +1,101 @@
+* MINIMOOG MODEL D EXTERNAL INPUT: the PHONES path (the panel's PHONES VOLUME R21, board 3's
+* headphone amplifier, Circuit 11), the EXT SIGNAL INPUT jack J6 with the panel's EXTERNAL INPUT
+* VOLUME R9, and the filter board's pre-amplifier and OVERLOAD lamp driver (Circuit 12, Fig. 9-11;
+* docs/circuit/filter.md and power.md section 5). A cable from PHONES into EXT SIGNAL INPUT (the
+* owners' feedback patch) closes a loop through the mixer, filter and VCA.
+* Inputs: hp, board 4 pin 22 (the VCA's output through R77 1K; the VCA partition loads it with the
+* PHONES pot's track); j6, a source plugged into EXT SIGNAL INPUT (volts at its tip).
+* Controls: phones (R21 PHONES VOLUME), extvol (R9 EXTERNAL INPUT VOLUME), extplug (1: a plug in J6
+* from j6), patch (1: a cable from PHONES into J6; it wins over extplug), onext (the MIXER's EXT
+* switch: on, R46 33K loads the pre-amp's output into the mixer bus, an AC ground at this scale).
+* Outputs: p17, the pre-amp's output at pin 17 (the MIXER's R46); lamp, the OVERLOAD lamp's current
+* (amperes); phones, the PHONES jack.
+* The lamp B1, a 16ESB (16 V, 40 mA: 400 ohm hot; Sylvania/Eiko), as its hot resistance (cold it is
+* about 33 ohm: the model has no filament temperature). -UNREG at -20 V (the drawings' "-20V";
+* the transformer's 15-0-15 VAC through the bridge gives about -18.5 to -20 V under load).
+.param rbulb=400
+VP10 p10 0 10
+VN10 n10 0 -10
+VP15 p15 0 15
+VN20 n20 0 -20
+VHP hp 0 input hp
+VJ6 j6src 0 input j6
+
+* --- PHONES VOLUME R21 (5k linear: lug 3 pin 22, lug 1 ground), its wiper to board 3 pin 7
+P21 hp hpw 0 5k phones
+* --- the headphone amplifier (board 3, Circuit 11): Q16 (follower, base bias R50/R53, collector on
+* -UNREG), CR1/CR2 and R49 the class-AB bias, Q11 (pull-down) and Q10 (pull-up) through R33/R32 4.7
+C19 hpw q16b 2.2u
+R50 n10 q16b 6.2k
+R53 q16b 0 24k
+Q16 n20 q16b q16e TIS93
+R49 0 d1a 1.2k
+DCR1 d1a d12 1N458A
+DCR2 d12 q16e 1N458A
+R36 q16e q11b 390
+R35 d1a q10b 390
+Q11 q11c q11b q11e TIS93
+R41 q11c n20 10
+R33 q11e hpo 4.7
+Q10 q10c q10b q10e TIS92
+R40 q10c 0 10
+C15 q10b q10c 220p
+R32 q10e hpo 4.7
+C21 hpo phones 400u
+R56 phones 0 390
+
+* --- EXT SIGNAL INPUT J6: a plug (j6 behind 600 ohm), the PHONES cable, or nothing (its normal
+* contact grounds the tip); EXTERNAL INPUT VOLUME R9 (1M audio, the contours' pots' type J law: lug 3 the tip, lug 1 ground), its
+* wiper to board 4 pin 11
+RJ6 j6src j6p 600
+SJ6 j6p tip extplug
+SPATCH phones tip patch
+SNORM tip 0 jnorm
+P9 tip p11 0 1meg extvol j0.098/0.61/0.068
+
+* --- the pre-amplifier (Circuit 12): Q27/Q32 a pair on R58, Q27's collector (R65, R64 + C22) into
+* Q33, whose collector is the output; R61 200K / R63 1K / R62 1K + C26 the feedback: x201
+R78 p11 c23a 1k
+C23 c23a q27b 0.1u
+R66 q27b 0 100k
+Q27 q27c q27b q27e TIS97
+Q32 p10 q32b q27e TIS97
+R58 q27e n10 150k
+R65 p10 q27c 27k
+C22 p10 c22a 100p
+R64 c22a q27c 100
+Q33 pout q27c p10 2N4058
+R57 pout n10 10k
+R61 pout fb 200k
+R63 fb q32b 1k
+R62 fb c26a 1k
+C26 c26a 0 220u
+C21P q32b pout 10p
+C20 pout p17 1u
+SR46 p17 r46g onext
+R46L r46g 0 33k
+R17P p17 0 10meg
+
+* --- the OVERLOAD lamp driver: Q25 charges C14 to the output's peaks; R36L/R48 into Q31, whose
+* emitter (R69 from +15 V) turns Q34 on, which sinks the lamp through R72 47
+R53L pout q25b 10k
+Q25 p15 q25b q25e 2N3392
+C14 q25e 0 0.47u
+R36L q25e q31b 100k
+R48 q31b n10 680k
+Q31 n10 q31b q31e TIS93
+R69 p15 q31e 10k
+Q34 q34c q31e 0 TIS92
+R72 q34c lampn 47
+RBULB p15 lampn {rbulb}
+
+.control phones 0.5
+.control extvol 0
+.control extplug 0
+.control patch 0
+.control jnorm 1
+.control onext 0
+.output p17 p17
+.output lamp p15 lampn
+.output phones phones
+.output pout pout

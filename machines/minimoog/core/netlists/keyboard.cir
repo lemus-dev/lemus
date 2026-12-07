@@ -1,0 +1,168 @@
+* MINIMOOG MODEL D, board 2 (CONTOUR GENERATOR AND KEYBOARD, 996-041938-001), circuit no. 1, the
+* KEYBOARD CIRCUIT: the current source Q9/Q11, the 44-note keyboard's 43-resistor string and its
+* contacts, the track-and-hold (differential amplifier Q23/Q14, Q24, the sampling switch Q13, the
+* glide capacitor C6, the follower Q10), the panel's GLIDE pot (R2) and the left-hand controller's
+* GLIDE switch (SW1402); and the left-hand controller's PITCH wheel (R1403). (The MOD wheel R1402
+* shunts the modulation line: it is in modmix.cir, with the amplifier's R57 that it works against.)
+* Service manual fig 9-7 (sm-fig9-07, right half), R.A. Moog dwg 1436 (ram-11), LHC fig 9-12 and dwg
+* 1449 (ram-08), parts list tables 7-3 and 7-6. Transcription notes: docs/circuit/keyboard.md.
+* Board 2's A-row pins carry this circuit (dwg 1436: "all edge connections mate with CO2A").
+* Inputs (0/1 logic, 1 = contact closed): key0 ... key43 would be every key; the keys wired here are
+* key0 (low F), key4 (low A), key16, key28 (the A's above), key40 (high A), key43 (top C): their pitch
+* contacts (string tap to the N.O. pitch bar); trig, the trigger contact (the +10 bar onto the
+* trigger bus) of whichever key is down. A key's pitch contact closes before its trigger contact
+* and opens after it (keyboard.md, "Keyboard"). The contacts are MOSFET stand-ins (KEYSW) driven
+* through E elements: gate -20 V open, +20 V closed.
+* Outputs: kbd (pins 4A/5A, OUTPUT TO OSC AND FILTER), pbus (pin 9A, the pitch bar), tbus (pin 6A,
+* the trigger bus, to the contour generators' pin 20B), c6 (the glide capacitor), kq (Q24's
+* collector), pbend (LHC pin 3, PITCH BEND OUT).
+* Controls: glide (GLIDE, panel R2), glidesw (LHC GLIDE switch, 1 = ON), pitch (the PITCH wheel,
+* 0.5 = the detent).
+*
+* the key contacts' stand-in (not a part: a near-ideal switch, 0.07 ohm closed)
+.model KEYSW NMOS(VTO=1 KP=1 LAMBDA=0 W=1 L=1)
+*
+* rbend: the oscillator board's load on PITCH BEND OUT (1e12: unloaded until the oscillator board is in)
+.param rbend=1e12
+VP10 p10 0 10
+VN10 n10 0 -10
+VKOFF koff 0 -20
+VK0 k0in 0 input key0
+VK4 k4in 0 input key4
+VK16 k16in 0 input key16
+VK28 k28in 0 input key28
+VK40 k40in 0 input key40
+VK43 k43in 0 input key43
+VTRIG trin 0 input trig
+*
+* --- current source: R20/R22 put +5 V on Q11's base; Q11 (NPN) and Q9 (PNP), a matched pair, put
+* +5 V on Q9's emitter, so R1 590 1% sets 8.47 mA into the string (drawn "8.33 mA", dwg 1436
+* "8.48 mA source"); C3 on Q9's base stops parasitic oscillation
+R20 p10 q11b 1k
+R22 q11b 0 1k
+Q11 p10 q11b q9b TIS92
+R25 q9b 0 1k
+C3 q9b 0 0.1u
+R1 p10 q9e 590
+Q9 s43 q9b q9e TIS93
+*
+* --- the keyboard: 43 resistors of 10 ohm 1% from the CURRENT IN end (SO-4 pin 1, pin 10A) at the top
+* key's tap s43 down to the GROUND end at the bottom key's tap (s0 = 0, SO-4 pin 3): 83.3 mV a key.
+* A pressed key's pitch contact puts its tap on the pitch bar; with several down, the bar shorts the
+* string above the lowest one, whose tap voltage depends only on the resistors below it.
+RS1 0 s1 10
+RS2 s1 s2 10
+RS3 s2 s3 10
+RS4 s3 s4 10
+RS5 s4 s5 10
+RS6 s5 s6 10
+RS7 s6 s7 10
+RS8 s7 s8 10
+RS9 s8 s9 10
+RS10 s9 s10 10
+RS11 s10 s11 10
+RS12 s11 s12 10
+RS13 s12 s13 10
+RS14 s13 s14 10
+RS15 s14 s15 10
+RS16 s15 s16 10
+RS17 s16 s17 10
+RS18 s17 s18 10
+RS19 s18 s19 10
+RS20 s19 s20 10
+RS21 s20 s21 10
+RS22 s21 s22 10
+RS23 s22 s23 10
+RS24 s23 s24 10
+RS25 s24 s25 10
+RS26 s25 s26 10
+RS27 s26 s27 10
+RS28 s27 s28 10
+RS29 s28 s29 10
+RS30 s29 s30 10
+RS31 s30 s31 10
+RS32 s31 s32 10
+RS33 s32 s33 10
+RS34 s33 s34 10
+RS35 s34 s35 10
+RS36 s35 s36 10
+RS37 s36 s37 10
+RS38 s37 s38 10
+RS39 s38 s39 10
+RS40 s39 s40 10
+RS41 s40 s41 10
+RS42 s41 s42 10
+RS43 s42 s43 10
+* pitch contacts (stand-ins): tap -> pitch bar (SO-4 pin 2, pin 9A)
+EK0 gk0 koff k0in 0 40
+MK0 pbus gk0 0 KEYSW
+EK4 gk4 koff k4in 0 40
+MK4 pbus gk4 s4 KEYSW
+EK16 gk16 koff k16in 0 40
+MK16 pbus gk16 s16 KEYSW
+EK28 gk28 koff k28in 0 40
+MK28 pbus gk28 s28 KEYSW
+EK40 gk40 koff k40in 0 40
+MK40 pbus gk40 s40 KEYSW
+EK43 gk43 koff k43in 0 40
+MK43 pbus gk43 s43 KEYSW
+* trigger contact (stand-in): the +10 bar (SO-4 pin 4) onto the trigger bus (SO-4 pin 6, pin 6A)
+ETR gtr koff trin 0 40
+MTR p10 gtr tbus KEYSW
+*
+* --- track and hold. The pitch bar into Q23's base: C9 against contact bounce, R53 pulls it to
+* +10 V with no key down (Q23 then holds Q24 on: C6 is cut off by Q13 and holds)
+C9 pbus 0 0.33u
+R53 p10 pbus 4.7meg
+* differential amplifier Q23/Q14 (a matched pair), R52 the tail; Q24 (PNP) the second stage,
+* R59/R54 its load; R30 feeds the output back to Q14's base
+Q23 q23c pbus kem 2N3392
+Q14 q14c q14b kem 2N3392
+R52 kem n10 43k
+R58 p10 q23c 6.2k
+R51 p10 q14c 560
+Q24 kq q23c p10 2N4058
+R59 p10 kq 3.9k
+R54 kq n10 1.5k
+* to the GLIDE pot and switch: pin 8A (OUTPUT TO GLIDE CONTROL AND SWITCH) ... pin 7A (INPUT FROM)
+R61 kq a8 330
+* GLIDE (panel R2, 5 Mohm audio / "No. 1 taper", a rheostat); the LHC's GLIDE switch shorts it while
+* OFF (LHC pins 6-7 through J1402's closed contact; a plug in J1402 opens it as ON does)
+P2 a8 a8 a7 5meg glide a0.15
+S1402 a8 a7 !glidesw
+* sampling switch Q13 (2N4303): gate tied to its source through R64 + R31 while a key is down; with
+* no key the trigger bus (R65) is at -10 V and CR5 pulls the gate down through R64: Q13 off
+J13 c6 q13g a7 2N4303
+R31 a7 m5 22meg
+R64 q13g m5 100k
+DCR5 m5 kn 1N4004
+R34 kn n10 100k
+C13 kn n10 0.01u
+R65 tbus kn 5.1k
+* the glide capacitor and the follower Q10 (2N4303; R21 in its gate, R2 330 in its drain, R18 to
+* -10 V its source load), the output at pins 4A/5A
+C6 c6 0 1u
+R21 c6 q10g 10k
+R2 p10 q10d 330
+J10 q10d q10g kbd 2N4303
+R18 kbd n10 3.9k
+R30 kbd q14b 10k
+*
+* === LEFT-HAND CONTROLLER (fig 9-12; dwg 1449)
+* PITCH wheel R1403 25k linear, CW end +10 V (LHC pin 4), CCW end ground (pin 5), wiper LHC pin 3:
+* 15.3k from the wiper to ground at the detent (table 5-4: 15-15.6k); the wheel uses 90 degrees of
+* the pot's rotation, taken here as 30 % of its track (a 300-degree pot): 11.55k-19.05k
+R1403A p10 pwh 5.95k
+P1403 pwh pbend pwl 7.5k pitch
+R1403B pwl 0 11.55k
+RBEND pbend 0 {rbend}
+*
+.control glide 0
+.control glidesw 0
+.control pitch 0.5
+.output kbd kbd
+.output pbus pbus
+.output tbus tbus
+.output c6 c6
+.output kq kq
+.output pbend pbend

@@ -1,0 +1,28 @@
+* MINIMOOG MODEL D OSCILLATOR 3'S REVERSE SAWTOOTH (old board, Fig. 9-3; 08-001 and the new board's
+* Q20, Fig. 9-2, alike): Q37 (2N3392, emitter grounded) is a shunt stage on a decoupled +10 V rail.
+* Its collector is the rail's node itself (R164 330 and C10 2.2 uF decouple +10 V, R165 2.2K feeds
+* the node), R175 68K runs from the collector back to the base, R171 33K brings the sawtooth in and
+* R182 390K pulls the base to -10 V; the output, 7B, is tapped off the collector through R172 7.5K
+* with R176 18K to -10 V (Table 7-5: R172 7.5K, R175 68K, R176 18K, R182 390K, R164 330, R165 2.2K,
+* C10 2.2 uF; its R171 "33 ohm" line is a grouping error, both drawings print 33K). Unloaded 7B runs
+* -2.39 to +2.52 V over the sawtooth, into 14.4K -1.73 to +1.80 V: the drawing's "+1.7 To -1.7V
+* LOADED" (ngspice; docs/circuit/osc-old.md section 5).
+* Input: saw, oscillator 3's sawtooth unloaded (0.522 x; the pin is R146 4.3K from x and R145 4.7K
+* to ground: 2246 ohm behind it). Control: load, the WAVEFORM switch's load on 7B in megohms (1:
+* another position selected, 7B open). Output: out, 7B.
+VB10 b10 0 10
+VNB10 nb10 0 -10
+VSAW s0 0 input saw
+RTH s0 saw3 2246
+R164 b10 rv1 330
+C10 rv1 0 2.2u
+R165 rv1 rvc 2.2k
+Q37 rvc rvb 0 2N3392
+R175 rvc rvb 68k
+R171 saw3 rvb 33k
+R182 rvb nb10 390k
+R172 rvc out 7.5k
+R176 out nb10 18k
+PLOAD out out 0 1meg load
+.control load 1
+.output out out

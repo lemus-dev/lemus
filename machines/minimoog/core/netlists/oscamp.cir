@@ -1,0 +1,81 @@
+* MINIMOOG MODEL D OSCILLATOR (old board): the parts of oscold.cir the VCO block model (core/vco.*)
+* takes the FET-input amplifier's transfer from, at start-up, through the solver: C1's voltage
+* (ramp, an input) to node x, with everything x drives (the sawtooth divider, the triangle's fold,
+* the rectangle's Schmitt trigger, the trip Schmitt's input network with Q6 saturated, as during
+* the ramp: pn at -0.6 V) and the panel's WAVEFORM switch into the OSC VOLUME pot's track, whose
+* load on x moves the pitch with the switch's position (osc-old.md section 9: 13 cents).
+* docs/circuit/osc-old.md.
+VB10 b10 0 10
+VNB10 nb10 0 -10
+VRAMP ramp 0 input ramp
+VPN pn 0 -0.6
+R166 nb10 m4 6.2k
+R174 m4 0 3.9k
+C14 m4 0 0.12u
+J7A d7a ramp js E402
+J7B d7b y js E402
+R46 b10 d7a 5.6k
+R5 b10 d7b 5.6k
+R47 js q4c 100
+Q4 q4c q4b q4e 2N3392
+R49 m4 q4b 1k
+R48 q4e nb10 12k
+Q9 nb10 d7a e89 2N4058
+Q8 c8 d7b e89 2N4058
+R45 b10 e89 1.2k
+R36 c8 nb10 2.7k
+Q3 x c8 nb10 2N3392
+R15 b10 x 2.2k
+C3 e89 x 100p
+R4 b10 y 33.2k
+R25 y nb10 15k
+R24 x y 10.7k
+CSTAR x y 10p
+R16 b10 s5 33.2k
+R30 x s5 10.7k
+R17 s5 pn 10k
+R34 x saw 4.3k
+R33 0 saw 4.7k
+Q2 tc x q2e 2N3392
+R29 q2e nb10 10k
+R3 b10 tc 10.7k
+R14 tc nb10 150k
+Q1 b10 tc q1e 2N3392
+R28 q1e tri 750
+R23 tri nb10 8.2k
+R40 x b11 43k
+R1 pw b11 43k
+R44 b11 nb10 390k
+R2 c12 b11 910k
+Q11 c11 b11 0 2N4058
+R39 c11 b12 100k
+R35 b12 nb10 100k
+Q12 c12 b12 nb10 2N3392
+R13 rect c12 6.2k
+R22 0 rect 4.7k
+R30P saw shk 47k
+R31P shk tri 10k
+S6A1 tri out w1
+S6A2 shk out w2
+S6A3 saw out w3
+S6A4 rect out w4
+S6A5 rect out w5
+S6A6 rect out w6
+RVOL out 0 25k
+R34P 0 pwa 1.5k
+R33P pwa pwb 1k
+R32P pwb nb10 7.5k
+S6B1 pw nb10 w1
+S6B4 pw 0 w4
+S6B5 pw pwa w5
+S6B6 pw pwb w6
+* the trip Schmitt's Q5 base node s5 (R30 from x, R16 from +10 V, R17 from pn) needs no transistor
+* here: Q5 is off during the ramp
+.control w1 0
+.control w2 0
+.control w3 1
+.control w4 0
+.control w5 0
+.control w6 0
+.output x x
+.output s5 s5

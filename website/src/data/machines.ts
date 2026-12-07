@@ -41,8 +41,14 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '303 bass acid sequencer roland',
     nav: true,
-    release: { version: '0.3.0', tag: 'ro-mono-303-v0.3.0', stage: 'beta', mac: 'ro-mono-303-0.3.0-mac.pkg', windows: 'ro-mono-303-0.3.0-windows.zip', linux: 'ro-mono-303-0.3.0-linux.tar.gz' },
+    release: { version: '0.3.1', tag: 'ro-mono-303-v0.3.1', stage: 'beta', mac: 'ro-mono-303-0.3.1-mac.pkg', windows: 'ro-mono-303-0.3.1-windows.zip', linux: 'ro-mono-303-0.3.1-linux.tar.gz' },
     changes: [
+      {
+        version: '0.3.1',
+        notes: [
+          'With Sync to Host on, a start that reaches the 303 a little past a 16th, as it can in Logic with plug-in latency compensation on, plays from that 16th and catches up at once. 0.3.0 waited for the next 16th, so the whole pattern came a 16th late.',
+        ],
+      },
       {
         version: '0.3.0',
         notes: [
@@ -169,8 +175,14 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '909 drums drum machine rhythm composer roland',
     nav: true,
-    release: { version: '0.2.12', tag: 'ro-drums-909-v0.2.12', stage: 'beta', mac: 'ro-drums-909-0.2.12-mac.pkg', windows: 'ro-drums-909-0.2.12-windows.zip', linux: 'ro-drums-909-0.2.12-linux.tar.gz' },
+    release: { version: '0.2.13', tag: 'ro-drums-909-v0.2.13', stage: 'beta', mac: 'ro-drums-909-0.2.13-mac.pkg', windows: 'ro-drums-909-0.2.13-windows.zip', linux: 'ro-drums-909-0.2.13-linux.tar.gz' },
     changes: [
+      {
+        version: '0.2.13',
+        notes: [
+          'Bitwig: the sequencer no longer stops when its track is soloed but not selected.',
+        ],
+      },
       {
         version: '0.2.12',
         notes: [
@@ -269,8 +281,15 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '808 drums drum machine rhythm composer roland',
     nav: true,
-    release: { version: '0.1.10', tag: 'ro-drums-808-v0.1.10', stage: 'beta', mac: 'ro-drums-808-0.1.10-mac.pkg', windows: 'ro-drums-808-0.1.10-windows.zip', linux: 'ro-drums-808-0.1.10-linux.tar.gz' },
+    release: { version: '0.1.11', tag: 'ro-drums-808-v0.1.11', stage: 'beta', mac: 'ro-drums-808-0.1.11-mac.pkg', windows: 'ro-drums-808-0.1.11-windows.zip', linux: 'ro-drums-808-0.1.11-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.11',
+        notes: [
+          'Bitwig: the sequencer no longer stops when its track is soloed but not selected.',
+          'With SYNC on HOST, a start that reaches the 808 a little past a 16th, as it can in Logic with plug-in latency compensation on, plays from that 16th and catches up at once. Before, about three such starts in four ran the whole rhythm one sync clock late (21 ms at 120 BPM).',
+        ],
+      },
       {
         version: '0.1.10',
         notes: [
@@ -342,8 +361,15 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'virus c access virtual analog va synth dsp osirus',
     nav: true,
-    release: { version: '0.1.3', tag: 'ac-digital-vc-v0.1.3', stage: 'beta', mac: 'ac-digital-vc-0.1.3-mac.pkg', windows: 'ac-digital-vc-0.1.3-windows.zip', linux: 'ac-digital-vc-0.1.3-linux.tar.gz' },
+    release: { version: '0.1.4', tag: 'ac-digital-vc-v0.1.4', stage: 'beta', mac: 'ac-digital-vc-0.1.4-mac.pkg', windows: 'ac-digital-vc-0.1.4-windows.zip', linux: 'ac-digital-vc-0.1.4-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.4',
+        notes: [
+          'Bitwig: an arpeggio on HOLD no longer stops when its track is soloed but not selected.',
+          "Logic and GarageBand send a tuning dump at every Play, and it held the first note back about 130 ms. System exclusive that isn't Access's now stays out of the firmware.",
+        ],
+      },
       {
         version: '0.1.3',
         notes: [
@@ -426,8 +452,15 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '101 sh101 sh-101 mono synth bass lead arpeggio sequencer roland',
     nav: true,
-    release: { version: '0.1.6', tag: 'ro-mono-101-v0.1.6', stage: 'beta', mac: 'ro-mono-101-0.1.6-mac.pkg', windows: 'ro-mono-101-0.1.6-windows.zip', linux: 'ro-mono-101-0.1.6-linux.tar.gz' },
+    release: { version: '0.1.7', tag: 'ro-mono-101-v0.1.7', stage: 'beta', mac: 'ro-mono-101-0.1.7-mac.pkg', windows: 'ro-mono-101-0.1.7-windows.zip', linux: 'ro-mono-101-0.1.7-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.7',
+        notes: [
+          'Bitwig: the sequencer and arpeggio no longer stop when the track is soloed but not selected.',
+          'With Sync to Host on, a start that reaches the 101 a little past a step, as it can in Logic with plug-in latency compensation on, plays that step at once. Before, it waited for the next step, so the arpeggio and sequence came a step late.',
+        ],
+      },
       {
         version: '0.1.6',
         notes: [
@@ -629,8 +662,15 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: 'drumulator emu e-mu drum machine drums sampled 8-bit z80 ssm2044 1983',
     nav: true,
-    release: { version: '0.1.1', tag: 'em-drums-d-v0.1.1', stage: 'beta', mac: 'em-drums-d-0.1.1-mac.pkg', windows: 'em-drums-d-0.1.1-windows.zip', linux: 'em-drums-d-0.1.1-linux.tar.gz' },
+    release: { version: '0.1.2', tag: 'em-drums-d-v0.1.2', stage: 'beta', mac: 'em-drums-d-0.1.2-mac.pkg', windows: 'em-drums-d-0.1.2-windows.zip', linux: 'em-drums-d-0.1.2-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.2',
+        notes: [
+          'Bitwig: the sequencer no longer stops when its track is soloed but not selected.',
+          'With SYNC on, a start that reaches the Drumulator a little past a 16th, as it can in Logic with plug-in latency compensation on, plays from that 16th and catches up at once. Before, it ran one sync clock late (21 ms at 120 BPM).',
+        ],
+      },
       {
         version: '0.1.1',
         notes: [
@@ -662,8 +702,19 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'hr16 hr-16 alesis drum machine drums sampled 16-bit 80c31 dm3ag 1987',
     nav: true,
-    release: { version: '0.1.0', tag: 'al-drums-16-v0.1.0', stage: 'beta', mac: 'al-drums-16-0.1.0-mac.pkg', windows: 'al-drums-16-0.1.0-windows.zip', linux: 'al-drums-16-0.1.0-linux.tar.gz' },
-    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
+    release: { version: '0.1.1', tag: 'al-drums-16-v0.1.1', stage: 'beta', mac: 'al-drums-16-0.1.1-mac.pkg', windows: 'al-drums-16-0.1.1-windows.zip', linux: 'al-drums-16-0.1.1-linux.tar.gz' },
+    changes: [
+      {
+        version: '0.1.1',
+        notes: [
+          'Bitwig: the sequencer no longer stops when its track is soloed but not selected.',
+        ],
+      },
+      {
+        version: '0.1.0',
+        notes: ['The first release, a beta.'],
+      },
+    ],
   },
   {
     slug: 'al-drums-16b',
@@ -674,8 +725,19 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'hr16b hr-16b hr-16:b alesis drum machine drums sampled 16-bit 80c31 dm3ag 1989',
     nav: true,
-    release: { version: '0.1.0', tag: 'al-drums-16b-v0.1.0', stage: 'beta', mac: 'al-drums-16b-0.1.0-mac.pkg', windows: 'al-drums-16b-0.1.0-windows.zip', linux: 'al-drums-16b-0.1.0-linux.tar.gz' },
-    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
+    release: { version: '0.1.1', tag: 'al-drums-16b-v0.1.1', stage: 'beta', mac: 'al-drums-16b-0.1.1-mac.pkg', windows: 'al-drums-16b-0.1.1-windows.zip', linux: 'al-drums-16b-0.1.1-linux.tar.gz' },
+    changes: [
+      {
+        version: '0.1.1',
+        notes: [
+          'Bitwig: the sequencer no longer stops when its track is soloed but not selected.',
+        ],
+      },
+      {
+        version: '0.1.0',
+        notes: ['The first release, a beta.'],
+      },
+    ],
   },
   {
     slug: 'ro-drums-606',
@@ -686,8 +748,20 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: 'tr606 tr-606 606 drumatix roland drum machine drums analog sequencer upd650c 1981',
     nav: true,
-    release: { version: '0.1.0', tag: 'ro-drums-606-v0.1.0', stage: 'beta', mac: 'ro-drums-606-0.1.0-mac.pkg', windows: 'ro-drums-606-0.1.0-windows.zip', linux: 'ro-drums-606-0.1.0-linux.tar.gz' },
-    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
+    release: { version: '0.1.1', tag: 'ro-drums-606-v0.1.1', stage: 'beta', mac: 'ro-drums-606-0.1.1-mac.pkg', windows: 'ro-drums-606-0.1.1-windows.zip', linux: 'ro-drums-606-0.1.1-linux.tar.gz' },
+    changes: [
+      {
+        version: '0.1.1',
+        notes: [
+          "With Sync to Host on, every start is on the DAW's grid. About every other start used to run the whole pattern one sync clock late (25 ms at 100 BPM).",
+          'A start that reaches the 606 a little past a 16th, as it can in Logic with plug-in latency compensation on, plays from that 16th and catches up at once.',
+        ],
+      },
+      {
+        version: '0.1.0',
+        notes: ['The first release, a beta.'],
+      },
+    ],
   },
 ];
 

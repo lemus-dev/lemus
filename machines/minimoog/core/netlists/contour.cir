@@ -1,0 +1,203 @@
+* MINIMOOG MODEL D, board 2 (CONTOUR GENERATOR AND KEYBOARD, 996-041938-001), circuit no. 8: the
+* two contour generators (FILTER CONTOUR and LOUDNESS CONTOUR), their trigger section and the board's
+* +9.3 V decoupling, with the panel's ATTACK TIME, DECAY TIME and SUSTAIN LEVEL pots (R12, R15, R18
+* filter; R13, R16, R19 loudness) and the left-hand controller's DECAY switch (SW1401, R1401 1.5k).
+* Service manual fig 9-7 (sm-fig9-07), R.A. Moog dwg 1437 (ram-01), LHC fig 9-12 and its erratum,
+* parts list table 7-6. Transcription notes: docs/circuit/contour.md.
+* Board 2's B-row pins carry this circuit (dwg 1436: the keyboard circuit mates with CO2A, the
+* trigger goes to "CO2B/20"); the pin numbers below are the B row's.
+* Input: gate, the keyboard's trigger bus at pin 20B (SO-4 pin 6), volts: -10 V with no key down
+* (the keyboard circuit's R65 5.1k + R34 100k pull it to -10 V; CR10 blocks it), +10 V while a key's
+* trigger contact is closed (the bus on the +10 bar).
+* Outputs: fout (pin 11B, the filter contour, into AMOUNT OF CONTOUR), famt (the AMOUNT pot's wiper,
+* board 4 pin 16), lout (pin 7B, the loudness contour, board 4 pin 9); probes c5, c2 (the timing
+* capacitors), fsus, lsus (the sustain drivers' emitters), vtrig (Q12's collector, the V-TRIG line),
+* rst (Q20's collector).
+* Controls (0 = fully anticlockwise, 1 = clockwise): fattack, fdecay, fsustain, lattack, ldecay,
+* lsustain, amount (AMOUNT OF CONTOUR), decaysw (LHC DECAY switch, 1 = ON: final decay at the DECAY
+* rate), strig (1 = the S-TRIG jack's contacts shorted, as the supplied shorting plug does).
+* Panel pots: 1 Mohm "Audio" (ATTACK, DECAY; Moog 925-040294-005, Allen-Bradley type J) as
+* rheostats, 0 ohm at 0, their law the panel's own printed TIME scale (10 ms, 200 ms, 600 ms, 1 s at
+* rotations 0.103, 0.198, 0.397, 0.603 on one straight line; 1, 5, 10 s at 0.603, 0.724, 0.866 on
+* another 17 times steeper): nothing to 0.098 of the rotation, 6.8 % of the track at 0.61, then
+* straight to the end (j0.098/0.61/0.068; docs/model.md, "Pots"); 5k linear (SUSTAIN between +10 V
+* and ground, AMOUNT between pin 11B and ground).
+*
+* Diodes are D elements named DCR<n> after the drawing's CR<n> (a name starting with C is a capacitor).
+* rdump: R1401 1.5k, in series with the DECAY switch's OFF contact as Lightner's erratum wires it
+* (0.1 for fig 9-12 / dwg 1449 as drawn, where it is shorted out)
+.param rdump=1.5k
+* Two junction effects the trigger delay depends on (contour.md, "Trigger"), not drawn: CR10's
+* reverse leakage (a germanium diode: a few uA at 10 V; rlk10 across it) pulls C7 negative between
+* notes until Q20's emitter-base junction breaks down (V(BR)EBO of a 2N3392, 5 V minimum, 7 V here:
+* vbv20 = 0.6 V - V(BR)EBO is the source of a diode stand-in into Q20's base). rlk10=1e12
+* vbv20=-100 is the bare drawing.
+.param rlk10=2meg vbv20=-6.4
+* cob: the flip-flops' collector-base capacitance stand-in (below)
+.param cob=30p
+VP10 p10 0 10
+VP15 p15 0 15
+VN10 n10 0 -10
+VGATE gate 0 input gate
+* --- decoupling circuit: Q26 follows +10 V (pin 1B) less a V_BE; its collector from the raw +15 V
+* (pin 4B) through R63. Both generators' +9.3 V rail (no capacitor on it but C8 100 pF)
+R62 p10 q26b 330
+R63 p15 q26c 15
+Q26 q26c q26b p93 2N3415
+C8 p93 0 100p
+* --- trigger section: the key's +10 V through CR10, R60 into C7, R55 turns Q20 on; Q20 pulls the
+* reset line rst (R37 from +9.3 V) to ground, so Q12 (R19) lets go of the V-TRIG line vtrig; vtrig
+* rises through R23/R32, and the step on t1 sets both flip-flops through R26/C1 and R28/C4.
+* S-TRIG (pin 19B) shorts rst through R49 220.
+DCR10 gate cr10k 1N34A
+RLK10 cr10k gate {rlk10}
+R60 cr10k c7 100k
+C7 c7 0 0.1u
+R55 c7 q20b 47k
+Q20 rst q20b 0 2N3392
+* Q20's emitter-base breakdown (stand-in): conducts once its base is below vbv20 - 0.6 V (-7 V)
+VBV20 bv20 0 {vbv20}
+DBV20 bv20 q20b 1N914
+R37 p93 rst 10k
+R49 strig rst 220
+SSTRIG strig 0 strig
+R19 rst q12b 10k
+Q12 vtrig q12b 0 2N3415
+R32 p93 t1 10k
+R23 t1 vtrig 3.3k
+R26 t1 c1a 10k
+C1 c1a q1b 0.01u
+R28 t1 c4a 10k
+C4 c4a q25b 0.01u
+*
+* === FILTER CONTOUR SECTION
+* --- R-S flip-flop Q1/Q4: set by C1, reset by CR3 (the peak) or CR1 (rst high: no key)
+R6 p93 q5b 560
+R5 q5b q1c 3.3k
+Q1 q1c q1b 0 2N3392
+R4 p93 q4c 10k
+R3 q4c q1b 10k
+Q4 q4c q4b 0 2N3392
+R14 q1c q4b 33k
+DCR3 fx q4b 1N34A
+R35 rst cr1a 10k
+DCR1 cr1a q4b 1N34A
+* the flip-flop transistors' collector-base capacitance (not drawn; C_ob of this class of NPN is a
+* few pF): without charge storage a slowly driven bistable has no solution past its switching point,
+* and the solver stalls there (contour.md, "The netlist"). "_be": integrated by backward Euler (its
+* 0.1 us is far below a step; the trapezoidal rule rang on it at half the rate, a flip-flop
+* switching back and forth a sample at a time after the other's switch)
+CQ1_be q1b q1c {cob}
+CQ4_be q4b q4c {cob}
+* --- attack switch Q5 (on while Q1 is on): +9.3 V through R7 to pin 14B, ATTACK (panel R12,
+* a rheostat) to pin 10B and the timing capacitor C5
+Q5 q5c q5b p93 TIS93
+R7 q5c f14 100
+P12 f14 f14 f10 1meg fattack j0.098/0.61/0.068
+C5 f10 0 10u
+* --- decay switch Q7 (on while Q1 is off, through Q6 and R9): DECAY (panel R15, a rheostat,
+* pin 10B to pin 13B) into the sustain node fsus
+P15 f10 f10 f13 1meg fdecay j0.098/0.61/0.068
+Q6 p93 q1c q6e 2N3392
+R8 q6e n10 10k
+R9 q6e q7b 4.7k
+Q7 f13 q7b fsus 2N3392
+* --- sustain driver Q8 (PNP follower): its base from SUSTAIN (panel R18, +10 V to ground, wiper
+* at pin 12B) through R13, R12 3k to ground (drawn "R1 3K"; the parts list's R12), R17 to -10 V
+R10 p93 fsus 27k
+Q8 q8c q8b fsus TIS93
+R11 q8c 0 100
+P18 p10 f12 0 5k fsustain
+R13 f12 q8b 4.7k
+R12 q8b 0 3k
+R17 q8b n10 150k
+* --- release: CR2 ties the sustain node to the V-TRIG line (pin 6B -> LHC 8 = 12 -> pin 22B);
+* CR7 dumps C5 into the LHC's pin 10 (pin 2B)
+DCR2 fsus vtrig 1N4004
+DCR7 f10 dump 1N4004
+* --- follower Q22/Q21 (a complementary pair: output = C5 less one V_BE) to pin 11B; R33/R29
+* divide it against -10 V into CR3 (the peak comparator)
+R48 f10 q22b 10k
+Q22 q21b q22b fout 2N3392
+Q21 fout q21b q21e TIS93
+R50 p93 q21e 560
+* C11 47 pF or C12 500 pF across R50, "as required to prevent parasitic oscillation" (both drawn
+* dashed); C11 here
+C11 q21e q21b 47p
+R33 fx fout 5.6k
+R29 n10 fx 16.9k
+*
+* === LOUDNESS CONTOUR SECTION (the same but for the follower, a Darlington, and the sustain network)
+R41 p93 q16b 560
+R40 q16b q25c 3.3k
+Q25 q25c q25b 0 2N3392
+R39 p93 q15c 10k
+R38 q15c q25b 10k
+Q15 q15c q15b 0 2N3392
+R56 q25c q15b 33k
+DCR6 lx q15b 1N34A
+R36 rst cr8a 10k
+DCR8 cr8a q15b 1N34A
+CQ25_be q25b q25c {cob}
+CQ15_be q15b q15c {cob}
+Q16 q16c q16b p93 TIS93
+R42 q16c l18 100
+P13 l18 l18 l9 1meg lattack j0.098/0.61/0.068
+C2 l9 0 10u
+P16 l9 l9 l17 1meg ldecay j0.098/0.61/0.068
+Q17 p93 q25c q17e 2N3392
+R43 q17e n10 10k
+R44 q17e q18b 4.7k
+Q18 l17 q18b lsus 2N3392
+R45 p93 lsus 27k
+Q19 q19c q19b lsus TIS93
+R46 q19c 0 100
+P19 p10 l16 0 5k lsustain
+R57 l16 q19b 4.7k
+* drawn "R41 4.7K" (a second R41); the parts list's R47
+R47 q19b 0 4.7k
+DCR9 lsus vtrig 1N4004
+DCR4 l9 dump 1N4004
+R16 l9 q3b 10k
+Q3 q3c q3b q3e 2N3392
+Q2 q3c q3e lout 2N3392
+R15 p93 q3c 560
+R24 lx lout 6.8k
+R27 n10 lx 16.9k
+*
+* === LEFT-HAND CONTROLLER: DECAY switch SW1401 (fig 9-12 with Lightner's erratum: LHC pin 10 on the
+* switch's contact 3). OFF: pin 10 -> R1401 -> contact 1 -> J1401's closed contact -> LHC pin 11 ->
+* pin 21B (vtrig). ON: open. (A plug in J1401 opens it as ON does.)
+R1401 dump d1401 {rdump}
+S1401 d1401 vtrig !decaysw
+*
+* === LOADS (not on board 2; as the filter board, fig 9-11, draws them: docs/circuit/filter.md)
+* AMOUNT OF CONTOUR (panel R17, 5k linear, pin 11B to ground) and board 4's R74 47k from its wiper
+* into the control node (about 2 kohm to ground; ground here)
+P17 fout famt 0 5k amount
+R4_74 famt 0 47k
+* board 4 pin 9: R59 68k into Q18 (TIS97), R37 6.8k and R43 270k to -10 V on its emitter; its
+* collector (R35 into the VCA's tail) on +10 V here, a stand-in that keeps it active
+R4_59 lout q4_18b 68k
+Q4_18 p10 q4_18b q4_18e TIS97
+R4_37 q4_18e 0 6.8k
+R4_43 q4_18e n10 270k
+*
+.control fattack 0
+.control fdecay 0.5
+.control fsustain 0.5
+.control lattack 0
+.control ldecay 0.5
+.control lsustain 0.5
+.control amount 0.5
+.control decaysw 0
+.control strig 0
+.output fout fout
+.output lout lout
+.output famt famt
+.output c5 f10
+.output c2 l9
+.output fsus fsus
+.output lsus lsus
+.output vtrig vtrig
+.output rst rst

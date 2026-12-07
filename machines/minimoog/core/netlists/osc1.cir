@@ -1,0 +1,201 @@
+* Minimoog oscillator board No. 1, the NEW ("D", stabilized) board, serial 10175 and up: service
+* manual Fig. 9-2 (sm-fig9-02), oscillator 1, with the primary summer IC1A and the -5 V reference
+* (shared by the three oscillators), the panel's RANGE string (Fig. 9-2's left edge, Fig. 9-17) and
+* the octave buffer (board 6). Transcription notes: docs/circuit/osc.md. Oscillators 2 and 3 are
+* the same circuit with other designators and their own trimmer settings; oscillator 3 adds the
+* reverse saw (Q20) and the OSC 3 CONTROL inputs (osc.md, "Oscillators 2 and 3").
+* Inputs, volts at the board's pins: bend (4A), tune (5A), kbd (6A, 1.02 V/oct), mod (7A), ext (8A).
+* Controls: OSC 1 RANGE (SW3) rng32 rng16 rng8 rng4 rng2 rnglo, OSC 1 WAVEFORM (SW6) w1..w6
+* (triangle, shark-tooth, sawtooth, square, wide, narrow); close exactly one of each.
+* Outputs: saw (9B), tri (21B), rect (20B) at the board's pins, out (SW6's wiper into the OSC 1
+* VOLUME pot), probes ramp (C7's lower plate), n10 (the buffered ramp), vo1 (Q7's base), rng (14A).
+* Op-amps: 1458 halves 1 MHz, 0.5 V/us; TL081 3 MHz, 13 V/us; all clip at +-9 V; the 741s (IC2,
+* board 6) take models.cir's gbw741 gain741 vsat741 sr741.
+.param gbw1458=1meg sr1458=0.5 gbwtl=3meg srtl=13 gain=2e5 vsat=9
+* Trimmers at the positions the calibration (Section 5.3) sets, fitted in ngspice (osc.md,
+* "Trimmers and calibration"; 8' at 110/880 Hz, 2' high A 3520, 32' high A 220): rheostats, ohms
+* in circuit. R14 10K OSC 1 SHIFT, R16 10K OSC 1 SCALE, R18 5K
+* OSC 1 OCT ADJ, R31 10K OSC 1 HI END COMP (5K in Table 7-4's second page). R135 220K is
+* "selected" for the square's symmetry (note 4).
+.param r14=6905 r16=7457 r18=2605 r31=517 r135=220k cdly=50p
+* PROVISIONAL models (types models.cir lacks): 2N3904, 2N3906, E112 (N-channel JFET switch), the
+* uA726's pair at its regulated 78.4 C: NF = NR = 351.55 K / 300.15 K, so N V_T = 30.3 mV
+* (21.0 mV an octave) in a solver whose V_T is 27 C's; IS scaled from 1e-14 at 27 C to 78.4 C
+.model 2N3904 NPN(IS=6.7e-15 BF=300 BR=4 NF=1 NR=1 VAF=74 ISE=6.7e-15 NE=1.26)
+.model 2N3906 PNP(IS=1.4e-14 BF=200 BR=4 NF=1 NR=1 VAF=18.7 ISE=0 NE=1.5)
+.model E112 NJF(VTO=-2 BETA=2.5m LAMBDA=0.01 IS=1e-14 N=1)
+.model UA726 NPN(IS=8.5e-12 BF=200 BR=2 NF=1.1712 NR=1.1712 VAF=100)
+VB10 b10 0 10
+VNB10 nb10 0 -10
+VBEND bend 0 input bend
+VTUNE tune 0 input tune
+VKBD kbd 0 input kbd
+VMOD mod 0 input mod
+VEXT ext 0 input ext
+* --- -5 V reference: R9/R10 4.99K halve -10 V into IC2 (741, + input, C3 27 uF Ta across R9);
+* IC2 drives Q1 (2N3906, collector at -10 V) through R11; Q1's emitter is 17A (-5V OUT), sensed at
+* the string's top through 18A and R8 into IC2's - input; 19A (-5V IN) is the same node here
+R9 0 p2 4.99k
+R10 p2 nb10 4.99k
+C3 0 p2 27u
+R8 m5 n2 4.7k
+X2 p2 n2 o2 opamp {gbw741} {gain741} {vsat741} {sr741}
+R11 o2 q1b 4.7k
+Q1 nb10 q1b m5 2N3906
+* --- the RANGE string (panel; P marks the panel's designators): R25-R28 1K (matched to 0.1 %) and
+* R29 4.75K from -5 V to the LO end, which 20A-22A ground on this board: 0.571 V a step
+* (-571 mV/OCT at 14A, 2' = -5 V). R59 90.9 across the string is cut on this board's units.
+R25P m5 t5 1k
+R26P t5 t4 1k
+R27P t4 t3 1k
+R28P t3 t2 1k
+R29P t2 0 4.75k
+S3A m5 wip rng2
+S3B t5 wip rng4
+S3C t4 wip rng8
+S3D t3 wip rng16
+S3E t2 wip rng32
+S3F 0 wip rnglo
+* (stands for the follower's input: holds the wiper between lugs)
+RWIP wip 0 100meg
+* board 6, IC1 (741 follower): 14A
+X61 wip rng rng opamp {gbw741} {gain741} {vsat741} {sr741}
+* --- IC1A, the primary summer (network N1): -1.00 V/oct for 1.02 V/oct at 6A
+R1 bend s1 301k
+R3 tune s1 1.24meg
+R4 kbd s1 102k
+R5 mod s1 100k
+R6 ext s1 100k
+R2 s1 o1a 100k
+R7 p1a 0 22k
+X1A p1a s1 o1a opamp {gbw1458} {gain} {vsat} {sr1458}
+* --- IC1B, oscillator 1's secondary summer (network N2; its R12 82.5K, R15 402K and R20 121K have
+* one end on the bus and the other open on oscillator 1). Bus node 6.
+R13 b10 n2_9 69.8k
+R14 n2_9 bus {r14}
+R16 o1a n2_8 {r16}
+R17 n2_8 bus 90.9k
+R18 rng n2_7 {r18}
+R19 n2_7 bus 53.6k
+R21 bus o1b 50k
+R22 p1b 0 15k
+X1B p1b bus o1b opamp {gbw1458} {gain} {vsat} {sr1458}
+* R23/R24 divide it to 21.0 mV an octave at Q7's base (0.00 mV at 2' LO F, 350 Hz); C4 100 pF
+R23 o1b vo1 2.32k
+R24 vo1 0 100
+C4 vo1 0 100p
+* --- IC5 (uA726, heated to 78.4 C by its own regulator, set by R27 49.9K at pin 6: not modelled):
+* Q7 (base pin 1, collector pin 9) and Q8 (base pin 2 grounded, collector pin 4), emitters (pins 3,
+* 10) joined. IC6 (TL081) holds Q8's collector at ground with R30 2.0M from +10 V: 5.0 uA, and
+* drives the emitters through R28 100K; R29 1K + C8 .001 compensate it; CR2 (1N4148) clamps its
+* output above ground. Q7's collector current is 5.0 uA * exp(vo1 / 30.3 mV), 200 Hz/uA.
+Q7 q7c vo1 e5 UA726
+Q8 q8c 0 e5 UA726
+R30 b10 q8c 2.0meg
+X6 0 q8c o6 opamp {gbwtl} {gain} {vsat} {srtl}
+R28 o6 e5 100k
+R29 q8c c8n 1k
+C8 c8n o6 0.001u
+DCR2 o6 0 1N914
+* --- the core. IC4A follows R25/R26 (10K each from +10 V): +5 V, C6 1.5 uF. C7 .001 hangs from
+* +5 V; Q7 draws its current out of C7's lower plate (ramp) through R31 (HI END COMP), so the ramp
+* falls from +5 V to 0 V. Q4 (E112) shorts C7 for the reset: its gate on R32 100K to +5 V (on),
+* held off through CR1 by IC8B's output at -10 V; C9 100 pF speeds the gate.
+R25 b10 p4a 10k
+R26 p4a 0 10k
+X4A p4a v5 v5 opamp {gbw1458} {gain} {vsat} {sr1458}
+C6 v5 0 1.5u
+C7 v5 ramp 0.001u
+R31 ramp q7c {r31}
+J4 ramp g4 v5 E112
+R32 v5 g4 100k
+DCR1 g4 cmp 1N914
+C9 g4 cmp 100p
+* IC7 (TL081) + Q5 (2N3904, collector at +10 V): a follower of Q7's collector (the ramp plus R31's
+* drop) at n10, node 10
+X7 q7c n10 o7 opamp {gbwtl} {gain} {vsat} {srtl}
+Q5 b10 o7 n10 2N3904
+* IC8B (LM393, open collector, pin 4 at -10 V): trips when n10 reaches ground; R33 2K pull-up to
+* +10 V; R34 1M / R35 100 a static hysteresis of 1 mV, C12 18 pF across R34 a kick of regeneration
+R35 p8b 0 100
+R34 cmp p8b 1meg
+C12 cmp p8b 18p
+R33 b10 cmp 2k
+* The LM393's response time (data sheet 0.3-1.3 us), which the reset depends on: a delay-free
+* comparator lets go of the FET as soon as n10 leaves ground, and the ramp parks there (osc.md
+* §3, "The comparator's response time"). B8BD/RDLY/CDLY stand for it (not on the schematic):
+* IC8B releases at once at the trip and sinks again 0.35 us (RDLY CDLY ln 2) after n10 rises, the
+* drawing's 0.5 us pulse.
+B8BD n10 p8b dly nb10 comparator vcm=8.5
+RDLY b10 dly 10k
+CDLY dly 0 {cdly}
+B8B 0 dly cmp nb10 comparator
+* --- sawtooth (network N5): R36 1K from n10, R37 5.6K to ground, R38 4.02K to -10 V, R135 220K
+* from +10 V (selected): node 9, +1.75 to -1.75 V, to 9B (and 10B)
+R36 n10 saw 1k
+R37 saw 0 5.6k
+R38 saw nb10 4.02k
+R135 b10 saw {r135}
+* --- triangle: Q6 (2N3904) shares Q5's base; its emitter on R42 10K, its collector on R40 10K from
+* +5 V: an inverter for the ramp's lower half, a follower (saturated) for its upper half, 2.5-5 V
+* at node 1; R41 10K / C13 500 pF take the reset's glitch off; IC4B (x 1.605 with R44 4.99K,
+* R43 8.25K to +10 V) to 21B
+Q6 n1 o7 e6 2N3904
+R42 e6 0 10k
+R40 v5 n1 10k
+R41 n1 n3 10k
+C13 n3 0 500p
+R44 n4 tri 4.99k
+R43 n4 b10 8.25k
+X4B n3 n4 tri opamp {gbw1458} {gain} {vsat} {sr1458}
+* --- rectangle: IC8A (LM393) compares the saw (through R39 1K, R46 2.2M the hysteresis) with half
+* the width voltage at 22B (R47/R45 100K, C14 .01); its open collector into R48 5.1K / R49 2.7K
+* to ground: 0 / -3.5 V at 20B
+R39 saw n11 1k
+R46 c8a n11 2.2meg
+R47 pw n2a 100k
+R45 n2a 0 100k
+C14 n2a 0 0.01u
+B8A n11 n2a c8a nb10 comparator vcm=8.5
+R48 c8a rect 5.1k
+R49 rect 0 2.7k
+* --- the panel (Fig. 9-2's right edge): SW6 deck A into OSC 1 VOLUME (R6 25K lin, its whole track;
+* the mixer's 33K from its wiper is not here); R30P 47K / R31P 10K the shark-tooth mix. Deck B as
+* this drawing has it: -2.5 V (triangle), nothing (shark-tooth, saw), 0 V (square), -1.5 V
+* (wide), -2.5 V (narrow) from R34P 1.5K / R33P 1K / R32P 7.5K
+R30P saw shk 47k
+R31P shk tri 10k
+S6A1 tri out w1
+S6A2 shk out w2
+S6A3 saw out w3
+S6A4 rect out w4
+S6A5 rect out w5
+S6A6 rect out w6
+RVOL out 0 25k
+R34P 0 pwa 1.5k
+R33P pwa pwb 1k
+R32P pwb nb10 7.5k
+S6B1 pw pwb w1
+S6B4 pw 0 w4
+S6B5 pw pwa w5
+S6B6 pw pwb w6
+.control rng32 0
+.control rng16 0
+.control rng8 1
+.control rng4 0
+.control rng2 0
+.control rnglo 0
+.control w1 0
+.control w2 0
+.control w3 1
+.control w4 0
+.control w5 0
+.control w6 0
+.output saw saw
+.output tri tri
+.output rect rect
+.output out out
+.output ramp ramp
+.output n10 n10
+.output vo1 vo1
+.output rng rng

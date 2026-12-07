@@ -1,0 +1,291 @@
+* MINIMOOG MODEL D FILTER BOARD (PCB No. 4): Circuit 6, the voltage-controlled filter (the
+* ladder, its control-input node and exponential converter, the output buffer), and Circuit 7,
+* the voltage-controlled amplifier with its output stage, as the service manual's Figure 9-11
+* draws them (docs/circuit/filter.md), with Circuit 13 (the A-440 reference oscillator) whose
+* output joins the VCA's; and the front panel's MIXER, filter control sum, EMPHASIS, VOLUME and
+* output jacks as Figures 9-16/9-17 wire them (docs/circuit/wiring.md).
+* Inputs (volts): osc1, osc2, osc3, the WAVEFORM switches' commons (SW6-SW8 lug 13), into the
+* MIXER's level pots; noise, the NOISE switch's audio common (SW14 lug 5); ext, the pre-amp's
+* output at pin 17 (behind C20); kbd, the keyboard circuit's output (board 2 pin 5A); fmod, the
+* modulation line (after the MOD wheel); fcont, the filter contour (board 2 pin 11B); fext, the
+* FILTER CONTROL jack's tip (0: no plug, the jack grounds it); vcont, the loudness contour (board 2
+* pin 7B, into pin 9); vloud, pin 10 as the EXT LOUDNESS jack feeds it (with no plug, the jack's
+* normal contact: +10 V through R56 33k, so 10 V here behind RP56; loudplug 1: a plug, its tip
+* straight on pin 10); nlad, nbuf, nv1, nv2a, nv2b, the board's noise as five lumped white sources
+* in series with R54, Q8's base, R34, R19 and R23 (volts; board.cpp drives them: an ngspice .noise
+* analysis of this netlist, its transistors given 150 ohm of base resistance, reproduced within
+* 0.3 dB; docs/model.md, "Noise").
+* Outputs: o, the buffer's output (Q7/Q8 collectors, to the VCA); out, HIGH OUTPUT (J4's tip, into
+* the recording input's load rload); low, LOW OUTPUT (J5); hp, pin 22 into the PHONES pot.
+* Controls: vol1, vol2, vol3, volnoise (MIXER levels), on1, on2, on3, onnoise, onext (MIXER
+* switches), cutoff (CUTOFF), emphasis (EMPHASIS), amount (AMOUNT OF CONTOUR), kbd1, kbd2
+* (KEYBOARD CONTROL 1 and 2), fmodsw (FILTER MODULATION), volume (VOLUME), mainout (MAIN OUTPUT),
+* a440 (A-440 switch); trimmers: rng (R39 RANGE), scale (R49 SCALE), regen (R73 REGEN CAL), bal1
+* (R14 1ST VCA BAL), bal2 (R12 2ND VCA BAL), a440adj (R68 A-440 ADJ).
+* PROVISIONAL: the EMPHASIS pot's reverse-audio law (r0.1, docs/model.md "Calibration"); rload, the
+* recording input on HIGH OUTPUT.
+.param rload=100k
+* The A-440 (SM 5.7: 440 +- 1 Hz at -8 +- 2 dB): every part as Fig. 9-11 draws it but Q4's
+* collector, which is on the supply through 47 ohm as dwg 1443 (1971) has it (R1307), not through
+* Fig. 9-11's R1 680K / 2.2M "SELECTED". Through 2.2M Q4 saturates and its base takes R5's 0.33 mA
+* and R40's signal current off Q9's emitter: Q9's gain rises from 1.4 to about 3.5, the loop clips
+* (386.7 Hz, +2.5 dB, h2 -9 dB re the tone) and no in-tolerance part brings it to 440 Hz. As a
+* follower the drawn parts give 437.4 Hz (A-440 ADJ's range), -8 dB and a near-sine (h2 -46, h3
+* -37 dB; real units h2 -27 / -44, h3 -39 / -34: docs/model.md).
+.param r47a=33.2k c13a=0.030u c19a=0.030u
+VP10 p10 0 10
+VN10 n10 0 -10
+VOSC1 osc1 0 input osc1
+VOSC2 osc2 0 input osc2
+VOSC3 osc3 0 input osc3
+VNOISE noise 0 input noise
+VEXT ext 0 input ext
+VKBD kbd 0 input kbd
+VFMOD fmod 0 input fmod
+VFCONT fcont 0 input fcont
+VFEXT fext 0 input fext
+VCONT vcont 0 input vcont
+VLOUD vloud0 0 input vloud
+RP56 vloud0 vloud 33k
+* a plug in EXT LOUDNESS opens the normal contact: its tip straight onto pin 10
+SLOUD vloud0 vloud loudplug
+
+* --- MIXER (panel): each level pot (25k linear, lug 3 the source, lug 1 ground), its wiper through
+* 33k (noise 11k) to its switch: ON to the bus (board 4 pin 4), OFF to ground. EXTERNAL INPUT: R46
+* from pin 17 to SW10, ON to the bus, OFF shorting R46 (the bus open).
+P6 osc1 w6 0 25k vol1
+RP45 w6 s9 33k
+S9 s9 ain on1
+S9B s9 0 !on1
+P7 osc2 w7 0 25k vol2
+RP47 w7 s11 33k
+S11 s11 ain on2
+S11B s11 0 !on2
+P8 osc3 w8 0 25k vol3
+RP49 w8 s13 33k
+S13 s13 ain on3
+S13B s13 0 !on3
+P10 noise w10 0 25k volnoise
+RP48 w10 s12 11k
+S12 s12 ain onnoise
+S12B s12 0 !onnoise
+RP46 ext s10 33k
+S10 s10 ain onext
+* --- filter control sum (panel): into the control node s, board 4 pin 5
+PCUT p10 cutw n10 5k cutoff
+RP55 cutw s 200k
+RP53 kbd k1 300k
+SP16 k1 s kbd1
+RP54 kbd k2 150k
+SP17 k2 s kbd2
+SP15 fmod m1 fmodsw
+SP15B m1 0 !fmodsw
+RP52 m1 s 33k
+RP51 fext s 100k
+PAMT fcont amtw 0 5k amount
+R74 amtw s 47k
+* --- control node (pin 5): R70 + R49 SCALE (a rheostat) and C18 to ground
+R70 0 r49a 1.8k
+P49 r49a s s 500 scale
+C18 s 0 100p
+* --- exponential converter: Q26 (PNP) and Q28 (NPN), matched; R39 RANGE through R46 sets the
+* current Q26's emitter carries; Q28's collector is the ladder's tail through R60
+P39 p10 rngw 0 10k rng
+R46 rngw x 68k
+Q26 q26c s x TIS93
+R45 q26c n10 330
+Q28 m28 x 0 TIS92
+R60 m m28 680
+* --- the ladder: base bias string R4 R16 R32 R41 R52 R67 (C24), four pairs and their capacitors
+R4 p10 ba 220
+R16 ba bb 150
+R32 bb bc 150
+R41 bc bd 150
+R52 bd be 150
+R67 be 0 200
+C24 be 0 220u
+Q2 p10 ba t1 TIS97
+Q3 p10 ba t2 TIS97
+C3 t1 t2 0.068u
+Q10 t1 bb u1 TIS97
+Q11 t2 bb u2 TIS97
+C7 u1 u2 0.068u
+Q19 u1 bc v1 TIS97
+Q20 u2 bc v2 TIS97
+C11 v1 v2 0.068u
+Q23 v1 bd w1 TIS97
+Q24 v2 bd w2 TIS97
+C16 w1 w2 0.068u
+Q29 w1 b29 m TIS97
+Q30 w2 b30 m TIS97
+* audio in (pin 4) through C27 to Q29's base, R54 to the bias
+C27 b29 ain 10u
+R54 b29 nlad 470
+* the ladder input's noise (R54, R76 and REGEN CAL's lower leg, Q29/Q30), lumped: input nlad
+VNLAD nlad be input nlad
+* emphasis: C10 from the buffer to pin 7, EMPHASIS (R14 50k reverse audio: its wiper on pin 7, its
+* CW end on pin 6, the CCW end open) to pin 6, R76 and R73
+* REGEN CAL to the bias, R73's wiper to Q30's base
+C10 pp p7 10u
+PEMPH p6 p7 pemx 50k emphasis r0.1
+R76 be r73a 330
+P73 p6 b30 r73a 1k regen
+* --- output buffer: Q8/Q7 and Q6/Q5, a Darlington-input differential amplifier; R3 R7 the load
+C5 t1 b8 0.22u
+R31 b8 0 47k
+* the buffer's noise (Q5-Q8 shot and base resistance), lumped: input nbuf
+VNBUF b8n b8 input nbuf
+Q8 o b8n e8 TIS97
+R24 e8 n10 220k
+Q7 o e8 tl TIS97
+C1 t2 b6 0.22u
+R38 b6 0 47k
+Q6 p10 b6 e6 TIS97
+R20 e6 n10 100k
+Q5 p10 e6 tl TIS97
+R26 tl n10 1k
+R3 o pp 1k
+R7 pp rr 180
+C9 rr 0 100u
+R6 p10 rr 47
+
+* --- VCA, first stage: Q16/Q15, its input through R2 and C6, the bias R22 R36 C15, the tail Q18
+* from the loudness contour (pin 9)
+R2 o vi 82k
+C6 b16 vi 0.33u
+R34 b16 nv1 820
+* the VCA input pair's noise (R34, Q15/Q16), lumped: input nv1
+VNV1 nv1 n2 input nv1
+R22 vj n2 120
+R36 n2 0 510
+C15 n2 0 220u
+Q16 c16 b16 e16 TIS97
+Q15 c15 n2 e16 TIS97
+R35 e16 c18 1k
+Q18 c18 b18 e18 TIS97
+R59 vcont b18 68k
+R43 e18 n10 270k
+R37 e18 0 6.8k
+R19 c16 nv2a 100
+R23 c15 nv2b 100
+* the second pair's noise (R19, R23, R14, Q13/Q14), lumped: inputs nv2a, nv2b
+VNV2A nv2a j1 input nv2a
+VNV2B nv2b j2 input nv2b
+P14 j2 vj j1 25 bal1
+* --- second stage: Q14/Q13, the tail Q21 from pin 10 (the rear's loudness input)
+Q14 c14 c16 e14 TIS97
+Q13 c13 c15 e14 TIS97
+R33 e14 c21 470
+Q21 c21 b21 e21 TIS97
+R51 vloud b21 33k
+R42 e21 0 3.3k
+R44 e21 n10 150k
+R18 c14 h1 330
+R21 c13 h2 330
+P12 h2 vh h1 100 bal2
+* the loads' supply string from +10: R10 (C4), R11, R13
+R13 vj vh 120
+R11 vh vg 150
+R10 vg p10 120
+C4 p10 vg 220u
+* --- output stage: Q12/Q17 (PNP) with the tail Q1 (R9 from +10, its base on R10's drop)
+Q1 c1 vg e1 2N4058
+R9 p10 e1 62
+R8 e12 c1 8.2
+R28 e17 c1 8.2
+Q12 c12 c14 e12 2N4058
+R30 c12 0 680
+Q17 k c13 e17 2N4058
+R29 k 0 680
+DCR2 0 k 1N458A
+DCR1 k p10 1N458A
+C2 k vo 10u
+R75 vo p21 1k
+R77 vo hp 1k
+* --- VOLUME (R20 5k linear) from pin 21, MAIN OUTPUT (SW19: ON the wiper to HIGH OUTPUT, OFF that
+* to ground), R57 33k / R58 1k the LOW OUTPUT divider; PHONES (R21 5k) loads pin 22
+P20 p21 w20 0 5k volume
+S19 w20 out mainout
+S19B out 0 !mainout
+R57 out low 33k
+R58 low 0 1k
+RLOAD out 0 {rload}
+RHP hp 0 5k
+
+* --- A-440 reference oscillator (Circuit 13), powered from pin 14 by the A-440 switch; its output
+* through R40 and C8 into the second stage's collector (Q14, Q12's base)
+S440 p10 a4 a440 0.1 1e9
+R50 a4 b22 82k
+R55 b22 0 16.9k
+C19 b22 0 {c19a}
+C25 b22 0 900p
+R71 b22 r68a 4.75k
+P68 r68a r68w r68w 1k a440adj
+C13 r68w c9 {c13a}
+C17 r68w c9 900p
+Q22 c22 b22 e22 TIS97
+R47 e22 0 {r47a}
+R25 a4 c22 75k
+C12 c22 d34 0.1u
+DCR4 d3 d34 1N914
+DCR3 d34 d3 1N914
+R27 a4 d3 470k
+Q9 c9 c22 e9 2N4058
+R15 a4 e9 3.32k
+R17 c9 0 4.75k
+Q4 a4c e9 e4 2N3392
+R1 a4 a4c 47
+R5 e4 0 22k
+R40 e4 c8a 2.2k
+C8 c8a c14 0.1u
+* (the A-440 partition's view of that load: R40 and C8 to c14, an AC ground at its scale)
+R40L e4 c8l 2.2k
+C8L c8l 0 0.1u
+
+* Runtime partitions (core/board.cpp): the filter and the panel's sums at the board's rate, the
+* VCA (from R2) and the A-440 (stepped only while it is switched on or settling) on their own. R2 is
+* in both the filter's and the VCA's; the A-440's output stage Q4 (with R1, R5) is in both its own
+* (loaded by R40L/C8L, standing for R40/C8 into the VCA) and the VCA's, which takes Q4's base (e9)
+* and its supply (a4) from it: switched off, Q4 is off and its emitter floats on R5 22K, as on the
+* board.
+.part vcf in=vi P6 RP45 S9 S9B P7 RP47 S11 S11B P8 RP49 S13 S13B P10 RP48 S12 S12B RP46 S10
++ PCUT RP55 RP53 SP16 RP54 SP17 SP15 SP15B RP52 RP51 PAMT R74 R70 P49 C18 P39 R46 Q26 R45 Q28 R60
++ R4 R16 R32 R41 R52 R67 C24 Q2 Q3 C3 Q10 Q11 C7 Q19 Q20 C11 Q23 Q24 C16 Q29 Q30 C27 R54 C10 PEMPH
++ R76 P73 C5 R31 Q8 R24 Q7 C1 R38 Q6 R20 Q5 R26 R3 R7 C9 R6 R2
+.part vca in=o,e9,a4 RP56 SLOUD R2 C6 R34 R22 R36 C15 Q16 Q15 R35 Q18 R59 R43 R37 R19 R23 P14 Q14 Q13 R33 Q21
++ R51 R42 R44 R18 R21 P12 R13 R11 R10 C4 Q1 R9 R8 R28 Q12 R30 Q17 R29 DCR2 DCR1 C2 R75 R77 P20 S19
++ S19B R57 R58 RLOAD RHP R40 C8 Q4 R1 R5
+.part a440 S440 R50 R55 C19 C25 R71 P68 C13 C17 Q22 R47 R25 C12 DCR4 DCR3 R27 Q9 R15 R17 Q4 R1 R5
++ R40L C8L
+.control loudplug 0
+.control vol1 1
+.control vol2 0
+.control vol3 0
+.control volnoise 0
+.control on1 1
+.control on2 0
+.control on3 0
+.control onnoise 0
+.control onext 0
+.control fmodsw 0
+.control volume 1
+.control mainout 1
+.control cutoff 0.5
+.control emphasis 0
+.control amount 0
+.control kbd1 0
+.control kbd2 0
+.control a440 0
+.control rng 0.5
+.control scale 0.5
+.control regen 0.5
+.control bal1 0.5
+.control bal2 0.5
+.control a440adj 0.5
+.output o o
+.output out out
+.output s s
+.output t1 t1 t2
+.output vi b16 n2
+.output low low
+.output hp hp

@@ -1,0 +1,37 @@
+* MINIMOOG MODEL D OSCILLATOR (old board): the parts of oscold.cir the VCO block model (core/vco.*)
+* takes its static transfers from, at start-up, through the solver. docs/circuit/osc-old.md.
+* The waveshapers on x (an input): the sawtooth divider (9B), the triangle's fold and follower
+* (21B), the rectangle's Schmitt trigger (20B) with the width voltage at 22B (pw) from the panel's
+* divider through the WAVEFORM switch's deck B, as oscamp.cir and oscold.cir have it: the divider's
+* own resistance (1.275K at the wide tap, 1.875K at the narrow) sits in series with R1.
+VB10 b10 0 10
+VNB10 nb10 0 -10
+VX x 0 input x
+R34P 0 pwa 1.5k
+R33P pwa pwb 1k
+R32P pwb nb10 7.5k
+S6B4 pw 0 w4
+S6B5 pw pwa w5
+S6B6 pw pwb w6
+R34 x saw 4.3k
+R33 0 saw 4.7k
+Q2 tc x q2e 2N3392
+R29 q2e nb10 10k
+R3 b10 tc 10.7k
+R14 tc nb10 150k
+Q1 b10 tc q1e 2N3392
+R28 q1e tri 750
+R23 tri nb10 8.2k
+R40 x b11 43k
+R1 pw b11 43k
+R44 b11 nb10 390k
+R2 c12 b11 910k
+Q11 c11 b11 0 2N4058
+R39 c11 b12 100k
+R35 b12 nb10 100k
+Q12 c12 b12 nb10 2N3392
+R13 rect c12 6.2k
+R22 0 rect 4.7k
+.output saw saw
+.output tri tri
+.output rect rect

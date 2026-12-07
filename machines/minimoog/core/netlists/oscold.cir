@@ -1,0 +1,209 @@
+* Minimoog oscillator board No. 1, the OLD board (serial numbers below 10175): service manual
+* Fig. 9-3 (sm-fig9-03), oscillator 1, with the shared -5 V and -4 V references and the octave
+* network (the panel's RANGE string, Fig. 9-17, and the octave buffer, board 6). Transcription
+* notes: docs/circuit/osc-old.md. Oscillators 2 and 3 are the same circuit with other designators
+* (osc-old.md, "Oscillators 2 and 3"); oscillator 3's reverse saw (Q37) is not here.
+* Inputs, volts at the board's pins: bend (4A), tune (5A), kbd (6A), mod (7A), ext (8A). IC1's
+* summing node sits at -5 V (its + input): 1 V at kbd is -19.6 mV at IC1's output, one octave.
+* Controls: OSC 1 RANGE (SW3) as six switches rng32 rng16 rng8 rng4 rng2 rnglo, OSC 1 WAVEFORM
+* (SW6, R.A. Moog dwg 1448) as w1..w6 (triangle, shark-tooth, sawtooth, square, wide, narrow);
+* close exactly one of each.
+* Outputs: saw (9B), tri (21B), rect (20B) at the board's pins, out (SW6's wiper into the OSC 1
+* VOLUME pot), and probes ramp (C1), x (Q3's collector), tc (Q2's collector), rng (14A).
+* Op-amps: 741s with models.cir's gbw741 gain741 vsat741 sr741 (1 MHz, +-9 V, 0.5 V/us; IC1 and IC9
+* run from 0 V and -10 V, which a symmetric clip can't draw: none leaves its linear range).
+* Trimmers at the positions the calibration sets, fitted in ngspice (osc-old.md, "Trimmers and
+* calibration"): R11 1K WW (OSC 1 RANGE: 3520 Hz at high A, 2') as a rheostat; R8 100 WW (OSC 1
+* SCALE: 440 Hz at low A, 2') as its two halves r8a (R9 side) + r8b (R19 side) = 100; R168 25 WW
+* (OCTAVE RANGE: 8' two octaves below 2'), a rheostat.
+.param r11=456.4 r8a=71.76 r8b=28.24 r168=15.89
+* R20 is a 1K +-3% 1 W temperature-compensating resistor (parts list Table 7-5): 1K at 25 C
+.param r20=1k
+* Semiconductors all from models.cir: CA3046 (IC2's NPNs), 2N4402 (Q5, Q6, Q10; the parts list
+* has Q5 and Q6 as 2N3906), E402 (Q7; LS3954 on the 1972 drawing), 2N3392, 2N4058
+VB10 b10 0 10
+VNB10 nb10 0 -10
+VBEND bend 0 input bend
+VTUNE tune 0 input tune
+VKBD kbd 0 input kbd
+VMOD mod 0 input mod
+VEXT ext 0 input ext
+* --- -5 V reference (shared by the three oscillators): R177/R173 halve -10 V into IC9; IC9 drives
+* Q38 (emitter follower, collector at ground), whose emitter is -5V OUT (17A); the harness takes it
+* to the top of the RANGE string and back as -5 SENSE (18A, R178 into IC9's - input) and -5V IN
+* (19A, the board's -5 V bus). The three pins are one node here (the harness has no resistance).
+R177 0 p9 10k
+R173 p9 nb10 10k
+C13 p9 0 27u
+R178 m5 n9 5.1k
+X9 p9 n9 o9 opamp {gbw741} {gain741} {vsat741} {sr741}
+R167 o9 q38b 4.7k
+Q38 0 q38b m5 2N3392
+* --- the RANGE string (panel, Fig. 9-17; one string for SW3, SW4 and SW5; P marks the panel's
+* designators, which repeat the board's): R25-R28 1K (matched to 0.1 %) and R29 4.75K from -5 V
+* down, R59 90.9 across the whole string (old boards only: cut on later units, Fig. 9-16), its
+* foot (OCTAVE ADJ) to 20A, then R169 68.1 and R168 25 WW to -10 V.
+* R168 sets the string's current: about 0.29 V a step, one octave through R43 15K.
+R25P m5 t5 1k
+R26P t5 t4 1k
+R27P t4 t3 1k
+R28P t3 t2 1k
+R29P t2 t1 4.75k
+R59P m5 t1 90.9
+R169 t1 a168 68.1
+R168 a168 nb10 {r168}
+* SW3 (OSC 1 RANGE): lug 6 2', 5 4', 4 8', 3 16', 2 32', 1 LO; the wiper into board 6's IC1 (741
+* follower, Fig. 8-6; added from about serial 5000 and retrofitted, osc-old.md) whose output is 14A
+S3A m5 wip rng2
+S3B t5 wip rng4
+S3C t4 wip rng8
+S3D t3 wip rng16
+S3E t2 wip rng32
+S3F t1 wip rnglo
+* (stands for the follower's input: holds the wiper while the switch is between lugs)
+RWIP wip m5 100meg
+X61 wip rng rng opamp {gbw741} {gain741} {vsat741} {sr741}
+* --- -4 V reference (shared): R166 from -10 V, R174 to ground, C14
+R166 nb10 m4 6.2k
+R174 m4 0 3.9k
+C14 m4 0 0.12u
+* --- IC1, the summer: inverting, its + input at -5 V through R10, feedback R20 (1K T.C.), V+ at
+* ground and V- at -10 V. R11 + R37 to -10 V set the frequency; R42 from Qc's emitter is the
+* high-end positive feedback.
+R12 bend sj1 150k
+R21 tune sj1 560k
+R27 kbd sj1 51.1k
+R32 mod sj1 51.1k
+R38 ext sj1 51.1k
+R43 rng sj1 15k
+R11 sj1 r11b {r11}
+R37 r11b nb10 11.8k
+R42 qce sj1 160k
+R20 sj1 o1 {r20}
+R10 p1 m5 1k
+X1 p1 sj1 o1 opamp {gbw741} {gain741} {vsat741} {sr741}
+* the scale divider R9 33, R8 100 WW, R19 1K from IC1's output to -5 V: R8's wiper is Qb's base
+R9 o1 r9b 33
+R8A r9b qb {r8a}
+R8B qb r8b {r8b}
+R19 r8b m5 1k
+* --- IC2 (CA3046): Qa (base pin 4 at -5 V through R7, collector pin 5 into C1), Qb (base pin 2,
+* collector pin 1), emitters joined (pin 3) on Qc (pins 14/12/13), the tail. IC3 holds Qb's
+* collector (R50 39K from ground) at -4 V: Qb runs 103 uA, Qa 103 uA * exp((V_qab - V_qb) / V_T).
+R7 qab m5 100
+C2 qab qb 100p
+QA ramp qab e2 CA3046
+QB qbc qb e2 CA3046
+QC e2 qcb qce CA3046
+R50 0 qbc 39k
+X3 qbc m4 o3 opamp {gbw741} {gain741} {vsat741} {sr741}
+R69 o3 qcb 15k
+* R78 2K with the RC network 65-032 across it (220 ohms + .01, the dash-dot box): compensation
+R78 qcb nb10 2k
+R78C qcb rcn 220
+C78 rcn nb10 0.01u
+R79 qce nb10 1k
+* --- the core: Qa discharges C1 (polystyrene 2 %) from 0 V toward -4 V; Q10 (PNP, emitter at
+* ground) resets it
+C1 0 ramp 0.01u
+Q10 ramp rst 0 2N4402
+* the FET-input amplifier: Q7 (dual JFET, sources on Q4's 0.45 mA through R47), Q9/Q8 (PNP pair,
+* emitters on R45, Q9's collector at -10 V), Q3 (output, R15 load): x = 2.04 ramp + 3.9 V through
+* the divider R24/R4/R25 into Q7's second gate (C* 10 pF etched on the board across R24), C3
+* compensation from Q8/Q9's emitters to x
+J7A d7a ramp js E402
+J7B d7b y js E402
+R46 b10 d7a 5.6k
+R5 b10 d7b 5.6k
+R47 js q4c 100
+Q4 q4c q4b q4e 2N3392
+R49 m4 q4b 1k
+R48 q4e nb10 12k
+Q9 nb10 d7a e89 2N4058
+Q8 c8 d7b e89 2N4058
+R45 b10 e89 1.2k
+R36 c8 nb10 2.7k
+Q3 x c8 nb10 2N3392
+R15 b10 x 2.2k
+C3 e89 x 100p
+R4 b10 y 33.2k
+R25 y nb10 15k
+R24 x y 10.7k
+CSTAR x y 10p
+* the Schmitt trigger Q5/Q6 (PNP, emitters at ground): x through R30, R16 from +10 V and R17 from
+* the R6/R26 node (the hysteresis) on Q5's base; Q6 is saturated during the ramp and lets go for
+* the reset, when R41 pulls Q10's base down
+R16 b10 s5 33.2k
+R30 x s5 10.7k
+R17 s5 pn 10k
+Q5 c5 s5 0 2N4402
+R31 c5 nb10 10k
+Q6 c6 c5 0 2N4402
+R6 c6 pn 56
+R26 pn nb10 1k
+R41 c6 rst 910
+* --- sawtooth: R34 from x, R33 to ground, to 9B
+R34 x saw 4.3k
+R33 0 saw 4.7k
+* --- triangle: Q2 follows x while its base-collector junction conducts (x above about 0.3 V)
+* and inverts below; Q1 follows Q2's collector, R28/R23 shift it to 21B
+Q2 tc x q2e 2N3392
+R29 q2e nb10 10k
+R3 b10 tc 10.7k
+R14 tc nb10 150k
+Q1 b10 tc q1e 2N3392
+R28 q1e tri 750
+R23 tri nb10 8.2k
+* --- rectangle: Schmitt Q11 (PNP, emitter at ground)/Q12 on x and the width voltage (22B) through
+* R40/R1, R44 to -10 V, R2 the hysteresis; R13/R22 from Q12's collector to 20B
+R40 x b11 43k
+R1 pw b11 43k
+R44 b11 nb10 390k
+R2 c12 b11 910k
+Q11 c11 b11 0 2N4058
+R39 c11 b12 100k
+R35 b12 nb10 100k
+Q12 c12 b12 nb10 2N3392
+R13 rect c12 6.2k
+R22 0 rect 4.7k
+* --- the panel (dwg 1448, Fig. 9-17): SW6 deck A selects the output into OSC 1 VOLUME (R6 25K
+* lin, its whole track here; the mixer's R45 33K from its wiper is not); R30P 47K / R31P 10K (the
+* panel's R30, R31) mix saw and triangle into the shark-tooth, across the two outputs in every
+* position. Deck B puts on 22B -10 V (triangle), nothing (shark-tooth, saw), 0 V (square), -1.5 V
+* (wide), -2.5 V (narrow) from R34P 1.5K / R33P 1K / R32P 7.5K (the panel's R34, R33, R32)
+R30P saw shk 47k
+R31P shk tri 10k
+S6A1 tri out w1
+S6A2 shk out w2
+S6A3 saw out w3
+S6A4 rect out w4
+S6A5 rect out w5
+S6A6 rect out w6
+RVOL out 0 25k
+R34P 0 pwa 1.5k
+R33P pwa pwb 1k
+R32P pwb nb10 7.5k
+S6B1 pw nb10 w1
+S6B4 pw 0 w4
+S6B5 pw pwa w5
+S6B6 pw pwb w6
+.control rng32 0
+.control rng16 0
+.control rng8 1
+.control rng4 0
+.control rng2 0
+.control rnglo 0
+.control w1 0
+.control w2 0
+.control w3 1
+.control w4 0
+.control w5 0
+.control w6 0
+.output saw saw
+.output tri tri
+.output rect rect
+.output out out
+.output ramp ramp
+.output x x
+.output tc tc
+.output rng rng

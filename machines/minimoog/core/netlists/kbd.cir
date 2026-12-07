@@ -1,0 +1,79 @@
+* MINIMOOG MODEL D KEYBOARD CIRCUIT, as the instrument runs it: keyboard.cir (the transcription,
+* docs/circuit/keyboard.md) with the current source and the 43-resistor string replaced by what
+* the pitch bar sees, so any of the 44 keys can be played without a switch per key: the lowest
+* pressed key's tap voltage (the string's current times the resistance below that tap) behind that
+* resistance. The current source's current and the taps' voltages come from keyboard.cir
+* (Keyboard::tapVolts, checked against it); the rest is keyboard.cir as drawn.
+* Inputs: pbar, the lowest pressed key's tap voltage (V); rbar is its source resistance (.param,
+* set per key by the board).
+* Controls: pitchc (1 = a pitch contact closed: the bar on that tap), trig (1 = a trigger contact
+* closed: the +10 bar on the trigger bus), glide, glidesw, pitch.
+* Outputs as keyboard.cir: kbd, pbus, tbus, c6, kq, pbend.
+* rbend: the oscillator board's load on PITCH BEND OUT, the three summers' 150K inputs (R12, R96,
+* R110) into their virtual -5 V (osc-old.md): 50K to -5 V
+.param rbend=50k rbar=200
+VP10 p10 0 10
+VN10 n10 0 -10
+VPBAR pbar0 0 input pbar
+RPBAR pbar0 pbx {rbar}
+SPITCH pbx pbus pitchc 0.07 1e12
+STRIG p10 tbus trig 0.07 1e12
+* --- track and hold. The pitch bar into Q23's base: C9 against contact bounce, R53 pulls it to
+* +10 V with no key down (Q23 then holds Q24 on: C6 is cut off by Q13 and holds)
+C9 pbus 0 0.33u
+R53 p10 pbus 4.7meg
+* differential amplifier Q23/Q14 (a matched pair), R52 the tail; Q24 (PNP) the second stage,
+* R59/R54 its load; R30 feeds the output back to Q14's base
+Q23 q23c pbus kem 2N3392
+Q14 q14c q14b kem 2N3392
+R52 kem n10 43k
+R58 p10 q23c 6.2k
+R51 p10 q14c 560
+Q24 kq q23c p10 2N4058
+R59 p10 kq 3.9k
+R54 kq n10 1.5k
+* to the GLIDE pot and switch: pin 8A (OUTPUT TO GLIDE CONTROL AND SWITCH) ... pin 7A (INPUT FROM)
+R61 kq a8 330
+* GLIDE (panel R2, 5 Mohm audio / "No. 1 taper", a rheostat); the LHC's GLIDE switch shorts it while
+* OFF (LHC pins 6-7 through J1402's closed contact; a plug in J1402 opens it as ON does)
+P2 a8 a8 a7 5meg glide a0.15
+S1402 a8 a7 !glidesw
+* sampling switch Q13 (2N4303): gate tied to its source through R64 + R31 while a key is down; with
+* no key the trigger bus (R65) is at -10 V and CR5 pulls the gate down through R64: Q13 off
+J13 c6 q13g a7 2N4303
+R31 a7 m5 22meg
+R64 q13g m5 100k
+DCR5 m5 kn 1N4004
+R34 kn n10 100k
+C13 kn n10 0.01u
+R65 tbus kn 5.1k
+* the glide capacitor and the follower Q10 (2N4303; R21 in its gate, R2 330 in its drain, R18 to
+* -10 V its source load), the output at pins 4A/5A
+C6 c6 0 1u
+R21 c6 q10g 10k
+R2 p10 q10d 330
+J10 q10d q10g kbd 2N4303
+R18 kbd n10 3.9k
+R30 kbd q14b 10k
+*
+* === LEFT-HAND CONTROLLER (fig 9-12; dwg 1449)
+* PITCH wheel R1403 25k linear, CW end +10 V (LHC pin 4), CCW end ground (pin 5), wiper LHC pin 3:
+* 15.3k from the wiper to ground at the detent (table 5-4: 15-15.6k); the wheel uses 90 degrees of
+* the pot's rotation, taken here as 30 % of its track (a 300-degree pot): 11.55k-19.05k
+R1403A p10 pwh 5.95k
+P1403 pwh pbend pwl 7.5k pitch
+R1403B pwl 0 11.55k
+VNB5 nb5 0 -5
+RBEND pbend nb5 {rbend}
+*
+.control glide 0
+.control glidesw 0
+.control pitch 0.5
+.control pitchc 0
+.control trig 0
+.output kbd kbd
+.output pbus pbus
+.output tbus tbus
+.output c6 c6
+.output kq kq
+.output pbend pbend

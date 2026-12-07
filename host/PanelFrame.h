@@ -29,10 +29,10 @@ inline const juce::Colour bar{0xff1b1d21}, barLine{0xff2a2f37}, pill{0xff232830}
 
 // ====================================================================== the bar
 
-// Under the panel, what the unit doesn't have: pills from the left, in the order SYNC, the
-// machine's own, REAR, SERVICE (each where the machine has it); the status line after them; ? at
-// the right end. Never a button for what the unit can't do itself (no memory clear, no factory
-// trim): the host's State pop-up has Reset.
+// Under the panel, what the unit doesn't have: pills from the left, in the order the side-chain's
+// jack (drawInputPill), SYNC, the machine's own, REAR, SERVICE (each where the machine has it); the
+// status line after them; ? at the right end. Never a button for what the unit can't do itself
+// (no memory clear, no factory trim): the host's State pop-up has Reset.
 class Bar {
 public:
 	static constexpr float kPillHeight = 26, kLeft = 10, kGap = 8;
@@ -143,6 +143,31 @@ inline void drawPill(juce::Graphics &g, juce::Rectangle<float> r, const juce::St
 	g.setColour(on ? col::inkOn : col::ink);
 	g.setFont(mono(12.0f, 1));
 	g.drawText(text, r, juce::Justification::centred);
+}
+
+// The side-chain's jack, for a machine with one (MachineInfo::sideChain): first on the bar, so it's
+// always plain that the input exists and what's in it. The text is the unit's own name for the jack
+// and what's in it ("AUDIO IN: DAW SIDECHAIN"). Dim while the DAW's side-chain is the source and
+// no sound has come in; lit once it has (in when the host has the bus on and a block brings a
+// sample that isn't zero, out when the bus goes off, held through silence: AU hosts keep the bus on
+// with nothing routed), which is also when the machine draws the DAW's cable on its panel. A cable
+// of the unit's own that's really in (the Minimoog's from PHONES) is always lit. A click only where
+// the unit takes more than one thing (DAW SIDECHAIN or PHONES); elsewhere it only reports. Its
+// tooltip, and a line in the key list (?), is inputTip(jack).
+inline const juce::String kDawSideChain{"DAW SIDECHAIN"};
+inline juce::String inputTip(const juce::String &jack) { return jack + ": route a side-chain to it in your DAW"; }
+// Wide enough for "<jack>: DAW SIDECHAIN" and the jack's other values.
+inline float inputPillWidth(const juce::String &jack, std::initializer_list<const char *> others = {})
+{
+	int chars = (jack + ": " + kDawSideChain).length();
+	for (const char *v : others)
+		chars = juce::jmax(chars, (jack + ": " + v).length());
+	return std::ceil(float(chars) * 7.25f) + 24;
+}
+inline void drawInputPill(juce::Graphics &g, juce::Rectangle<float> r, const juce::String &jack, const juce::String &in, bool lit, bool hover,
+                          const Mono &mono)
+{
+	drawPill(g, r, jack + ": " + in, lit, hover, mono);
 }
 
 inline void drawStatus(juce::Graphics &g, juce::Rectangle<float> r, const juce::String &text, const Mono &mono, juce::Colour c = col::status)

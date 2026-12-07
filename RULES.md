@@ -21,7 +21,7 @@ the project decides one; a fix's lesson goes in that machine's `docs/improvement
 - Colours and legends are measured too: each face's tone from two or more photos and drawn by face
   (a sloped face catches the light whole: a plate coloured alone looks pasted on), legends at their
   measured cap height and printed width (al-drums-16).
-- Rear views are flat and straight on: no perspective, texture or shadows (em-drums-d).
+- Rear views are straight on: no perspective or shadows; textures are allowed (em-drums-d).
 - A REAR or SERVICE view only where something on it works (a jack to plug, a switch, a trimmer to
   turn), never as a picture (pr-dist-r's rear, taken out).
 - A character LCD draws from the controller's character ROM, always a required ROM, with no

@@ -1,0 +1,56 @@
+* MINIMOOG MODEL D MODULATION MIX AMPLIFIER, power supply board (PCB No. 3), Circuit No. 15, as the
+* service manual's Figure 9-8 draws it (upper right; docs/circuit/modmix.md), with the panel's
+* MODULATION MIX pot and feed resistors (Figure 9-17) and the left-hand controller's MODULATION
+* wheel (Figure 9-12), which loads its output.
+* OSCILLATOR-3's waveform (SW8's common) through R23 24k and the modulation noise (SW14's common)
+* through R24 24k reach the two ends of MODULATION MIX (R3 25k lin, wiper grounded: it pans
+* between them); board pins 3 and 4 take each end through R64 / R62 43k into the base of Q18.
+* Q18/Q17 (2N3392, tail R54 43k to -10 V, Q17's base grounded) drive Q7 (2N4058, R42 6.2k its base
+* resistor, R38 + C14 compensation to ground), whose collector (R30 10k to -10 V) feeds back
+* through R60 91k: an inverting amplifier, x(-91/43) from each pin. R57 1k to pin 1 (MOD), which
+* the left-hand controller joins to its pin 2 and to the MODULATION wheel R1402 (50k audio, wiper
+* on the line, CCW end grounded, CW end open: a variable shunt, 0 at the wheel's back stop to
+* 1.2k fully forward), and onward to the OSCILLATOR and FILTER MODULATION switches.
+* Inputs: osc3, the voltage at SW8's common (V, an ideal source: the oscillator board's output
+* impedance belongs to its own netlist); noise, the voltage at SW14's modulation common (V; in
+* noise.cir it is 'mod' behind pink's or red's coupling capacitor).
+* Outputs: out, Q7's collector (the amplifier, before R57); mod, board 3 pin 1 / LHC pins 1-2 (the
+* modulation bus as the switches take it); sj, Q18's base (the summing node).
+* Controls: modmix (R3: 0 = fully counterclockwise = OSC. 3 only, 1 = noise only), modwheel (R1402
+* over its used quarter turn: 0 = back, 1 = fully forward).
+* The wheel's law: R1402 is 50K audio of the contours' pots' family (925-040294-002, type J); the
+* wheel turns it through its first 90 degrees (0.31 of the rotation), so it gives nothing to 0.32 of
+* the wheel's travel (the law's 0.098), then rises straight to 1.41K (2.8 % of the track) fully
+* forward (the drawing: "1.2K"). PROVISIONAL: where the wheel's back stop falls on the pot; rlmod, the load
+* past the wheel: FILTER MODULATION on, R52 33k into the filter's control node (about 2k to ground
+* there: docs/circuit/filter.md), OSCILLATOR MODULATION off (board 1's input not included).
+.param rlmod=35k
+VP10 p10 0 10
+VN10 n10 0 -10
+VOSC3 osc3 0 input osc3
+VNZ nz 0 input noise
+* --- front panel: R23, R24 24k and MODULATION MIX R3 25k (a = OSC 3 end, pin 3; b = noise end, pin 4)
+R23 osc3 m3 24k
+R24 nz m4 24k
+P3 m3 0 m4 25k modmix
+* --- board 3: R64, R62 43k into the summing node; R60 91k feedback from Q7's collector
+R64 m3 sj 43k
+R62 m4 sj 43k
+R60 out sj 91k
+Q18 p10 sj tail 2N3392
+Q17 q17c 0 tail 2N3392
+R54 tail n10 43k
+R42 p10 q17c 6.2k
+R38 q17c c14a 390
+C14 c14a 0 0.022u
+Q7 out q17c p10 2N4058
+R30 out n10 10k
+R57 out mod 1k
+* --- left-hand controller: MODULATION R1402 between the line (wiper) and ground (CCW end)
+P1402 mod mod 0 1.41k modwheel j0.316/0.99/0.99
+RLMOD mod 0 {rlmod}
+.control modmix 0
+.control modwheel 1
+.output out out
+.output mod mod
+.output sj sj

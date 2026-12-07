@@ -1,0 +1,94 @@
+* Semiconductor models for the Minimoog netlists (DC equations only: the solver has no charge
+* storage, and no RB/RE/RC or IKF, so ohmic drops and high-current roll-off are not modelled). Each
+* fitted to its data sheet (private/minimoog/docs/datasheets/; downloads listed in SOURCES.md there):
+* the sheet's 25 C typicals (or the geometric middle of a min-max range where it gives no typical)
+* come out of these equations at the solver's nominal 27 C. The reasoning per type, the figures and
+* the fit's results against them: docs/circuit/semiconductors.md. Types as the schematics name them.
+*
+* --- TI chip N21 (TIS94-TIS99, A5T3391/A5T3392 all "use chip N21"): one die sold in beta selections.
+* TIS97 (ladder, buffer, VCA, A-440, pre-amp; TI 1973 pp. 4-518/519): h_FE 340 typ and h_fe 440 typ
+* at 5 V, 100 uA fix BF and ISE (NE 1.5 assumed, as SPICE's default): h_FE rises with current, so
+* h_fe > h_FE; V_BE 0.45-0.65 V there (no typ): IS for the middle, 0.55 V. y_fe 3.8 mmho at 100 uA
+* is g_m for NF 1. VAF 70: the sheet's h_oe 11 umho is all base feedback, (1 + h_fe) h_re / h_ie =
+* 441 x 30e-4 / 115k = 11.5 umho (the 1 kHz reactance of C_cb, 4 pF), not the Early effect, so it
+* does not give VAF ("9 V" would be that misreading); taken from the TIS99 (same die, h_oe minus its
+* base-feedback part at 10 mA: 370 V at h_FE 125) scaled inversely with beta, h_FE x V_A about
+* 35000 V for this die: 65 V at the TIS97's 535 (1 mA). BR not on the sheet (none saturates).
+* Fit: V_BE 0.550 V, h_FE 340, h_fe 440 at 100 uA; h_FE 98 / 190 / 535 at 1 uA / 10 uA / 1 mA.
+.model TIS97 NPN(IS=5.47e-14 BF=1005 BR=4 NF=1 NR=1 VAF=70 ISE=1.40e-13 NE=1.5)
+* 2N3392 (TI A5T3392 pp. 4-206/207, the plug-in replacement, chip N21): h_FE 150-300 at 4.5 V,
+* 2 mA: BF for the middle, 212; IS and ISE the TIS97's (same die; the sheet has no V_BE); VAF 170 by
+* the same h_FE x V_A as the TIS97. Fit: h_FE 212, h_fe 224 (sheet 150-500), V_BE 0.629 V at 2 mA.
+.model 2N3392 NPN(IS=5.47e-14 BF=247 BR=4 NF=1 NR=1 VAF=170 ISE=1.40e-13 NE=1.5)
+*
+* --- TI TIS92 (NPN, chip N24) / TIS93 (PNP, chip P20), TI 1973 pp. 4-516/517: V_BE 0.77 / 0.76 V
+* typ, h_FE 160 typ at 2 V, 50 mA; V_CE(sat) 0.04 / 0.06 V typ at 50 mA / 5 mA. One IS for both
+* (0.765 V at 50 mA, each sheet typ within 5 mV): the Minimoog uses them as matched complementary
+* pairs (Fig. 9-11 note 3: Q26/Q28 within 3 mV at 20 mA; the keyboard's Q11/Q9), so their V_BEs
+* cancel. BF for h_FE 160; BR from V_CE(sat) without RC (a lower bound: 3.26 / 1.30). VAF 100 and
+* no ISE: no figure on the sheet. Fit: V_BE 0.664 V at 1 mA (no RE/RB: the ohmic part of the
+* 50 mA figure counts as junction, so this may be ~20-40 mV high).
+.model TIS92 NPN(IS=7.05e-15 BF=158 BR=3.26 NF=1 NR=1 VAF=100)
+.model TIS93 PNP(IS=7.05e-15 BF=158 BR=1.30 NF=1 NR=1 VAF=100)
+* 2N4402 (TI pp. 4-340/341, "uses chip P20", the TIS93's die): h_FE 50-150 at 2 V, 150 mA: BF
+* for the middle, 87 (min 30 at 1 mA, 50 at 10 mA: met); the rest the TIS93's. Fit: V_BE(sat)
+* 0.80 V at 150/15 mA (sheet 0.75-0.95), V_CE(sat) 0.06 V (sheet max 0.4).
+.model 2N4402 PNP(IS=7.05e-15 BF=85.6 BR=1.30 NF=1 NR=1 VAF=100)
+* 2N3415 (GE, 500 mA; Central Semiconductor 2N3414-17 sheet): h_FE 180-540 at 4.5 V, 2 mA: BF for
+* the middle, 312. No V_BE, BR or Early figure: IS and BR the TIS92's (the same 25-40 V, 400-500 mA
+* epoxy class), VAF 100. Fit: V_BE(sat) 0.77 V, V_CE(sat) 0.05 V at 50/3 mA (sheet max 0.85, 0.3).
+.model 2N3415 NPN(IS=7.05e-15 BF=300 BR=3.26 NF=1 NR=1 VAF=100)
+*
+* --- 2N4058 (PNP, TI pp. 4-311/312, chip P18; JEDEC min-max only): h_FE 100-400 and h_fe 100-550
+* at 5 V, 100 uA: BF and ISE for the middles, 200 and 235 (NE 1.5). V_BE -0.5 to -1 V at 1 mA is no
+* help: IS for 0.65 V there, an estimate (a low-level die smaller than the TIS93's). VAF 80, BR 4:
+* typical small-signal PNP values, nothing on the sheet. Fit: h_FE 132 / 199 / 261 at 10 uA /
+* 100 uA / 1 mA.
+.model 2N4058 PNP(IS=1.155e-14 BF=339 BR=4 NF=1 NR=1 VAF=80 ISE=5.49e-14 NE=1.5)
+*
+* --- CA3046 array NPN (Intersil 2001; SG3821 on dwg 08-001, the same array): V_BE 0.715 V typ at
+* I_E 1 mA, 3 V; h_FE 54 / 100 typ at 10 uA / 1 mA, h_fe 110 typ at 1 mA fix BF, ISE and NE
+* together. VAF 99: h_oe 15.6 umho less its base-feedback part (1 + h_fe) h_re / h_ie = 5.7 umho
+* at 1 mA, 3 V. BR 0.1: an integrated NPN's (the sheet's V_CE(sat) 0.23 V at 10/1 mA is mostly RC,
+* which the solver lacks; this gives 0.12 V). Fit: V_BE 0.715 V at 1 mA (0.775 at 10 mA: sheet
+* 0.800, its ohmic part missing); h_FE 34 / 54 / 77 / 100 / 118 at 1 uA ... 10 mA (sheet 100 at
+* 10 mA: no IKF).
+.model CA3046 NPN(IS=9.55e-16 BF=144 BR=0.1 NF=1 NR=1 VAF=99 ISE=7.50e-15 NE=1.39)
+*
+* --- JFETs (Siliconix 1977 FET Data Book; JEDEC min-max only), Shichman-Hodges.
+* E402 (monolithic dual N-JFET; the LS3954 / 2N3954 of dwg 08-001 has the same ranges): least
+* squares in log over the middles of I_DSS 0.5-5 mA, g_fs 1-4 mS (V_GS 0) and 0.6-1.6 mS (200 uA),
+* V_GS(off) -1 to -4.5 V, V_GS -0.2 to -4 V at 200 uA. LAMBDA 0.01: g_os 1.7 umho at 200 uA (max
+* 10). Fit: I_DSS 1.66 mA, g_fs 2.15 / 0.75 mS, V_GS -1.00 V at 200 uA. Gate IS: typical.
+.model E402 NJF(VTO=-1.54 BETA=0.583m LAMBDA=0.01 IS=1e-14 N=1)
+* 2N4303 (N-JFET): I_DSS 4-10 mA, g_fs >= 2 mS, g_os <= 50 umho (20 V, V_GS 0), V_GS(off) at most
+* -6 V (no minimum on this sheet): VTO -3.5 V (the middle of the -2 to -6 V usually quoted), BETA
+* for I_DSS 6.3 mA (the middle), LAMBDA for half the g_os limit. Fit: g_fs 3.6 mS; V_GS -1.04 V at
+* 3 mA, 10 V.
+.model 2N4303 NJF(VTO=-3.5 BETA=0.478m LAMBDA=0.004 IS=1e-14 N=1)
+*
+* --- Diodes.
+* 1N914 (Vishay 1N914 Fig. 1, 25 C, digitised): least squares within 2.7 mV over 2 uA-100 mA:
+* 0.608 V at 1 mA, 0.727 V at 10 mA (sheet max 1 V), 0.874 V at 100 mA. Also the stand-in for the
+* SG3246 (filter CR3/CR4: a Silicon General house diode, no sheet found).
+.model 1N914 D(IS=5.26e-9 N=1.934 RS=0.356)
+* 1N458A (low-leakage silicon; CL1 its alternate): NTE's 1N456A-1N459A sheet gives only V_F <=
+* 1.0 V at 100 mA and BV >= 150 V; no curve found: the 1N914's numbers, which meet it (0.87 V at
+* 100 mA; reverse current IS, 5 nA).
+.model 1N458A D(IS=5.26e-9 N=1.934 RS=0.356)
+* 1N4004 (Vishay 1N4001-1N4007 Fig. 4, 25 C, digitised): least squares within 3.6 mV over
+* 12 mA-1.3 A: 0.62 V at 10 mA, 0.90 V at 1 A (sheet max 1.1). Below 10 mA an extrapolation: 0.50 V
+* at 1 mA, 0.37 V at 100 uA (Diodes Inc.'s curve runs about 0.08 V higher at 10 mA).
+.model 1N4004 D(IS=9.34e-8 N=2.07 RS=0.036)
+* 1N34A (germanium point contact; MCC sheet): V_F <= 1.0 V at 5 mA, I_R <= 30 uA at 10 V. No curve
+* found: IS 0.2 uA and N 1.45 typical of germanium (0.17 V at 20 uA), RS 59 ohm so that 1 V
+* passes 10 mA (twice the sheet's minimum). The reverse leakage is not in the model (contour.cir's
+* RLK10 carries it).
+.model 1N34A D(IS=2e-7 N=1.45 RS=59)
+*
+* --- Op-amps (X elements: in+ in- out opamp gbw gain vsat sr).
+* 741 (TI uA741, SLOS094: A_VD 200 V/mV typ, slew rate 0.5 V/us typ, rise time 0.3 us at unity
+* gain, so f_T about 1 MHz; V_OM +-14 V typ into 10k from +-15 V, as the sheet's revision history
+* gives the classic figure): a single pole at 1 MHz, gain 2e5, clipping 1 V inside the rails (+-9 V
+* on the Minimoog's +-10 V), slewing at 0.5 V/us.
+.param gbw741=1meg gain741=2e5 vsat741=9 sr741=0.5

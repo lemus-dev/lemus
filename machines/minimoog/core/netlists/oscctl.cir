@@ -1,0 +1,144 @@
+* MINIMOOG MODEL D OSCILLATOR BOARD (old board, below serial 10175): the control path of each
+* oscillator as the instrument runs it, from oscold.cir (the transcription: docs/circuit/osc-old.md):
+* the -5 V and -4 V references, the panel's RANGE string and the octave buffer, and per oscillator
+* its summer, scale divider, exponential converter and reference loop. The core (C1, the FET-input
+* amplifier, the Schmitt trigger and Q10's reset) and the waveshapers are a block model (core/vco.*)
+* characterised from oscold.cir in ngspice: Qa's collector is the core's ramp, a source here, and
+* its current is the output.
+* Inputs: bend (4A), tune (5A), kbd (6A), mod (7A), ext (8A); ramp1 (the oscillator's C1 voltage);
+* frq (oscillator 2's FREQUENCY knob, 12A); o8 (oscillator 3's IC8 output, below); nb10 (the -10
+* V rail); nz (noise and drift at IC1's + input).
+* Outputs: ia1, the drop across RSENSE1 (1 ohm): Qa's current in amperes; rng (14A), sj1, o1 probes.
+* Controls: rng32 ... rnglo (OSC 1 RANGE, SW3: close one); link (oscillator 3's OSC. 3 CONTROL, SW2
+* B: 1 on, always 1 on oscillators 1 and 2); trimmers frq (R11), scl (R8), oct (R168),
+* set by the calibration (tools/service; oscold.cir's values in brackets: frq 0.544, scl 0.282,
+* oct 0.364).
+.param gbw741=1meg gain741=2e5 vsat741=9
+.param r20=1k
+VB10 b10 0 10
+* the -10 V rail, an input: -10 V and the regulator's noise, the same on all three oscillators
+VNB10 nb10 0 input nb10
+VBEND bend 0 input bend
+VTUNE tune 0 input tune
+VKBD kbd 0 input kbd
+VMOD mod 0 input mod
+VEXT ext 0 input ext
+VRAMP1 ramp1 0 input ramp1
+* Oscillator 2's FREQUENCY knob (12A, the panel's R4P 5K from +10 V over R35P 5.1K to ground) into
+* its summer's + input (IC4 pin 3, where R94 1K comes from -5 V) through R95 220K, with R87 91K from
+* there to -10 V (Fig. 9-3: the R95/R87 line crosses IC4's summing-node line with no dot and turns
+* down into pin 3; R87's foot is the -10 V line; 08-001 agrees). At 7.09 V on 12A the + input is
+* at -5 V; a higher 12A lowers the pitch (the knob's clockwise end is its R35P end). Absent (1e12)
+* on oscillators 1 and 3.
+* Oscillator 3's FREQUENCY knob reaches its summing node from IC8 (a 741 summer of the knob's
+* wiper, Fig. 9-3; docs/model.md, "Oscillators") through R143 51.1K 1 %: IC8's output is an input
+* here (board.cpp computes it from the knob and OSC. 3 CONTROL). Absent (1e12) on oscillators 1 and 2.
+.param r95=1e12 r87=1e12 r143=1e12
+VFRQ frqin 0 input frq
+R95 frqin p1 {r95}
+R87 p1 nb10 {r87}
+VO8 o8 0 input o8
+R143 o8 sj1 {r143}
+* --- -5 V reference (shared by the three oscillators): R177/R173 halve -10 V into IC9; IC9 drives
+* Q38 (emitter follower, collector at ground), whose emitter is -5V OUT (17A); the harness takes it
+* to the top of the RANGE string and back as -5 SENSE (18A, R178 into IC9's - input) and -5V IN
+* (19A, the board's -5 V bus). The three pins are one node here (the harness has no resistance).
+R177 0 p9 10k
+R173 p9 nb10 10k
+C13 p9 0 27u
+R178 m5 n9 5.1k
+X9 p9 n9 o9 opamp {gbw741} {gain741} {vsat741}
+R167 o9 q38b 4.7k
+Q38 0 q38b m5 2N3392
+* --- the RANGE string (panel, Fig. 9-17; one string for SW3, SW4 and SW5; P marks the panel's
+* designators, which repeat the board's): R25-R28 1K (matched to 0.1 %) and R29 4.75K from -5 V
+* down, R59 90.9 across the whole string (old boards only: cut on later units, Fig. 9-16), its
+* foot (OCTAVE ADJ) to 20A, then R169 68.1 and R168 25 WW to -10 V.
+* R168 sets the string's current: about 0.29 V a step, one octave through R43 15K.
+R25P m5 t5 1k
+R26P t5 t4 1k
+R27P t4 t3 1k
+R28P t3 t2 1k
+R29P t2 t1 4.75k
+R59P m5 t1 90.9
+R169 t1 a168 68.1
+* R168 25 WW (the octave range trimmer) as a rheostat: (1 - oct) x 25
+P168 a168 nb10 nb10 25 oct
+* SW3 (OSC 1 RANGE): lug 6 2', 5 4', 4 8', 3 16', 2 32', 1 LO; the wiper into board 6's IC1 (741
+* follower, Fig. 8-6; added from about serial 5000 and retrofitted, osc-old.md) whose output is 14A
+S3A m5 wip rng2
+S3B t5 wip rng4
+S3C t4 wip rng8
+S3D t3 wip rng16
+S3E t2 wip rng32
+S3F t1 wip rnglo
+* (stands for the follower's input: holds the wiper while the switch is between lugs)
+RWIP wip m5 100meg
+X61 wip rng rng opamp {gbw741} {gain741} {vsat741}
+* --- -4 V reference (shared): R166 from -10 V, R174 to ground, C14
+R166 nb10 m4 6.2k
+R174 m4 0 3.9k
+C14 m4 0 0.12u
+* --- IC1, the summer: inverting, its + input at -5 V through R10, feedback R20 (1K T.C.), V+ at
+* ground and V- at -10 V. R11 + R37 to -10 V set the frequency; R42 from Qc's emitter is the
+* high-end positive feedback.
+* The bend, tune, keyboard, mod and ext inputs and R11 + R37 meet on a bus (node sum). Oscillators 1
+* and 2 tie it to the summing node; oscillator 3's leaves the board at 16A "OSC 3 SUM" and comes
+* back at 15A "OSC 3 CONTROL SW" (IC6's pin 2) through the panel's OSC. 3 CONTROL (SW2 lugs 5 and
+* 6): off, the bus is cut off, and with it the keyboard, bend, mod, ext, TUNE and the frequency
+* trimmer (Fig. 9-3: R108's foot runs up to the -10 V line; R179 RNG, R142 and R143 stay on pin 2).
+R12 bend sum 150k
+R21 tune sum 560k
+R27 kbd sum 51.1k
+R32 mod sum 51.1k
+R38 ext sum 51.1k
+SLINK sum sj1 link
+R43 rng sj1 15k
+* R11 1K WW (the oscillator's RANGE trimmer) as a rheostat: (1 - frq) x 1K
+P11 sum r11b r11b 1k frq
+R37 r11b nb10 11.8k
+R42 qce sj1 160k
+R20 sj1 o1 {r20}
+R10 p1 m5 1k
+* nz, in series with IC1's + input: the 741's input noise and the oscillator's slow drift (13.5 uV
+* is a cent; docs/model.md, "Oscillators' noise and drift")
+VNZ p1n p1 input nz
+X1 p1n sj1 o1 opamp {gbw741} {gain741} {vsat741}
+* the scale divider R9 33, R8 100 WW, R19 1K from IC1's output to -5 V: R8's wiper is Qb's base
+R9 o1 r9b 33
+* R8 100 WW (SCALE), its wiper on Qb's base: scl is the wiper's share of the track from R19's end
+P8 r9b qb r8b 100 scl
+R19 r8b m5 1k
+* --- IC2 (CA3046): Qa (base pin 4 at -5 V through R7, collector pin 5 into C1), Qb (base pin 2,
+* collector pin 1), emitters joined (pin 3) on Qc (pins 14/12/13), the tail. IC3 holds Qb's
+* collector (R50 39K from ground) at -4 V: Qb runs 103 uA, Qa 103 uA * exp((V_qab - V_qb) / V_T).
+R7 qab m5 100
+C2 qab qb 100p
+* Qa's collector is the core's charging node: here a source at the core's ramp voltage behind a
+* 1 ohm sense resistor, whose drop is Qa's current (the core: board.cpp, Vco)
+QA ia1 qab e2 CA3046
+RSENSE1 ia1 ramp1 1
+QB qbc qb e2 CA3046
+QC e2 qcb qce CA3046
+R50 0 qbc 39k
+X3 qbc m4 o3 opamp {gbw741} {gain741} {vsat741}
+R69 o3 qcb 15k
+* R78 2K with the RC network 65-032 across it (220 ohms + .01, the dash-dot box): compensation
+R78 qcb nb10 2k
+R78C qcb rcn 220
+C78 rcn nb10 0.01u
+R79 qce nb10 1k
+.control frq 0.544
+.control scl 0.282
+.control oct 0.364
+.control link 1
+.control rng32 0
+.control rng16 0
+.control rng8 1
+.control rng4 0
+.control rng2 0
+.control rnglo 0
+.output ia1 ia1 ramp1
+.output rng rng
+.output sj1 sj1
+.output o1 o1
