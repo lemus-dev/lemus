@@ -164,6 +164,20 @@ Player::Player(juce::AudioPluginFormatManager &formats, const Scene &scene, cons
 	}
 	for (const auto &c : scene.controllers)
 		m_events.push_back({int64_t(std::llround(c.at * spb)), juce::MidiMessage::controllerEvent(m_source.channel, c.cc, c.value)});
+	// The pitch wheel: each point, and between two that differ a move every 2 ms.
+	const auto wheel = [this](double v) {
+		return juce::MidiMessage::pitchWheel(m_source.channel, juce::jlimit(0, 16383, int(std::lround(8192 + v * 8191))));
+	};
+	for (size_t i = 0; i < scene.bend.size(); ++i) {
+		const auto [t0, v0] = scene.bend[i];
+		m_events.push_back({int64_t(std::llround(t0 * spb)), wheel(v0)});
+		if (i + 1 < scene.bend.size() && scene.bend[i + 1].second != v0) {
+			const auto [t1, v1] = scene.bend[i + 1];
+			const int64_t a = std::llround(t0 * spb), b = std::llround(t1 * spb), step = juce::jmax<int64_t>(1, int64_t(scene.rate * 0.002));
+			for (int64_t t = a + step; t < b; t += step)
+				m_events.push_back({t, wheel(v0 + (v1 - v0) * double(t - a) / double(b - a))});
+		}
+	}
 	std::vector<std::pair<int64_t, juce::MidiMessage>> programs;
 	for (const auto &p : scene.programs) {
 		const auto t = int64_t(std::llround(p.at * spb));
@@ -177,7 +191,7 @@ Player::Player(juce::AudioPluginFormatManager &formats, const Scene &scene, cons
 	const auto rank = [](const juce::MidiMessage &m) {
 		if (m.isProgramChange() || (m.isController() && (m.getControllerNumber() == 0 || m.getControllerNumber() == 32)))
 			return 0;
-		return m.isController() ? 1 : 2;
+		return m.isController() || m.isPitchWheel() ? 1 : 2; // the wheel with the controllers, before the notes
 	};
 	std::stable_sort(m_events.begin(), m_events.end(), [&scene, &rank](const auto &a, const auto &b) {
 		if (a.first != b.first)

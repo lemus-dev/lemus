@@ -710,6 +710,9 @@ private:
 			y += text("It's running without its " + first.what + ": " + first.without + ". Lemus ships no ROMs; it uses your own dump.", mono(13.0f),
 			          col::inkSoft) +
 			     14;
+		} else if (m_info.roms.empty()) {
+			y += text("Artwork", mono(15.0f, true), col::ink) + 6;
+			y += text("Lemus ships no brand artwork: the " + m_info.name + " uses yours, from your ROM folder.", mono(13.0f), col::inkSoft) + 14;
 		} else {
 			y += text("ROMs", mono(15.0f, true), col::ink) + 6;
 			y += text("Lemus ships no ROMs and no brand artwork: the " + m_info.name + " uses yours, from your ROM folder.", mono(13.0f), col::inkSoft) + 14;
@@ -1705,11 +1708,14 @@ public:
 		addAndMakeVisible(m_about);
 		m_state.onClick = [this] { showState(); };
 		addAndMakeVisible(m_state);
-		// ROMs: the ROM folder, the machine's ROMs and its artwork. While it runs without an optional
-		// ROM, the same pill offers to add it, in the warning colour.
+		// ROMs: the ROM folder, the machine's ROMs and its artwork ("Artwork" on a machine that takes
+		// no ROM). While it runs without an optional ROM, the same pill offers to add it, in the
+		// warning colour.
 		m_roms.onClick = [this] { showRoms(); };
 		addChildComponent(m_roms);
 		m_roms.setVisible(!m_info.roms.empty() || m_info.artwork.name.isNotEmpty());
+		if (m_info.roms.empty())
+			m_roms.setButtonText("Artwork");
 		if (!m_without.empty()) {
 			m_roms.setButtonText("Add " + m_without.front().what + utf8("\xe2\x80\xa6"));
 			m_roms.setStyle(Pill::Kind::Outline, col::warn);

@@ -204,6 +204,17 @@ void XpanderProcessor::setPowered(bool on)
 
 void XpanderProcessor::feedMidi(xpander::Machine &m, const juce::MidiMessage &msg)
 {
+	// System exclusive not Oberheim's (nor a universal identity request) stays out of the firmware:
+	// Logic and GarageBand send an instrument a master fine tuning and a MIDI tuning dump (about 420
+	// bytes) at each Play, and at MIDI's 0.32 ms a byte through the UART it held the first notes back
+	// about 130 ms (RULES.md; tests/plugin.cpp). The firmware ignores them.
+	if (msg.isSysEx()) {
+		const auto *s = msg.getSysExData();
+		const int n = msg.getSysExDataSize();
+		const bool identity = n == 4 && s[0] == 0x7e && s[2] == 0x06 && s[3] == 0x01;
+		if (!identity && (n < 1 || s[0] != 0x10))
+			return;
+	}
 	const auto *d = msg.getRawData();
 	for (int i = 0; i < msg.getRawDataSize(); ++i)
 		m.main().midiIn(d[i]);

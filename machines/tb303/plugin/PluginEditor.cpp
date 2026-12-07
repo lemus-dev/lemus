@@ -49,7 +49,7 @@ void TB303Editor::runSnapshotIfAsked()
 		m_view.setServiceTrim(args[step + 1].getIntValue());
 	const bool ringTest = args.contains("--service-test");
 	if (ringTest) {
-		// TM3's step as the notes set it up: the scope should time the unit's 2.5 ms ring on TP6.
+		// TM3's step as the notes set it up: the scope should time the unit's 2 ms ring on TP6.
 		m_view.setService(true);
 		m_view.setServiceTrim(2);
 		for (const auto &[id, v] : {std::pair<const char *, float>{"cutoff", 0.5f}, {"resonance", 1.0f}, {"envmod", 0.0f}, {"decay", 0.0f}, {"accent", 0.0f}})

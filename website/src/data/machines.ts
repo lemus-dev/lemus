@@ -661,6 +661,18 @@ export const machines: Machine[] = [
     release: { version: '0.1.0', tag: 'al-drums-16b-v0.1.0', stage: 'beta', mac: 'al-drums-16b-0.1.0-mac.pkg', windows: 'al-drums-16b-0.1.0-windows.zip', linux: 'al-drums-16b-0.1.0-linux.tar.gz' },
     changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
   },
+  {
+    slug: 'ro-drums-606',
+    emulates: 'Roland TR-606 Drumatix',
+    year: 1981,
+    type: 'drum machine',
+    status: 'working',
+    withoutRom: 'voice',
+    keywords: 'tr606 tr-606 606 drumatix roland drum machine drums analog sequencer upd650c 1981',
+    nav: true,
+    release: { version: '0.1.0', tag: 'ro-drums-606-v0.1.0', stage: 'beta', mac: 'ro-drums-606-0.1.0-mac.pkg', windows: 'ro-drums-606-0.1.0-windows.zip', linux: 'ro-drums-606-0.1.0-linux.tar.gz' },
+    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
+  },
 ];
 
 // True if version a is newer than b, number by number (0.10.0 is newer than 0.9.1).

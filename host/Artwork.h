@@ -101,6 +101,7 @@ public:
 			++k;
 		const auto &image = m_levels[k];
 		juce::Graphics::ScopedSaveState s(g);
+		g.setOpacity(1.0f); // an image takes the current colour's opacity: a panel's last translucent fill
 		g.setImageResamplingQuality(juce::Graphics::highResamplingQuality);
 		g.drawImageTransformed(image,
 		                       juce::AffineTransform::scale(m_content.getWidth() / float(image.getWidth()), m_content.getHeight() / float(image.getHeight()))

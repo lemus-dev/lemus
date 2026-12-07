@@ -563,6 +563,39 @@
         }
       ]
     },
+    "ro-drums-606": {
+      "machine": "tr606",
+      "roms": [
+        {
+          "name": "d650c-128.ic4",
+          "size": 2048,
+          "sha1": "ae605ce2b95adc2e0bacde3cd7ed0f39ac88b981",
+          "crc32": "eee88f80",
+          "what": "CPU ROM",
+          "optional": true,
+          "without": "voices only, played from MIDI, no sequencer"
+        }
+      ],
+      "artwork": "tr606.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "Roland logo"
+        },
+        {
+          "id": "name",
+          "label": "Drumatix"
+        },
+        {
+          "id": "model",
+          "label": "TR-606"
+        },
+        {
+          "id": "tagline",
+          "label": "Computer Controlled"
+        }
+      ]
+    },
     "ro-drums-808": {
       "machine": "tr808",
       "roms": [

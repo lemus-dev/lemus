@@ -86,8 +86,8 @@ cutoffs and the static tests' log-spectral distance.
 
 **Service trimmers.** The plugin's SERVICE view turns the six trimmers, each as a rotation
 (0-1, a linear track) wired so clockwise raises what the service notes measure with it
-(`core/trims.h`). Their defaults are the unit: every adjustment on spec, TM3 at 2.5 ms, the slow end
-of the tolerance (model 1's fitted unit's; model 2's fits 2.65 ms).
+(`core/trims.h`). Their defaults are the unit: every adjustment on spec; TM3 at the notes' 2.0 ms
+(model 1: 2.5 ms, the slow end of the tolerance, its fitted unit's; model 2's fits 2.65 ms).
 
 | Trimmer | In the circuit | The model | Travel |
 |---|---|---|---|
@@ -113,7 +113,8 @@ square), TP6 (the VCF output, AC), TP1 (the tempo clock) and TP2 (the interrupt 
 0.15 ms). It triggers on the saw's reset (TP6 too), TP1's rise or TP2's fall, and times what the
 notes ask: the period, the octave between the last two notes held an octave apart, A, or the
 ring on TP6 (the median period between rising zero crossings after the reset, high-passed at
-200 Hz, as `tools/service/check.py` does): 2.57 ms at the unit's 2.5 ms trim.
+200 Hz, as `tools/service/check.py` does): 1.99 ms at the factory's 2.0 ms trim (model 1's 2.5 ms:
+2.57).
 
 **Loop stability.** The fit also rejects any calibration that is unstable over a long run.
 Q21's r_π sets C25/C27's corner: about 86 Hz with the service-notes values. A high β or a low
@@ -306,7 +307,7 @@ The clips have no published patterns or knob settings except three accent tests
 (`private/reference/shootout/index.md`), so they are used for behaviour rather than sample matching.
 
 - Resonant peak at CUT OFF 60 %, RES 100 %: ~700 Hz in the real clip, ~700 Hz in ours with the
-  service-notes calibration (Roland's software ~530 Hz, ours with the Roland calibration ~550 Hz). At CUT OFF 100 % the real unit reaches ~3.3 kHz, above both models (unit
+  service-notes calibration (Roland's software ~530 Hz, ours with the Roland calibration ~550 Hz). At CUT OFF 100 % the real unit's clip rings above both models (unit
   trim and pot tolerance).
 - Note end: the real unit drops ~25 dB within ~10 ms of gate-off and leaves a low-frequency
   step at −40 to −55 dB that decays over tens of ms. Ours has the same step (the VCA's DC shift
@@ -356,14 +357,14 @@ cutoffDialLow` ..., before the pot's own law), fitted with the unit refitted aro
 | | Model 1 | Model 2 |
 |---|---|---|
 | CUT OFF's track | 0-100 % of the turn | 18-100 % |
-| ENV MOD's | 0-100 % | 0-100 % |
+| ENV MOD's | 0-100 % | 16-90 % (from 2026-12-05, fitted on the A/B scan's measures) |
 | DECAY's | 0-100 % | 0-100 % |
 | RESONANCE's | 0-100 % | 18-90 % |
 | ACCENT's | 0-100 % | 16-84 % (both units' accents; Din Sync's notes alone: 18-82 %) |
-| CUT OFF, ENV MOD (50k A): share at mid | 21.5 % | 24.2 % |
+| CUT OFF, ENV MOD (50k A): share at mid | 21.5 % | CUT OFF 24.2 %, ENV MOD 15 % (the A law's printed share; 24.2 % to 2026-12-05) |
 | DECAY (1M A): share at mid | 14 % | 17.8 % |
-| TM3: ring at the knob's centre | 2.5 ms | 2.65 ms fitted (#275000: 2.80 ms); ships 2.5 ms |
-| Full CUT OFF | 1.35 kHz | 1.37 kHz fitted (#275000: 1.42 kHz); ships 1.46 kHz |
+| TM3: ring at the knob's centre | 2.5 ms | 2.65 ms fitted (#275000: 2.80 ms); ships 2.0 ms |
+| Full CUT OFF | 1.35 kHz | 1.37 kHz fitted (#275000: 1.42 kHz); ships 2.3 kHz |
 | The resonance loop's loss at the top of the range | none | over 1 + (I_ladder / 1.1 mA)^2 |
 | R72 (the accent sweep into the cutoff) | 100k | 86k |
 | MEG peak | 9.3 V | 9.58 V |
@@ -377,9 +378,12 @@ is fitted to Din Sync's note and grows with the ladder current, so low cutoffs k
 resonance. Both units' sweep there also starts ~2 semitones above ours.
 
 Both units' TM3 sits past the service notes' 2.5 ms limit, read at the knob's centre as the notes
-set it. The plugin ships TM3 at that limit, 2.5 ms, the filter erring high (decided 2026-12-03):
-every CUT OFF ~1 semitone above the fitted unit's, full CUT OFF 1.46 kHz. The notes' own 2.0 ms,
-tried first, put CUT OFF 5 ~5.5 semitones over #275000's and sounded too bright against it.
+set it. The plugin ships TM3 at the notes' own 2.0 ms, a unit calibrated as Roland set it (decided
+2026-12-06; from 2026-12-03 it was at the 2.5 ms limit): cutoff centre ~5 semitones above the fitted
+unit's. The measured units are older and trimmed past the limit; a well-kept unit sits brighter.
+Full CUT OFF ships at 2.3 kHz (decided 2026-12-07; a 16.3 % share at mid): each recorded unit's own
+pot, with TM3 and FULL CUT OFF dialled in to it and then set to the notes' 2.0 ms, would reach 2.03
+(Din Sync's), 2.06 (#275000's), 2.16 (ADSR Sounds'), 2.4 and 2.7 kHz, mean 2.28.
 `tb303render --unit` is the unit as fitted. Whether the dials are the pots' travel past their tracks or the knobs' scales against the
 pots isn't known; a knob's travel measured against its scale would tell.
 
@@ -453,20 +457,20 @@ The climb still gets halfway 2-3 ms sooner than the real unit's (10 / 13 ms agai
 A#2 / A#1), inside the measurement's resolution of one period.
 
 **A second unit.** acidvoice.com's accent tests (`tools/compare/acidvoice_check.py`): the first
-note of each clip holds a steady resonant peak, 702 Hz at CUT OFF 60 % and ~3.3 kHz at 100 %
-(RESONANCE 100 %, no env mod). The fitted unit gives 622 Hz (-208 cents) and 1.4 kHz (-1470
-cents): Din Sync's unit tops out much lower than acidvoice's (its cutoff sweep with everything
+note of each clip holds a steady resonant peak, 702 Hz at CUT OFF 60 % and well above the fitted
+unit's at 100 % (RESONANCE 100 %, no env mod). The fitted unit gives 622 Hz (-208 cents) and 1.4
+kHz: Din Sync's unit tops out much lower than acidvoice's (its cutoff sweep with everything
 else at 0 matches the fitted unit within 50 cents at every position, including 100 %). Whittle
 gives ~2.5 kHz as the typical stock maximum. Units spread this far; TM3 moves the whole cutoff
 law, not the top alone, so the FULL CUT OFF control (VR3 CUT OFF, under PARTS in SERVICE) sets the top,
 1.2 to 3 kHz of ring at full CUT OFF: the CUT OFF pot's share of its track at mid rotation (TM3
 holding cutoff centre) that reaches it, from a table of the model's own top against that share
 (`fullCutOffHz`), within ~1 % in the running voice. Model 1's fitted law (21.5 %) gives 1.35
-kHz; Roland's software reaches ~1.8 kHz (14.3 %), the nominal parts ~2.2 kHz (8.7 %), Whittle's
-typical ~2.5 kHz (6.4 %), 3 kHz takes ~3 %. Reaching acidvoice.com's 3.3 kHz this way takes an
-extreme law; that unit is probably trimmed brighter as well. Model 1 shipped at 2.3 kHz, a
-typical unit's; model 2 ships the fitted unit's own law at TM3 2.5 ms (1.46 kHz; the
-fitted unit 1.37, #275000 1.42). `tb303render --unit` starts from the fitted unit.
+kHz at its 2.5 ms. In model 2 at the factory's 2.0 ms: the fitted law (24.2 %) 1.85 kHz, near Roland's
+software's ~1.8; the A law's printed 15 % 2.4 kHz (the PARTS row's tick); Whittle's typical ~2.5 kHz
+takes 13.8 %, 3 kHz 8.8 %. Model 1 shipped at 2.3 kHz, a
+typical unit's; model 2 ships 2.3 kHz too, at TM3 2.0 ms (the fitted unit's own law gives 1.85 there;
+as fitted it reaches 1.37, #275000 1.42). `tb303render --unit` starts from the fitted unit.
 
 A lower share at mid steepens the whole upper half of the pot, not only its end: at 2.5 kHz,
 CUT OFF 60 % rings ~1040 Hz on acidvoice.com's "303_60" settings, where that unit's resonance

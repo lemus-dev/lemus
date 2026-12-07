@@ -31,6 +31,7 @@ export const cardClips: Record<string, { src: string; title: string }> = {
   'ko-digital-1': { src: '/media/ko-digital-1/piano.m4a', title: "Piano 8'" },
   'al-drums-16': { src: '/media/al-drums-16/demo-song.m4a', title: 'The demo song' },
   'al-drums-16b': { src: '/media/al-drums-16b/demo-song.m4a', title: 'The demo song' },
+  'ro-drums-606': { src: '/media/ro-drums-606/mambo.m4a', title: 'Mambo' },
 };
 
 // Released machines by group, oldest machine first.

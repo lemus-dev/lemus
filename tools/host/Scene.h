@@ -71,6 +71,7 @@ struct Scene {
 	                         // scenes where the level difference is what is being heard)
 	std::vector<Note> notes;
 	std::vector<Controller> controllers; // "cc": sent with the notes, before them at the same sample
+	std::vector<std::pair<double, double>> bend; // "bend": [beat, -1..1] points, the pitch wheel, linear between
 	std::vector<ProgramChange> programs; // "programs": before the controllers at the same sample
 	std::map<juce::String, juce::var> params; // generic names
 	std::vector<Automation> automation;

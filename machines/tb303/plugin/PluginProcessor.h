@@ -57,8 +57,8 @@ public:
 	// sound: a change to the model that changes the sound bumps kModelVersion and keeps the old
 	// behaviour for sessions saved with an older version. Sessions saved before there was one are 1.
 	// 2 (2026-12): the knobs against their dials, the unit refitted with them (tb303::unitCalibration),
-	// TM3 at 2.5 ms and FULL CUT OFF at the measured unit's law there, 1.46 kHz (a session saved
-	// before it keeps the 2.3 kHz it saved).
+	// TM3 at the service notes' 2.0 ms and FULL CUT OFF 2.3 kHz (a session saved before it keeps the
+	// 2.5 ms and 2.3 kHz it saved).
 	static constexpr int kModelVersion = 2;
 	static_assert(kModelVersion == tb303::kLatestModel);
 	// With SYNC, the sequencer's gate rises about 1.6 ms after the host's grid on average: the
@@ -98,14 +98,14 @@ public:
 	// Whether trimmer i (0-5) is at the factory's trim: within 1e-4 of its travel counts (a host
 	// may hand a parameter back a hair off), and gives the unit's exact value.
 	bool trimAtFactory(int i) const;
-	// The factory trims of a model: TM3 at a 2.5 ms ring, the slow end of the service notes' tolerance
-	// (model 1: its fitted unit's). From model 2 that is a little brighter than both measured units
-	// (2.65 and 2.8 ms): on the filter, err on the high side (decided 2026-12-03; 2.0 ms, tried
-	// first, put CUT OFF 5 ~5.5 semitones over #275000's).
-	static tb303::trims::Trims trimDefaults(int = kModelVersion)
+	// The factory trims of a model. Model 1: TM3 at its fitted unit's 2.5 ms ring. From model 2 the
+	// service notes' own 2.0 ms: a unit calibrated as Roland set it, brighter than both measured
+	// units (2.65 and 2.8 ms, older units trimmed past the notes' 2.5 ms limit; decided 2026-12-06,
+	// after 2.5 ms from 2026-12-03).
+	static tb303::trims::Trims trimDefaults(int model = kModelVersion)
 	{
 		tb303::trims::Trims t;
-		t.tm3 = tb303::trims::tm3For(tb303::unitCalibration(1).vcfRingHz);
+		t.tm3 = tb303::trims::tm3For(model >= 2 ? 500.0 : tb303::unitCalibration(1).vcfRingHz);
 		return t;
 	}
 
@@ -163,6 +163,17 @@ private:
 	bool m_internalRun = false;
 	bool m_powered = true; // POWER SW, on VOLUME
 	bool m_hostWasPlaying = false;
+	// SYNC: the host as the DIN sync master, and a careful one. RUN rises when the host starts; the
+	// first clock is the next 16th of the song's, and never sooner than kSyncGap of the CPU's
+	// interrupt periods after RUN, ~2.1 ms (a 303 can miss a clock that comes with RUN and start on the
+	// one after, a clock late for the whole run: docs/sequencer.md 7.3; real masters wait ~9 ms). Until
+	// then the clock line is low, as a stopped master's. So the steps fall on the song's 16ths
+	// wherever the host starts; a start right on a 16th plays its first step that gap late. Before RUN
+	// rises again it has been low for kSyncStop periods, so the firmware has seen the stop.
+	static constexpr double kSyncGap = 1.15, kSyncStop = 3;
+	bool m_syncRun = false, m_syncClock = false, m_syncPending = false;
+	int m_syncSinceRun = 0, m_syncStopLeft = 0, m_runLowSamples = 1 << 20;
+	double m_syncExpected = 0; // where the host's position should be at the next block
 	bool m_midiActive = false;
 	bool m_linesStale = false; // a session loaded the board: its lines go to the voice
 	// The host's MIDI, held back by the latency (kLatencySeconds) until it is due.

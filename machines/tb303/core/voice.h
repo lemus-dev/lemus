@@ -37,6 +37,7 @@ struct Calibration {
 	double taperAShape = 0;     // their law: 0 exponential, 1 two straight segments meeting at mid
 	double cutoffTaperMid = 0;  // CUT OFF's own share at mid when > 0 (a unit whose CUT OFF pot differs:
 	                            // with TM3 holding cutoff centre, it sets how high full CUT OFF reaches)
+	double envModTaperMid = 0;  // ENV MOD's own share at mid when > 0 (a unit whose ENV MOD pot differs)
 	double decayTaperMid = 0.15; // DECAY (1M A): the same
 	double decayTaperShape = 0;
 	double pin1ShiftV = 0;      // the BA662's I_ABC input (pin 1) against Q31's V_EB, from nominal: how deep Q31
@@ -63,8 +64,8 @@ struct Calibration {
 // TB-303 (Din Sync's reference recordings, 400 notes; tools/compare/dinsync_fit.py, docs/model.md).
 // `model` is the plugin's model version (plugin/PluginProcessor.h): a session keeps the unit it was
 // saved with. 1: as fitted 2026-10 (to 0.2.8). 2 (2026-12): the knobs against their dials. From
-// model 2 the plugin ships this unit with TM3 at 2.5 ms (its factory trims), not at the fitted ring
-// below; tb303render --unit is the unit as fitted.
+// model 2 the plugin ships this unit with TM3 at the service notes' 2.0 ms (its factory trims), not at
+// the fitted ring below; tb303render --unit is the unit as fitted.
 constexpr int kLatestModel = 2;
 inline Calibration unitCalibration(int model = kLatestModel)
 {
@@ -92,14 +93,13 @@ inline Calibration unitCalibration(int model = kLatestModel)
 	if (model >= 2) {
 		// Every knob against its dial, fitted to both measured units (docs/model.md, "The knobs
 		// against their dials"): CUT OFF's, RESONANCE's and ACCENT's tracks start ~16-18 % into the
-		// knob's turn, ENV MOD's and DECAY's at once; RESONANCE's and ACCENT's end at 90 and 84 %.
-		// Refitted with them (Din Sync's 400 notes, score 4.89 -> 3.75): CUT OFF and ENV MOD's law,
-		// DECAY's, and TM3 at a 2.65 ms ring at the knob's centre (#275000: 2.7 ms).
+		// knob's turn, DECAY's at once (ENV MOD's: below); RESONANCE's and ACCENT's end at 90 and 84 %.
+		// Refitted with them (Din Sync's 400 notes, score 4.89 -> 3.75): CUT OFF's law (and ENV MOD's
+		// until its own, below), DECAY's, and TM3 at a 2.65 ms ring at the knob's centre (#275000: 2.7 ms).
 		c.vcfRingHz = 376.7;
 		c.taperAMid = 0.2424;
 		c.decayTaperMid = 0.178;
 		c.cutoffDialLow = 0.18;
-		c.envModDialLow = 0;
 		c.resDialLow = 0.18;
 		c.resDialHigh = 0.90;
 		c.accentDialLow = 0.16;
@@ -111,14 +111,27 @@ inline Calibration unitCalibration(int model = kLatestModel)
 		c.resLossI = 1.1e-3;
 		// The accent at CUT OFF 0, too dark on all three real units: refitted with Din Sync's 400 notes
 		// and both units' accents (score 3.69 -> 3.64, the accent's brightness 13.9 -> 12.7 dB RMS):
-		// the sweep's R72 14 % under its 100k, the MEG's peak 9.58 V, ENV MOD acting from the start of
-		// its turn. What is left (its 30-120 ms, 10-18 dB dark) no part on the schematic gives.
+		// the sweep's R72 14 % under its 100k, the MEG's peak 9.58 V. What is left (its 30-120 ms, 10-18 dB dark) no part on the schematic gives.
 		c.r72Ohms = 86e3;
 		c.megPeakV = 9.583;
 		// The hiss a note carries: both units' notes hiss white, 14 dB over the recordings' floor between
 		// notes (#275000; the VCA lets it through with the note), at the same level against the note on
 		// both (within 1 dB at 2-16 kHz) with 16 nV/sqrt(Hz) at the BA662's input.
 		c.vcaNoiseNv = 16;
+		// ENV MOD against its dial, apart from CUT OFF's (Din Sync's plain notes at full RESONANCE rang 3-4.5
+		// semitones high at ENV MOD 25-50 % and every knob near half was 4-8 dB too bright at 0.6-3.2 kHz on
+		// Din Sync's and ADSR Sounds' units): fitted to the A/B scan's measures on Din Sync's and #275000's
+		// scenes, its track starts 16 % into the knob's turn and ends at 90 %, as CUT OFF's, RESONANCE's and
+		// ACCENT's do, with the A law's printed 15 % at mid.
+		c.envModTaperMid = 0.15;
+		c.envModDialLow = 0.16;
+		c.envModDialHigh = 0.90;
+		// The accent sweep at high RESONANCE, too high on both measured units with model 1's VR4-B
+		// (Din Sync's accents at RESONANCE 100 % 5.5-7.5 semitones over the recording in their first
+		// 50 ms): VR4-B back at its printed 50k and C13 20 % over its 1 uF (an electrolytic's
+		// tolerance) bring them to 2.2-4 semitones, and #275000's from 4-6.5 to 1.5-4.
+		c.vr4bOhms = 50e3;
+		c.c13UF = 1.2;
 	}
 	return c;
 }

@@ -10,6 +10,8 @@
 //   tr606plugintest [OUT_DIR]     (writes the renders as WAVs when given; TR606_QUICK=1: the stress
 //                                 run cut short)
 //   tr606plugintest --panel OUT.png [SCALE] [running|off] [service [zoomZ,X,Y] [offdefault]]   (draws the hardware view)
+//   tr606plugintest --clip OUT.wav I|II KEY[-LAST] PASSES   (a factory rhythm as a new instance plays it: the site's clips)
+//   tr606plugintest --voices OUT.wav                       (each voice from MIDI, plain then accented)
 #include "HardwareView.h"
 #include "PluginProcessor.h"
 
@@ -822,6 +824,96 @@ int panel(int argc, char **argv)
 }
 } // namespace
 
+// The site's clips, as a new instance plays them (every knob at its default, TEMPO 120 BPM, PATTERN
+// PLAY), mono 32-bit float WAVs at 48 kHz.
+// --clip: group I or II's pattern KEY, or the chain KEY-LAST (both keys pressed together), from
+// RUN/STOP round PASSES times, then stopped and left to ring out.
+int clip(int argc, char **argv)
+{
+	using P = TR606Processor;
+	juce::ScopedJuceInitialiser_GUI gui;
+	const auto rom = loadRom();
+	if (argc < 6 || rom.getSize() != 2048) {
+		std::fprintf(stderr, "tr606plugintest --clip OUT.wav I|II KEY[-LAST] PASSES (the ROM at %s)\n", TR606_ROM_PATH);
+		return 1;
+	}
+	const double rate = 48000;
+	const int group = std::string(argv[3]) == "II" ? 1 : 0;
+	int first = 0, last = 0;
+	if (std::sscanf(argv[4], "%d-%d", &first, &last) < 2)
+		last = first;
+	const int passes = std::max(1, std::atoi(argv[5]));
+	const double kDivide[4] = {4, 8, 3, 6}; // steps a quarter note, by scale
+	double pass = 0, step = 1;
+	for (const auto &f : tr606::Machine::factoryRhythms())
+		if (f.group == group && f.key + 1 >= first && f.key + 1 <= last) {
+			step = 60.0 / 120 / kDivide[f.scale - 1];
+			pass += double(f.steps.size()) * step;
+		}
+	TR606Processor p(&rom);
+	FakePlayHead ph;
+	p.setPlayHead(&ph);
+	p.prepareToPlay(rate, 512);
+	run(p, ph, 0.3, rate);
+	if (group == 1)
+		press(p, ph, P::Group, rate);
+	p.setKey(P::Step1 + first - 1, true);
+	run(p, ph, 0.05, rate);
+	p.setKey(P::Step1 + last - 1, true);
+	run(p, ph, 0.13, rate);
+	p.setKey(P::Step1 + first - 1, false);
+	p.setKey(P::Step1 + last - 1, false);
+	run(p, ph, 0.3, rate);
+	// RUN, the passes (stopped half a step before the next one's first), the tail
+	p.setKey(P::RunStop, true);
+	const auto a = run(p, ph, 0.02, rate);
+	p.setKey(P::RunStop, false);
+	const auto b = run(p, ph, pass * passes - 0.04 - step / 2, rate);
+	p.setKey(P::RunStop, true);
+	const auto c = run(p, ph, 0.02, rate);
+	p.setKey(P::RunStop, false);
+	const auto d = run(p, ph, 2.5, rate);
+	juce::AudioBuffer<float> out(1, a.getNumSamples() + b.getNumSamples() + c.getNumSamples() + d.getNumSamples());
+	int at = 0;
+	for (const auto *x : {&a, &b, &c, &d}) {
+		out.copyFrom(0, at, *x, 0, 0, x->getNumSamples());
+		at += x->getNumSamples();
+	}
+	const juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile(argv[2]);
+	save(f.getParentDirectory(), f.getFileName().toRawUTF8(), out, rate);
+	std::printf("wrote %s: %s %d-%d, %.3f s a pass, peak %.1f dBFS\n", f.getFullPathName().toRawUTF8(), group ? "II" : "I", first, last, pass,
+	            20 * std::log10(std::max(peak(out), 1e-9f)));
+	return 0;
+}
+
+// --voices: each voice from MIDI in the panel's order, plain then accented.
+int voices(int argc, char **argv)
+{
+	juce::ScopedJuceInitialiser_GUI gui;
+	const auto rom = loadRom();
+	const double rate = 48000;
+	TR606Processor p(rom.getSize() == 2048 ? &rom : nullptr);
+	FakePlayHead ph;
+	p.setPlayHead(&ph);
+	p.prepareToPlay(rate, 512);
+	run(p, ph, 0.3, rate);
+	const int notes[] = {36, 38, 43, 50, 49, 46, 42};
+	const double gaps[] = {0.6, 0.6, 0.6, 0.6, 1.3, 0.8, 0.5}; // seconds to the next hit
+	juce::MidiBuffer m;
+	double t = 0.05;
+	for (int k = 0; k < 7; ++k)
+		for (int accent = 0; accent < 2; ++accent) {
+			m.addEvent(juce::MidiMessage::noteOn(10, notes[k], juce::uint8(accent ? 127 : 64)), int(t * rate));
+			m.addEvent(juce::MidiMessage::noteOff(10, notes[k]), int((t + 0.05) * rate));
+			t += gaps[k];
+		}
+	const auto out = run(p, ph, t + 0.6, rate, &m);
+	const juce::File f = juce::File::getCurrentWorkingDirectory().getChildFile(argc > 2 ? argv[2] : "voices.wav");
+	save(f.getParentDirectory(), f.getFileName().toRawUTF8(), out, rate);
+	std::printf("wrote %s: peak %.1f dBFS\n", f.getFullPathName().toRawUTF8(), 20 * std::log10(std::max(peak(out), 1e-9f)));
+	return 0;
+}
+
 // Tools: the same MIDI beat with and without the ROM, as WAVs (romdiff-rom.wav, romdiff-voice.wav).
 int romDiff(const juce::File &dir)
 {
@@ -847,6 +939,10 @@ int main(int argc, char **argv)
 		return panel(argc, argv);
 	if (argc >= 3 && std::string(argv[1]) == "--romdiff")
 		return romDiff(juce::File::getCurrentWorkingDirectory().getChildFile(argv[2]));
+	if (argc >= 2 && std::string(argv[1]) == "--clip")
+		return clip(argc, argv);
+	if (argc >= 2 && std::string(argv[1]) == "--voices")
+		return voices(argc, argv);
 	juce::ScopedJuceInitialiser_GUI gui;
 	const juce::File dir = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]) : juce::File();
 	if (dir != juce::File())

@@ -335,7 +335,7 @@ struct Voice::Impl {
 			cutoffPot(1.0, vth3, rth3, &ra3);
 			const double iE10 = i / std::exp(std::min(v71 / kVt, 30.0));
 			const double i63 = (vth - vs) / (rth + 220e3);
-			const double raE = 10e3 + 50e3 * envModTaper(0, cal.taperAMid, cal.taperAShape) + 1;
+			const double raE = 10e3 + 50e3 * envModTaper(0, envModMid(), cal.taperAShape) + 1;
 			nodeE = nodeEFor((vth3 - (iE10 + i / 300) * rth3 - nodeE) / ra3 + iE10 + (vth - i63 * rth - nodeE) / raE +
 			                 (vs - nodeE) / 2.2e3 + i);
 		}
@@ -390,10 +390,11 @@ struct Voice::Impl {
 		return x;
 	}
 
+	double envModMid() const { return cal.envModTaperMid > 0 ? cal.envModTaperMid : cal.taperAMid; }
 	// Env-mod pot wiper Thevenin (§4.5): pin 3 = MEG, pin 1 via R61 10k to node E.
 	void envModThevenin(double knob, double vMeg, double &vth, double &rth)
 	{
-		const double t = envModTaper(knob, cal.taperAMid, cal.taperAShape);
+		const double t = envModTaper(knob, envModMid(), cal.taperAShape);
 		const double ra = 10e3 + 50e3 * t + 1;
 		const double rb = 50e3 * (1 - t) + 1;
 		vth = nodeE + (vMeg - nodeE) * ra / (ra + rb);
@@ -617,7 +618,7 @@ struct Voice::Impl {
 			const double iE10 = iRaw / std::exp(std::min(vR71 / kVt, 30.0));
 			const double iPot = iE10 + iRaw / 300;
 			const double i63 = (vth5 - vSum) / (rth5 + 220e3);
-			const double raE = 10e3 + 50e3 * envModTaper(k.envMod, cal.taperAMid, cal.taperAShape) + 1;
+			const double raE = 10e3 + 50e3 * envModTaper(k.envMod, envModMid(), cal.taperAShape) + 1;
 			const double iE9 = (vth3 - iPot * rth3 - nodeE) / ra3 + iE10 + (vth5 - i63 * rth5 - nodeE) / raE +
 			                   (vSum - nodeE) / 2.2e3 + iRaw;
 			nodeE = nodeEFor(iE9);

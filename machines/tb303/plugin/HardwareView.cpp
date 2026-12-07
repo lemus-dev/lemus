@@ -838,7 +838,7 @@ void HardwareView::drawHelp(juce::Graphics &g)
 	                           "and with the sustain pedal down every note slides: an accented slide into the same note.",
 	                           "SYNC: HOST runs the sequencer from the DAW transport (DIN sync: run + 24 ppqn clock).",
 	                           "SERVICE: the panel off. Pick a trimmer or part on the right (up/down), turn it there or on the board (left/right).",
-	                           "PARTS in SERVICE: VR3, CUT OFF's pot law: how high full CUT OFF reaches, 1.2 to 3 kHz (double-click: 1.46 kHz, the measured unit's law).",
+	                           "PARTS in SERVICE: VR3, CUT OFF's pot law: how high full CUT OFF reaches, 1.2 to 3 kHz (double-click: 2.3 kHz, as it ships).",
 	                           "Programming follows the original manual: PATTERN WRITE, pick A/B and 1-8, hold the",
 	                           "pattern key + PATTERN CLEAR, PITCH MODE to enter notes, TIME MODE for note/tie/rest.",
 	                       }),

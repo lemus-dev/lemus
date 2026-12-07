@@ -305,5 +305,5 @@ changes the sound bumps `kModelVersion` and keeps the old behaviour for old sess
 ## Rules
 
 What every plugin does the same, and the traps earlier machines fell into, are in `RULES.md`. Read it
-before phase 0 and again at the ship gate. When a fix could happen in another plugin, add a rule
-there or sharpen the one that covers it; the story goes in the machine's `docs/improvements.md`.
+before phase 0 and again at the ship gate. A fix's lesson goes in the machine's
+`docs/improvements.md`; new rules come from the maintainer.

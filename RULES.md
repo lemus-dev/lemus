@@ -2,8 +2,8 @@
 
 What every Lemus plugin does the same, and the traps earlier machines fell into. One line each:
 what to do, and the plugin that taught it. The story behind a rule is in that machine's
-`docs/improvements.md`. Read this before building or changing a plugin. When a fix could happen in
-another plugin, add a rule here or sharpen the one that covers it.
+`docs/improvements.md`. Read this before building or changing a plugin. Rules are added only when
+the project decides one; a fix's lesson goes in that machine's `docs/improvements.md`.
 
 ## Consistency
 

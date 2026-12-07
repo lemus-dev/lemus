@@ -133,6 +133,10 @@ Scene Scene::load(const juce::File &file, const Templates &templates, juce::Stri
 		for (const auto &c : *arr)
 			s.controllers.push_back({double(c.getProperty("at", 0.0)), juce::jlimit(0, 127, int(c.getProperty("cc", 1))),
 			                         juce::jlimit(0, 127, int(c.getProperty("value", 0)))});
+	if (auto *arr = json["bend"].getArray())
+		for (const auto &b : *arr)
+			if (auto *pt = b.getArray(); pt != nullptr && pt->size() >= 2)
+				s.bend.push_back({double((*pt)[0]), juce::jlimit(-1.0, 1.0, double((*pt)[1]))});
 	if (auto *arr = json["programs"].getArray())
 		for (const auto &p : *arr)
 			s.programs.push_back({double(p.getProperty("at", 0.0)), juce::jlimit(0, 127, int(p.getProperty("program", 0))),

@@ -1,0 +1,174 @@
+---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../layouts/Base.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
+import { bySlug } from '../data/machines';
+import panelShot from '../assets/ro-drums-606/panel.webp';
+import serviceShot from '../assets/ro-drums-606/service.webp';
+
+const m = bySlug('ro-drums-606');
+const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
+const service = await getImage({ src: serviceShot, format: 'webp', quality: 85 });
+// Small copies for the view thumbnails.
+const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
+const thumb = { panelShot: await small(panelShot), serviceShot: await small(serviceShot) };
+
+// Rendered by machines/tr606's tr606plugintest --clip and --voices.
+const clips = [
+  { file: 'mambo', title: 'Mambo', detail: 'pattern I-4' },
+  { file: 'disco', title: 'Disco', detail: 'pattern I-5' },
+  { file: 'bossa-nova', title: 'Bossa Nova', detail: 'pattern I-9' },
+  { file: 'rock-5-4', title: 'Rock 5/4', detail: 'pattern II-5' },
+  { file: 'voices', title: 'The seven voices', detail: 'BD to CH, each plain then accented' },
+];
+---
+<Base title="ro-drums-606 · Lemus" description="ro-drums-606 emulates the Roland TR-606 Drumatix: its original sequencer program on an emulated CPU, and every voice run as a circuit from the service notes. Free for macOS, Windows and Linux." current="ro-drums-606">
+<PluginTop machine={m}>
+<Fragment slot="data">
+<div><dt class="lbl">ROM image</dt><dd><span class="mono">d650c-128.ic4</span>, not included. Without it the voices play from MIDI, with no sequencer.</dd></div>
+<div><dt class="lbl">Outputs</dt><dd>OUTPUT, mono, the same on both sides of a stereo track</dd></div>
+<div><dt class="lbl">CPU</dt><dd>36 % of one core at 48 kHz, a busy pattern. Apple M5 Max. With nothing playing the voice board sleeps, at exact zeros.</dd></div>
+<div><dt class="lbl">SERVICE</dt><dd>The sub, main and switch boards, every part we could place where the service notes draw it, with the four trimmers and what each procedure reads. <a href="/ro-drums-606/guide#service">SERVICE in the guide</a></dd></div>
+</Fragment>
+</PluginTop>
+
+<Panel src={panel.src} thumb={thumb.panelShot} alt="ro-drums-606: the TR-606's top panel with the six level knobs, TEMPO, TRACK/INSTRUMENT, MODE, VOLUME, SCALE and the 16 step keys, its brand marks' places left blank, and the bar with SYNC and SERVICE" width={1200} height={618} caption={"The TR-606's top panel, as a new instance opens with its ROM."} views={[
+  { label: 'Inside', src: service.src, thumb: thumb.serviceShot, alt: "ro-drums-606 with SERVICE on: the TR-606's sub board, main board and switch board, their parts where the service notes draw them, and on the right the four trimmers TM1, TM2, TM3 and T1 with their readings", width: 1200, height: 618, caption: "SERVICE on the plugin's bar takes the panel off, to the three boards as the service notes draw them. The four trimmers are on the right, each with what its procedure reads." },
+]} />
+
+<section id="hear" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="ro-drums-606" tracks={clips.map((c) => ({ src: `/media/ro-drums-606/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
+<p class="note">The rhythms are sample rhythms from the owner's manual, which a new instance holds, played by the firmware four times round at 120 BPM with every knob at its default. The voices come from MIDI. We turned all of them down 4 dB together, because Rock 5/4's accented hits go over full scale as rendered.</p>
+</div>
+</section>
+
+<section id="made" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">Each voice against recordings of real units, every circuit against ngspice and the service notes' own checks.</p>
+
+<div class="numbers">
+<div class="measure">
+<div class="figure">
+<div class="big">1.0 dB</div>
+<div class="what">from a real TR-606, band by band, every voice</div>
+<div class="dim small">Alex Ball's 606, two hits of each voice lined up with ours and matched in level hit by hit. Over the third-octave bands the two are 1.0 dB apart (RMS), and no band is more than 2.2 dB off. Against Don Solaris' stock unit it's 1.3 dB.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">7 / 7</div>
+<div class="what">of the service notes' checks pass</div>
+<div class="dim small">The CPU clock, the interrupt clock, the tempo clock at FAST and at SLOW, the noise generator's 130 mV and the output level at ACCENT MIN and MAX, each against the notes' own figure and tolerance.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">0.6 %</div>
+<div class="what">or less, every voice against ngspice</div>
+<div class="dim small">Each voice, plain and accented, run on the same parts as ngspice runs them, at the rates the plugin runs them: under 0.6 % RMS of the output's range, and 4.6 % at the worst moment.</div>
+</div>
+</div>
+</div>
+
+<ol class="steps">
+<li>
+<div class="step-n">01</div>
+<div class="step">
+<h3 class="h3">The firmware</h3>
+<p class="dim">Roland's program runs unmodified on an emulated uPD650C (MAME's uCOM-4 core). MAME has only the 606's CPU and ROM, so we traced the board around them from the service notes: the two pattern RAMs and their address gate, the switch matrix, the step LEDs and the trigger and accent lines. Then we scripted the panel against the firmware until patterns, tracks, D.C., D.S. and the bar functions did what the owner's manual says. In time with a host it reports the firmware's 2.7 ms lag as latency, so the steps land on the grid.</p>
+</div>
+</li>
+<li>
+<div class="step-n">02</div>
+<div class="step">
+<h3 class="h3">Schematic and SPICE</h3>
+<p class="dim">Every circuit of the voice board went part by part from the service notes into a netlist: the trigger and accent driver, the bass drum's two resonators, the snare, the toms and their shared noise, the six-oscillator metal source and its two band-passes, the cymbal, the hats with their tempo-clocked shut-off, the noise generator and the mixer. A circuit solver, the TR-808's, runs each one sample by sample, so no voice is a hand-made approximation. It's the last revision the service notes document, serial 161000 on, with every change applied.</p>
+</div>
+</li>
+<li>
+<div class="step-n">03</div>
+<div class="step">
+<h3 class="h3">Fitted to real units</h3>
+<p class="dim">The schematic doesn't fix the metal oscillators' tuning or how far each part is off its printed value, so we fitted those to five free sample sets of real 606s, mostly Alex Ball's. His six oscillators, read off his recordings, run from 312.2 to 1108.2 Hz, and ours play them. Some fits measured closer but didn't sound it when we listened against the recordings, so we dropped those.</p>
+<div class="table-box">
+<table class="table fitted">
+<thead><tr><th scope="col">Part</th><th scope="col">Schematic value</th><th scope="col" class="fit">Fitted</th></tr></thead>
+<tbody>
+<tr><td>Snare resonator, C32 and C33</td><td class="num dim">0.027 µF</td><td class="num fit">0.0279 µF</td></tr>
+<tr><td>Hats' high-pass, C69 and C70</td><td class="num dim">0.001 µF</td><td class="num fit">0.0009 µF</td></tr>
+<tr><td>Cymbal's slow envelope, C49's leakage</td><td class="num dim">none</td><td class="num fit">2 MΩ</td></tr>
+<tr><td>Cymbal R181</td><td class="num dim">33 kΩ</td><td class="num fit">68 kΩ</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</li>
+</ol>
+</div>
+</section>
+
+<Fold id="accuracy" heading="Accuracy" summary="We know of 7 places where ours still differs from a real one." open big>
+<dl class="diffs">
+<div><dt>The metal voices' attack</dt><dd>Every real unit's cymbal and hats carry some 200-1000 Hz in their first 10-20 ms, 1 to 7 % of the hit's peak, where ours carry 0.5 %. The units spread widely here, and we haven't found where it comes from.</dd></div>
+<div><dt>The snare's tail</dt><dd>From 0.2 s one unit's snare has a slower second part, 7-15 dB over ours above 2 kHz. The other recordings end or are gated by then, and we haven't found its cause.</dd></div>
+<div><dt>The snare's accent</dt><dd>Past half way on ACCENT the snare's tone stops growing at +2.4 dB, while its snappy carries on. That's IC10, a uPC4558C from serial 159500, which can't swing below 1.5 V. The NJM2904 of earlier units reaches +6.5 dB, and one real unit, at a setting nobody stated, reads +7.2.</dd></div>
+<div><dt>The cymbal's top octave</dt><dd>It's 1 to 3 dB under Alex Ball's unit at 14-20 kHz, mostly in the first 30 ms. The one change that lifted it made the attack sound smeared, so we left it.</dd></div>
+<div><dt>Units differ</dt><dd>Ours is tuned and fitted to Alex Ball's unit. Don Solaris' unit's metal oscillators sit 4-14 % from his, so its cymbal and hats play a different chord, and the snare's snappy against its tone spreads 14 dB across the units. Ours keeps the service notes' noise trim.</dd></div>
+<div><dt>Fitted values</dt><dd>R181 in the cymbal is 68 kΩ against the printed 33, outside its tolerance. The cymbal's low band and its diode D34 are fitted too, so that its tail falls as the units' do, and we haven't found what they stand in for.</dd></div>
+<div><dt>Unchecked</dt><dd>No recording we have states its settings, so the open hat's length against TEMPO and each voice's accent follow the circuit unchecked, and TEMPO's knob law is our guess.</dd></div>
+</dl>
+<div class="not">
+<h3 class="h3">Not emulated</h3>
+<p class="dim">TRIGGER OUT, because a plugin has no jacks for its pulses, the RUN/STOP footswitch jack, DIN sync out, the headphone amplifier and battery sag. Earlier revisions aren't offered either. Before serial 148400 R226 was 330k, which tunes the cymbal's first oscillator about twice as high.</p>
+</div>
+</Fold>
+
+<RomArtwork machine={m} heading="ROM image and voice mode">
+<p>The sequencer program is Roland's, in the CPU's mask ROM, so we can't include it. With the image from MAME's tr606 set, <span class="mono">d650c-128.ic4</span>, ro-drums-606 runs it on an emulated CPU. Without it, it runs in voice mode, the same voices from MIDI with no sequencer. <a href="/ro-drums-606/guide#roms">The ROM and voice mode</a></p>
+</RomArtwork>
+
+<Changes machine={m} />
+</Base>
+
+<style>
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
+.small { font-size: 15px; }
+.mono { font-size: 0.9em; color: var(--ink); }
+
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
+.measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
+.measure + .measure { border-top: 1px solid var(--rule); }
+.figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.big { font: 700 56px/1 var(--display); font-variant-numeric: tabular-nums; }
+.what { font-weight: 500; }
+
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
+.steps > li + li { border-top: 1px solid var(--rule); }
+.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
+.step p { margin: 0; max-width: 52em; }
+.fitted { min-width: 560px; }
+.fitted .fit { color: var(--red); font-weight: 700; }
+
+.diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
+.diffs > div + div { border-top: 1px solid var(--rule); }
+.diffs > div::before { content: '≠'; grid-row: span 2; font: 700 24px/1.05 var(--mono); color: var(--red); }
+.diffs dt { font-family: var(--display); font-weight: 600; font-size: 23px; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; }
+.diffs dd { margin: 0; color: var(--ink2); font-size: 16px; }
+.not { max-width: 62em; display: flex; flex-direction: column; gap: 8px; }
+.not .h3 { font-size: 26px; letter-spacing: 0.02em; }
+.not p { margin: 0; font-size: 16px; }
+</style>

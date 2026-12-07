@@ -163,8 +163,9 @@ const juce::Rectangle<float> kTrimPanel(kIx, 262, kIw, 298);
 constexpr float kRowH = 35;
 // PARTS, under the trimmers: a rule, its heading, then the part's row.
 constexpr float kPartsRuleY = 262 + 28 + 6 * kRowH + 4, kPartRowY = kPartsRuleY + 20;
-// The printed parts' full CUT OFF (the service notes' nominal values): the PARTS row's tick.
-constexpr float kPrintedTopHz = 2200, kMeasuredTopHz = 1460; // full CUT OFF: the printed parts', the measured unit's
+// The printed part's full CUT OFF (VR3 at the A law's printed 15 % of its track at mid rotation, at
+// the factory's TM3): the PARTS row's tick.
+constexpr float kPrintedTopHz = 2400, kMeasuredTopHz = 1848; // full CUT OFF: the printed part's, the measured unit's
 
 const juce::Colour kSilk(0xffe6ece6), kOrange(0xffff8c1a), kProbe(0xfff5d742), kMeterProbe(0xffe8473a);
 const juce::Colour kInSpec(0xff46c37b);
@@ -1894,8 +1895,8 @@ void HardwareView::drawInstruments(juce::Graphics &g)
 	g.setFont(sans(10.5f));
 	g.setColour(juce::Colour(0xffaab2bd));
 	if (m_trim == kPart) // the part: what it is and how units differ in it
-		g.drawFittedText("VR3, CUT OFF FREQ's pot: its law sets how high full CUT OFF reaches. A typical unit 2.30 kHz (default), "
-		                 "the printed parts 2.2, the measured unit 1.35. TM3 keeps the centre.",
+		g.drawFittedText("VR3, CUT OFF FREQ's pot: its law sets how high full CUT OFF reaches. 2.30 kHz as it ships, "
+		                 "the printed part 2.4, the measured unit's 1.85. TM3 keeps the centre.",
 		                 juce::Rectangle<float>(kIx + 12, kScopeScreen.getBottom() + 2, kIw - 24, 38).toNearestInt(), juce::Justification::centredLeft, 3, 0.95f);
 	else
 		g.drawFittedText(juce::String(st.ref) + ": " + st.hint, juce::Rectangle<float>(kIx + 12, kScopeScreen.getBottom() + 3, kIw - 24, 30).toNearestInt(),

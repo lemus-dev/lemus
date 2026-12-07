@@ -1,0 +1,576 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shot from '../../components/Shot.astro';
+import Num from '../../components/Num.astro';
+import panel from '../../assets/ro-drums-606/panel.webp';
+import service from '../../assets/ro-drums-606/service.webp';
+
+// The plugin's view at its default size, 1200 × 618: the panel y 0–578 (4 px a millimetre), the
+// bottom bar y 578–618. The top bar is the host's, above it, and isn't in the shots.
+const base = { w: 1200, h: 618 };
+// A box in panel millimetres (machines/tr606/docs/panel.json) as view pixels, by its corners.
+const mm = (x0: number, y0: number, x1: number, y1: number) => ({ x: x0 * 4, y: y0 * 4, w: (x1 - x0) * 4, h: (y1 - y0) * 4 });
+// A box by its centre and size, as panel.json gives them.
+const box = (cx: number, cy: number, w: number, h: number) => mm(cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2);
+const at = {
+  accent: mm(77, 2.5, 99, 28.5),
+  levels: mm(99.5, 2.5, 211, 28.5),
+  tempo: mm(27, 32, 61, 68),
+  instrument: mm(66, 32, 112, 68),
+  mode: mm(118.5, 32, 174, 66),
+  volume: mm(230, 31, 278.5, 68),
+  clear: mm(6.5, 77, 35, 99.3),
+  scale: mm(35.7, 79, 50.5, 103.5),
+  func: mm(37, 102, 50.5, 121),
+  runStop: mm(6.5, 100, 35, 135),
+  steps: mm(51, 100, 263.5, 135),
+  stepKey4: box(97.19, 113.4, 9, 14),
+  group: mm(264.5, 77, 293, 99.3),
+  tap: mm(264.5, 100, 293, 135),
+  bar: { x: 8, y: 582, w: 1150, h: 32 },
+  maker: box(37.9, 20.3, 51.34, 7.77),
+  name: box(255.22, 19.31, 56.38, 7.73),
+  model: box(222.36, 49.43, 28.78, 6.48),
+  tagline: box(208.06, 57.98, 57.02, 6.7),
+};
+const upper = { x: 0, y: 0, w: 1200, h: 290 };
+const lower = { x: 0, y: 290, w: 1200, h: 288 };
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'first-start', title: 'The first start' },
+    { id: 'roms', title: 'The ROM' },
+    { id: 'voice-mode', title: 'Voice mode' },
+    { id: 'add-rom', title: 'Adding the ROM later' },
+    { id: 'factory', title: 'The sample rhythms' },
+    { id: 'artwork', title: 'Panel artwork' },
+    { id: 'first-sound', title: 'Your first sound' },
+  ] },
+  { id: 'panel', title: 'The panel at a glance', sub: [
+    { id: 'power', title: 'POWER' },
+  ] },
+  { id: 'sequencer', title: 'The sequencer', sub: [
+    { id: 'organised', title: 'How it’s organised' },
+    { id: 'mode', title: 'The MODE switch' },
+    { id: 'play', title: 'Play patterns' },
+    { id: 'write', title: 'Write a pattern' },
+    { id: 'scale', title: 'SCALE and the last step' },
+    { id: 'tracks', title: 'Tracks' },
+  ] },
+  { id: 'bars', title: 'The bars and SERVICE', sub: [
+    { id: 'top-bar', title: 'The top bar' },
+    { id: 'state', title: 'State' },
+    { id: 'bottom-bar', title: 'The bottom bar' },
+    { id: 'service', title: 'SERVICE' },
+  ] },
+  { id: 'midi', title: 'MIDI and your DAW', sub: [
+    { id: 'midi-notes', title: 'MIDI notes' },
+    { id: 'sync', title: 'Sync' },
+    { id: 'automation', title: 'Automation and sessions' },
+  ] },
+  { id: 'keyboard', title: 'Keyboard and mouse', sub: [
+    { id: 'keys', title: 'Computer keys' },
+    { id: 'mouse', title: 'Mouse' },
+  ] },
+];
+---
+<Base title="ro-drums-606 user guide · Lemus" description="How to use ro-drums-606: the ROM and voice mode, the owner's manual's sample rhythms, panel artwork, writing and playing patterns and tracks on the 606's own sequencer, POWER, SERVICE, MIDI and DAW sync." current="ro-drums-606">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/ro-drums-606">ro-drums-606</a> / User guide</nav>
+<h1><span class="nowrap">ro-drums-606</span> user guide</h1>
+<p class="lede">ro-drums-606 runs the 606's own sequencer program, so what you know from a 606 applies here, and the owner's manual's procedures work as it describes them. This guide covers what the plugin adds or leaves out, with a short version of the sequencer. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+
+<h3 id="first-start">The first start</h3>
+<p>The sequencer program is in the mask ROM of the 606's CPU. It's Roland's, so we can't include it, and the first time ro-drums-606 starts without it, it asks how to carry on.</p>
+<ul>
+<li><span class="k">I have the ROM</span> (Locate ROM…) takes the ROM image, a zip holding it such as MAME's tr606.zip, or a folder. It checks a file and copies it into the ROM folder, and a folder becomes the ROM folder. The full 606 starts straight away, with your settings kept.</li>
+<li><span class="k">Use voice mode</span> carries on without it.</li>
+</ul>
+<p>The prompt doesn't come back unless the ROM goes missing after ro-drums-606 has run with it. In voice mode the top bar keeps <span class="k">Add CPU ROM…</span>.</p>
+
+<h3 id="roms">The ROM</h3>
+<p>One optional image, from MAME's tr606 set, found by checksum anywhere in the <a href="/support#rom">ROM folder</a>.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">What</th><th scope="col">Without it</th></tr></thead>
+<tbody>
+<tr><td class="mono">d650c-128.ic4</td><td>The sequencer program, the uPD650C-128 CPU's mask ROM (IC4, 2 KB)</td><td><a href="#voice-mode">Voice mode</a></td></tr>
+</tbody>
+</table>
+</div>
+<div class="card">
+<div class="label">The ROM Lemus looks for</div>
+<p class="mono">d650c-128.ic4 · 2,048 bytes · CRC eee88f80<br>SHA1 ae605ce2b95adc2e0bacde3cd7ed0f39ac88b981</p>
+</div>
+
+<h3 id="voice-mode">Voice mode</h3>
+<p>Without the ROM, ro-drums-606 is the 606's voice board, played from MIDI. It sounds the same, but nothing the CPU does is there.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">With the ROM</th><th scope="col">Voice mode</th></tr></thead>
+<tbody>
+<tr><th scope="row">Sound</th><td>The voice board</td><td>The same</td></tr>
+<tr><th scope="row">MIDI notes</th><td>Play the voices directly, and velocity 100 or more accents</td><td>The same</td></tr>
+<tr><th scope="row">Knobs, controllers, automation</th><td>Yes</td><td>Yes</td></tr>
+<tr><th scope="row">Sequencer</th><td>The original firmware</td><td>None</td></tr>
+<tr><th scope="row">Panel keys and LEDs</th><td>Work as on the unit</td><td>No effect</td></tr>
+<tr><th scope="row">SYNC</th><td>Yes</td><td>No</td></tr>
+</tbody>
+</table>
+</div>
+<p>A session keeps its patterns in voice mode, and adding the ROM later switches it to the full 606 with its knobs and memory kept.</p>
+
+<h3 id="add-rom">Adding the ROM later</h3>
+<ol>
+<li>Click <span class="k">Add CPU ROM…</span> in the top bar (with the ROM in place, the same button is <span class="k">ROMs</span>).</li>
+<li>Put the ROM, or MAME's <span class="mono">tr606.zip</span>, in the folder shown, or choose your own with <span class="k">Change…</span>.</li>
+<li>Click <span class="k">Rescan</span>, and ro-drums-606 reloads with it.</li>
+</ol>
+
+<h3 id="factory">The sample rhythms</h3>
+<p>A new instance holds the sample rhythms from the owner's manual's Advanced Course, read off its step charts. The manual doesn't say a unit left the factory with them, but they give a new instance something to play. The tracks start empty.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Pattern</th><th scope="col">Group I</th><th scope="col">Group II</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>TANGO</td><td>SLOW ROCK</td></tr>
+<tr><th scope="row">2</th><td>ENKA</td><td rowspan="2">ROCK 7/4, a chain</td></tr>
+<tr><th scope="row">3</th><td>HABANERA</td></tr>
+<tr><th scope="row">4</th><td>MAMBO</td><td>SHUFFLE</td></tr>
+<tr><th scope="row">5</th><td>DISCO</td><td>ROCK 5/4</td></tr>
+<tr><th scope="row">6</th><td>ROCK'N ROLL</td><td>ROCK 5/4, the manual's second chart</td></tr>
+<tr><th scope="row">7, 8</th><td>INTRO/FILLIN, one each</td><td>ROCK, a chain</td></tr>
+<tr><th scope="row">9</th><td>BOSSA NOVA</td><td rowspan="2">ROCK, a chain</td></tr>
+<tr><th scope="row">10</th><td>BOSSA NOVA, the manual's second chart</td></tr>
+<tr><th scope="row">11, 12</th><td>ROCK, a chain</td><td>RHYTHM used over 2 scales, a chain</td></tr>
+<tr><th scope="row">13</th><td rowspan="2">ROCK, a chain</td><td>BOOGIE</td></tr>
+<tr><th scope="row">14</th><td rowspan="2">RHYTHM used over 2 scales, a chain of three</td></tr>
+<tr><th scope="row">15, 16</th><td>INTRO/FILLIN, a chain</td></tr>
+</tbody>
+</table>
+</div>
+<p>A chain plays when you press its first and last keys together. The manual has 21 rhythms in 34 patterns, and the unit holds 32, so rhythm 19's second chart is left out and BOOGIE takes the place left on II-13. State, Reset… brings them all back.</p>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The four blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={panel} base={base} alt="The panel with the four blank artwork places outlined: maker at the top left, name at the top right, model and tagline beside VOLUME" crop={upper} marks={[{ ...at.maker, n: 'maker' }, { ...at.name, n: 'name' }, { ...at.model, n: 'model' }, { ...at.tagline, n: 'tagline' }]} caption="The four places on the top panel." />
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">ro-drums-606-maker.svg or .png</td><td>Roland logo</td><td>51.3 × 7.8 mm</td></tr>
+<tr><td class="mono">ro-drums-606-name.svg or .png</td><td>Drumatix</td><td>56.4 × 7.7 mm</td></tr>
+<tr><td class="mono">ro-drums-606-model.svg or .png</td><td>TR-606</td><td>28.8 × 6.5 mm</td></tr>
+<tr><td class="mono">ro-drums-606-tagline.svg or .png</td><td>Computer Controlled</td><td>57.0 × 6.7 mm</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>The plain names (<span class="mono">maker.svg</span>…) in <span class="path">artwork/tr606/</span> or <span class="mono">artwork/tr606.zip</span> work too, and win over these.</li>
+<li>A <span class="mono">tr606.svg</span> still fills the places without a file, from its elements <span class="mono">roland</span>, <span class="mono">drumatix</span>, <span class="mono">tr606</span> and <span class="mono">computer_controlled</span>, in panel millimetres, filled in the print colour.</li>
+</ul>
+
+<h3 id="first-sound">Your first sound</h3>
+<Shot src={panel} base={base} alt="The MODE switch, SELECTOR key 4 and RUN/STOP outlined" marks={[{ ...at.mode, n: 1 }, { ...at.stepKey4, n: 2 }, { ...at.runStop, n: 3 }]} />
+<ul>
+<li><span class="k">From MIDI</span>, with or without the ROM, see <a href="#midi-notes">MIDI notes</a>.</li>
+<li><span class="k">From the sequencer</span>, with the ROM: leave MODE <Num n="1" /> on PATTERN PLAY, press key 4 <Num n="2" /> for MAMBO, then RUN/STOP <Num n="3" />.</li>
+<li>With SYNC: HOST your DAW's transport runs the 606 while it plays (<a href="#sync">Sync</a>).</li>
+</ul>
+</section>
+
+<!-- ===================================================================== -->
+<section id="panel">
+<div class="eyebrow">2</div>
+<h2>The panel at a glance</h2>
+<p>Drawn from measured photos of an original, its printed features to within about 0.3 mm of each other.</p>
+<Shot src={panel} base={base} alt="The whole ro-drums-606 view with its controls numbered 1 to 14" marks={[
+  { ...at.accent, n: 1 }, { ...at.levels, n: 2 }, { ...at.tempo, n: 3 }, { ...at.instrument, n: 4 }, { ...at.mode, n: 5 }, { ...at.volume, n: 6 },
+  { ...at.clear, n: 7 }, { ...at.scale, n: 8 }, { ...at.func, n: 9 }, { ...at.runStop, n: 10 }, { ...at.steps, n: 11 }, { ...at.group, n: 12 },
+  { ...at.tap, n: 13 }, { ...at.bar, n: 14 },
+]} />
+<dl class="legend">
+<div><dt><Num n="1" /> ACCENT</dt><dd>How much a step with AC, or a note with velocity 100 or more, raises the voices on it. 5 by default.</dd></div>
+<div><dt><Num n="2" /> The levels</dt><dd>BASS DRUM, SNARE DRUM, L.H. TOM (both toms), CYMBAL and O.C. HIHAT (both hats), 7 by default. The knobs read 0 to 10.</dd></div>
+<div><dt><Num n="3" /> TEMPO</dt><dd>About 38 to 312 BPM, 120 by default. It's ignored while the DAW plays with SYNC: HOST.</dd></div>
+<div><dt><Num n="4" /> TRACK / INSTRUMENT</dt><dd>Eight positions. In PATTERN WRITE it picks the instrument to write, or AC, the accent, and in the track modes the track.</dd></div>
+<div><dt><Num n="5" /> MODE</dt><dd>TRACK WRITE, TRACK PLAY, PATTERN PLAY and PATTERN WRITE (<a href="#mode">the MODE switch</a>). PATTERN PLAY by default.</dd></div>
+<div><dt><Num n="6" /> VOLUME</dt><dd>The output level, 7 by default. Fully anticlockwise it's POWER SW OFF (<a href="#power">POWER</a>).</dd></div>
+<div><dt><Num n="7" /> PATTERN CLEAR</dt><dd>Clears a pattern with its key in PATTERN WRITE. In the track modes it goes back to bar 1, and marks or shows the D.C. bar.</dd></div>
+<div><dt><Num n="8" /> SCALE</dt><dd>The steps a beat (<a href="#scale">SCALE and the last step</a>).</dd></div>
+<div><dt><Num n="9" /> FUNCTION</dt><dd>Stores SCALE and the last step in PATTERN WRITE, and works with bar numbers in the track modes.</dd></div>
+<div><dt><Num n="10" /> RUN/STOP</dt><dd>Starts and stops the sequencer, with the RUN LED lit while it runs. It does nothing while the DAW plays with SYNC: HOST.</dd></div>
+<div><dt><Num n="11" /> SELECTOR keys 1–16</dt><dd>The patterns in PATTERN PLAY, the steps in PATTERN WRITE, and the bar numbers printed under them (1 to 9, 0, 100, 200, DEL and INS) with FUNCTION. Their LEDs show the pattern, the steps or the step playing.</dd></div>
+<div><dt><Num n="12" /> PATTERN GROUP</dt><dd>Group I or II, the LEDs showing which. In the track modes it marks or shows the D.S. bar.</dd></div>
+<div><dt><Num n="13" /> TAP</dt><dd>Writes the instrument at the running step in PATTERN WRITE, writes the bar and moves on in TRACK WRITE (WRITE/NEXT), and starts the pattern again from step 1 in PATTERN PLAY (STEP RESET).</dd></div>
+<div><dt><Num n="14" /> Bottom bar</dt><dd>SYNC, SERVICE, the status line and ? (<a href="#bottom-bar">the bottom bar</a>).</dd></div>
+</dl>
+
+<h3 id="power">POWER</h3>
+<p>The 606's power switch is on VOLUME <Num n="6" />, at its fully anticlockwise end. Off, the 606 is silent and dark, and the CPU, the clock, RUN/STOP and MIDI are dead, while its memory stays as the battery keeps it. Turning VOLUME up switches it on, and the CPU starts from reset, stopped.</p>
+<p>A new instance starts switched on. VOLUME is saved with a session, so a session saved switched off opens switched off.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="sequencer">
+<div class="eyebrow">3</div>
+<h2>The sequencer</h2>
+<p>This is the short version. The owner's manual has the rest, and we checked its procedures against the firmware one by one.</p>
+
+<h3 id="organised">How it's organised</h3>
+<ul>
+<li><span class="k">32 patterns</span>, 16 in each PATTERN GROUP. A pattern is 1 to 16 steps at one of four scales.</li>
+<li><span class="k">8 tracks</span>, each a list of patterns by bar, with a D.C. bar (the end) and a D.S. bar (the sign). A track holds 64 bars, and a longer one runs on into the next track's memory. Track 8 goes up to 256.</li>
+<li><span class="k">The memory</span> is saved with the session. State, Reset… makes a new instance with the <a href="#factory">sample rhythms</a>.</li>
+</ul>
+
+<h3 id="mode">The MODE switch</h3>
+<Shot src={panel} base={base} alt="TRACK / INSTRUMENT and MODE outlined" crop={upper} marks={[{ ...at.instrument, n: 1 }, { ...at.mode, n: 2 }]} />
+<dl class="legend">
+<div><dt>PATTERN PLAY</dt><dd>Plays patterns and chains: <a href="#play">Play patterns</a>.</dd></div>
+<div><dt>PATTERN WRITE</dt><dd>Writes them: <a href="#write">Write a pattern</a>.</dd></div>
+<div><dt>TRACK WRITE</dt><dd>Writes a track, bar by bar, from the patterns: <a href="#tracks">Tracks</a>.</dd></div>
+<div><dt>TRACK PLAY</dt><dd>Plays the track that TRACK / INSTRUMENT <Num n="1" /> picks.</dd></div>
+</dl>
+
+<h3 id="play">Play patterns</h3>
+<ol>
+<li>Set MODE to PATTERN PLAY.</li>
+<li>Press PATTERN GROUP for group I or II.</li>
+<li>Press a SELECTOR key for its pattern, or two together for the chain from the first to the last.</li>
+<li>Press RUN/STOP.</li>
+</ol>
+<p>While it runs, TAP starts the pattern again from step 1.</p>
+
+<h3 id="write">Write a pattern</h3>
+<Shot src={panel} base={base} alt="PATTERN CLEAR, SCALE, FUNCTION, RUN/STOP, the SELECTOR keys and TAP outlined" crop={lower} marks={[{ ...at.clear, n: 1 }, { ...at.scale, n: 2 }, { ...at.func, n: 3 }, { ...at.runStop, n: 4 }, { ...at.steps, n: 5 }, { ...at.tap, n: 6 }]} />
+<ol>
+<li>Stopped, set MODE to PATTERN WRITE and press the SELECTOR key of the pattern to write.</li>
+<li>To clear it, hold that key and press PATTERN CLEAR <Num n="1" />.</li>
+<li>Press RUN/STOP <Num n="4" />, set SCALE <Num n="2" /> and press FUNCTION <Num n="3" />. Hold FUNCTION and press the key of the last step.</li>
+<li>Pick an instrument with TRACK / INSTRUMENT and press the steps it plays <Num n="5" />, or press TAP <Num n="6" /> in time as it runs. AC writes the accent, which raises every voice on its step.</li>
+</ol>
+<p>PATTERN CLEAR leaves the pattern's scale and last step as they were, until FUNCTION sets new ones.</p>
+
+<h3 id="scale">SCALE and the last step</h3>
+<p>SCALE is how many steps make a beat, and the note values printed above the keys show it.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">SCALE</th><th scope="col">Steps a beat</th><th scope="col">A step</th></tr></thead>
+<tbody>
+<tr><th scope="row">1</th><td>4</td><td>A 16th note</td></tr>
+<tr><th scope="row">2</th><td>8</td><td>A 32nd note</td></tr>
+<tr><th scope="row">3</th><td>3</td><td>An 8th-note triplet</td></tr>
+<tr><th scope="row">4</th><td>6</td><td>A 16th-note triplet</td></tr>
+</tbody>
+</table>
+</div>
+<p>In PATTERN WRITE, running, FUNCTION stores the SCALE setting and lights the first step of each beat, and the key pressed while it's held is the last step.</p>
+
+<h3 id="tracks">Tracks</h3>
+<ul>
+<li><span class="k">TRACK WRITE</span>, stopped: PATTERN CLEAR goes back to bar 1, TAP moves on a bar, and PATTERN GROUP picks the track's group (one a track).</li>
+<li><span class="k">TRACK WRITE</span>, running: the bar repeats, and a SELECTOR key (or two, for a chain) picks the pattern that takes over at the end of it. TAP (WRITE/NEXT) writes what's playing and moves on by its length. PATTERN CLEAR or PATTERN GROUP before TAP makes the bar the D.C. or the D.S. bar.</li>
+<li><span class="k">TRACK PLAY</span> plays from bar 1 to the D.C. bar and round again. TAP jumps to the D.S. bar once the bar playing ends.</li>
+<li><span class="k">FUNCTION</span>, held in the track modes, shows the bar on the step LEDs, the hundreds and tens lit and the units flashing. Stopped, it takes a bar number from the keys, and RUN/STOP plays from there. In TRACK WRITE, with a bar picked, FUNCTION with key 15 (DEL) takes the bar out and with key 16 (INS) doubles it.</li>
+</ul>
+</section>
+
+<!-- ===================================================================== -->
+<section id="bars">
+<div class="eyebrow">4</div>
+<h2>The bars and SERVICE</h2>
+
+<h3 id="top-bar">The top bar</h3>
+<ul>
+<li><span class="k">BETA</span> after the name means this version is a beta. About shows the version.</li>
+<li><span class="k">VOICE MODE</span>, with a line saying what's missing, shows while ro-drums-606 runs without its ROM.</li>
+<li><span class="k">ROMs</span> shows the ROM folder, the ROM and the <a href="#artwork">artwork</a>, with their full paths, and Show, Change… and Rescan for the folder. In voice mode it reads <span class="k">Add CPU ROM…</span> (<a href="#add-rom">Adding the ROM later</a>).</li>
+<li><span class="k">State</span> is below, in <a href="#state">State</a>.</li>
+<li><span class="k">About</span> shows the version, the ROM folder and artwork in use, the <a href="/support#updates">update check</a>, and links to this guide, the site and the forum. A newer version shows as a button in the bar.</li>
+</ul>
+
+<h3 id="state">State</h3>
+<ul>
+<li><span class="k">Save to file…</span> saves the instance: the knobs and switches, the whole CPU board with its pattern and track memory, and SERVICE's trimmers.</li>
+<li><span class="k">Load from file…</span> loads one. The standalone app's Options menu saves and loads the same files.</li>
+<li><span class="k">Reset…</span> makes it a new instance, with the sample rhythms and every control at its default.</li>
+</ul>
+
+<h3 id="bottom-bar">The bottom bar</h3>
+<Shot src={panel} base={base} alt="The bottom bar with SYNC, SERVICE, the status line, the voices sounding and ? outlined" crop={{ x: 0, y: 572, w: 1200, h: 46 }} marks={[{ x: 10, y: 585, w: 110, h: 26, n: 1 }, { x: 128, y: 585, w: 82, h: 26, n: 2 }, { x: 220, y: 585, w: 400, h: 26, n: 3 }, { x: 968, y: 585, w: 140, h: 26, n: 4 }, { x: 1120, y: 585, w: 34, h: 26, n: 5 }]} />
+<dl class="legend">
+<div><dt><Num n="1" /> SYNC</dt><dd>OFF runs the 606 on its own clock, and HOST runs it from your DAW's transport (<a href="#sync">Sync</a>).</dd></div>
+<div><dt><Num n="2" /> SERVICE</dt><dd>Takes the top panel off to show the boards. A dot on it means a trimmer is off the factory's trim (<a href="#service">SERVICE</a>).</dd></div>
+<div><dt><Num n="3" /> Status line</dt><dd>STOP, RUN or HOST, the tempo and the MODE position, or POWER OFF, or voice mode, or a key held by a right-click. In SERVICE it names the part under the pointer, with its value.</dd></div>
+<div><dt><Num n="4" /> The voices</dt><dd>BD, SD, TOM, CY and HH, each shown while its section is sounding.</dd></div>
+<div><dt><Num n="5" /> ?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
+</dl>
+
+<h3 id="service">SERVICE: the boards and the trimmers</h3>
+<Shot src={service} base={base} alt="SERVICE: the sub board at the top, the main board under it, the switch board in front, and on the right the four trimmers with their readings" marks={[{ x: 52, y: 7, w: 786, h: 120, n: 1 }, { x: 52, y: 130, w: 786, h: 306, n: 2 }, { x: 52, y: 441, w: 786, h: 130, n: 3 }, { x: 905, y: 9, w: 287, h: 157, n: 4 }]} caption="SERVICE as it opens." />
+<p>The top panel comes off, and the sub board <Num n="1" />, the main board <Num n="2" /> and the switch board <Num n="3" /> are laid out as the service notes' component-side drawing has them. Every part we could place from that drawing sits where it's drawn, as the part it is, and the rest are left out rather than guessed. The boards are plain, because we haven't traced their copper from the drawing and no photo of a real board shows a printed legend. The knobs stay on their pots and the keys on their switches, and they work as on the panel while the LEDs run. The wheel or a pinch zooms, a drag moves, and a double-click shows it all again.</p>
+<p>The trimmers <Num n="4" /> are the four of the service notes' adjustment, each with what its procedure reads. Drag one on its board or along its row, with shift for finer steps, or use the wheel. A double-click puts it back to the factory's trim, the tick in its row. They're saved with the session, and State, Reset… puts them back too.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Trimmer</th><th scope="col">Sets</th><th scope="col">Test point</th><th scope="col">The notes</th></tr></thead>
+<tbody>
+<tr><th scope="row">TM1 INT CLOCK</th><td>The CPU's interrupt clock</td><td>TP2</td><td>1.8 ms a cycle</td></tr>
+<tr><th scope="row">TM2 TEMPO CLOCK</th><td>The tempo clock, so TEMPO's range</td><td>TP3, TEMPO at FAST</td><td>8 ms a cycle</td></tr>
+<tr><th scope="row">TM3 NOISE GENERATOR</th><td>The noise's level, in the snare's snappy and the toms</td><td>TP</td><td>130 mV rms</td></tr>
+<tr><th scope="row">T1 CPU CLOCK</th><td>The CPU's clock</td><td>TP1</td><td>2.2 µs a cycle</td></tr>
+</tbody>
+</table>
+</div>
+<p>Nobody gives T1's reach, so we took it as 10 % either way. Where TM1's factory trim falls on its track depends on its chip's thresholds, so we put it in the middle.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="midi">
+<div class="eyebrow">5</div>
+<h2>MIDI and your DAW</h2>
+
+<h3 id="midi-notes">MIDI notes</h3>
+<p>The 606 has no MIDI, so Lemus adds it. Notes play the voices directly, alongside the sequencer, with or without the ROM, on the General MIDI drum notes. The plugin sends no MIDI.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Voice</th><th scope="col">Notes</th></tr></thead>
+<tbody>
+<tr><td>BD</td><td>36, 35</td></tr>
+<tr><td>SD</td><td>38, 37, 40</td></tr>
+<tr><td>LT</td><td>43, 41, 45</td></tr>
+<tr><td>HT</td><td>50, 47, 48</td></tr>
+<tr><td>CY</td><td>49, 51, 52, 55, 57, 59</td></tr>
+<tr><td>OH</td><td>46</td></tr>
+<tr><td>CH</td><td>42, 44</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li>Velocity 100 or more adds the accent, at ACCENT's level. Note-offs are ignored, and any channel works.</li>
+<li>Notes in the same sample share one trigger, as voices on one step do.</li>
+<li>Control change 7 moves VOLUME, and at 0 it switches the 606 off, as VOLUME's end does.</li>
+</ul>
+
+<h3 id="sync">Sync</h3>
+<ul>
+<li><span class="k">SYNC: OFF</span> (the default): RUN/STOP and TEMPO run the 606's own clock.</li>
+<li><span class="k">SYNC: HOST</span>: while the DAW plays, its transport is the 606's DIN sync input, run and a 24 ppqn clock. The 606 starts with the transport and follows its tempo. RUN/STOP does nothing while it plays, and when the DAW stops the 606 stops, and RUN/STOP runs it on its own clock again.</li>
+<li>The pattern starts where the DAW starts, because the 606 has no song position.</li>
+<li>The firmware's steps come 2.1 to 3.3 ms after its clock. ro-drums-606 reports 2.7 ms as its latency and holds MIDI notes back as much, so the DAW lines both up with its grid.</li>
+<li>The open hat's length follows TEMPO even when synced, as on the unit, where the tempo clock times its shut-off.</li>
+</ul>
+
+<h3 id="automation">Automation and sessions</h3>
+<p>These parameters can be automated, in this order: Accent, Bass Drum, Snare Drum, L/H Tom, Cymbal, O/C Hihat, Volume, Tempo, Mode, Track / Instrument, Scale and Sync to Host.</p>
+<p>A session saves every parameter, the whole CPU board with its memory, and SERVICE's trimmers, and the 606 carries on from there when the session opens.</p>
+<p>With nothing playing the voice board sleeps, at exact zeros, while the CPU board runs on, so the sequencer and the LEDs carry on. ro-drums-606 reports an endless tail, so a DAW that suspends quiet plugins keeps running its sequencer.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="keyboard">
+<div class="eyebrow">6</div>
+<h2>Keyboard and mouse</h2>
+
+<h3 id="keys">Computer keys</h3>
+<p>Click the panel first. Keys stay down while held, so PATTERN CLEAR or FUNCTION with a SELECTOR key works. Letters, numbers and punctuation go by place, as on a US keyboard, so on a German (QWERTZ) or French (AZERTY) keyboard you press the key in the same place.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Keys</th><th scope="col">Panel</th></tr></thead>
+<tbody>
+<tr><td class="mono">1 2 3 4 5 6 7 8</td><td>SELECTOR keys 1 to 8</td></tr>
+<tr><td class="mono">Q W E R T Y U I</td><td>SELECTOR keys 9 to 16</td></tr>
+<tr><td class="mono">Z X C V B N M ,</td><td>TRACK / INSTRUMENT 1 to 8: AC, BD, SD, LT, HT, CY, OH, CH</td></tr>
+<tr><td class="mono">F</td><td>FUNCTION</td></tr>
+<tr><td class="mono">G</td><td>PATTERN GROUP</td></tr>
+<tr><td class="mono">Backspace, Delete</td><td>PATTERN CLEAR</td></tr>
+<tr><td class="mono">Return</td><td>TAP</td></tr>
+<tr><td class="mono">F1 F2 F3 F4</td><td>MODE: TRACK WRITE, TRACK PLAY, PATTERN PLAY, PATTERN WRITE</td></tr>
+<tr><td class="mono">F5 F6 F7 F8</td><td>SCALE 1 to 4</td></tr>
+<tr><td class="mono">Space</td><td>RUN/STOP in the standalone app (in a DAW, Space is the DAW's)</td></tr>
+<tr><td class="mono">?</td><td>The key list</td></tr>
+<tr><td class="mono">Escape</td><td>Closes the key list and lets go of every key</td></tr>
+</tbody>
+</table>
+</div>
+<p>Some DAWs keep letter keys for themselves.</p>
+
+<h3 id="mouse">Mouse</h3>
+<ul>
+<li><span class="k">Knobs and TEMPO</span>: drag up or down, with shift for finer steps, or use the wheel. A double-click resets one, and hovering shows the value.</li>
+<li><span class="k">The rotary switches</span> (TRACK / INSTRUMENT and MODE): click a position's dot, click the knob for the next position (right-click for the one before), or drag or use the wheel.</li>
+<li><span class="k">SCALE</span>: click or drag to a position, or use the wheel.</li>
+<li><span class="k">Keys</span> stay down while the button is. A right-click (ctrl-click on a Mac) holds one down until it's clicked again, and the status line names it, though RUN/STOP doesn't hold. Escape lets go of them all.</li>
+<li><span class="k">Window</span>: drag the bottom-right corner to resize it.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.card { border: 2px solid var(--ink); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

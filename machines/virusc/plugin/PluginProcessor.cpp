@@ -385,6 +385,17 @@ void VirusCProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 		}
 		for (; event != midi.end() && (*event).samplePosition <= s; ++event) {
 			const auto msg = (*event).getMessage();
+			// System exclusive not Access's (00 20 33, nor a universal identity request) stays out of
+			// the firmware: Logic and GarageBand send an instrument a master fine tuning and a MIDI
+			// tuning dump (about 420 bytes) at each Play, and at MIDI's 0.32 ms a byte it held the
+			// first notes back about 130 ms (RULES.md; tests/plugin.cpp). The firmware ignores them.
+			if (msg.isSysEx()) {
+				const auto *s = msg.getSysExData();
+				const int len = msg.getSysExDataSize();
+				const bool identity = len == 4 && s[0] == 0x7e && s[2] == 0x06 && s[3] == 0x01;
+				if (!identity && !(len >= 3 && s[0] == 0x00 && s[1] == 0x20 && s[2] == 0x33))
+					continue;
+			}
 			const auto *data = msg.getRawData();
 			for (int b = 0; b < msg.getRawDataSize(); ++b)
 				m.midiIn(data[b]);

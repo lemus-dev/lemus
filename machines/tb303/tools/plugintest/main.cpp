@@ -133,12 +133,328 @@ juce::MemoryBlock cleared()
 	return m;
 }
 
+// --synclab: every step of a 16-step pattern against the host's grid in SYNC, for hosts that behave in
+// different ways. The plugin is run in blocks of 8 samples for the gate's time, with the position a host
+// of block size `block` would give it: its own at the block's start, extrapolated inside the block as the
+// plugin does. Prints, per scenario, each step's lag behind the song's 16ths (less the reported latency).
+struct LabRise {
+	double t;  // seconds since the scenario's first block
+	int note;  // the pitch the step plays: which step it is
+	double song; // the song position (quarters) at t less the latency
+};
+struct LabHost {
+	double rate = 48000, bpm = 125;
+	int block = 512;
+	std::function<double(int64_t)> songAt;                     // true song position at a sample since the start
+	std::function<double(int64_t)> bpmAt = nullptr;            // the tempo at a block's start (default: bpm)
+	std::function<double(int64_t)> jitter = nullptr;           // added to the position reported at a block's start
+	std::function<bool(int64_t)> suspended = nullptr;          // the host doesn't call the plugin for this block
+};
+std::vector<LabRise> labRun(TB303Processor &p, FakePlayHead &ph, const LabHost &h, double seconds)
+{
+	std::vector<LabRise> rises;
+	juce::AudioBuffer<float> buf(2, 8);
+	const double L = p.getLatencySamples() / h.rate;
+	bool last = p.snapshot().lines.gate;
+	ph.playing = true;
+	for (int64_t s0 = 0; s0 < int64_t(seconds * h.rate); s0 += h.block) {
+		if (h.suspended && h.suspended(s0))
+			continue;
+		const double tempo = h.bpmAt ? h.bpmAt(s0) : h.bpm;
+		const double at = h.songAt(s0) + (h.jitter ? h.jitter(s0) : 0.0);
+		for (int o = 0; o < h.block; o += 8) {
+			ph.bpm = tempo;
+			ph.ppq = at + o * tempo / 60.0 / h.rate;
+			juce::MidiBuffer midi;
+			buf.clear();
+			p.processBlock(buf, midi);
+			const auto lines = p.snapshot().lines;
+			if (lines.gate && !last) {
+				const double t = (s0 + o + 4) / h.rate;
+				rises.push_back({t, lines.note, h.songAt(int64_t((t - L) * h.rate))});
+			}
+			last = lines.gate;
+		}
+	}
+	ph.playing = false;
+	ph.bpm = h.bpm;
+	return rises;
+}
+// A step's lag behind the nearest 16th of the song, ms.
+double labLag(const LabRise &r, double bpm)
+{
+	const double q = r.song * 4;
+	return (q - std::round(q)) * 60.0 / bpm / 4 * 1000;
+}
+void labStop(TB303Processor &p, FakePlayHead &ph, double seconds, double rate)
+{
+	ph.playing = false;
+	juce::AudioBuffer<float> buf(2, 8);
+	for (int i = 0; i < int(seconds * rate); i += 8) {
+		juce::MidiBuffer midi;
+		buf.clear();
+		p.processBlock(buf, midi);
+	}
+}
+void labReport(const char *name, const std::vector<LabRise> &r, double bpm, double seconds, size_t skip = 1)
+{
+	double lo = 1e9, hi = -1e9, sum = 0;
+	for (size_t i = skip; i < r.size(); ++i) {
+		const double l = labLag(r[i], bpm);
+		lo = std::min(lo, l);
+		hi = std::max(hi, l);
+		sum += l;
+	}
+	const size_t n = r.size() > skip ? r.size() - skip : 0;
+	std::printf("  %-44s steps %4zu (16ths in that time %4d)  first %+7.2f ms  the rest %+6.2f mean, %+6.2f to %+6.2f\n", name, r.size(),
+	            int(seconds * bpm / 60 * 4), r.empty() ? 0.0 : labLag(r[0], bpm), n ? sum / double(n) : 0.0, n ? lo : 0.0, n ? hi : 0.0);
+}
+// A 303 with SYNC on and a pattern whose 16 steps each play another pitch (step 1: note 36).
+std::unique_ptr<TB303Processor> labMake(const juce::MemoryBlock &rom, FakePlayHead &ph, double rate)
+{
+	auto p = std::make_unique<TB303Processor>(&rom);
+	p->setPlayHead(&ph);
+	p->prepareToPlay(rate, 512);
+	p->writePattern(0, 0, 0, tb303::parsePattern("C C# D D# E F F# G G# A A# B C2 Cu C#u Du"));
+	p->params().getParameter("sync")->setValueNotifyingHost(1.0f);
+	labStop(*p, ph, 0.5, rate);
+	return p;
+}
+int syncLab(const juce::MemoryBlock &rom)
+{
+	FakePlayHead ph;
+	juce::Random rnd(303);
+	const auto make = [&](double rate) { return labMake(rom, ph, rate); };
+	const double rate = 48000;
+	auto pp = make(rate);
+	auto &p = *pp;
+	const double L = p.getLatencySamples() / rate;
+	std::printf("latency reported %.2f ms; lags are behind the song's 16ths, less the latency\n", L * 1000);
+	const auto plain = [&](double bpm, double from) { return [=](int64_t s) { return from + double(s) / rate * bpm / 60.0; }; };
+
+	std::printf("A. 40 starts at the song's start, the host stopped 0.3-0.6 s before each (block 512)\n");
+	for (int pre = 0; pre < 2; ++pre) {
+		double f0 = 1e9, f1 = -1e9, r0 = 1e9, r1 = -1e9;
+		int wrongFirst = 0;
+		for (int k = 0; k < 40; ++k) {
+			labStop(p, ph, 0.3 + 0.3 * rnd.nextDouble(), rate);
+			LabHost h;
+			h.songAt = plain(h.bpm, pre ? -L * h.bpm / 60.0 : 0.0);
+			const auto r = labRun(p, ph, h, 1.0);
+			if (r.empty() || r[0].note != 36)
+				++wrongFirst;
+			for (size_t i = 0; i < r.size(); ++i) {
+				const double l = labLag(r[i], h.bpm);
+				(i == 0 ? f0 : r0) = std::min(i == 0 ? f0 : r0, l);
+				(i == 0 ? f1 : r1) = std::max(i == 0 ? f1 : r1, l);
+			}
+		}
+		std::printf("  %-44s first step %+6.2f to %+6.2f ms, the rest %+6.2f to %+6.2f; starts not on step 1: %d\n",
+		            pre ? "the host pre-rolls by the latency" : "the host starts at 0 exactly", f0, f1, r0, r1, wrongFirst);
+	}
+
+	std::printf("B. starts inside the song (block 512)\n");
+	for (double from : {16.0, 16.25, 17.0, 16.1, 17.37, 18.5}) {
+		labStop(p, ph, 0.4, rate);
+		LabHost h;
+		h.songAt = plain(h.bpm, from);
+		const auto r = labRun(p, ph, h, 4.0);
+		char name[64];
+		std::snprintf(name, sizeof name, "from quarter %.2f (first note %d)", from, r.empty() ? -1 : r[0].note);
+		labReport(name, r, h.bpm, 4.0);
+	}
+
+	std::printf("C. two minutes without stopping\n");
+	for (const auto &[bpm, block] : {std::pair<double, int>{125.0, 512}, {126.37, 512}, {140.0, 64}, {96.5, 1024}, {174.0, 2048}}) {
+		labStop(p, ph, 0.4, rate);
+		LabHost h;
+		h.bpm = bpm;
+		h.block = block;
+		h.songAt = plain(bpm, 0);
+		const auto r = labRun(p, ph, h, 120.0);
+		char name[64];
+		std::snprintf(name, sizeof name, "%.2f BPM, block %d", bpm, block);
+		labReport(name, r, bpm, 120.0);
+	}
+	{
+		auto p44 = make(44100);
+		LabHost h;
+		h.rate = 44100;
+		h.block = 440; // not a multiple of 8 x anything a clock is
+		h.songAt = [](int64_t s) { return double(s) / 44100 * 125 / 60.0; };
+		labReport("125 BPM, 44.1 kHz, block 440", labRun(*p44, ph, h, 120.0), 125, 120.0);
+		p.setPlayHead(&ph);
+	}
+
+	std::printf("D. the host's position a few samples out at each block (60 s)\n");
+	for (double samples : {1.0, 3.0, 10.0}) {
+		labStop(p, ph, 0.4, rate);
+		LabHost h;
+		h.songAt = plain(h.bpm, 0);
+		h.jitter = [&, samples](int64_t) { return (rnd.nextDouble() * 2 - 1) * samples / rate * 125 / 60.0; };
+		char name[64];
+		std::snprintf(name, sizeof name, "within %.0f samples", samples);
+		labReport(name, labRun(p, ph, h, 60.0), h.bpm, 60.0);
+	}
+
+	std::printf("E. a tempo ramp, 120 to 132 BPM over 20 s and back (block 512)\n");
+	{
+		labStop(p, ph, 0.4, rate);
+		LabHost h;
+		const auto tempo = [=](int64_t s) {
+			const double t = double(s) / rate;
+			return t < 20 ? 120 + 12 * t / 20 : t < 40 ? 132 - 12 * (t - 20) / 20 : 120.0;
+		};
+		h.bpmAt = tempo;
+		h.songAt = [=](int64_t s) { // the integral of the tempo
+			const double t = double(s) / rate;
+			const auto ramp = [](double a, double b, double x, double d) { return (a * x + (b - a) * x * x / (2 * d)) / 60.0; };
+			return t < 20 ? ramp(120, 132, t, 20) : t < 40 ? ramp(120, 132, 20, 20) + ramp(132, 120, t - 20, 20) : ramp(120, 132, 20, 20) + ramp(132, 120, 20, 20) + (t - 40) * 2.0;
+		};
+		const auto r = labRun(p, ph, h, 50.0);
+		double lo = 1e9, hi = -1e9;
+		for (size_t i = 1; i < r.size(); ++i) {
+			const double q = r[i].song * 4, l = (q - std::round(q)) * 60.0 / 126 / 4 * 1000;
+			lo = std::min(lo, l);
+			hi = std::max(hi, l);
+		}
+		std::printf("  %-44s steps %4zu (16ths in that time %4d)  lag %+6.2f to %+6.2f ms; the last step is 16th %d of the song\n", "", r.size(),
+		            int(h.songAt(int64_t(50.0 * rate)) * 4), lo, hi, r.empty() ? -1 : int(std::lround(r.back().song * 4)));
+	}
+
+	std::printf("F. a loop the host doesn't split its blocks at (block 512, 40 s)\n");
+	for (double len : {4.0, 8.0, 2.0, 3.5}) {
+		labStop(p, ph, 0.4, rate);
+		LabHost h;
+		h.songAt = [=](int64_t s) { return 16 + std::fmod(double(s) / rate * 125 / 60.0, len); };
+		const auto r = labRun(p, ph, h, 40.0);
+		// Is each bar's first 16th still the pattern's first step?
+		int off = 0, firsts = 0;
+		for (const auto &x : r)
+			if (std::abs(std::fmod(x.song - 16 + 1e-3, 4.0)) < 0.01) {
+				++firsts;
+				if (x.note != 36)
+					++off;
+			}
+		char name[96];
+		std::snprintf(name, sizeof name, "%.1f quarters long; step 1 not on a bar's first 16th %d of %d", len, off, firsts);
+		labReport(name, r, h.bpm, 40.0);
+	}
+
+	std::printf("H. 40 starts at each end of TM2 (the firmware's polling, 1.08 and 2.52 ms)\n");
+	for (float tm2 : {0.0f, 1.0f}) {
+		p.params().getParameter("tm2")->setValueNotifyingHost(tm2);
+		double f1 = -1e9, r0 = 1e9, r1 = -1e9;
+		for (int k = 0; k < 40; ++k) {
+			labStop(p, ph, 0.3 + 0.3 * rnd.nextDouble(), rate);
+			LabHost h;
+			h.songAt = plain(h.bpm, 0);
+			const auto r = labRun(p, ph, h, 1.0);
+			for (size_t i = 0; i < r.size(); ++i) {
+				const double l = labLag(r[i], h.bpm);
+				if (i == 0)
+					f1 = std::max(f1, l);
+				else
+					r0 = std::min(r0, l), r1 = std::max(r1, l);
+			}
+		}
+		std::printf("  TM2 %.0f: first step up to %+6.2f ms, the rest %+6.2f to %+6.2f\n", tm2, f1, r0, r1);
+	}
+	p.params().getParameter("tm2")->setValueNotifyingHost(p.params().getParameter("tm2")->getDefaultValue());
+
+	std::printf("G. the host stops calling the plugin for a while with the transport running (as a host that suspends it)\n");
+	for (double gap : {0.37, 1.0, 2.5}) {
+		labStop(p, ph, 0.4, rate);
+		LabHost h;
+		h.songAt = plain(h.bpm, 0);
+		h.suspended = [=](int64_t s) { const double t = double(s) / rate; return t >= 4.0 && t < 4.0 + gap; };
+		const auto r = labRun(p, ph, h, 10.0);
+		// After the gap: which step plays on the bar's first 16th?
+		int note = -1;
+		double lo = 1e9, hi = -1e9;
+		for (const auto &x : r)
+			if (x.t > 4.0 + gap + 0.2) {
+				if (note < 0 && std::abs(std::fmod(x.song + 1e-3, 4.0)) < 0.01)
+					note = x.note;
+				lo = std::min(lo, labLag(x, h.bpm));
+				hi = std::max(hi, labLag(x, h.bpm));
+			}
+		std::printf("  a gap of %.2f s: afterwards a bar's first 16th plays note %d (36 is step 1), lags %+6.2f to %+6.2f ms\n", gap, note, lo, hi);
+	}
+	return 0;
+}
+
 int failures = 0;
 void check(bool ok, const char *what)
 {
 	std::printf("%s  %s\n", ok ? "ok  " : "FAIL", what);
 	if (!ok)
 		++failures;
+}
+
+// SYNC against a host, as hosts start, move and pause (the cases of --synclab that failed before the
+// plugin became a careful DIN master: PluginProcessor.h, kSyncGapSeconds).
+void syncChecks(const juce::MemoryBlock &rom)
+{
+	FakePlayHead ph;
+	juce::Random rnd(606);
+	const double rate = 48000, bpm = 125;
+	auto pp = labMake(rom, ph, rate);
+	auto &p = *pp;
+	const auto from = [=](double q) { return [=](int64_t s) { return q + double(s) / rate * bpm / 60.0; }; };
+	{
+		// A 303 can miss a clock that comes with RUN and start on the next one, a clock late for the
+		// whole run: about every other start did, the internal clock's phase deciding.
+		double firstHi = -1e9, lo = 1e9, hi = -1e9;
+		int notStep1 = 0, steps = 0;
+		for (int k = 0; k < 12; ++k) {
+			labStop(p, ph, 0.3 + 0.3 * rnd.nextDouble(), rate);
+			LabHost h;
+			h.songAt = from(0);
+			const auto r = labRun(p, ph, h, 0.7);
+			notStep1 += r.empty() || r[0].note != 36 ? 1 : 0;
+			for (size_t i = 0; i < r.size(); ++i, ++steps) {
+				const double l = labLag(r[i], bpm);
+				if (i == 0)
+					firstHi = std::max(firstHi, l);
+				else
+					lo = std::min(lo, l), hi = std::max(hi, l);
+			}
+		}
+		std::printf("      12 starts: the first step up to %.2f ms after its 16th, the others %.2f to %.2f ms\n", firstHi, lo, hi);
+		check(steps >= 12 * 5 && lo > -1.5 && hi < 1.5, "SYNC: after any start every step is within 1.5 ms of the host's 16ths");
+		check(notStep1 == 0 && firstHi < 5.5, "and each start plays step 1 first, within 5.5 ms of its 16th");
+	}
+	{
+		// A start between two 16ths: the pattern begins on the next one.
+		bool ok = true;
+		for (double q : {16.1, 17.37}) {
+			labStop(p, ph, 0.4, rate);
+			LabHost h;
+			h.songAt = from(q);
+			const auto r = labRun(p, ph, h, 1.5);
+			ok = ok && r.size() >= 10 && r[0].note == 36 && std::abs(r[0].song - std::ceil(q * 4) / 4) < 0.01;
+			for (const auto &x : r)
+				ok = ok && std::abs(labLag(x, bpm)) < 1.5;
+		}
+		check(ok, "a start between two 16ths begins on the next one, every step on the host's grid");
+	}
+	{
+		// The host skips ahead by something that isn't whole 16ths (a jump, or a host that stopped
+		// calling the plugin for a while): the steps come back onto the 16ths.
+		labStop(p, ph, 0.4, rate);
+		LabHost h;
+		h.songAt = from(0);
+		h.suspended = [=](int64_t s) { const double t = double(s) / rate; return t >= 1.0 && t < 1.37; };
+		bool ok = true;
+		int after = 0;
+		for (const auto &x : labRun(p, ph, h, 3.0))
+			if (x.t > 1.6) {
+				++after;
+				ok = ok && std::abs(labLag(x, bpm)) < 1.5;
+			}
+		check(ok && after >= 8, "after the host's position skips off the 16ths, the steps are back on them");
+	}
 }
 } // namespace
 
@@ -152,6 +468,8 @@ int main(int argc, char **argv)
 
 	juce::MemoryBlock rom;
 	juce::File(TB303_ROM_PATH).loadFileAsData(rom);
+	if (argc > 1 && juce::String(argv[1]) == "--synclab")
+		return syncLab(rom);
 	TB303Processor p(&rom);
 	FakePlayHead ph;
 	p.setPlayHead(&ph);
@@ -338,7 +656,7 @@ int main(int argc, char **argv)
 		check(finite, "random settings and notes stay finite and bounded");
 	}
 
-	// 6. Calibration: TM3 0.5 ms either side of the factory's ring (2.5 ms) moves the ring at cutoff
+	// 6. Calibration: TM3 0.5 ms either side of the factory's ring (2 ms) moves the ring at cutoff
 	// centre 0.5 ms either way.
 	{
 		namespace tr = tb303::trims;
@@ -606,14 +924,14 @@ int main(int argc, char **argv)
 	      "the session records the model version");
 	{
 		// A session saved by model 1 (to 0.2.8) keeps model 1, and the FULL CUT OFF it saved; a new
-		// instance is the latest model at the measured unit's own FULL CUT OFF.
+		// instance is the latest model at the FULL CUT OFF it ships with.
 		auto old = juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize()));
 		old->setAttribute("model", 1);
 		juce::MemoryBlock oldState;
 		juce::AudioProcessor::copyXmlToBinary(*old, oldState);
 		TB303Processor r(&rom);
-		check(std::abs(r.params().getRawParameterValue("fullcutoff")->load() - 1460.0f) < 1.0f,
-		      "a new instance starts at FULL CUT OFF 1.46 kHz, the measured unit's law at TM3 2.5 ms");
+		check(std::abs(r.params().getRawParameterValue("fullcutoff")->load() - 2300.0f) < 1.0f,
+		      "a new instance starts at FULL CUT OFF 2.3 kHz");
 		check(std::isinf(r.getTailLengthSeconds()), "an endless tail: hosts keep running its sequencer");
 		r.setStateInformation(oldState.getData(), int(oldState.getSize()));
 		check(r.modelVersion() == 1, "a session saved by model 1 stays model 1");
@@ -626,6 +944,7 @@ int main(int argc, char **argv)
 	q.getStateInformation(state2);
 	check(state2.getSize() > 3000, "state carries pattern memory");
 
+	syncChecks(rom);
 	std::printf("%s\n", failures ? "FAILED" : "all passed");
 	return failures ? 1 : 0;
 }

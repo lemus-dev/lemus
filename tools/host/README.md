@@ -106,6 +106,7 @@ text the plugin parses ("Square", "440 Hz").
 | `notes` | `at`, `len` in beats; `note` as "C-3"/"C#3" (Onyx's names, C-3 = MIDI 48) or a number; `vel`, or `accent: true` for 127 (default 100) |
 | `midi` | a MIDI file's notes, its timing turned into beats at the scene's tempo |
 | `cc` | MIDI controller changes: `at` in beats, `cc` (1: the mod wheel), `value` 0-127; at the same time, before the notes |
+| `bend` | the pitch wheel: `[beat, value]` points, -1 to 1 (0 centred), moved in a line between them (a step every 2 ms) |
 | `programs` | MIDI program changes: `at` in beats, `program` 0-127, `bank` 0-16383 (optional: bank select CC0/CC32 first); at the same time, before the controllers |
 | `repeat`, `every` | play the notes N times, `every` beats apart (default: their length in whole bars) |
 | `matchLevels` | `false`: Lemus AB plays the sources as rendered instead of level-matching them (for scenes where the level difference is the point); each button shows its level |

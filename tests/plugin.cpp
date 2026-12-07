@@ -229,7 +229,7 @@ void testSysExAtPlay()
 	          ", after the SysEx " + ms(after) + ")");
 }
 
-// The host closes the window with a call-out open (About, State, ROMs) the way JUCE's AU wrapper
+// The host closes the window with a call-out open (About, State, ROMs or Artwork) the way JUCE's AU wrapper
 // does: its holder deletes every component still in it, the editor and anything else. A call-out
 // launched into that window with launchAsynchronously is a member of its callback, not a heap object
 // of its own, and deleting it aborted Logic's plugin process (a user's crash reports, al-fx-quadgt 0.1.2).
@@ -251,6 +251,8 @@ void testCloseWithCallOut()
 		auto *b = findButton(*e, pill);
 		if (b == nullptr && pill == "ROMs")
 			b = findButton(*e, "Add "); // the ROMs pill while a ROM is missing
+		if (b == nullptr && pill == "ROMs")
+			b = findButton(*e, "Artwork"); // the same pill on a machine that takes no ROM
 		if (b == nullptr) {
 			check(false, pill + ": the bar has the pill");
 			continue;

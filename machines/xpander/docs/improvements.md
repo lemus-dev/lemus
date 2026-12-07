@@ -248,6 +248,10 @@ Waits on data: the RES 62/63 pitch, the input taper, the comparator delay, the R
 
 ## Done
 
+- 2026-12-04, behaviour, for the next version: SysEx not Oberheim's (10), nor a universal identity
+  request, stays out of the firmware (RULES.md). Logic and GarageBand send about 420 bytes of tuning
+  SysEx at each Play; through the UART at MIDI speed it delayed the first note from 12.9 ms to 141.2 ms
+  (the shared check in `tests/plugin.cpp`, new, found it). Plugintest and host test pass, auval OK.
 - 2026-11-29, CPU round 24: **the worst blocks**, bit-exact (golden renders `build/xpander-golden-24`
   and `-24p` exact, the round-23 code's `xpandercorners` output and all 2,476 of its `--wav` renders
   identical).

@@ -14,12 +14,13 @@ constexpr float kPowerOnFrom = 0.005f;
 
 // FULL CUT OFF (SERVICE, PARTS: VR3's law): how high the cutoff reaches at full CUT OFF (the ring at
 // full RESONANCE, no env mod), 1.2 to 3 kHz, as a unit whose CUT OFF pot has the share of its
-// track at mid rotation that gets there (TM3 still holds cutoff centre). Real units spread from
-// Din Sync's ~1.4 kHz (the measured unit's own law) to acidvoice.com's ~3.3 kHz; the nominal parts
-// give ~2.2 kHz, Whittle's typical unit ~2.5. It ships at the measured unit's own law at the
-// factory's TM3 (2.5 ms): 1.46 kHz. The measured units, trimmed slower, reach 1.37 (Din Sync's) and
-// 1.42 kHz (#275000). Model 1 shipped 2.3 kHz, which sessions saved then keep (they saved it).
-constexpr float kTopLowHz = 1200, kTopHighHz = 3000, kTopDefaultHz = 1460;
+// track at mid rotation that gets there (TM3 still holds cutoff centre). Real units spread upwards
+// from Din Sync's ~1.4 kHz (the measured unit's own law); the pot's printed
+// law (15 % at mid) gives ~2.4 kHz, Whittle's typical unit ~2.5. It ships at 2.3 kHz (decided
+// 2026-12-07): about where the recorded units' own pots land once calibrated to the service notes'
+// 2.0 ms (2.0-2.7 kHz), and where model 1 shipped. The measured unit's own law gives kUnitTopHz at the
+// factory's TM3; the measured units themselves, trimmed slower, reach 1.4-1.5 kHz.
+constexpr float kTopLowHz = 1200, kTopHighHz = 3000, kTopDefaultHz = 2300, kUnitTopHz = 1848;
 
 // The pot law against the top it gives, at each model's unit: (log Hz, log share at mid), Hz
 // rising. Worked out once, on the message thread (the parameter layout asks first).
@@ -288,9 +289,9 @@ void TB303Processor::applyCalibration()
 		c.vcfRingHz = tb303::trims::tm3RingHz(t.tm3);
 	c.vcoScale = tb303::trims::vcoScale(t);
 	c.tuneCents = tb303::trims::tuneCents(t);
-	// At its default (model 2 on) FULL CUT OFF is the unit's own law exactly.
+	// At the measured unit's own top (model 2 on) FULL CUT OFF is the unit's law exactly.
 	const float top = m_fullCutOff->load();
-	c.cutoffTaperMid = model >= 2 && std::abs(top - kTopDefaultHz) < 0.5f ? 0.0 : potMidForTop(top, model);
+	c.cutoffTaperMid = model >= 2 && std::abs(top - kUnitTopHz) < 0.5f ? 0.0 : potMidForTop(top, model);
 	m_voice.setCalibration(c);
 	m_machine.setIrqSeconds(tb303::trims::irqSeconds(t.tm2));
 }
@@ -443,11 +444,34 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		}
 	}
 	const bool synced = m_sync->load() > 0.5f && hostPlaying;
+	const double perSample = bpm / 60.0 / m_rate; // quarters
 
-	if (synced && !m_hostWasPlaying)
+	const double irqSamples = tb303::trims::irqSeconds(trims().tm2) * m_rate; // TM2: the firmware's polling
+	const int syncGap = int(std::ceil(kSyncGap * irqSamples));
+	const auto syncRestart = [this, irqSamples] {
+		m_syncRun = m_syncClock = m_syncPending = false;
+		m_syncStopLeft = std::max(0, int(kSyncStop * irqSamples) - m_runLowSamples);
+	};
+	if (synced && !m_hostWasPlaying) {
 		m_internalRun = false; // the host takes over; RUN/STOP resumes its own state afterwards
+		syncRestart();
+	} else if (synced) {
+		// The host moved (a jump, or it stopped calling for a while): if the song's 16ths no longer
+		// fall where the clock had them, start again on the next one, as a master does that sends
+		// stop, the new position and continue. A loop of whole 16ths goes on without a break.
+		const double moved = ppq - m_syncExpected, in16ths = moved * 4;
+		if (std::abs(moved) > 0.01 && std::abs(in16ths - std::round(in16ths)) > 0.02) {
+			m_runLowSamples = 0;
+			syncRestart();
+		}
+	} else {
+		m_syncRun = m_syncClock = m_syncPending = false;
+	}
+	m_syncExpected = ppq + n * perSample;
 	m_hostWasPlaying = synced;
 	const bool run = synced || m_internalRun;
+	// SYNC on with the host stopped: the plug is in the DIN jack and its master sends no clock.
+	const bool masterIdle = m_sync->load() > 0.5f && !hostPlaying && !m_internalRun;
 
 	auto *out = buffer.getWritePointer(0);
 	auto midiIt = midi.cbegin();
@@ -478,12 +502,30 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		// 24 ppqn clock, high for the first half of each period: the host's as DIN sync, or the
 		// internal one, which runs while stopped too (the DIN jack only switches between them).
 		const bool internalClock = m_clock.advance(1.0 / m_rate, knobBpm, m_internalRun);
-		bool clock = internalClock;
+		bool clock = internalClock && !masterIdle;
 		if (synced) {
-			const double phase = (ppq + i * bpm / 60.0 / m_rate) * 24.0;
-			clock = phase - std::floor(phase) < 0.5;
+			const double at = ppq + i * perSample, phase = at * 24.0;
+			const bool high = phase - std::floor(phase) < 0.5;
+			if (m_syncStopLeft > 0) {
+				--m_syncStopLeft;
+			} else if (!m_syncRun) {
+				m_syncRun = true;
+				m_syncSinceRun = 0;
+			}
+			if (m_syncRun && !m_syncClock) {
+				if (std::floor(at * 4) > std::floor((at - perSample) * 4))
+					m_syncPending = true; // a 16th of the song starts at this sample: its clock is the first
+				else if (m_syncPending && !high)
+					m_syncPending = false; // too fast a clock for the gap: the next 16th's, then
+				if (m_syncPending && m_syncSinceRun >= syncGap)
+					m_syncClock = true;
+				++m_syncSinceRun;
+			}
+			clock = m_syncClock && high;
 		}
-		m_machine.setRun(run);
+		const bool runLine = synced ? m_syncRun : m_internalRun;
+		m_runLowSamples = runLine ? 0 : std::min(m_runLowSamples + 1, 1 << 20);
+		m_machine.setRun(runLine);
 		m_machine.setClock(clock);
 		if (m_machine.tick(m_rate))
 			linesDirty = true;

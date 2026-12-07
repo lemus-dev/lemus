@@ -150,6 +150,10 @@ None yet.
 
 ## Done
 
+- 2026-12-04, behaviour, for the next version: SysEx not Access's (00 20 33), nor a universal identity
+  request, stays out of the firmware (RULES.md). Logic and GarageBand send about 420 bytes of tuning
+  SysEx at each Play; through the UART at MIDI speed it delayed the first note from 8.1 ms to 141.9 ms
+  (the shared check in `tests/plugin.cpp`, new, found it). Plugintest and host test pass, auval OK. Golden renders identical (golden-4, `VIRUSC_COLD_BOOT=1`; the program changes workload's own SysEx still reaches the firmware).
 - 2026-11-29, CPU round (crackles): **the recompiler meets the code at boot instead of on the audio
   thread.** The deadline test (`tests/deadline.cpp`) found one block at 101-130 % of a 128-sample block
   when EFFECTS TYPE/MIX was swept: on its first move past 87 the firmware patches a jump in its own

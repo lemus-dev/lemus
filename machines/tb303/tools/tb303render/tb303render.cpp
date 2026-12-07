@@ -189,6 +189,7 @@ int main(int argc, char **argv)
 		else if (key == "taperAShape") g_cal.taperAShape = v;
 		else if (key == "decayTaperMid") g_cal.decayTaperMid = v;
 		else if (key == "cutoffTaperMid") g_cal.cutoffTaperMid = v;
+		else if (key == "envModTaperMid") g_cal.envModTaperMid = v;
 		else if (key == "decayTaperShape") g_cal.decayTaperShape = v;
 		else if (key == "pin1ShiftV") g_cal.pin1ShiftV = v;
 		else if (key == "vcaSwing") g_cal.vcaSwing = v;

@@ -203,6 +203,10 @@ Waits on data:
 
 ## Done
 
+- 2026-12-04, behaviour, for the next version: SysEx not Novation's (00 20 29), nor a universal identity
+  request, stays out of the firmware (RULES.md). Logic and GarageBand send about 420 bytes of tuning
+  SysEx at each Play; through the UART at MIDI speed it delayed the first note from 33.7 ms to 155.6 ms
+  (the shared check in `tests/plugin.cpp`, new, found it). Plugintest and host test pass, auval OK.
 - 2026-11-29, UX (Chris's rule): the pots read their printed scales (0-10, -5..+5, SEMI-TONE 0 to
   +12) to two decimals, as DETUNE did (a tenth was too coarse to tune by, ko-mono-20's VCO 2 PITCH).
   Typed text now sets the pot it reads as: the parameters are positions 0..1 and had no inverse, so
