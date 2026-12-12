@@ -1,0 +1,15 @@
+# The Pro-One's core library (no JUCE): the CPU board and our firmware, the analog board.
+if(NOT TARGET lemus_proonecore)
+  set(_po ${PROONE_DIR}/core)
+  add_library(lemus_proonecore STATIC ${_po}/firmware.cpp ${_po}/vco.cpp ${_po}/cem3320.cpp ${_po}/cem3310.cpp ${_po}/decimator.cpp
+    ${_po}/voice.cpp ${_po}/machine.cpp)
+  get_filename_component(_po_machines ${PROONE_DIR}/.. ABSOLUTE)
+  target_include_directories(lemus_proonecore PUBLIC ${_po_machines})
+  target_compile_features(lemus_proonecore PUBLIC cxx_std_17)
+  set_target_properties(lemus_proonecore PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  if(MSVC)
+    target_compile_options(lemus_proonecore PRIVATE /O2 /W3)
+  else()
+    target_compile_options(lemus_proonecore PRIVATE -O3 -Wall -Wextra)
+  endif()
+endif()

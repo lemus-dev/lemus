@@ -180,6 +180,9 @@ void Machine::write(int port, uint8_t data)
 		updateData();
 	if (port == ucom43::G || port == ucom43::H) {
 		const uint8_t columns = m_portH ^ 0xf;
+		if ((columns & 1) && !(m_ledColumns & 1))
+			m_ledCycle = true;
+		m_ledColumns = columns;
 		uint16_t on = 0;
 		for (int c = 0; c < 4; ++c)
 			if (columns & (1 << c))
@@ -206,6 +209,19 @@ void Machine::updateLeds(double dt)
 		m_stepOn[size_t(i)] += (target - m_stepOn[size_t(i)]) * k;
 		m_stepLevel[size_t(i)] = std::min(1.0f, m_stepOn[size_t(i)]);
 	}
+	// What the eye sees: the average over whole scan cycles (or 50 ms, when the scan stops).
+	if (m_ledCycle || m_stepSumSeconds >= 0.05) {
+		if (m_stepSumSeconds > 0)
+			for (size_t i = 0; i < 16; ++i) {
+				m_stepSeen[i] = float(m_stepSum[i] / m_stepSumSeconds);
+				m_stepSum[i] = 0;
+			}
+		m_stepSumSeconds = 0;
+		m_ledCycle = false;
+	}
+	for (size_t i = 0; i < 16; ++i)
+		m_stepSum[i] += m_stepLevel[i] * float(dt);
+	m_stepSumSeconds += dt;
 	// Q3 and Q4 take PE0 and PE1 through 10k into 33 uF (C4) and 10 uF (C5), their bases clamping
 	// the capacitors at ~0.65 V; Q2 and Q5 invert them. The firmware holds PE0 at the playing part
 	// (low = 1st) and PE1 at the variation (low = A). Q4 lights B and Q5 A. Q3 lights 2nd PART and

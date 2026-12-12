@@ -158,6 +158,11 @@ private:
 	juce::Point<float> m_mouse;
 	DrumulatorProcessor::Display m_display;
 	uint32_t m_flash = 0;
+	// what the panel showed at the last tick: timerCallback repaints only what changed
+	bool m_shownAny = false, m_shownPower = false, m_shownRom = false, m_shownSynced = false;
+	uint32_t m_shownOutputs = 0;
+	juce::String m_shownStatus;
+	std::vector<float> m_shownParams;
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HardwareView)
 };

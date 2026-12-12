@@ -175,6 +175,12 @@ machines with a sequencer got the endless tail then): either with the cost, or o
 
 ## Done
 
+- 2026-12-10, fix (GitHub #9's check; Chris's go, unreleased): **a parameter the host moves now
+  shows.** The panel already drew nothing at rest, but the timer looked only at the LCD, the lamps,
+  the sliders' A/D readings and POWER: CONTRAST or a slider's parameter moved by the host or a
+  session load left the panel as it was (the new stale-pixel half of the idle check: 8030 stale
+  pixels over the LCD band). A parameter change now repaints the whole panel. `lemustest_instrument
+  --idle korgm1` and korgm1plugintest pass.
 - 2026-11-30, released as ko-digital-1 0.1.0 beta (tag ko-digital-1-v0.1.0): macOS universal
   (AU, VST3, standalone; auval on arm64 and x86_64) and Windows x64 (VST3, standalone; the public
   tag's clang-cl build and host test passed). Before it: the README's status, NOTICES for MAME's

@@ -569,8 +569,8 @@ struct Voice::Impl {
 					const double rd = kSignalDiode.nvt / (id + kSignalDiode.is);
 					did = 1 / (rtot + rd);
 				}
-				const double f = (vth7 - v) / rth7 - (v - c36) / 47e3 - id;
-				const double df = -1 / rth7 - 1 / 47e3 - did;
+				const double f = (vth7 - v) / rth7 - (v - c36) / cal.r119Ohms - id;
+				const double df = -1 / rth7 - 1 / cal.r119Ohms - did;
 				const double step = f / df;
 				v -= step;
 				iD24 = id;
@@ -587,7 +587,7 @@ struct Voice::Impl {
 
 		// --- C36: R119 47k from the ACCENT wiper; R120 22k and D27 (solved with pin 1, below)
 		// into the VCA's I_ABC input.
-		c36 += dt / 33e-9 * ((vAcc - c36) / 47e3 - iAcc);
+		c36 += dt / 33e-9 * ((vAcc - c36) / cal.r119Ohms - iAcc);
 
 		// --- Accent sweep wiper and C13.
 		sweepWiper = (iD24 + gc * c13 + g72 * vSum) / (gc + g72);
@@ -1012,8 +1012,8 @@ struct Voice::Impl {
 			const double drive = c36 - vP;
 			iD = 0;
 			if (drive > 0) {
-				vdD27 = kSignalDiode.solve(drive, 22e3, vdD27, stats[kSolverD27]);
-				iD = std::max(0.0, (drive - vdD27) / 22e3);
+				vdD27 = kSignalDiode.solve(drive, cal.r120Ohms, vdD27, stats[kSolverD27]);
+				iD = std::max(0.0, (drive - vdD27) / cal.r120Ohms);
 			}
 			return iC + iD - i;
 		};
@@ -1093,7 +1093,10 @@ struct Voice::Impl {
 		// the buffer's current sink saturate; up as far as the buffer's 10k pull-up from the rail
 		// can lift pin 8 against its load through C38 (VOLUME, R155 and the mixer): 4.7 V at full
 		// VOLUME, 5.4 V lower down (setVolume).
-		// The units Lemus plays saturate sooner (cal.vcaSwing, docs/model.md).
+		// The units Lemus plays saturate sooner (cal.vcaSwing, docs/model.md): a share of that top
+		// (models 1 and 2, so VOLUME moved it), or from model 3 at cal.vcaSatV whatever the load.
+		if (cal.vcaSatV > 0)
+			return sharpLimit(v, v >= 0 ? std::min(vcaTop, cal.vcaSatV) : 4.5 * cal.vcaSwing);
 		return sharpLimit(v, (v >= 0 ? vcaTop : 4.5) * cal.vcaSwing);
 	}
 
@@ -1228,7 +1231,7 @@ void Voice::render(float *out, int n, float *s1, float *tp6)
 	Controls k = m_controls;
 	// The knobs through their dials (Calibration::cutoffDialLow ...).
 	const auto dial = [](double x, double lo, double hi) { return std::clamp((x - lo) / (hi - lo), 0.0, 1.0); };
-	k.resonance = dial(k.resonance, v.cal.resDialLow, v.cal.resDialHigh);
+	k.resonance = std::min(dial(k.resonance, v.cal.resDialLow, v.cal.resDialHigh), v.cal.resTrackMax);
 	k.accent = dial(k.accent, v.cal.accentDialLow, v.cal.accentDialHigh);
 	k.cutoff = dial(k.cutoff, v.cal.cutoffDialLow, v.cal.cutoffDialHigh);
 	k.envMod = dial(k.envMod, v.cal.envModDialLow, v.cal.envModDialHigh);

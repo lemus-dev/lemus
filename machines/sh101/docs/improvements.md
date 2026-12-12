@@ -344,6 +344,13 @@ Waits on data:
 
 ## Done
 
+- 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel draws nothing
+  at rest** but the RATE LED, which blinks with the LFO as on the unit. Its timer repainted the
+  whole editor 30 times a second: CPU on the message thread in every open window. It now repaints
+  an LED, a key, the bender and the bar's readings on their own, and the whole panel only when
+  POWER, the ROM or a parameter changes. Lesson: a timer compares what it draws with the last tick
+  before it repaints. `lemustest_instrument --idle sh101` checks it, and that the parts repainted
+  still show what changed.
 - 2026-12-07, fix, for the next version: SYNC when the host starts past a step. A host that
   compensates latency runs the track ahead of its timeline, so a start from a bar comes a few ms
   past it (the plugin's own latency, 3.5 ms and the voice's, and that of any plugin after it: Logic;

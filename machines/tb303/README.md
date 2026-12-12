@@ -89,8 +89,10 @@ CLEAR leaves it (16 steps, all rest). Pattern memory is saved with the session.
 - **The unit:** the part values the schematic leaves open are fitted to a real TB-303 (Din Sync's
   400 reference notes): Q21 β 385, the MEG peaking at 9.6 V, an 860k DECAY pot, the A-taper pots
   as two straight segments (24 % of the track at mid rotation for CUT OFF, 15 % for ENV MOD, 18 %
-  for DECAY), and each knob against its scale as both measured units have it: CUT OFF, RESONANCE,
-  ENV MOD and ACCENT start acting ~16-18 % into their turn. TM3 is at the service notes' 2 ms ring;
+  for DECAY), and each knob against its scale as the measured units have it: CUT OFF, RESONANCE
+  and ENV MOD start acting ~16-18 % into their turn, and ACCENT's pot runs from 5 to 95 % of it
+  (three units' accents at every RESONANCE). RESONANCE stops at 97 % of its track (three units'
+  ring at full RESONANCE). TM3 is at the service notes' 2 ms ring;
   the measured units, older, are trimmed slower (2.65 and 2.8 ms, past the notes' 2.5 ms limit), so
   the filter sits ~5 semitones above theirs. Notes carry the faint hiss both measured
   units have (the VCA's input noise). Sessions saved with 0.2.8 or earlier keep that version's unit. It is checked for long-run loop stability at both ends of TM3's tolerance (no slow

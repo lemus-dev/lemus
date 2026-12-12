@@ -310,8 +310,73 @@ void HardwareView::timerCallback()
 			m_scope.lastTestMs = now;
 			m_proc.playNote(39, 50); // CP
 		}
+		repaint();
+		m_shownAny = false;
+		return;
 	}
-	repaint();
+	// Repaint only what changed, so an open window at rest draws nothing (it drew the whole panel 30
+	// times a second: GitHub #9). An LED (past 1/32 of full, or its glow) and the bar on their own;
+	// the whole panel when POWER, the ROM, a cable, an output or a parameter (a session load, the
+	// host's automation) changes.
+	auto s = m_snap;
+	m_snap = m_shownSnap; // as drawn
+	const bool rom = m_proc.romLoaded();
+	uint32_t cables = 0, outputs = 0;
+	for (int v = 0; v < kVoices; ++v) {
+		cables |= m_proc.cable(Voice(v)) ? 1u << v : 0u;
+		outputs |= m_proc.outputOn(Voice(v)) ? 1u << v : 0u;
+	}
+	bool all = !m_shownAny || s.power != m_snap.power || rom != m_shownRom || cables != m_shownCables || outputs != m_shownOutputs;
+	const auto &ps = m_proc.getParameters();
+	m_shownParams.resize(size_t(ps.size()), -1.0f);
+	for (int i = 0; i < ps.size(); ++i) {
+		const float v = ps[i]->getValue();
+		all = all || v != m_shownParams[size_t(i)];
+		m_shownParams[size_t(i)] = v;
+	}
+	using L = tr808::Machine::Led;
+	std::vector<juce::Rectangle<int>> leds;
+	auto led = [&](float &now, float was, const Element &e) {
+		if (all || std::abs(now - was) > 1.0f / 32 || (now > 0.02f) != (was > 0.02f)) {
+			const float d = num(e.v["d"], 3) * 3.4f;
+			leds.push_back((juce::Rectangle<float>(d, d).withCentre(e.centre) * kPxPerMm).expanded(2.0f).getSmallestIntegerContainer());
+		} else {
+			now = was; // drawn as it was
+		}
+	};
+	for (const auto &e : elements()) {
+		if (e.type != "led")
+			continue;
+		if (e.id.startsWith("led_step_")) {
+			const auto i = size_t(juce::jlimit(1, 16, e.id.substring(9).getIntValue()) - 1);
+			led(s.steps[i], m_snap.steps[i], e);
+		} else {
+			const int l = e.id == "led_variation_a" ? int(L::VariationA) : e.id == "led_variation_b" ? int(L::VariationB)
+			            : e.id == "led_part_1st"    ? int(L::FirstPart)  : e.id == "led_part_2nd"    ? int(L::SecondPart) : -1;
+			if (l >= 0)
+				led(s.leds[size_t(l)], m_snap.leds[size_t(l)], e);
+		}
+	}
+	m_snap = s;
+	m_shownSnap = s;
+	juce::String status, voices;
+	barTexts(status, voices);
+	const bool bar = status != m_shownStatus || voices != m_shownVoices;
+	m_shownStatus = status;
+	m_shownVoices = voices;
+	m_shownAny = true;
+	m_shownRom = rom;
+	m_shownCables = cables;
+	m_shownOutputs = outputs;
+	if (all) {
+		repaint();
+		return;
+	}
+	if (!m_rear)
+		for (const auto &r : leds)
+			repaint(r);
+	if (bar)
+		repaint(0, kPanelHeight, kWidth, kBarHeight);
 }
 
 // ====================================================================== static artwork
@@ -1025,26 +1090,11 @@ void HardwareView::drawRear(juce::Graphics &g)
 
 // ====================================================================== the bar
 
-void HardwareView::drawBar(juce::Graphics &g)
+// The bar's status line and the voices sounding, as drawBar shows them.
+void HardwareView::barTexts(juce::String &status, juce::String &voices) const
 {
 	namespace panel = lemus::panel;
-	panel::drawBarBackground(g, m_bar);
-	const bool sync = paramValue("sync") > 0.5f;
-	panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hover.kind == HitKind::BarSync, kMono);
-	panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hover.kind == HitKind::BarRear, kMono);
-	panel::drawPill(g, m_bar[m_barService], "SERVICE", m_service, m_hover.kind == HitKind::BarService, kMono);
-	const bool dot = offDefault();
-	if (dot) { // a trimmer off the unit's trim, or VR6 off the printed pot: a dot on SERVICE
-		const auto r = m_bar[m_barService];
-		g.setColour(panel::col::accent);
-		g.fillEllipse(r.getRight() - 13, r.getCentreY() - 3, 6, 6);
-	}
-	panel::drawPill(g, m_bar.help(), "?", m_showHelp, m_hover.kind == HitKind::BarHelp, kMono);
-	m_bar.setTip(m_barService, m_service ? "Put the panel back"
-	                         : juce::String("Take the panel off: every part on the boards, the six trimmers, BD DECAY's pot VR6 and a scope")
-	                               + (dot ? ". The dot: one of them is off the unit's" : ""));
-
-	juce::String status;
+	status = {};
 	if (m_service)
 		status = serviceStatus();
 	else if (!m_snap.power)
@@ -1069,11 +1119,35 @@ void HardwareView::drawBar(juce::Graphics &g)
 	if (!held.isEmpty() && !m_service)
 		status = panel::heldStatus(held);
 	static const char *names[] = {"BD", "SD", "LT", "MT", "HT", "RS", "CP", "CB", "CY", "OH", "CH"};
-	juce::String voices;
+	voices = {};
 	for (int k = 0; k < tr808::kVoices; ++k)
 		voices << (m_snap.voices[size_t(k)] > 0.05f ? names[k] : "  ") << " ";
+}
+
+void HardwareView::drawBar(juce::Graphics &g)
+{
+	namespace panel = lemus::panel;
+	panel::drawBarBackground(g, m_bar);
+	const bool sync = paramValue("sync") > 0.5f;
+	panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hover.kind == HitKind::BarSync, kMono);
+	panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hover.kind == HitKind::BarRear, kMono);
+	panel::drawPill(g, m_bar[m_barService], "SERVICE", m_service, m_hover.kind == HitKind::BarService, kMono);
+	const bool dot = offDefault();
+	if (dot) { // a trimmer off the unit's trim, or VR6 off the printed pot: a dot on SERVICE
+		const auto r = m_bar[m_barService];
+		g.setColour(panel::col::accent);
+		g.fillEllipse(r.getRight() - 13, r.getCentreY() - 3, 6, 6);
+	}
+	panel::drawPill(g, m_bar.help(), "?", m_showHelp, m_hover.kind == HitKind::BarHelp, kMono);
+	m_bar.setTip(m_barService, m_service ? "Put the panel back"
+	                         : juce::String("Take the panel off: every part on the boards, the six trimmers, BD DECAY's pot VR6 and a scope")
+	                               + (dot ? ". The dot: one of them is off the unit's" : ""));
+
+	juce::String status, voices;
+	barTexts(status, voices);
+	const bool heldAny = m_held.anyLatched();
 	const float voicesX = m_bar.help().getX() - 12 - 230; // the eleven names: 32 characters
-	panel::drawStatus(g, m_bar.status(voicesX - 6), status, kMono, held.isEmpty() ? panel::col::status : panel::col::accent);
+	panel::drawStatus(g, m_bar.status(voicesX - 6), status, kMono, heldAny ? panel::col::accent : panel::col::status);
 	g.setColour(panel::col::accent);
 	g.drawText(voices, juce::Rectangle<float>(voicesX, float(kPanelHeight), 230, float(kBarHeight)), juce::Justification::centredRight);
 	const int tip = m_hover.kind == HitKind::BarSync ? m_barSync

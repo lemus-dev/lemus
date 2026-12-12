@@ -7,6 +7,8 @@
 #include <algorithm>
 #include <cmath>
 
+#include <cstring>
+
 namespace virusc {
 
 namespace {
@@ -321,9 +323,53 @@ HardwareView::~HardwareView() = default;
 
 void HardwareView::timerCallback()
 {
-	m_lcd = m_proc.lcd();
-	m_proc.ledState(m_ledLevels, m_lfoLevels);
-	repaint();
+	// Repaint only what changed, so an open window at rest draws nothing but the LFO RATE LEDs (it
+	// drew the whole panel 30 times a second: GitHub #9). The LCD and an LED (past 1/32 of full, or
+	// its glow) on their own; the whole panel when POWER, the boot, the ROM, a jack or a parameter
+	// (a session load, the host's automation) changes.
+	const auto lcd = m_proc.lcd();
+	float leds[Machine::kLedColumns][Machine::kLedLines]{}, lfo[2]{};
+	m_proc.ledState(leds, lfo);
+	const bool power = m_proc.powered(), booted = m_proc.booted(), rom = m_proc.romLoaded();
+	const bool jacks = m_proc.jackOn(1) != m_shownJacks[0] || m_proc.jackOn(2) != m_shownJacks[1] || m_proc.inputOn() != m_shownJacks[2];
+	bool all = !m_shownAny || power != m_shownPower || booted != m_shownBooted || rom != m_shownRom || jacks;
+	const auto &ps = m_proc.getParameters();
+	m_shownParams.resize(size_t(ps.size()), -1.0f);
+	for (int i = 0; i < ps.size(); ++i) {
+		const float v = ps[i]->getValue();
+		all = all || v != m_shownParams[size_t(i)];
+		m_shownParams[size_t(i)] = v;
+	}
+	const bool lcdChanged = lcd.on != m_lcd.on || std::memcmp(lcd.text, m_lcd.text, sizeof lcd.text) != 0 ||
+	                        std::memcmp(lcd.cgram, m_lcd.cgram, sizeof lcd.cgram) != 0;
+	m_lcd = lcd;
+	const auto &els = elements();
+	std::vector<juce::Rectangle<int>> areas;
+	for (const auto &l : m_leds) {
+		float &was = l.column < 0 ? m_lfoLevels[l.line] : m_ledLevels[l.column][l.line];
+		const float now = l.column < 0 ? lfo[l.line] : leds[l.column][l.line];
+		if (all || std::abs(now - was) > 1.0f / 32 || (now > 0.02f) != (was > 0.02f)) {
+			was = now;
+			const auto &e = els[size_t(l.element)];
+			const float d = float(e.v.getProperty("d", 3.0)) * 3.0f;
+			areas.push_back((juce::Rectangle<float>(d, d).withCentre(e.centre) * kPxPerMm).expanded(2.0f).getSmallestIntegerContainer());
+		}
+	}
+	m_shownAny = true;
+	m_shownPower = power;
+	m_shownBooted = booted;
+	m_shownRom = rom;
+	m_shownJacks = {m_proc.jackOn(1), m_proc.jackOn(2), m_proc.inputOn()};
+	if (all) {
+		repaint();
+		return;
+	}
+	if (m_rear)
+		return;
+	if (lcdChanged && m_lcdElement >= 0)
+		repaint((els[size_t(m_lcdElement)].box * kPxPerMm).expanded(3.0f).getSmallestIntegerContainer());
+	for (const auto &r : areas)
+		repaint(r);
 }
 
 // ---------------------------------------------------------------- drawing

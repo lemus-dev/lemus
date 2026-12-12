@@ -3,6 +3,7 @@
 //   lemustest_fx                           run the checks
 //   lemustest_fx --snapshot <id> <png>     the machine's editor in Lemus FX, as a PNG
 //   lemustest_fx --save-state <id> <file>  a session state with the machine loaded
+//   lemustest_fx --idle [ID...]            the idle-panel check alone (all machines, or those named)
 #include "common.h"
 
 namespace {
@@ -30,9 +31,18 @@ int main(int argc, char **argv)
 		return snapshot(argv[2], argv[3]);
 	if (argc == 4 && juce::String(argv[1]) == "--save-state")
 		return saveState(argv[2], argv[3]);
+	if (argc >= 2 && juce::String(argv[1]) == "--idle") {
+		juce::StringArray only;
+		for (int i = 2; i < argc; ++i)
+			only.add(argv[i]);
+		testIdlePanels(only);
+		finish();
+		return g_failures == 0 ? 0 : 1;
+	}
 	const RomFolder emptyFolder; // the checks never see the user's ROM folder
 	testEmpty();
 	runHostTests();
+	testIdlePanels({}, emptyFolder.dir);
 	finish();
 	return g_failures == 0 ? 0 : 1;
 }

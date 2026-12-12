@@ -1,0 +1,13 @@
+{
+  "proone.lemus": {
+    "label": "lemus",
+    "plugin": "se-mono-p1",
+    "names": {
+      "cutoff": "Filter Cutoff",
+      "resonance": "Filter Resonance",
+      "envmod": "Filter Envelope Amount",
+      "decay": "Filter Decay",
+      "volume": "Volume"
+    }
+  }
+}

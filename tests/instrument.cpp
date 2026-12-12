@@ -3,6 +3,7 @@
 //   lemustest_instrument                         run the checks
 //   lemustest_instrument --snapshot <id>|picker <png> [about|roms|prompt|service] [noroms|noart] [2x]   the editor in Lemus, as a PNG
 //   lemustest_instrument --save-state <id> <file>   a session state with the machine loaded
+//   lemustest_instrument --idle [ID...]             the idle-panel check alone (all machines, or those named)
 #include "common.h"
 #include "host/PanelFrame.h"
 
@@ -231,11 +232,20 @@ int main(int argc, char **argv)
 	}
 	if (argc == 4 && juce::String(argv[1]) == "--save-state")
 		return saveState(argv[2], argv[3]);
+	if (argc >= 2 && juce::String(argv[1]) == "--idle") {
+		juce::StringArray only;
+		for (int i = 2; i < argc; ++i)
+			only.add(argv[i]);
+		testIdlePanels(only);
+		finish();
+		return g_failures == 0 ? 0 : 1;
+	}
 	testHashes();
 	testUpdates();
 	testRomPrompt();
 	testKeyPlace();
 	runHostTests();
+	testIdlePanels();
 	finish();
 	return g_failures == 0 ? 0 : 1;
 }

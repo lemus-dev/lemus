@@ -127,7 +127,9 @@ public:
 	// brightness per LED averaged over the multiplex (0-1, 1 = lit on every pass).
 	const std::array<uint8_t, 8> &ledLatch() const { return m_ledLatch; }
 	bool led(Led l) const { return (m_ledLatch[size_t(l) >> 3] >> (size_t(l) & 7)) & 1; }
-	float ledLevel(Led l) const { return m_ledLevel[size_t(l)]; }
+	// An LED's brightness as the eye sees it, averaged over the last four whole scans (the dim
+	// LEDs' cycle; read at any moment, the 60 ms persistence still ripples with it).
+	float ledLevel(Led l) const { return m_ledSeen[size_t(l)]; }
 	// The 3-digit display (D636): digit 0 = left (hundreds) .. 2 = right, as the BCD code
 	// the 4511 held while the digit's column was strobed (10-15 = blank), and as segments
 	// (bit 0 = a .. bit 6 = g).
@@ -192,6 +194,10 @@ private:
 	// LEDs and display
 	std::array<uint8_t, 8> m_ledLatch{};
 	std::array<float, 40> m_ledLevel{};
+	std::array<float, 40> m_ledSum{}, m_ledSeen{}; // over the scans so far, the last four whole ones
+	uint32_t m_ledSumStates = 0;
+	int m_ledScans = 0;         // column 1 strobes since the last reading
+	bool m_ledColumn1 = false;  // PB0 at the last port write
 	std::array<int, 3> m_digit{{15, 15, 15}};
 	uint8_t m_bcd = 15; // IC601 4511 latch
 };

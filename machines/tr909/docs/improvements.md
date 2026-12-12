@@ -282,6 +282,16 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
 
 ## Done
 
+- 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel at rest draws
+  only STEP 5's blink** (39.8 small repaints a second, 12 % of the editor: the key and its glow).
+  The timer already repainted only on a change, but any LED change repainted the whole panel, and
+  the LEDs changed every tick: the 60 ms persistence read at block ends ripples with the dim LEDs'
+  four-scan cycle. `Machine::ledLevel` now gives the average over the last four whole scans, an
+  LED (and the key it sits in) and the display repaint on their own, past 1/32 of full or when the
+  glow comes or goes; the whole panel for POWER, a knob, and once a resized window settles (the
+  still parts drawn again at its scale: before, only the next change did it). Sound unchanged (the
+  LEDs feed nothing). Lesson: a multiplexed LED is read over whole scan cycles, and repaints only
+  its own area. `lemustest_instrument --idle tr909` and tr909plugintest pass.
 - 2026-12-07, fix: an endless tail (`getTailLengthSeconds`: JUCE's kInfiniteTail; 2 s before), for
   the next version. Its own sequencer plays with no notes coming in, and a host that stops calling a
   plugin once its tail has passed with no notes in (Bitwig's default suspend, Cubase) stopped it for

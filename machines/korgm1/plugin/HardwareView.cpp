@@ -182,8 +182,18 @@ void HardwareView::timerCallback()
 	const bool lcd = s.lcd != m_state.lcd || s.cgram != m_state.cgram;
 	const bool lamps = s.lamps != m_state.lamps;
 	const bool adc = s.adc != m_state.adc;
-	const bool power = s.powered != m_state.powered;
+	bool power = s.powered != m_state.powered;
 	m_state = s;
+	// a parameter the host moved (CONTRAST, a slider's), or a session load: the whole panel
+	const auto &ps = m_proc.getParameters();
+	m_shownParams.resize(size_t(ps.size()), -1.0f);
+	for (int i = 0; i < ps.size(); ++i)
+	{
+		const float pv = ps[i]->getValue();
+		power = power || (pv != m_shownParams[size_t(i)] && m_shownParamsValid);
+		m_shownParams[size_t(i)] = pv;
+	}
+	m_shownParamsValid = true;
 	if (power)
 	{
 		repaint();

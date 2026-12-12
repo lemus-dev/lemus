@@ -129,6 +129,14 @@ known level).
 
 ## Done
 
+- 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel draws nothing
+  at rest.** Its timer repainted the whole editor 30 times a second: CPU on the message thread in
+  every open window. It now repaints the LCD, the signal LEDs, a key whose LED the firmware changed
+  (the GT blinks one about every 70 ms, so a whole-panel repaint on LED changes still drew 12
+  times a second) and a knob the host turned, each alone; the whole panel only for POWER, the boot
+  or the ROM (d4e76392). Lesson: a timer compares what it draws with the last tick before it
+  repaints. `lemustest_fx --idle qvgt` checks it, and that the parts repainted still show what
+  changed.
 - 2026-11-29, UX (Chris's rule): INPUT and OUTPUT read their 0-10 scale to two decimals (a tenth
   was too coarse to tune by, ko-mono-20's VCO 2 PITCH).
 - 2026-11-28, UX (a user's report, Chris's go): **the LCD's dots in whole screen pixels.** Each dot

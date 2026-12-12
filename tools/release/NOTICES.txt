@@ -154,8 +154,8 @@ freely, subject to the following restrictions:
 3. This notice may not be removed or altered from any source distribution.
 
 
-The Access Virus C's panel legends use Michroma, licensed under the SIL Open
-Font License 1.1 (its text is below):
+The Access Virus C's and the Sequential Circuits Pro-One's panel legends use
+Michroma, licensed under the SIL Open Font License 1.1 (its text is below):
 
 Copyright 2011 The Michroma Project Authors (https://github.com/googlefonts/Michroma-font)
 

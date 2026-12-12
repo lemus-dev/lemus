@@ -119,6 +119,11 @@ private:
 	bool m_help = false, m_rear = false;
 	Hr16Processor::Display m_display;
 	uint32_t m_blink = 0;
+	// what the panel showed at the last tick: timerCallback repaints only what changed
+	bool m_shownAny = false, m_shownPower = false, m_shownRom = false, m_shownSynced = false, m_shownOut2 = false;
+	float m_shownSync = -1;
+	std::vector<float> m_shownSliders;
+	juce::Rectangle<int> sliderArea(const Slider &) const;
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HardwareView)
 };

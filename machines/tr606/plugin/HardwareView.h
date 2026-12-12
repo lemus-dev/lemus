@@ -125,6 +125,11 @@ private:
 	juce::Image m_static;
 	float m_staticScale = 0;
 	TR606Processor::Snapshot m_snap;
+	// what the panel showed at the last tick: timerCallback repaints only what changed
+	bool m_shownAny = false, m_shownRom = false;
+	juce::String m_shownStatus, m_shownVoices;
+	std::vector<float> m_shownParams;
+	void barTexts(juce::String &status, juce::String &voices) const;
 	Hit m_hover, m_drag;
 	float m_dragStartValue = 0;
 	juce::Point<float> m_dragStart;

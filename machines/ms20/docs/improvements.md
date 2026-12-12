@@ -704,6 +704,13 @@ Reverb listings, repair blogs and threads (`private/ms20/reference/youtube/SOURC
   self-oscillation's pitch moves 1.3 cents).
 ## Done
 
+- 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel draws nothing
+  at rest** but the MG's LED, which blinks with the MG as on the unit (16 small repaints a second,
+  1 % of the editor). Its timer repainted the whole editor 30 times a second: CPU on the message
+  thread in every open window. It now repaints an LED, a key, the wheel and the bar on their own,
+  and the whole panel only for POWER, the patch, the host's input or a parameter. Lesson: a timer
+  compares what it draws with the last tick before it repaints. `lemustest_instrument --idle ms20`
+  and ms20plugintest pass.
 - 2026-12-03, accuracy round 16: **the filters' tops, what is left.** No change to the sound (18
   of 18 golden renders byte for byte round 11's). Three items looked at and closed: the 8x zone's
   bare step handed on (no folded harmonic to speak of there; Tried and dropped), the content below

@@ -125,7 +125,9 @@ modulates the filter, which is audible as "bubbling". The short static tests don
 `specs/stability.json` plays eight loops of an acid line at high resonance, and the energy
 under 12 Hz after the first loop must stay 30 dB under the total. Every calibration within
 the parts' ranges passes (β up to 435; earlier fits outside them, β 1000 / 0.44 mA, did not).
-The plugin test runs the same check through the plugin for both calibrations.
+The plugin test runs the same check through the plugin for both calibrations, its own acid line
+held 20 dB under the total: there the stable calibrations read -30 to -32 dB (the notes' own low end,
+flat from loop to loop) and unstable ones (Q21 β 600-1000) -7 to -11, rising 7-22 dB over the run.
 
 **Gate conditioning.** Q37 pulls Q36's base down through R143 against R142 with C72 10 µF to
 the rail; Q36 is modelled with its junction (I_S 3.3e-14, β 300, β_R 5), its base resistance
@@ -359,8 +361,8 @@ cutoffDialLow` ..., before the pot's own law), fitted with the unit refitted aro
 | CUT OFF's track | 0-100 % of the turn | 18-100 % |
 | ENV MOD's | 0-100 % | 16-90 % (from 2026-12-05, fitted on the A/B scan's measures) |
 | DECAY's | 0-100 % | 0-100 % |
-| RESONANCE's | 0-100 % | 18-90 % |
-| ACCENT's | 0-100 % | 16-84 % (both units' accents; Din Sync's notes alone: 18-82 %) |
+| RESONANCE's | 0-100 % | 18-90 %. Model 3: the same, its wipers stopping at 97 % of the track (below, "Full RESONANCE") |
+| ACCENT's | 0-100 % | 16-84 % (both units' accents; Din Sync's notes alone: 18-82 %). Model 3: 5-95 % (below, "ACCENT's law") |
 | CUT OFF, ENV MOD (50k A): share at mid | 21.5 % | CUT OFF 24.2 %, ENV MOD 15 % (the A law's printed share; 24.2 % to 2026-12-05) |
 | DECAY (1M A): share at mid | 14 % | 17.8 % |
 | TM3: ring at the knob's centre | 2.5 ms | 2.65 ms fitted (#275000: 2.80 ms); ships 2.0 ms |
@@ -440,6 +442,63 @@ about the bias, same knee) fits: Din Sync's accents 14.4 dB (real 14.1, ACCENT 7
 moves from 4.90 to 4.89. Why the chip saturates there isn't known: its output stage as reverse
 engineered swings much further. This is also what the comparisons used to put down to acidvoice.com's
 recording chain (a soft clip on the plugins); it is the unit's.
+
+**Model 3 (2026-12): VOLUME doesn't move it.** Models 1 and 2 took that fifth of the top the
+output's load allows, which falls with VOLUME's load (5.4 V at VOLUME 7 and under, 4.7 V at 10): the
+limit sat at 1.08 V and at 0.94 V, and a loud accent stood ~1 dB less over the plain notes at full
+VOLUME. No unit shows that; a user's unit recorded at VOLUME 10 doesn't flatten at all. In model 3 it
+is the chip's own, ahead of its load: 1.09 V (`Calibration::vcaSatV`), where it was fitted (Din
+Sync's unit, VOLUME 6). The units differ in where they flatten, ~0.6 V to not at all
+(`improvements.md`, Known inaccuracies); which part sets it isn't known, so SERVICE has no row
+for it (one was tried and taken out before release: Declined, 2026-12-12).
+
+**ACCENT's law (model 3, 2026-12).** Model 2's 16-84 % was fitted to the accents' level with
+RESONANCE at 0 (Din Sync's every-knob-0 set, #275000's A1-A5) and every unit at the shipped VCA. A
+user's unit, recorded at every ACCENT position with RESONANCE at 10 (the knobs read off a photo of
+its panel), keeps rising to 10: its accent's sweep peaks at 434 / 477 / 570 / 663 Hz at ACCENT 7 /
+8 / 9 / 10, model 2's at 471 / 609 / 696 / 696 (+4.2 semitones at 8, +3.5 at 9). Din Sync's unit
+agrees where its set has RESONANCE up: with every other knob at 75 or 100 %, its accent at ACCENT 75 %
+is 8.0 / 6.9 semitones darker than at 100 % over the first 150 ms, model 2's 5.3 / 4.0. Scored on
+the three units' accents together, each against its own full accent and with its own VCA side held
+(where it flattens; the user's unit's ~15 % more accent current): model 2's law 1.48, 5-95 % 0.69
+(RMS, dB and semitones; 6-100 % 0.98, 10-95 % 0.78, 12-92 % 0.83, 6-90 % 1.02). Model 3's ACCENT track runs from 5
+to 95 % of the turn. The user's unit's sweep peak is then 0.3, 0.3 and 1.0 semitones over at ACCENT
+7, 8 and 9, and the knobs fitted to its earlier clip (ACCENT 8.3 under model 2's law) read 9.3 under
+this one; the unit's panel photo shows ~9.5-10. Din Sync's accent at ACCENT 75 % (its first 150 ms
+against the plain notes'), with the other knobs at 75 / 100 %: brightness −636 / −1560 cents against
+the unit's −598 / −1572 (model 2 −364 / −1339), lift +4.1 / +5.0 dB against +4.5 / +4.4 (+4.7 /
++5.5). The cost is at RESONANCE 0: with every knob at 0, ACCENT 75 % lifts the accent +9.7 dB
+against the unit's +10.6 (model 2 +11.9) and leaves it 480 cents brighter than the unit's (model 2
+290); ACCENT 25 % lifts it up to 1.3 dB more than the unit (model 2 0.9). Din Sync's 400 notes score
+3.71 → 3.80. The A/B scan's long-term spectrum, dB from the recording (model 3 before → after): Din
+Sync's 175 scenes 4.12 → 3.88, #275000's 34 4.17 → 4.03, the RE-303's 32 2.77 → 2.79 (two of its
+ACCENT 8 scenes 1.0 and 1.6 dB further), acidvoice.com's and ADSR Sounds' unchanged. The same
+user's RESONANCE at every position sits within 0.06 of model 2's track at 6-10 (it hardly rings
+below), its top as flat (Q 5.03 → 5.17 from 9 to 10), so RESONANCE's law stays.
+
+**Full RESONANCE (model 3, 2026-12).** Model 2's RESONANCE reaches the end of its track, and there
+the plain notes rang longer than on all three measured units. Measured as each note's ring Q (pi ×
+f × the decay's time constant, cycle by cycle over its first 46 ms, 92 ms for C1), with ours
+rendered at four TM3 rings and read at the unit's ring frequency (at low cutoffs ours' Q climbs ~12 %
+a semitone of ring, so an unmatched ring misleads): a user's unit (its RESONANCE 10, its own pattern,
+the other knobs fitted) +5 %, Din Sync's (every other knob 0) +8 %, #275000's L3-L6 (CUT OFF 0, 3, 5, 8)
++9 to +41 %; RMS 22 %. Model 3 stops RESONANCE's wipers at 97 % of their track at the end of the turn:
+-3 %, -1 % and -12 to +13 %, RMS 7 %, the user's RESONANCE 7-9 unchanged or closer (-3 / -1 / -1 %,
+were -3 / -1 / +7) and both gangs together (VR4-B's accent sweep too). Which part does it isn't known:
+the end of a 50k pot's track at 1.5k would. Tried and dropped: Q21's β down (300 / 250, in its parts'
+range) keeps the top of the range but takes the lower positions' ring down 33-51 % at 7; a flat cut
+in the loop's gain, or Q21's tail current, the same at 7 with #275000's still 10 % over; a stop at
+94 %, 12 % under. What it changes elsewhere: the accent check (the three units' accents, "ACCENT's
+law") 0.69 → 0.61, the user's sweep at RESONANCE 10 0.57 → 0.45 semitones RMS and #275000's A6-A7
+1.34 → 0.93; Din Sync's 400 notes 3.795 → 3.806 (the resonant peak 131 → 119 cents, level 0.45 →
+0.53 dB); #275000's resonant peak on L3-L7 77 → 76 cents RMS (CUT OFF 3-8 closer, at 10 now
+0.2-0.8 semitones under, inside what TM3 trims). The A/B scan's long-term spectrum, dB from the
+recording: Din Sync's 168 scenes 3.89 → 3.80 (23 closer, 5 further), #275000's 13 + 21 3.56 → 3.42
+and 4.32 → 4.05 (none further), acidvoice.com's 3.79 → 3.55, the RE-303's 2.79 → 2.69, ADSR Sounds'
+5.94 → 5.86. The cost is the whistle at the top of the range: with every knob at 100 %, 4-16 kHz
+stands 3-5 dB under Din Sync's (model 2 within 0-2; whistle-check 2.54 → 3.08, its all-100 % square
++0.8). Without model 2's loss at the top (`resLossI`) that comes back ~1 dB, but Din Sync's 168
+scenes go 3.80 → 3.85 (21 further) and ADSR Sounds' 5.86 → 6.09, so the loss stays.
 
 **The accent sweep.** Over an accent's first ~40 ms the resonant peak climbs as C13 charges
 through D24, R46 and VR4-B (circuit.md §5.5). On acidvoice.com's "303_60" (RESONANCE and ACCENT

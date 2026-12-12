@@ -1,0 +1,14 @@
+{
+  "name": "proone-bass",
+  "bpm": 120, "bars": 4, "tail": 1, "rate": 48000,
+  "params": {"Mixer OSC A": 0.7, "OSC A Pulse": 1, "Filter Resonance": 0.55, "Filter Envelope Amount": 0.6,
+             "Filter Decay": 0.3, "Filter Sustain": 0.1, "Amp Sustain": 0.8, "Volume": 0.8},
+  "automation": [{"param": "Filter Cutoff", "points": [[0, 0.25], [16, 0.75]]}],
+  "notes": [
+    {"at": 0.0, "note": "C-2", "len": 0.4}, {"at": 0.5, "note": "C-3", "len": 0.2}, {"at": 0.75, "note": "C-2", "len": 0.2},
+    {"at": 1.0, "note": "D#2", "len": 0.4}, {"at": 1.5, "note": "G-2", "len": 0.2}, {"at": 2.0, "note": "C-2", "len": 0.4},
+    {"at": 2.5, "note": "A#2", "len": 0.2}, {"at": 3.0, "note": "F-2", "len": 0.4}, {"at": 3.5, "note": "G-1", "len": 0.4}
+  ],
+  "repeat": 4,
+  "sources": [{"use": "proone.lemus"}]
+}

@@ -493,11 +493,65 @@ float HardwareView::ledLevel(const Element &e) const
 
 void HardwareView::timerCallback()
 {
-	m_snap = m_proc.snapshot();
+	// Repaint only what changed, so an open window at rest draws nothing (it drew the whole panel 30
+	// times a second: GitHub #9). An LED (past 1/32 of full, or its glow) and the bar on their own;
+	// the whole view when POWER, the ROM, a parameter or SERVICE's trimmers change.
+	auto s = m_proc.snapshot();
+	const auto svc = m_proc.service();
 	// SERVICE's settings as the processor has them (a session loaded, Reset), unless being dragged
-	if (m_drag.kind != HitKind::TrimRow && m_drag.kind != HitKind::Trimmer)
-		m_svc = m_proc.service();
-	repaint();
+	const bool dragging = m_drag.kind == HitKind::TrimRow || m_drag.kind == HitKind::Trimmer;
+	const bool trims = !dragging && svc.trims != m_svc.trims;
+	if (!dragging)
+		m_svc = svc;
+	const bool rom = m_proc.romLoaded();
+	bool all = !m_shownAny || s.power != m_snap.power || rom != m_shownRom || trims;
+	const auto &ps = m_proc.getParameters();
+	m_shownParams.resize(size_t(ps.size()), -1.0f);
+	for (int i = 0; i < ps.size(); ++i) {
+		const float v = ps[i]->getValue();
+		all = all || v != m_shownParams[size_t(i)];
+		m_shownParams[size_t(i)] = v;
+	}
+	std::vector<juce::Rectangle<int>> leds;
+	auto led = [&](float &now, float was, const Element &e) {
+		if (all || std::abs(now - was) > 1.0f / 32 || (now > 0.02f) != (was > 0.02f)) {
+			const float d = num(e.v["d"], 3) * 3.4f;
+			leds.push_back((juce::Rectangle<float>(d, d).withCentre(e.centre) * kPxPerMm).expanded(2.0f).getSmallestIntegerContainer());
+		} else {
+			now = was; // drawn as it was
+		}
+	};
+	for (const auto &e : elements()) {
+		if (e.type != "led")
+			continue;
+		if (e.id.startsWith("led_step_")) {
+			const auto i = size_t(juce::jlimit(1, 16, e.id.substring(9).getIntValue()) - 1);
+			led(s.steps[i], m_snap.steps[i], e);
+		} else if (e.id == "led_group_1") {
+			led(s.groups[0], m_snap.groups[0], e);
+		} else if (e.id == "led_group_2") {
+			led(s.groups[1], m_snap.groups[1], e);
+		} else if (e.id == "led_run") {
+			led(s.run, m_snap.run, e);
+		}
+	}
+	m_snap = s;
+	juce::String status, voices;
+	barTexts(status, voices);
+	const bool bar = status != m_shownStatus || voices != m_shownVoices;
+	m_shownStatus = status;
+	m_shownVoices = voices;
+	m_shownAny = true;
+	m_shownRom = rom;
+	if (all) {
+		repaint();
+		return;
+	}
+	if (!m_service)
+		for (const auto &r : leds)
+			repaint(r);
+	if (bar)
+		repaint(0, kPanelHeight, kWidth, kBarHeight);
 }
 
 juce::Point<float> HardwareView::mmAt(juce::Point<float> px) const
@@ -787,6 +841,30 @@ void HardwareView::drawLed(juce::Graphics &g, const Element &e, float level)
 
 // ====================================================================== the bar
 
+// The bar's status line and the voices sounding, as drawBar shows them.
+void HardwareView::barTexts(juce::String &status, juce::String &voices) const
+{
+	namespace panel = lemus::panel;
+	status = {};
+	if (m_service)
+		status = serviceStatus();
+	else if (!m_snap.power)
+		status = "POWER OFF";
+	else if (!m_proc.romLoaded())
+		status = panel::voiceModeStatus("CPU ROM", true);
+	else
+		status << (m_snap.synced ? "HOST " : m_snap.running ? "RUN  " : "STOP ") << juce::String(m_snap.bpm, 1) << " BPM   "
+		       << m_proc.params().getParameter(TR606Processor::kModeId)->getCurrentValueAsText().toUpperCase();
+	// A key held by a right-click (PATTERN CLEAR with a step key) takes the status line over.
+	const auto held = m_held.latchedNames([](int el) { return elements()[size_t(el)].label.replace("\n", " "); });
+	if (!held.isEmpty())
+		status = panel::heldStatus(held);
+	static const char *names[tr606::kSections] = {"BD ", "SD ", "TOM", "CY ", "HH "};
+	voices = {};
+	for (int k = 0; k < tr606::kSections; ++k)
+		voices << (m_snap.sections[size_t(k)] > 0.05f ? names[k] : "   ") << " ";
+}
+
 void HardwareView::drawBar(juce::Graphics &g)
 {
 	namespace panel = lemus::panel;
@@ -805,27 +883,12 @@ void HardwareView::drawBar(juce::Graphics &g)
 	                                           + (dot ? ". The dot: a trimmer is off the factory's trim" : ""));
 	panel::drawPill(g, m_bar.help(), "?", m_showHelp, m_hover.kind == HitKind::BarHelp, kMono);
 
-	juce::String status;
-	if (m_service)
-		status = serviceStatus();
-	else if (!m_snap.power)
-		status = "POWER OFF";
-	else if (!m_proc.romLoaded())
-		status = panel::voiceModeStatus("CPU ROM", true);
-	else
-		status << (m_snap.synced ? "HOST " : m_snap.running ? "RUN  " : "STOP ") << juce::String(m_snap.bpm, 1) << " BPM   "
-		       << m_proc.params().getParameter(TR606Processor::kModeId)->getCurrentValueAsText().toUpperCase();
-	// A key held by a right-click (PATTERN CLEAR with a step key) takes the status line over.
-	const auto held = m_held.latchedNames([](int el) { return elements()[size_t(el)].label.replace("\n", " "); });
-	if (!held.isEmpty())
-		status = panel::heldStatus(held);
-	static const char *names[tr606::kSections] = {"BD ", "SD ", "TOM", "CY ", "HH "};
-	juce::String voices;
-	for (int k = 0; k < tr606::kSections; ++k)
-		voices << (m_snap.sections[size_t(k)] > 0.05f ? names[k] : "   ") << " ";
+	juce::String status, voices;
+	barTexts(status, voices);
+	const bool heldAny = m_held.anyLatched();
 	constexpr float kVoicesW = 140;
 	const float voicesX = m_bar.help().getX() - 12 - kVoicesW;
-	panel::drawStatus(g, m_bar.status(voicesX - 6), status, kMono, held.isEmpty() ? panel::col::status : panel::col::accent);
+	panel::drawStatus(g, m_bar.status(voicesX - 6), status, kMono, heldAny ? panel::col::accent : panel::col::status);
 	g.setColour(panel::col::accent);
 	g.drawText(voices.trimEnd(), juce::Rectangle<float>(voicesX, float(kPanelHeight), kVoicesW, float(kBarHeight)), juce::Justification::centredRight);
 	const int tip = m_hover.kind == HitKind::BarSync      ? m_barSync

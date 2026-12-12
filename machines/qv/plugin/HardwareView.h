@@ -97,6 +97,12 @@ private:
 	bool m_help = false, m_rear = false;
 	bool m_hardPress = false; // shift held with the last key press: a hard press
 	QVProcessor::Display m_display;
+	// what the panel showed at the last tick: timerCallback repaints only what changed
+	bool m_shownAny = false, m_shownPower = false, m_shownBooted = false, m_shownRom = false;
+	std::vector<float> m_shownKnobs;
+	juce::Rectangle<int> lcdArea() const;
+	juce::Rectangle<int> meterArea() const;
+	juce::Rectangle<int> knobArea(const Knob &) const;
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HardwareView)
 };

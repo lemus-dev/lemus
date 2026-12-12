@@ -114,6 +114,12 @@ panel dimension.
 
 ## Done
 
+- 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel draws nothing
+  at rest.** Its timer repainted the whole editor 30 times a second: CPU on the message thread in
+  every open window. It now repaints a display, an LED, a key and the bar on their own, and the
+  whole panel only for POWER, the ROM, SYNC, an output or a parameter; SERVICE still sweeps its
+  scope every tick. Lesson: a timer compares what it draws with the last tick before it repaints.
+  `lemustest_instrument --idle drumulator` and drumulatorplugintest pass.
 - 2026-12-07, fix, for the next version: SYNC when the host starts past a 16th. A host that
   compensates latency runs the track ahead of its timeline, so a start from a bar comes a few ms
   past it (Logic; the TR-909's forum t/67). A start more than a twentieth of a clock past a 24th

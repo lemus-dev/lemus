@@ -92,6 +92,13 @@ recording (the output level); the board's schematic (the hold capacitors and the
 
 ## Done
 
+- 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel draws nothing
+  at rest**, both models. Its timer repainted the whole editor 30 times a second: CPU on the message
+  thread in every open window. It now repaints the LCD (and only while the cursor blinks, at its
+  1.9 Hz phase changes), an LED, a key or pad, a slider the host moved and the bar, each alone; the
+  whole panel only for POWER or the ROM. Lesson: a timer compares what it draws with the last tick
+  before it repaints. `lemustest_instrument --idle hr16 hr16b` checks it, and that the parts
+  repainted still show what changed.
 - 2026-12-07, fix: an endless tail (`getTailLengthSeconds`: JUCE's kInfiniteTail; 6 s before), for
   the next version. Its own sequencer (al-drums-16 and al-drums-16b) plays with no notes coming in,
   and a host that stops calling a plugin once its tail has passed with no notes in (Bitwig's default

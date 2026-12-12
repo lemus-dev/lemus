@@ -145,6 +145,13 @@ None yet.
 
 ## Done
 
+- 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel draws nothing
+  at rest** (the LFO RATE LEDs redraw alone while an LFO runs). Its timer repainted the whole
+  editor 30 times a second: CPU on the message thread in every open window. It now repaints the
+  LCD and an LED (past 1/32 of full, or when its glow comes or goes) on their own, and the whole
+  panel only for POWER, the boot, the ROM, a jack or a parameter. Lesson: a timer compares what it
+  draws with the last tick before it repaints. `lemustest_instrument --idle virusc` and
+  viruscplugintest pass.
 - 2026-12-07, fix: an endless tail (`getTailLengthSeconds`: JUCE's kInfiniteTail; 8 s before), for
   the next version. Its arpeggiator on HOLD plays on with no notes coming in, and a host that stops
   calling a plugin once its tail has passed with no notes in (Bitwig's default suspend, Cubase)

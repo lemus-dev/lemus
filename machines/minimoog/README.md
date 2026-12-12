@@ -39,7 +39,7 @@ The older single-SVG pack still fills any place that has no file of its own. Tha
 
 ## Status
 
-Beta, 0.1.0 (2026-12-08). It passes all 25 of the service manual's checks, and on most of what we could measure from
+Beta, 0.1.0 (2026-12-07). It passes all 25 of the service manual's checks, and on most of what we could measure from
 recordings it falls inside the spread of about twenty real units. The gaps we know about are under
 "Known differences" below.
 

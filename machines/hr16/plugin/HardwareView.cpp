@@ -2,6 +2,8 @@
 #include "Fonts.h"
 #include "HR16Panel.h"
 
+#include <cstring>
+
 namespace hr16 {
 
 namespace {
@@ -232,9 +234,68 @@ juce::Colour HardwareView::colour(const juce::String &name) const
 
 void HardwareView::timerCallback()
 {
-	m_display = m_proc.display();
+	// Repaint only what changed, so an open window at rest draws nothing (it drew the whole panel 30
+	// times a second: GitHub #9). The LCD (and its blinking cursor), an LED, a key or pad, a slider
+	// the host moved and the bar on their own; the whole panel when POWER or the ROM changes.
+	const auto d = m_proc.display();
+	const bool power = m_proc.powered(), rom = m_proc.romLoaded(), synced = m_proc.synced(), out2 = m_proc.out2On();
+	const float sync = m_sync != nullptr ? m_sync->getValue() : 0.0f;
+	const bool blinking = d.on && d.cursor >= 0 && d.blink;
+	const bool phase = (m_blink / 8) % 2 != ((m_blink + 1) / 8) % 2;
 	++m_blink;
-	repaint();
+	const bool all = !m_shownAny || power != m_shownPower || rom != m_shownRom || (m_rear && out2 != m_shownOut2);
+	const bool lcd = d.on != m_display.on || d.cursor != m_display.cursor || d.blink != m_display.blink ||
+	                 d.underline != m_display.underline || std::memcmp(d.text, m_display.text, sizeof d.text) != 0 ||
+	                 std::memcmp(d.cgram, m_display.cgram, sizeof d.cgram) != 0 || (blinking && phase);
+	const bool bar = synced != m_shownSynced || sync != m_shownSync;
+	std::vector<juce::Rectangle<int>> areas;
+	if (!m_rear) {
+		const auto size = pointOf(m_panel["led"]["size"]);
+		for (const auto &led : m_leds) {
+			const int bit = led.bit == kLedPattSong ? 0 : led.bit;
+			if (((d.leds ^ m_display.leds) >> bit & 1) != 0)
+				areas.push_back(toView(juce::Rectangle<float>(size.x, size.y).withCentre(led.c)).expanded(4.0f).getSmallestIntegerContainer());
+		}
+		for (const auto &k : m_keys) {
+			const bool changed = k.pad >= 0 ? d.pads[size_t(k.pad)] != m_display.pads[size_t(k.pad)]
+			                                : k.key >= 0 && d.keys[size_t(k.key)] != m_display.keys[size_t(k.key)];
+			if (changed)
+				areas.push_back(toView(k.box).expanded(3.0f).withTrimmedBottom(-3.0f).getSmallestIntegerContainer());
+		}
+		m_shownSliders.resize(m_sliders.size(), -1.0f);
+		for (size_t i = 0; i < m_sliders.size(); ++i) {
+			const float v = m_sliders[i].param != nullptr ? m_sliders[i].param->getValue() : 0.5f;
+			if (v != m_shownSliders[i]) {
+				m_shownSliders[i] = v;
+				areas.push_back(sliderArea(m_sliders[i]));
+			}
+		}
+	}
+	m_display = d;
+	m_shownAny = true;
+	m_shownPower = power;
+	m_shownRom = rom;
+	m_shownSynced = synced;
+	m_shownSync = sync;
+	m_shownOut2 = out2;
+	if (all) {
+		repaint();
+		return;
+	}
+	if (lcd && !m_rear)
+		repaint(toView(boxOf(m_panel["lcd"]["opening"])).expanded(2.0f).getSmallestIntegerContainer());
+	for (const auto &r : areas)
+		repaint(r);
+	if (bar)
+		repaint(getLocalBounds().withTrimmedTop(getHeight() - kBarHeight));
+}
+
+juce::Rectangle<int> HardwareView::sliderArea(const Slider &s) const
+{
+	// the slot's whole travel, the cap and its shadow at either end
+	const auto top = toView(juce::Rectangle<float>(s.cap.x, s.cap.y).withCentre({s.x, s.top}));
+	const auto bottom = toView(juce::Rectangle<float>(s.cap.x, s.cap.y).withCentre({s.x, s.bottom}));
+	return top.getUnion(bottom).expanded(3.0f).withTrimmedBottom(-2.0f).getSmallestIntegerContainer();
 }
 
 void HardwareView::paint(juce::Graphics &g)

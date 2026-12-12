@@ -1174,10 +1174,58 @@ void HardwareView::focusLost(FocusChangeType) { m_held.focusLost(); }
 
 void HardwareView::timerCallback()
 {
-	m_display = m_proc.display();
-	if (!m_dragWheel)
-		m_wheelValue = m_proc.manual().wheel; // pitch bend moves it too
-	repaint();
+	// Repaint only what changed, so an open window at rest draws nothing but the MG's LED (it drew
+	// the whole panel 30 times a second: GitHub #9). An LED, a key, the wheel and the bar on their
+	// own; the whole panel when POWER, the patch, the host's input or a parameter (a session load,
+	// the host's automation) changes.
+	const auto d = m_proc.display();
+	const bool power = m_proc.powered(), input = m_proc.inputOn();
+	const auto patch = m_proc.patch();
+	bool all = !m_shownAny || power != m_shownPower || input != m_shownInput || patch != m_shownPatch;
+	const auto &ps = m_proc.getParameters();
+	m_shownParams.resize(size_t(ps.size()), -1.0f);
+	for (int i = 0; i < ps.size(); ++i) {
+		const float v = ps[i]->getValue();
+		all = all || v != m_shownParams[size_t(i)];
+		m_shownParams[size_t(i)] = v;
+	}
+	std::vector<juce::Rectangle<int>> areas;
+	auto add = [&](juce::Rectangle<float> r) { areas.push_back(r.expanded(3.0f).getSmallestIntegerContainer()); };
+	for (const auto &e : *panel()["elements"].getArray()) {
+		if (e["type"].toString() != "led")
+			continue;
+		const auto id = e["id"].toString();
+		auto on = [&id](const Machine::Leds &l) { return id == "led_mg" ? l.mg : id == "led_kbd" ? l.kbd : id == "led_esp_peak" ? l.espPeak : l.espTrig; };
+		if (on(d.leds) != on(m_display.leds)) {
+			const auto box = px(bboxOf(e["bbox"]));
+			add(box.expanded(box.getWidth() * 0.6f));
+		}
+	}
+	for (const auto &k : m_keys)
+		if (d.keys[size_t(k.key)] != m_display.keys[size_t(k.key)])
+			add(px(k.box).getUnion(k.front.isEmpty() ? px(k.box) : px(k.front)).withTrimmedBottom(-3.0f));
+	m_display = d;
+	if (!m_dragWheel) {
+		const double wheel = m_proc.manual().wheel; // pitch bend moves it too
+		if (wheel != m_wheelValue && !m_wheel.isEmpty())
+			add(px(m_wheel).expanded(2.0f * kPxPerMm));
+		m_wheelValue = wheel;
+	}
+	const auto text = status();
+	const bool bar = text != m_shownStatus;
+	m_shownStatus = text;
+	m_shownAny = true;
+	m_shownPower = power;
+	m_shownInput = input;
+	m_shownPatch = patch;
+	if (all) {
+		repaint();
+		return;
+	}
+	for (const auto &r : areas)
+		repaint(r);
+	if (bar)
+		repaint(0, kPanelHeight, kWidth, kBarHeight);
 }
 
 } // namespace ms20

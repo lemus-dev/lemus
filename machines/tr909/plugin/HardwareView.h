@@ -160,6 +160,7 @@ private:
 	std::array<bool, kVoices> m_cablesShown{}, m_outputsShown{};
 	uint32_t m_resizedAt = 0;
 	TR909Processor::Snapshot m_snap;
+	float m_lastPhys = 0; // the screen's scale at the last paint
 	std::vector<float> m_knobValues; // as last drawn, to repaint when the host moves one
 	bool m_syncShown = false;
 	float m_bdPitchShown = -1;

@@ -765,7 +765,9 @@ int main(int argc, char **argv)
 		// The unit stays stable over a long run at full cutoff and resonance, at both ends of
 		// TM3's tolerance and the unit's: no slow
 		// (~6 Hz) oscillation building up in the resonance loop's high-passes. Eight loops of
-		// an acid line; the energy under 12 Hz after the first loop stays 30 dB under the total.
+		// an acid line; the energy under 12 Hz after the first loop stays 20 dB under the total. Stable
+		// calibrations read -30 to -32 dB here (the notes' own low end; model 3's RESONANCE stop takes the
+		// total 1 dB down, not the slow part), unstable ones (Q21 beta 600-1000) -7 to -11 as it builds up.
 		const float acid[] = {0.5f, 1.0f, 1.0f, 0.6f, 0.4f, 0.8f, 0.6f, 0.0f, 0.5f};
 		for (size_t i = 0; i < std::size(knobs); ++i)
 			p.params().getParameter(knobs[i])->setValueNotifyingHost(acid[i]);
@@ -797,7 +799,7 @@ int main(int argc, char **argv)
 			const double ratio = 10 * std::log10(lo / std::max(all, 1e-30));
 			const double ms = 1e3 / tr::tm3RingHz(trims[t]);
 			std::printf("      TM3 at %.1f ms, 8 loops: energy under 12 Hz %+.1f dB\n", ms, ratio);
-			check(ratio < -30, ("stays stable over a long run with TM3 at " + juce::String(ms, 1) + " ms").toRawUTF8());
+			check(ratio < -20, ("stays stable over a long run with TM3 at " + juce::String(ms, 1) + " ms").toRawUTF8());
 		}
 		p.params().getParameter("tm3")->setValueNotifyingHost(tm3Unit);
 	}
@@ -980,6 +982,42 @@ int main(int argc, char **argv)
 		juce::AudioProcessor::copyXmlToBinary(*old, oldState);
 		r.setStateInformation(oldState.getData(), int(oldState.getSize()));
 		check(r.modelVersion() == 1, "a session saved before model versions is model 1");
+	}
+	{
+		// Model 3: VOLUME doesn't move where the VCA saturates, so a full accent stands as far over a
+		// plain note at VOLUME 10 as at 7 (the jack's negative spikes, where the VCA's top shows). A
+		// session saved by model 2 keeps its accent ~1 dB lower at 10.
+		ph.playing = false;
+		auto saved = [&](int model) {
+			auto u = std::make_unique<TB303Processor>(&rom);
+			u->setPlayHead(&ph);
+			u->prepareToPlay(rate, 512);
+			auto x = juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize()));
+			x->setAttribute("model", model);
+			juce::MemoryBlock b;
+			juce::AudioProcessor::copyXmlToBinary(*x, b);
+			u->setStateInformation(b.getData(), int(b.getSize()));
+			for (const char *id : {"cutoff", "resonance", "envmod", "decay"})
+				u->params().getParameter(id)->setValueNotifyingHost(0.5f);
+			u->params().getParameter("accent")->setValueNotifyingHost(1.0f);
+			return u;
+		};
+		auto lift = [&](TB303Processor &u, float volume) {
+			u.params().getParameter("volume")->setValueNotifyingHost(volume);
+			juce::MidiBuffer mb;
+			mb.addEvent(juce::MidiMessage::noteOn(1, 36, uint8_t(64)), int(0.3 * rate));
+			mb.addEvent(juce::MidiMessage::noteOff(1, 36), int(0.6 * rate));
+			mb.addEvent(juce::MidiMessage::noteOn(1, 36, uint8_t(127)), int(0.8 * rate));
+			mb.addEvent(juce::MidiMessage::noteOff(1, 36), int(1.1 * rate));
+			const auto b = run(u, ph, 1.6, rate, &mb);
+			auto low = [&](double t0) { return -double(b.findMinMax(0, int(t0 * rate), int(0.1 * rate)).getStart()); };
+			return 20 * std::log10(low(0.8) / low(0.3));
+		};
+		const auto now = saved(TB303Processor::kModelVersion), two = saved(2);
+		const double now7 = lift(*now, 0.7f), now10 = lift(*now, 1.0f), two7 = lift(*two, 0.7f), two10 = lift(*two, 1.0f);
+		std::printf("      a full accent's spikes over a plain note's at VOLUME 7 / 10: %+.2f / %+.2f dB (model 2: %+.2f / %+.2f)\n", now7, now10, two7, two10);
+		check(two->modelVersion() == 2 && two7 - two10 > 0.5, "a session saved by model 2 stays model 2 (its accents flatten sooner at full VOLUME)");
+		check(std::abs(now7 - now10) < 0.2, "VOLUME doesn't move how far an accent stands over a plain note");
 	}
 	juce::MemoryBlock state2;
 	q.getStateInformation(state2);

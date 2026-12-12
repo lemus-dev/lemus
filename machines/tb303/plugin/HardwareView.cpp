@@ -252,10 +252,57 @@ void HardwareView::releaseAllKeys()
 
 void HardwareView::timerCallback()
 {
-	m_snap = m_proc.snapshot();
-	if (m_service)
+	const auto snap = m_proc.snapshot();
+	if (m_service) { // SERVICE's scope sweeps
+		m_snap = snap;
 		updateScope();
-	repaint();
+		repaint();
+		m_shownAny = false;
+		return;
+	}
+	// Repaint only what changed, so an open window at rest draws nothing (it drew the whole panel 30
+	// times a second: GitHub #9). An LED and the bar's readings on their own; the whole panel when
+	// POWER, the ROM or a parameter (a session load, the host's automation) changes, and once a
+	// resized window has settled (the still parts drawn again at its scale).
+	const bool rom = m_proc.romLoaded();
+	const bool rescale = m_static.isValid() && std::abs(m_lastPhys - m_staticScale) > 0.01f &&
+	                     juce::Time::getMillisecondCounter() - m_resizedAt >= 200;
+	bool all = !m_shownAny || snap.powered != m_snap.powered || rom != m_shownRom || rescale;
+	const auto &ps = m_proc.getParameters();
+	m_shownParams.resize(size_t(ps.size()), -1.0f);
+	for (int i = 0; i < ps.size(); ++i) {
+		const float v = ps[i]->getValue();
+		all = all || v != m_shownParams[size_t(i)];
+		m_shownParams[size_t(i)] = v;
+	}
+	// An LED redraws when it moves visibly (past 1/32 of full, or its glow comes or goes): the
+	// firmware's bus traffic moves the LEDs PC0-3 drive by a percent or two from one look to the next.
+	auto snapLeds = snap;
+	std::vector<juce::Rectangle<int>> leds;
+	for (const auto &l : m_leds) {
+		auto &now = snapLeds.leds[size_t(l.led)];
+		const float was = m_snap.leds[size_t(l.led)];
+		if (all || std::abs(now - was) > 1.0f / 32 || (now > 0.02f) != (was > 0.02f)) {
+			const auto c = centreOf(el(l.element));
+			leds.push_back((juce::Rectangle<float>(10.0f, 10.0f).withCentre(c) * kPxPerMm).expanded(2.0f).getSmallestIntegerContainer());
+		} else {
+			now = was; // drawn as it was
+		}
+	}
+	m_snap = snapLeds;
+	const auto status = statusText();
+	const bool bar = status != m_shownStatus;
+	m_shownStatus = status;
+	m_shownAny = true;
+	m_shownRom = rom;
+	if (all) {
+		repaint();
+		return;
+	}
+	for (const auto &r : leds)
+		repaint(r);
+	if (bar)
+		repaint(0, kPanelHeight, kWidth, kBarHeight);
 }
 
 // ====================================================================== static artwork
@@ -793,7 +840,14 @@ void HardwareView::drawBar(juce::Graphics &g)
 	}
 	pill(BarItem::Help, "?", m_showHelp, m_hover.kind == HitKind::BarHelp);
 
-	// Status: clock source, tempo, what the voice is doing.
+	const bool held = m_held.anyLatched();
+	lp::drawStatus(g, m_bar.status(), statusText(), kMono, !held || m_service ? lp::col::status : lp::col::accent);
+}
+
+// Status: clock source, tempo, what the voice is doing.
+juce::String HardwareView::statusText() const
+{
+	namespace lp = lemus::panel;
 	juce::String status;
 	status << (m_snap.synced ? "HOST " : m_snap.running ? "RUN  " : "STOP ") << juce::String(m_snap.bpm, 1) << " BPM";
 	const auto &l = m_snap.lines;
@@ -814,7 +868,7 @@ void HardwareView::drawBar(juce::Graphics &g)
 	if (m_service)
 		status = m_trim == kPart ? juce::String::fromUTF8("PANEL OFF  VR3 CUT OFF: \xe2\x86\x90\xe2\x86\x92 turn, double-click: 2.30 kHz, a typical unit's \xc2\xb7 \xe2\x86\x91\xe2\x86\x93 pick \xc2\xb7 the keys play")
 		                         : juce::String::fromUTF8("PANEL OFF  pick a trimmer or part on the right \xc2\xb7 \xe2\x86\x91\xe2\x86\x93 pick, \xe2\x86\x90\xe2\x86\x92 turn \xc2\xb7 the keys play");
-	lp::drawStatus(g, m_bar.status(), status, kMono, held.isEmpty() || m_service ? lp::col::status : lp::col::accent);
+	return status;
 }
 
 void HardwareView::drawHelp(juce::Graphics &g)
@@ -911,6 +965,7 @@ void HardwareView::paint(juce::Graphics &g)
 		return;
 	}
 	const float phys = juce::jmax(1.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+	m_lastPhys = phys;
 	if (redrawCache(m_static, m_staticScale, phys)) {
 		m_staticScale = phys;
 		m_static = juce::Image(juce::Image::RGB, juce::roundToInt(kWidth * phys), juce::roundToInt(kPanelHeight * phys), true);

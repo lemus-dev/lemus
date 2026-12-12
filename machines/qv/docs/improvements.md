@@ -102,6 +102,13 @@ login to download).
 
 ## Done
 
+- 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel draws nothing
+  at rest.** Its timer repainted the whole editor 30 times a second, 23 times its area a second:
+  CPU on the message thread in every open window. It now repaints the LCD, the signal LEDs, a key
+  whose LED the firmware changed (some blink) and a knob the host turned, each alone; the whole
+  panel only for POWER, the boot or the ROM (d4e76392). Lesson: a timer compares what it draws
+  with the last tick before it repaints. `lemustest_fx --idle qv` checks it, and that the parts
+  repainted still show what changed.
 - 2026-11-29, UX (Chris's rule): INPUT and OUTPUT read their 0-10 scale to two decimals (a tenth
   was too coarse to tune by, ko-mono-20's VCO 2 PITCH).
 - 2026-11-28, UX (a user's report, "no sound seems to pass", Chris's go): **INPUT's default 7.5**

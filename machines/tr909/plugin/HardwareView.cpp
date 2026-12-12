@@ -344,11 +344,37 @@ float HardwareView::ledLevel(const Element &e) const
 
 void HardwareView::timerCallback()
 {
-	// Repaint what changed: the LEDs and display, a knob the host moved, the bar's readings.
-	const auto s = m_proc.snapshot();
+	// Repaint what changed, so an open window at rest draws nothing (GitHub #9): an LED (past 1/32
+	// of full, or its glow) and the display on their own; a knob the host moved and POWER the whole
+	// panel, as does a resized window once it settles (the still parts drawn again at its scale);
+	// the bar's readings.
+	auto s = m_proc.snapshot();
 	const bool power = s.powered != m_snap.powered;
-	bool panel = s.leds != m_snap.leds || s.digits != m_snap.digits || power;
+	const float drawnAt = m_rear ? m_rearScale : m_staticScale;
+	const bool rescale = drawnAt > 0 && std::abs(m_lastPhys - drawnAt) > 0.01f && juce::Time::getMillisecondCounter() - m_resizedAt >= 200;
+	bool panel = power || rescale;
 	const auto &all = elements();
+	std::vector<juce::Rectangle<int>> areas;
+	auto add = [&](juce::Rectangle<float> mm) { areas.push_back((mm * kPxPerMm).expanded(2.0f).getSmallestIntegerContainer()); };
+	for (int i : m_leds) {
+		const auto &e = all[size_t(i)];
+		const int l = machineLed(e.v["led"].toString());
+		if (l < 0 || size_t(l) >= s.leds.size())
+			continue;
+		float &now = s.leds[size_t(l)];
+		const float was = m_snap.leds[size_t(l)];
+		if (std::abs(now - was) > 1.0f / 32 || (now > 0.02f) != (was > 0.02f)) {
+			const float r = std::max(e.box.getWidth(), e.box.getHeight()) * 1.3f * 2.6f;
+			add(e.box.withSizeKeepingCentre(r, r).getUnion(e.box.expanded(e.box.getWidth() * 0.45f)));
+			for (const auto &k : m_keys)
+				if (k.led == i)
+					add(all[size_t(k.element)].box.expanded(1.0f));
+		} else {
+			now = was; // drawn as it was
+		}
+	}
+	if (s.digits != m_snap.digits && m_display >= 0)
+		add(all[size_t(m_display)].box.expanded(1.0f));
 	m_knobValues.resize(m_knobs.size(), -1.0f);
 	for (size_t i = 0; i < m_knobs.size(); ++i) {
 		const float v = paramValue(all[size_t(m_knobs[i])].param);
@@ -391,9 +417,14 @@ void HardwareView::timerCallback()
 			m_proc.playNote(TR909Processor::noteFor(Voice(m_scope.trigger >= 0 ? m_scope.trigger : int(Voice::HC))), 50);
 		}
 	}
-	if (panel)
+	if (panel) {
 		repaint();
-	else if (bar)
+		return;
+	}
+	if (!m_rear && !m_service)
+		for (const auto &r : areas)
+			repaint(r);
+	if (bar)
 		repaint(0, kPanelHeight, kWidth, kBarHeight);
 }
 
@@ -1206,6 +1237,7 @@ void HardwareView::drawRear(juce::Graphics &g)
 void HardwareView::paint(juce::Graphics &g)
 {
 	const float phys = juce::jmax(1.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
+	m_lastPhys = phys;
 	if (m_service) {
 		paintService(g);
 		drawDrawer(g);

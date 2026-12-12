@@ -157,6 +157,11 @@ private:
 	int m_octave = 0; // computer keyboard: -1 .. 1
 	bool m_help = false;
 	Ms20Processor::Display m_display;
+	// what the panel showed at the last tick: timerCallback repaints only what changed
+	bool m_shownAny = false, m_shownPower = false, m_shownInput = false;
+	ms20::Patch m_shownPatch;
+	juce::String m_shownStatus;
+	std::vector<float> m_shownParams;
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HardwareView)
 };

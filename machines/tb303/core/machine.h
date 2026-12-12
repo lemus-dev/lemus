@@ -81,7 +81,9 @@ public:
 	unsigned strobes() const { return m_strobes; }
 
 	// LED brightness 0-1 (averaged over the multiplex) and the raw 4x4 matrix.
-	float led(Led l) const { return m_ledLevel[size_t(l)]; }
+	// An LED's brightness as the eye sees it, averaged over the last whole scan cycle of the matrix
+	// (read at any moment, the 30 ms persistence still ripples with the scan).
+	float led(Led l) const { return m_ledSeen[size_t(l)]; }
 	uint16_t ledMatrix() const { return m_ledNow; }
 	float pcHold(int bit) const { return m_pcHold[size_t(bit & 3)]; }
 
@@ -153,6 +155,10 @@ private:
 	std::array<float, 16> m_ledOn{};
 	std::array<float, 4> m_pcHold{}; // switch board 47k/1uF LED drivers on PC0-3
 	std::array<float, size_t(Led::Count)> m_ledLevel{};
+	std::array<float, size_t(Led::Count)> m_ledSum{}, m_ledSeen{}; // over the scan cycle so far, the last whole one
+	double m_ledSumSeconds = 0;
+	uint8_t m_ledMux = 0;      // the columns H selects
+	bool m_ledCycle = false;   // column 1's turn came round again: a scan cycle ended
 };
 
 } // namespace tb303

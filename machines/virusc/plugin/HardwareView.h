@@ -109,6 +109,10 @@ private:
 	float m_ledLevels[Machine::kLedColumns][Machine::kLedLines]{};
 	float m_lfoLevels[2]{};
 	VirusCProcessor::Lcd m_lcd;
+	// what the panel showed at the last tick: timerCallback repaints only what changed
+	bool m_shownAny = false, m_shownPower = false, m_shownBooted = false, m_shownRom = false;
+	std::array<bool, 3> m_shownJacks{};
+	std::vector<float> m_shownParams;
 	std::map<uint8_t, std::array<uint8_t, 8>> m_glyphs; // character code -> 8 rows of 5 dots, bit 4 leftmost
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HardwareView)

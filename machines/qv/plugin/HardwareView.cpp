@@ -2,6 +2,8 @@
 #include "Fonts.h"
 #include "QVPanel.h"
 
+#include <cstring>
+
 namespace qv {
 
 namespace {
@@ -133,8 +135,66 @@ HardwareView::~HardwareView()
 
 void HardwareView::timerCallback()
 {
-	m_display = m_proc.display();
-	repaint();
+	// Repaint only what changed, so an open window at rest draws nothing (it drew the whole panel 30
+	// times a second: GitHub #9). The LCD, the signal LEDs, a key whose LED changed (the firmware
+	// blinks some) and a knob the host turned on their own; the whole panel when POWER, the boot or
+	// the ROM changes.
+	const auto d = m_proc.display();
+	const bool power = m_proc.powered(), booted = m_proc.booted(), rom = m_proc.romLoaded();
+	const bool all = !m_shownAny || power != m_shownPower || booted != m_shownBooted || rom != m_shownRom;
+	const bool lcd = d.on != m_display.on || std::memcmp(d.text, m_display.text, sizeof d.text) != 0 ||
+	                 std::memcmp(d.cgram, m_display.cgram, sizeof d.cgram) != 0;
+	const bool meter = d.headroom != m_display.headroom;
+	std::vector<juce::Rectangle<int>> areas;
+	auto latch = [](const auto &disp, int which) { return which == 2 ? disp.latch0400 : which == 3 ? disp.latch0600 : disp.latch0800; };
+	for (const auto &k : m_keys)
+		if (k.ledLatch >= 0 && ((latch(d, k.ledLatch) ^ latch(m_display, k.ledLatch)) >> k.ledBit & 1) != 0)
+			areas.push_back(toView(k.box).expanded(3.0f).getSmallestIntegerContainer());
+	m_shownKnobs.resize(m_knobs.size(), -1.0f);
+	for (size_t i = 0; i < m_knobs.size(); ++i) {
+		const float v = m_knobs[i].param != nullptr ? m_knobs[i].param->getValue() : 0.0f;
+		if (v != m_shownKnobs[i]) {
+			m_shownKnobs[i] = v;
+			areas.push_back(knobArea(m_knobs[i]));
+		}
+	}
+	m_display = d;
+	m_shownAny = true;
+	m_shownPower = power;
+	m_shownBooted = booted;
+	m_shownRom = rom;
+	if (all) {
+		repaint();
+		return;
+	}
+	if (lcd)
+		repaint(lcdArea());
+	if (meter)
+		repaint(meterArea());
+	for (const auto &r : areas)
+		repaint(r);
+}
+
+juce::Rectangle<int> HardwareView::lcdArea() const
+{
+	return toView(boxOf(panel()["lcd"]["window"])).expanded(2.0f).getSmallestIntegerContainer();
+}
+
+juce::Rectangle<int> HardwareView::meterArea() const
+{
+	const auto m = panel()["meter"];
+	const float d = num(m["led_d"], 2.6f);
+	juce::Rectangle<float> r;
+	for (const auto &row : *m["rows"].getArray()) {
+		const auto led = juce::Rectangle<float>(d, d).withCentre({num(m["led_x"]), num(row["y"])});
+		r = r.isEmpty() ? led : r.getUnion(led);
+	}
+	return toView(r).expanded(2.0f).getSmallestIntegerContainer();
+}
+
+juce::Rectangle<int> HardwareView::knobArea(const Knob &k) const
+{
+	return juce::Rectangle<float>(k.d * kPx, k.d * kPx).withCentre(k.centre * kPx).expanded(3.0f).getSmallestIntegerContainer();
 }
 
 void HardwareView::paint(juce::Graphics &g)

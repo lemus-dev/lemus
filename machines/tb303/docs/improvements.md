@@ -52,6 +52,9 @@ agreed before it ships.
   +3.3 dB). Both units' sweep also starts ~2 semitones higher than ours (15.4 / 16 kHz against
   13.9). Heard first on acidvoice.com's RE-303 setting 11 (A/B 628): model 1 had the same excess at
   17-20 kHz (0.2.8 at FULL CUT OFF 1.35 kHz whistles as loud: A/B 660-662).
+  Model 3's RESONANCE stop (Done, 2026-12-11) takes it further down: with every knob at 100 %,
+  4-16 kHz now stands 3-5 dB under Din Sync's (was within 0-2). Without the loss it comes back ~1 dB
+  but the A/B scan moves away elsewhere (Tried and dropped, 2026-12-11).
 - **The accent's first peak at CUT OFF 0.** Both measured units open the filter further in an
   accent's first ~15 ms at CUT OFF 0 (the frequency 20 dB down: Din Sync's 2.2 kHz, #275000's
   2.9 kHz; ours 1.8-2.2): 2.5-6 kHz 3.5-7 dB short over the take (the A/B scan; #275000's A5 2.0 dB
@@ -69,7 +72,8 @@ agreed before it ships.
   at 2.5 ms and 1.46 kHz where they say "as it ships".
 - **The knobs against their dials: fitted, not explained.** On both measured units CUT OFF's,
   RESONANCE's, ACCENT's and ENV MOD's tracks start ~16-18 % into the knob's turn, DECAY's at
-  once; RESONANCE's, ENV MOD's and ACCENT's end at 90, 90 and 84 % (`Calibration::cutoffDialLow` ...;
+  once; RESONANCE's, ENV MOD's and ACCENT's end at 90, 90 and 84 % (model 3: ACCENT's 5-95 %,
+  Done 2026-12-09; a third unit's RESONANCE at every position fits model 2's) (`Calibration::cutoffDialLow` ...;
   model 2; ENV MOD's from 2026-12-05, with the A law's printed 15 % at mid against CUT OFF's 24 %).
   Din Sync's 25 % ACCENT gives no accent at all, both units' 75-80 % ~3 dB more than the dial-as-
   track model's, at 50 and 100 % the same; #275000's CUT OFF fits it at tick 3 (+180 cents
@@ -93,18 +97,58 @@ agreed before it ships.
   8 / 10: his −1.6..−2.8 / −0.7..−1.6 / +1.4..+2.2 / +8.6..+9.2 / +10.2..+11.4, ours −1.6..−3.3 /
   −1.1..−2.8 / −0.3..+1.1 / +10.0..+10.8 / +11.2..+12.3. Model 1's shortfall was mostly its
   shipped 2.3 kHz FULL CUT OFF (a brighter CUT OFF 0, so the accent's sweep lifts less; at the
-  measured unit's law it matched Din Sync's at 50 and 100 %), the rest the dial.
+  measured unit's law it matched Din Sync's at 50 and 100 %), the rest the dial. Model 3's ACCENT
+  law (5-95 %, Done 2026-12-09) trades some of this for the accents at high RESONANCE: Din Sync's
+  saw at every knob 0, 25 / 50 / 75 / 100 %, real −0.0 / +3.5 / +10.6 / +13.9 dB, model 3 +0.7 /
+  +3.2 / +9.7 / +14.5 (with model 2's law +0.1 / +3.2 / +11.9 / +14.5), and the accent at 75 % 480
+  cents brighter against the plain notes than the unit's (model 2's law 290); #275000's ticks at
+  RESONANCE 0, RMS error 1.00 → 0.93 dB.
 - **Accented low notes: acidvoice's notch isn't in #275000.** acidvoice's accented A#1s at CUT
   OFF 0: the 5th harmonic (291 Hz) 16 dB under ours, the 10th-11th 7-8 dB under (Din Sync's
   accented C2 dips at the 4th-5th harmonic, ours at the 6th). #275000's A1-A5 (the same A#1, CUT
   OFF, RESONANCE and ENV MOD 0, ACCENT 0 to 10): no notch; its harmonics follow its plain notes',
   ours above his by a steady tilt (+2 dB at the 4th, +5 at the 10th: CUT OFF 0 brighter, above).
   Unit or recording, not the model.
-- **The VCA's swing.** Fitted, not explained: the BA662's output saturating at a fifth of the
-  reverse-engineered chip's swing (~±1 V about its bias) gives Din Sync's loud accents' peak against
-  RMS 14.4 dB (real 14.1) and their spikes +10.4 dB (real +10.9); acidvoice's accents 5.9 / 12.5 dB at
-  CUT OFF 0 / 60 % against 6.2 / 9.6. In the circuit as transcribed nothing nears a limit there (the
-  chip's output peaks at ~1.3 V on a full accent). Waits on data.
+- **The VCA's swing.** Fitted, not explained, and it differs from unit to unit: the BA662's output
+  saturating at a fifth of the reverse-engineered chip's swing (1.09 V over its bias) gives Din
+  Sync's loud accents' peak against RMS 14.4 dB (real 14.1) and their spikes +10.4 dB (real +10.9);
+  acidvoice's accents 5.9 / 12.5 dB at CUT OFF 0 / 60 % against 6.2 / 9.6. In the circuit as
+  transcribed nothing nears a limit there (the chip's output peaks at ~1.3 V on a full accent).
+  Accent by accent (each 15 ms of an accent's spikes against the same take's plain note, in the
+  model's volts at the VCA; 2026-12-08) the four units flatten at different heights: acidvoice's
+  ~0.6 V, #275000's 0.64-0.75 V, Din Sync's 0.88-1.02 V, and a user's unit played at VOLUME 10 not
+  at all up to its loudest spikes (~1.3 V). So ours flatten later than three units and sooner than
+  one: an accent's spikes in its first 60 ms stand 1.2 dB over Din Sync's and 2.9 dB over #275000's
+  (0.1 and 0.6 dB with each unit's own limit), and 1.0 dB under the fourth's. From model 3 VOLUME
+  doesn't move it (Done, 2026-12-08). Waits on data: which part sets it (in the circuit as
+  transcribed nothing limits there). No SERVICE row for it (Declined, 2026-12-12); which unit the
+  default follows is plan 21.
+- **Full RESONANCE, unit to unit.** The plain notes' ring Q at RESONANCE 100 %, ours with its ring
+  at the unit's frequency (model 3, Done 2026-12-11): a user's unit -3 %, Din Sync's -1 %, #275000's
+  -12 to +13 % from CUT OFF 0 to 8 (model 2: +5 %, +8 %, +9 to +41 %). What is left on #275000's
+  moves sign with CUT OFF and note: spread. Which part stops the real units short isn't known.
+- **The accent's level at its start, unit to unit.** With each unit's own VCA limit, an accent's
+  first 60 ms (each 15 ms's RMS over the same take's plain note) stand 0.2 dB under ours on Din
+  Sync's unit and 0.6 dB under on #275000's; on a user's unit its first 30 ms stand 1.1 dB over ours
+  (its own pattern, the knobs fitted to its ring and its accent's sweep; from ~60 ms on it matches).
+  Unit spread, not changed (Tried and dropped, 2026-12-08). That unit's knob positions aren't known.
+  What reaches it (2026-12-08, `tb303render --cal r119Ohms= r120Ohms=`): 15 % more accent current
+  into the VCA's control pin (R119 and R120 both 15 % low) with the VCA's limit out of reach. The
+  accent's first five cycles' spikes over the plain notes' then read 11.1, 11.1, 10.5, 10.2, 9.9 dB
+  against the unit's 11.2, 11.2, 10.6, 10.3, 9.9 (as it ships 10.0, 10.0, 9.6, 9.4, 9.1), and the
+  filter's sweep doesn't move. Not the ACCENT knob: refitted with it free, a higher ACCENT takes the
+  sweep ~0.9 semitones too high. Not the MEG's peak either (+10 %: the sweep 3 semitones high).
+  15 % is three times those resistors' tolerance, so no one part is named: the plain note's own VCA
+  current (R131) and the chip set the same ratio. The same unit's later set (2026-12-09, VOLUME low
+  by its panel photo, model 3's ACCENT law) doesn't have it: with IC15 at 3 V (its accents don't
+  flatten) the accent's first five cycles stand within −0.4 to +0.2 dB of the unit's on average at
+  ACCENT 7-10 (as at 1.09 V) and −0.6 dB at RESONANCE 5 (first cycle −0.4; at 1.09 V −0.9, first
+  cycle −1.4); 15 % more accent current adds 0.5-0.8 dB to that. So the extra 1 dB is in its VOLUME
+  10 take only (its VOLUME, or the recording). At RESONANCE 0 the accent's first cycles stand 3 dB
+  under the unit's at 1.09 V (they flatten) and 1.5-3 dB over at 3 V. Decision: a part in SERVICE
+  for it, or leave it (the later set says leave it). The A/B scenes of its pattern had D2 for C2 on
+  the four slid-into notes until 2026-12-10 (the glide's target, read mid-glide); the measures here
+  use the plain and accented notes, which that doesn't touch.
 - **The accent sweep.** Model 2: VR4-B at its printed 50k, C13 1.2 µF (20 % over its 1 µF, an
   electrolytic's tolerance), fitted to Din Sync's and #275000's accents at high RESONANCE (Done,
   2026-12-05). Model 1: VR4-B 37.5k (25 % under its 50k), fitted to acidvoice's accents (within
@@ -285,7 +329,11 @@ No paid sets, and no real unit here to measure.
     it helped Din Sync's plain notes a little and cost #275000's (not taken).
 20. **The accent sweep** (accuracy): #275000's A6-A7 at ENV MOD 0 still 1.5-4 semitones high in an
     accent's first 50 ms; model how much of the MEG reaches C13, against A6-A7 and Din Sync's
-    RESONANCE 75-100 % accents.
+    RESONANCE 75-100 % accents. ACCENT's law (Done, 2026-12-09) brought Din Sync's accents at
+    ACCENT 75 % and a fourth unit's ACCENT sweep in line; A6-A7 didn't move (+0.6 / +1.8 semitones).
+21. **Decision: the VCA's swing's default** (accuracy): four units flatten their loud accents at
+    ~0.6, ~0.7, ~0.95 V and not at all (Known inaccuracies); the plugin ships at the fitted 1.09 V.
+    Which unit the default follows is open. (A SERVICE row reaching each was declined, 2026-12-12.)
 
 No release blockers: sleep, the model version, artwork places and the plugin name are in, and the
 ship gate's checks (`tools/service/check.py`, `tb303bench time`) exist. Any item above that changes
@@ -305,6 +353,34 @@ Waits on data:
 
 ## Tried and dropped
 
+- 2026-12-11, full RESONANCE by other parts (the round that gave model 3's stop). Q21's β 300 / 250
+  (within the 2SC1583 F's range): the top of the range keeps its whistle, but a user's RESONANCE 7
+  rings 33 / 51 % under its unit and Din Sync's 75 % 40 / 51 %; #275000's high cutoffs hardly move.
+  The loop's gain cut flat (×0.985 / ×0.97) or Q21's tail at 0.48 mA: the same at 7 (-8 to -20 %),
+  #275000's still +10 to +16 %. A stop at 94 %: 12 % under all three. With the stop, model 2's loss at
+  the top removed (`resLossI` 0): the whistle at every knob 100 % ~1 dB closer, Din Sync's 400 notes
+  3.801, but the A/B scan's Din Sync 168 scenes 3.80 → 3.85 dB (21 further) and ADSR Sounds' 5.86 →
+  6.09. Refitting the loss (1.3-3.5 mA) moves nothing.
+- 2026-12-10, the accent's brightness at low RESONANCE. A user's unit at ACCENT 10, RESONANCE 0-5,
+  with its own VCA side (IC15 at 3 V): over the accent's first 30 ms, 1-4 kHz against 0.1-1 kHz,
+  set against the plain note's same window, ours stands 0.9-3.9 dB brighter (growing with
+  RESONANCE) and 1-3.5 dB darker at 60-100 ms. The same measure on Din Sync's every-knob-0 takes
+  (ACCENT 25-100 %, saw and square) and #275000's A2-A5 scatters ±5 dB around 0, no direction (a
+  single note a take; 15 ms windows swing ±10-20 dB between neighbouring settings and aren't
+  usable). Tried, RMS over the three units (dB; the user / Din Sync / #275000): as it ships 2.55
+  (2.16 / 2.63 / 2.90); C13 1.5 µF 2.55, 2.0 µF 2.76; VR4-B 70k 2.83, 100k 3.36, 35k 2.79 (1.78 /
+  2.91 / 3.67); R72 at its printed 100k 2.69 (1.72 / 2.78 / 3.55), 75k 3.05; the MEG's peak 9.0 V
+  3.12. What fits the user's unit (a weaker sweep: R72 100k, or VR4-B lower) moves #275000's away
+  and undoes R72's fit to the two units' accents at CUT OFF 0 (model 2). Unit spread, or the unit's
+  modified CUT OFF range; waits on what that modification is.
+- 2026-12-08, a stronger accent at its start. A user's unit's accent stands 1.1 dB (RMS, each
+  cycle over the plain notes') over ours in its first 30 ms and falls to ours by ~60 ms, with the
+  knobs fitted to that unit's ring and accent sweep and no VCA limit (its waveform's shape then
+  matches: spike over RMS within 0.2 dB). Measured the same way, Din Sync's accents (7 settings at
+  ACCENT 75-100 %) start 0.6 dB under ours and #275000's (A4, A5, A7) 1.3-1.6 dB under; with each
+  unit's own VCA limit 0.2 and 0.6 dB under. Raising the accent's current or the MEG's peak for the
+  one unit takes the other two further off, and neither shows the faster fall. Nothing changed;
+  the spread is in Known inaccuracies.
 - 2026-12-04, a third unit's accents (acidvoice.com's TB-303 at ENV MOD 0, RESONANCE and ACCENT
   full; A/B 897, 898) matched by ear and note by note with three part changes: C13 1.4 µF (the
   sweep peaks lower and falls slower), the VCA's swing 0.12 (its accents squash sooner, their dips
@@ -358,9 +434,120 @@ Waits on data:
 - 2026-11-01: for artwork, file choosers, JPG (keying out a background is a guess), a "shape only"
   kind, and artwork saved in sessions or State files: a file per place in the ROM folder, drawn as
   it looks, per computer. Don't offer again.
+- 2026-12-12: the VCA's swing as a SERVICE part (PARTS, IC15 BA662 "output swing", 0.6-5.4 V; added
+  2026-12-08, never released, taken out). It doesn't change enough to keep: on a user's unit (whose report
+  started it) its own setting sounds about the same as the default, and the part that sets the limit
+  isn't known (the circuit as transcribed has no limit there), so the row named a guessed mechanism.
+  Where it did move things (#275000's and acidvoice.com's units: loud accents' peaks 3.5-5 dB over the
+  recordings at 1.09 V, within ~1 dB at each unit's own) nobody setting up the plugin knows their
+  unit's value. Model 3 keeps the limit at 1.09 V whatever VOLUME. A/B 1034-1043 (scenes/vca-swing/).
 
 ## Done
 
+- 2026-12-12, ux, **the VCA's swing row taken out of SERVICE** before release (Declined,
+  2026-12-12): parameter `vcaswing`, the PARTS row, its ring on IC15, its key-list line and its
+  checks gone; PARTS is VR3 alone again. Models 1-3 bit-exact (golden-2, golden-14, golden-17).
+- 2026-12-11, accuracy, **full RESONANCE in model 3** (unreleased, so changed in place). A user's
+  unit rang shorter than ours at RESONANCE 10 (7 %), and so did Din Sync's and #275000's once ours'
+  ring was matched to theirs (first read at CUT OFF 0, where ours rings 2 semitones under #275000's and
+  Q climbs ~12 % a semitone: it passed for spread). Scored with a new measure, each note's ring Q
+  with ours rendered at four TM3 rings and read at the unit's ring: model 3 before, a user's unit +5 %,
+  Din Sync's +8 %, #275000's +9 to +41 % (L3-L6), RMS 22 %. **Model 3:** RESONANCE's wipers stop at
+  97 % of their track (`Calibration::resTrackMax`), both gangs: -3 %, -1 %, -12 to +13 %, RMS 7 %;
+  the user's 7-9 unchanged or closer. Accent check 0.69 → 0.61; Din Sync's 400 notes 3.795 → 3.806;
+  #275000's resonant peak 77 → 76 cents RMS; A/B scan: Din Sync's 168 scenes 3.89 → 3.80 dB, #275000's
+  3.56 → 3.42 and 4.32 → 4.05, acidvoice.com's 3.79 → 3.55, the RE-303's 2.79 → 2.69, ADSR Sounds'
+  5.94 → 5.86; the whistle at every knob 100 % 3-5 dB under Din Sync's (whistle-check 2.54 → 3.08).
+  docs/model.md, "Full RESONANCE". The plugin test's stability case read -29.8 dB against its -30
+  limit: its energy under 12 Hz is unchanged (-11.4 → -11.3 dB, flat loop to loop), the total 1.1 dB
+  lower; unstable calibrations (Q21 β 600-1000) read -7 to -11 there, so the limit is -20 dB now.
+  Models 1 and 2 bit-exact (golden-2, golden-14); model 3's golden renders build/tb303-golden-17. CPU
+  unchanged. A/B 1029-1033 (a user's RESONANCE 10 and 9, Din Sync's every knob 0 at RESONANCE 100 %,
+  #275000's L4 and L5: real, before, now). Lesson: compare a resonance's Q only with the ring at the
+  same frequency; below the knob's top, check what a fix does to the positions under it.
+- 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel draws nothing
+  at rest** but a blinking LED. Its timer repainted the whole editor 30 times a second: CPU on the
+  message thread in every open window. It now repaints an LED and the bar's readings on their own,
+  the whole panel only for POWER, the ROM, a parameter, and once a resized window settles (the
+  still parts drawn again at its scale); SERVICE still sweeps its scope every tick. That showed
+  the LEDs' readings wandered: the 30 ms persistence read at block ends ripples with the matrix's
+  scan (a lit LED 0.83-0.96 from one look to the next). `Machine::led` now gives the average over
+  the last whole scan cycle (0.88-0.92), and an LED redraws only past 1/32 of full or when its
+  glow comes or goes: the LEDs on PC0-3 move a percent or two with the firmware's bus traffic, as
+  their 47k/1 uF drivers average it. Sound unchanged (the LEDs feed nothing). Lesson: a timer
+  compares what it draws with the last tick before it repaints; a multiplexed LED is read over
+  whole scan cycles. `lemustest_instrument --idle tb303` (17.9 small repaints a second, 5 % of
+  the editor) and tb303plugintest pass.
+- 2026-12-09, accuracy, ACCENT's law in model 3 (unreleased, so changed in place). A user's second
+  set: one pattern recorded at every RESONANCE position with ACCENT at 10, and at every ACCENT
+  position with RESONANCE at 10, with a photo of the panel. RESONANCE: the plain notes' ring Q 1.31 /
+  2.55 / 3.85 / 5.03 / 5.17 at 6-10, within 0.06 of model 2's track at each, and as flat from 9 to
+  10, so its law stays. ACCENT: the unit's accent sweep peaks at 434 / 477 / 570 / 663 Hz at 7-10,
+  model 3's at 471 / 609 / 696 / 696 (+4.2 semitones at 8): model 2's law (16-84 %) was fitted at
+  RESONANCE 0 with every unit at the shipped VCA, and Din Sync's RESONANCE 75 and 100 % sets
+  disagree with it the same way. **Model 3:** ACCENT's track from 5 to 95 % of the turn
+  (`Calibration::accentDialLow`/`High`), fitted to the three units' accents together with each
+  unit's own VCA side held: RMS error 1.48 → 0.69 (dB and semitones). The user's sweep 0.3 / 0.3 /
+  1.0 semitones over at 7 / 8 / 9; Din Sync's accent at ACCENT 75 % with the other knobs at 75 / 100
+  %: brightness −636 / −1560 cents against the unit's −598 / −1572 (was −364 / −1339). The knobs
+  fitted to the same user's dry clip read ACCENT 9.3 under the new law (8.3 under the old); the
+  photo shows ~9.5-10. Costs: Din Sync's 400 notes score 3.71 → 3.80; at every knob 0 its accent at
+  75 % lifts 0.9 dB less than the unit's (was 1.3 more) and is brighter (Known inaccuracies, ACCENT
+  against both units). The A/B scan over all scenes with a recording (long-term spectrum, dB from
+  the recording, model 3 before → after): Din Sync's 175 4.12 → 3.88 (27 scenes closer by > 0.5
+  dB, none further), #275000's 34 4.17 → 4.03, the RE-303's 32 2.77 → 2.79 (its settings 05 and 13
+  at ACCENT 8 1.0-1.6 dB further, still closer than 0.2.8), acidvoice.com's and ADSR Sounds'
+  unchanged. Scenes with anomalies: Din Sync's 90 → 82, the RE-303's 17 → 13; three of Din Sync's
+  at ACCENT 25 % gained 1-3 cells (+10 to +13 dB, its accent at 3.24 s: stronger at 25 % than the
+  unit's). The user's dry scene's ACCENT moved from 8.3 to 9.3 with it (0.4 dB
+  from the recording either way). Check set: models 1 and 2 bit-exact against `build/tb303-golden-2`
+  and `build/tb303-golden-14`; model 3's golden renders `build/tb303-golden-16`; corners 0 failing
+  of 226 at each rate; `tb303plugintest`, `lemustest_tb303`, service checks 16 of 16, the
+  standalone's `--service-test`, auval pass; CPU unchanged (6.2-8.0 % of a core per playing
+  workload at 48 kHz, idle 0.9 %); paced deadline test: worst block 10 % of its time at 128, 30 % at
+  1024.
+- 2026-12-08, ux, the VCA's swing as a part in SERVICE (plan 21's row). PARTS has a second row,
+  IC15 BA662 "output swing": 0.6 to 5.4 V (1.8 V mid-bar), 1.09 V as it ships (a double-click
+  goes back), carets at the three recorded units' own limits (0.6, 0.7, 0.95 V). Picked
+  (its row, or down from VR3), the chip is ringed on the board and the scope's caption says what it
+  is; the dot on SERVICE follows it; the key list has its line. Parameter `vcaswing`, saved with
+  the session. At its default nothing changes (a model 2 session still follows VOLUME there);
+  moved, the output saturates that far over its bias whatever VOLUME, and 0.83 times as far under
+  it, as the fitted pair (1.09 / 0.9 V). The plugin test's full accent over a plain note at VOLUME
+  10: +4.1 dB at 0.7 V, +7.5 at 1.09, +10.9 at 2 V; from ~3 V up nothing flattens. To fit the row
+  the scope's screen is 20 px lower (96) and a row 34 px (was 35). Bit-exact against the golden
+  renders of models 1, 2 and 3 (`build/tb303-golden-2`, `-14`, `-15`); corners 0 failing of 226
+  per rate; CPU unchanged (6.7-7.4 % of a core per playing workload at 48 kHz, idle 0.9 %); paced
+  deadline test: worst block 15 % of its time at 128, 32 % at 1024, as on 2026-12-07 (the model 3
+  round's 26 / 24 % didn't repeat). The standalone's
+  `--service-test` ring check compared the scope's reading with model 1's 2.5 ms and failed since
+  model 2's 2.0 ms factory trim: it now compares with what the trims say.
+- 2026-12-08, accuracy, a user's report with recordings of one pattern on their TB-303 and on 0.2.8
+  and 0.3.0: an accent peaks higher at VOLUME 7 than at VOLUME 10, and the unit's higher still.
+  Reproduced. Models 1 and 2 took the fitted VCA limit as a fifth of the top the output's load
+  allows, and that top falls with VOLUME's load: 1.08 V at VOLUME 7 and under, 0.94 V at 10. A loud
+  accent stood ~1 dB less over the plain notes at full VOLUME (the plugin test's full accent's
+  spikes: +7.65 dB at 7, +6.36 at 10), and plain notes at full CUT OFF flattened there too. No unit
+  shows it. **Model 3:** the limit is the chip's own, 1.09 V whatever VOLUME
+  (`Calibration::vcaSatV`; +7.75 / +7.61 dB). On the user's pattern at VOLUME 10, the accent's first
+  five cycles' spikes over the plain notes': the unit 11.2-9.9 dB, model 2 9.1-8.8, model 3 10.0-9.1
+  (RMS error 1.69 → 1.03 dB; at VOLUME 7 1.05 → 1.02); the A/B scan's long-term distance from that
+  recording 2.83 → 0.40 dB at VOLUME 10 (0.46 → 0.39 at 7). At VOLUME 10 a new instance's loud
+  accents peak 1.0-1.3 dB higher at the output than 0.3.1's; a session saved by model 2 keeps its
+  own. The A/B scan over all 294 scenes with a recording (long-term spectrum, dB from the recording,
+  0.3.1 → model 3): #275000's 34 scenes (rendered at VOLUME 10; its VOLUME isn't stated) 4.20 →
+  4.17, acidvoice.com's 3 3.85 → 3.79, ADSR Sounds' 12 5.94 → 5.94, the RE-303's 64 2.75 → 2.77, Din
+  Sync's 175 (VOLUME 6) 4.12 → 4.12; no new anomalies, no more bands worse than the shipped clip.
+  The cost, accent by accent: #275000's unit flattens at ~0.7 V, so its accents' spikes in their
+  first 60 ms stood 2.2 dB under ours and stand 2.9 dB under now (Known inaccuracies, The VCA's
+  swing; plan 21). The accent's level at its start was looked at in the same round (Tried and
+  dropped). Check set: models 1 and 2 bit-exact against `build/tb303-golden-2` and
+  `build/tb303-golden-14` (`TB303_MODEL=1|2 tb303bench check`); corners 0 failing of 226 at each
+  rate; `tb303plugintest` (two new checks: VOLUME doesn't move how far an accent stands over a plain
+  note; a session saved by model 2 stays model 2), `lemustest_tb303` pass; service checks 16 of 16;
+  CPU unchanged (6.1-7.4 % of a core per playing workload, idle 0.9 %); paced deadline test: worst
+  block 26 % of its time at 128, 24 % at 1024. Golden renders `build/tb303-golden-15`. A/B 1005-1013
+  (the recording, 0.3.1, model 3).
 - 2026-12-07, fix, found porting the SYNC start to ro-drums-606 (0.3.0, released that day, had it):
   a start that came even 1.6 ms past a 16th played the whole pattern a 16th late, the next bar
   starting on step 16. The first clock waited for a 16th to begin, and a host that compensates

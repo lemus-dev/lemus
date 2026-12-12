@@ -121,6 +121,8 @@ private:
 
 	KorgM1Processor &m_proc;
 	KorgM1Processor::PanelState m_state;
+	std::vector<float> m_shownParams; // the parameters at the last tick
+	bool m_shownParamsValid = false;
 	std::vector<PanelKey> m_keys;
 	std::vector<Slider> m_sliders;
 	std::vector<Legend> m_texts;

@@ -112,11 +112,73 @@ juce::Font HardwareView::legendFont(float mm) const
 
 void HardwareView::timerCallback()
 {
-	m_display = m_proc.display();
-	if (m_service)
+	const auto d = m_proc.display();
+	if (m_service) { // SERVICE's scope sweeps
+		m_display = d;
 		updateScope();
-	++m_flash;
-	repaint();
+		++m_flash;
+		repaint();
+		m_shownAny = false;
+		return;
+	}
+	// Repaint only what changed, so an open window at rest draws nothing (it drew the whole panel 30
+	// times a second: GitHub #9). A display, an LED, a key and the bar on their own; the whole
+	// panel when POWER, the ROM, SYNC, an output or a parameter (a session load, the host's
+	// automation) changes.
+	const bool power = m_proc.powered(), rom = m_proc.romLoaded(), synced = m_proc.synced();
+	uint32_t outputs = 0;
+	for (int j = 0; j < kJacks; ++j)
+		outputs |= m_proc.outputOn(j) ? 1u << j : 0u;
+	bool all = !m_shownAny || power != m_shownPower || rom != m_shownRom || synced != m_shownSynced || outputs != m_shownOutputs;
+	const auto &ps = m_proc.getParameters();
+	m_shownParams.resize(size_t(ps.size()), -1.0f);
+	for (int i = 0; i < ps.size(); ++i) {
+		const float v = ps[i]->getValue();
+		all = all || v != m_shownParams[size_t(i)];
+		m_shownParams[size_t(i)] = v;
+	}
+	std::vector<juce::Rectangle<int>> areas;
+	auto add = [&](juce::Rectangle<float> px) { areas.push_back(px.expanded(3.0f).getSmallestIntegerContainer()); };
+	if (!m_rear) {
+		int di = 0;
+		for (const auto &disp : *m_panel["displays"].getArray()) {
+			if (d.lights.digits[size_t(2 * di)] != m_display.lights.digits[size_t(2 * di)] ||
+			    d.lights.digits[size_t(2 * di + 1)] != m_display.lights.digits[size_t(2 * di + 1)]) {
+				const auto c = pt(disp["c"]), sz = pt(disp["size"]);
+				add(view(juce::Rectangle<float>(c.x - sz.x / 2, c.y - sz.y / 2, sz.x, sz.y)).expanded(0.6f * kPxPerMm));
+			}
+			++di;
+		}
+		const uint8_t ledsChanged = d.lights.leds ^ m_display.lights.leds;
+		const float ledD = float(double(m_panel["ledDiameter"]));
+		for (const auto &l : *m_panel["leds"].getArray()) {
+			const int bit = ledBit(l["id"].toString());
+			if (bit >= 0 && ((ledsChanged >> bit) & 1)) {
+				const float r = ledD / 2 * kPxPerMm * 2.6f;
+				add(juce::Rectangle<float>(2 * r, 2 * r).withCentre(view(pt(l["c"]))));
+			}
+		}
+		for (const auto &k : m_keys)
+			if ((k.key >= 0 && d.keys[size_t(k.key)] != m_display.keys[size_t(k.key)]) || (k.led >= 0 && ((ledsChanged >> k.led) & 1)))
+				add(view(k.hit()).expanded(0.8f * kPxPerMm + 1.0f));
+	}
+	m_display = d;
+	const auto text = status();
+	const bool bar = text != m_shownStatus;
+	m_shownStatus = text;
+	m_shownAny = true;
+	m_shownPower = power;
+	m_shownRom = rom;
+	m_shownSynced = synced;
+	m_shownOutputs = outputs;
+	if (all) {
+		repaint();
+		return;
+	}
+	for (const auto &r : areas)
+		repaint(r);
+	if (bar)
+		repaint(0, kPanelHeight, kWidth, kBarHeight);
 }
 
 // ---------------------------------------------------------------------------- painting

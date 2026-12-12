@@ -283,8 +283,45 @@ void HardwareView::releaseAll()
 
 void HardwareView::timerCallback()
 {
-	m_snap = m_proc.snapshot();
-	repaint();
+	// Repaint only what changed, so an open window at rest draws nothing (it drew the whole panel 30
+	// times a second: GitHub #9). An LED, a key, the bender and the bar's readings on their own; the
+	// whole panel when POWER, the ROM or a parameter (a session load, the host's automation) changes.
+	const auto s = m_proc.snapshot();
+	const bool rom = m_proc.romLoaded();
+	bool all = !m_shownAny || s.powered != m_snap.powered || rom != m_shownRom;
+	const auto &ps = m_proc.getParameters();
+	m_shownParams.resize(size_t(ps.size()), -1.0f);
+	for (int i = 0; i < ps.size(); ++i) {
+		const float v = ps[i]->getValue();
+		all = all || v != m_shownParams[size_t(i)];
+		m_shownParams[size_t(i)] = v;
+	}
+	std::vector<juce::Rectangle<int>> areas;
+	auto add = [&](juce::Rectangle<float> mm) { areas.push_back((mm * kPxPerMm).expanded(2.0f).getSmallestIntegerContainer()); };
+	for (size_t l = 0; l < m_leds.size(); ++l)
+		if (m_leds[l] >= 0 && s.leds[l] != m_snap.leds[l])
+			add(boxOf(el(m_leds[l])).expanded(1.6f, 1.2f));
+	if (m_ledRate >= 0 && s.clock != m_snap.clock)
+		add(boxOf(el(m_ledRate)).expanded(1.6f, 1.2f));
+	for (size_t k = 0; k < m_keys.size(); ++k)
+		if (s.keys[k] != m_snap.keys[k])
+			add(boxOf(el(m_keys[k])).expanded(1.0f));
+	if (m_bender >= 0 && (s.bend != m_snap.bend || s.modPush != m_snap.modPush))
+		add(boxOf(el(m_bender)).expanded(2.0f));
+	m_snap = s;
+	const auto status = statusText();
+	const bool bar = status != m_shownStatus;
+	m_shownStatus = status;
+	m_shownAny = true;
+	m_shownRom = rom;
+	if (all) {
+		repaint();
+		return;
+	}
+	for (const auto &r : areas)
+		repaint(r);
+	if (bar)
+		repaint(0, kPanelHeight, kWidth, kBarHeight);
 }
 
 // ====================================================================== static artwork
@@ -755,7 +792,14 @@ void HardwareView::drawBar(juce::Graphics &g)
 	lp::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST " + div : juce::String("SYNC: OFF"), sync, m_hover.kind == HitKind::BarSync, kMono);
 	lp::drawPill(g, m_bar.help(), "?", m_showHelp, m_hover.kind == HitKind::BarHelp, kMono);
 
-	// Status: clock source, what the CPU sends the synth board, what the voice is doing.
+	const bool held = m_held.anyLatched();
+	lp::drawStatus(g, m_bar.status(), statusText(), kMono, held ? lp::col::accent : lp::col::status);
+}
+
+// Status: clock source, what the CPU sends the synth board, what the voice is doing.
+juce::String HardwareView::statusText() const
+{
+	namespace lp = lemus::panel;
 	juce::String status;
 	status << (m_snap.synced ? "HOST " + juce::String(m_snap.bpm, 1) + " BPM" : juce::String("LFO CLOCK"));
 	const auto &l = m_snap.lines;
@@ -776,7 +820,7 @@ void HardwareView::drawBar(juce::Graphics &g)
 	const auto held = m_held.latchedNames([this](int i) { return heldName(i, int(m_keys.size())); });
 	if (!held.isEmpty())
 		status = lp::heldStatus(held);
-	lp::drawStatus(g, m_bar.status(), status, kMono, held.isEmpty() ? lp::col::status : lp::col::accent);
+	return status;
 }
 
 void HardwareView::drawHelp(juce::Graphics &g)

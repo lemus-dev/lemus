@@ -215,6 +215,9 @@ void Machine::write(int port, uint8_t data)
 	// LED matrix: G drives rows of the column(s) H selects.
 	if (port == ucom43::G || port == ucom43::H) {
 		const uint8_t mux = m_portH ^ 0xf;
+		if ((mux & 1) && !(m_ledMux & 1))
+			m_ledCycle = true;
+		m_ledMux = mux;
 		uint16_t on = 0;
 		for (int c = 0; c < 4; ++c)
 			if (mux & (1 << c))
@@ -241,6 +244,19 @@ void Machine::updateLeds(double dt)
 		float v = src < 0 ? (m_run ? 1.0f : 0.0f) : src >= 100 ? m_pcHold[size_t(src - 100)] : m_ledOn[size_t(src)];
 		m_ledLevel[l] = v > 1 ? 1 : v;
 	}
+	// What the eye sees: the average over whole scan cycles (or 50 ms, when the scan stops).
+	if (m_ledCycle || m_ledSumSeconds >= 0.05) {
+		if (m_ledSumSeconds > 0)
+			for (size_t l = 0; l < size_t(Led::Count); ++l) {
+				m_ledSeen[l] = float(m_ledSum[l] / m_ledSumSeconds);
+				m_ledSum[l] = 0;
+			}
+		m_ledSumSeconds = 0;
+		m_ledCycle = false;
+	}
+	for (size_t l = 0; l < size_t(Led::Count); ++l)
+		m_ledSum[l] += m_ledLevel[l] * float(dt);
+	m_ledSumSeconds += dt;
 }
 
 bool Machine::tick(double rate)

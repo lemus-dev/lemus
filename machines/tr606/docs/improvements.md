@@ -167,6 +167,13 @@ at known ACCENT settings.
 
 ## Done
 
+- 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel draws nothing
+  at rest** but a lit LED's small moves. Its timer repainted the whole editor 30 times a second:
+  CPU on the message thread in every open window. It now repaints an LED (past 1/32 of full, or
+  when its glow comes or goes) and the bar on their own, and the whole view only for POWER, the
+  ROM, a parameter or SERVICE's trimmers. Lesson: a timer compares what it draws with the last
+  tick before it repaints. `lemustest_instrument --idle tr606` (18.9 small repaints a second, 5 %
+  of the editor) and tr606plugintest pass.
 - 2026-12-07, fix, for the next version (found on ro-mono-303, a user's report of unsteady SYNC
   timing): with SYNC, about every other start played the whole run one sync clock late (25 ms at 100
   BPM). RUN and the first clock rose on the same sample, and the firmware can miss a clock that

@@ -58,8 +58,9 @@ public:
 	// behaviour for sessions saved with an older version. Sessions saved before there was one are 1.
 	// 2 (2026-12): the knobs against their dials, the unit refitted with them (tb303::unitCalibration),
 	// TM3 at the service notes' 2.0 ms and FULL CUT OFF 2.3 kHz (a session saved before it keeps the
-	// 2.5 ms and 2.3 kHz it saved).
-	static constexpr int kModelVersion = 2;
+	// 2.5 ms and 2.3 kHz it saved). 3 (2026-12): VOLUME no longer moves where the VCA saturates (loud
+	// accents flattened ~1 dB sooner at full VOLUME).
+	static constexpr int kModelVersion = 3;
 	static_assert(kModelVersion == tb303::kLatestModel);
 	// With SYNC, the sequencer's gate rises about 1.6 ms after the host's grid on average: the
 	// firmware's 1.8 ms interrupt polls the clock (each step lands 0.9-2.6 ms after its edge). The

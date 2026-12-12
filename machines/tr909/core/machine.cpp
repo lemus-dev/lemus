@@ -230,6 +230,9 @@ void Machine::portsChanged()
 	const uint8_t pa = m_cpu.pa_out(), pb = m_cpu.pb_out();
 	if (!(pb & 0x20))
 		m_bcd = pa & 0x0f; // 4511 transparent while LE (PB5) is low
+	if ((pb & 1) && !m_ledColumn1)
+		++m_ledScans;
+	m_ledColumn1 = (pb & 1) != 0;
 	for (int c = 0; c < 5; c++)
 		if (pb & (1 << c)) {
 			m_ledLatch[size_t(c)] = pa;
@@ -248,6 +251,19 @@ void Machine::updateLeds(int states)
 		const float on = (m_ledLatch[i >> 3] >> (i & 7)) & 1 ? 1.0f : 0.0f;
 		m_ledLevel[i] += k * (on - m_ledLevel[i]);
 	}
+	// What the eye sees: the average over four whole scans (or 100 ms, when the scan stops).
+	if (m_ledScans >= 4 || m_ledSumStates >= uint32_t(kStateHz * 0.1)) {
+		if (m_ledSumStates > 0)
+			for (size_t i = 0; i < m_ledLevel.size(); i++) {
+				m_ledSeen[i] = m_ledSum[i] / float(m_ledSumStates);
+				m_ledSum[i] = 0;
+			}
+		m_ledSumStates = 0;
+		m_ledScans = 0;
+	}
+	for (size_t i = 0; i < m_ledLevel.size(); i++)
+		m_ledSum[i] += m_ledLevel[i] * float(states);
+	m_ledSumStates += uint32_t(states);
 }
 
 uint8_t Machine::segments(int bcd)

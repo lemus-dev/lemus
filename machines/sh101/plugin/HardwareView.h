@@ -63,6 +63,7 @@ private:
 	void drawKey(juce::Graphics &, int element, bool down);
 	void drawBender(juce::Graphics &, float bend, float push);
 	void drawBar(juce::Graphics &);
+	juce::String statusText() const;
 	void drawHelp(juce::Graphics &);
 	void drawTooltip(juce::Graphics &);
 
@@ -88,6 +89,10 @@ private:
 	float m_staticScale = 0;
 
 	SH101Processor::Snapshot m_snap;
+	// what the panel showed at the last tick: timerCallback repaints only what changed
+	bool m_shownAny = false, m_shownRom = false;
+	juce::String m_shownStatus;
+	std::vector<float> m_shownParams;
 	Hit m_hover, m_drag;
 	float m_dragStartValue = 0;
 	juce::Point<float> m_dragStart;

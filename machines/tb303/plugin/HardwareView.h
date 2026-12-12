@@ -154,6 +154,12 @@ private:
 	bool redrawCache(const juce::Image &image, float drawnAt, float phys) const;
 
 	TB303Processor::Snapshot m_snap;
+	// what the panel showed at the last tick: timerCallback repaints only what changed
+	bool m_shownAny = false, m_shownRom = false;
+	juce::String m_shownStatus;
+	std::vector<float> m_shownParams;
+	float m_lastPhys = 0; // the screen's scale at the last paint
+	juce::String statusText() const;
 	Hit m_hover, m_drag;
 	float m_dragStartValue = 0;
 	juce::Point<float> m_dragStart;

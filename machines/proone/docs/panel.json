@@ -1,0 +1,8511 @@
+{
+ "machine": "proone",
+ "unit": "Sequential Circuits Pro-One (Model 100), Rev 1.2 PCB (TM100A, 12/81); panel as made 1981-84",
+ "source_image": "private/proone/docs/photos/commons/Sequential_Circuits_Pro-One.jpg (CC BY 4.0, Rob Kam, 5145 x 3260)",
+ "source_note": "Frame and print from the Commons top view, rectified with a homography fitted to the 26 pot centres of the TM100A PCB artwork (Rev 1.2 foldout, pp. 38-39, scaled by its 0.1 in IC pin pitch and 1.5 in pot pitch); fit rms 0.35 mm. Cross-checks: the second Commons top view (Pro-one.jpg, Speculos), the owner's manual panel blanks (CM100 p. 52), Reverb dealer photos (rear, side, knobs, badges). Photos are reference only (see private/proone/docs/photos/sources.md).",
+ "units": "mm",
+ "origin": "top-left (rear-left) corner of the top view: rear end of the left cheek; x right, y towards the player (down on screen)",
+ "panel": {
+  "w": 653.0,
+  "h": 417.0,
+  "official_dimensions_mm": {
+   "w": 653,
+   "d": 417,
+   "h": 130,
+   "weight_kg": 7.0,
+   "note": "owner-measured figure (electronic-obsession.se, Rev 1.2 unit); SCI's manuals give no dimensions"
+  },
+  "aspect": 1.5659,
+  "slope_deg": 9,
+  "slope_note": "the whole top (panel, deck, keys) slopes up towards the rear by roughly 8-10 deg (estimated from side photos); y is measured along the slope"
+ },
+ "accuracy": "knob and switch centres +-0.2 mm (PCB artwork); printed legends, boxes and rules +-0.3 mm relative, +-0.5 mm absolute; panel well, badge, wheels, screws +-1.5 mm; keyboard x +-1.5 mm, key lengths and fronts +-3 mm (the key plane is not the panel plane in the photo); outline from the 653 x 417 mm figure, cheek width +-1 mm; 3-D sizes (knob height, switch caps, wheel size) are estimates +-1-2 mm",
+ "colours": {
+  "case_black": {
+   "hex": "#171716",
+   "note": "bottom pan, front rail and unit silhouette"
+  },
+  "cover_black": {
+   "hex": "#24221F",
+   "note": "black wrinkle (crackle) paint on the steel top cover; lit areas read #39362F-#5A5248 in the photo. Give it a fine pebble texture."
+  },
+  "panel_black": {
+   "hex": "#222324",
+   "note": "printed panel ground, satin black and smooth; photo #2D2F30-#3B3935 (warm room light)"
+  },
+  "well_black": {
+   "hex": "#121212",
+   "note": "key well and the shadowed step round the panel"
+  },
+  "print_white": {
+   "hex": "#ECEDE8",
+   "note": "screen-printed white; photo core #D3DDD6 (camera white balance leans green), highlights #EAF1ED"
+  },
+  "wood": {
+   "hex": "#6E3F2E",
+   "note": "end cheeks, red-brown mahogany; photo tops #AA6E5A in light, #73422F-#764632 in the frame; dark grain"
+  },
+  "wood_shade": {
+   "hex": "#3A2219",
+   "note": "inner faces / shaded sides of the cheeks"
+  },
+  "knob_black": {
+   "hex": "#1B1B1D",
+   "note": "black plastic knob, satin top, fluted sides; lit top reads #31393C-#404246"
+  },
+  "pointer_white": {
+   "hex": "#E6E6E2",
+   "note": "white line on the knob top"
+  },
+  "cap_black": {
+   "hex": "#1E1E1E",
+   "note": "slide switch actuator, black ribbed plastic; ribs catch grey highlights"
+  },
+  "slot_black": {
+   "hex": "#0E0E0E",
+   "note": "switch slots and wheel slots; inside the switch slot the brown-grey switch body shows (#30302E)"
+  },
+  "switch_body": {
+   "hex": "#3A3631",
+   "note": "switch body seen through the slot past the actuator"
+  },
+  "hole_black": {
+   "hex": "#080808",
+   "note": "trimmer access holes"
+  },
+  "led_off": {
+   "hex": "#8E2024",
+   "note": "red diffused LED, unlit (photo median #A42229 with a white specular)"
+  },
+  "led_on": {
+   "hex": "#FF2A20",
+   "note": "lit; add a soft red glow ~2x the dome"
+  },
+  "key_white": {
+   "hex": "#EAE9E3",
+   "note": "white keys, slightly warm (photo #E9E8E3)"
+  },
+  "key_black": {
+   "hex": "#151515",
+   "note": "black keys; lit top bevel #353433"
+  },
+  "wheel_black": {
+   "hex": "#141414",
+   "note": "dark translucent black wheels; rim highlight grey"
+  },
+  "screw_silver": {
+   "hex": "#8C8579",
+   "note": "zinc screw heads (photo #7D725C in warm light)"
+  },
+  "badge_silver": {
+   "hex": "#B9B9B6",
+   "note": "nameplate aluminium (photo #AFAFAF); lettering #3E3636. Only used if no artwork is supplied (blank plate)."
+  }
+ },
+ "fonts": {
+  "panel_title": "Section titles, sub-headings (FROM, TO) and the source names (FIL ENV, OSC B, LFO): a heavy square-round grotesque in the Eurostile family (Eurostile Heavy / Black, normal width), white caps, cap height 3.1 mm, stroke ~0.9 mm (29 % of cap height).",
+  "panel_legend": "All other legends and the dial numerals: the same face, cap height 2.55 mm, stroke ~0.72 mm (28 %). Q has a tail below the baseline (FREQ, FREQUENCY, SEQ).",
+  "substitute": "Not in the repo. Closest open-licence stand-in: Saira (SIL OFL 1.1) ExtraBold or Black at normal width. The repo already bundles Michroma (machines/virusc/fonts, OFL), a Microgramma-style face: same square-round letters but much wider and light, so it would need a narrow horizontal scale and an outline stroke to look right; second best. Fit every legend to its measured bbox width.",
+  "logos": "Brand marks are not drawn: their places (logo_name on the deck, maker on the front face, and the rear ones) are filled from the user's artwork pack."
+ },
+ "conventions": {
+  "text": "bbox = ink box (cap height to baseline); x,y = bbox centre; cap_h = capital height; align = how the legend sits on its switch/knob",
+  "outline_box": "bbox = stroke centre line of the rounded rectangle; corner_r to the stroke centre; gap_top = x range where the title breaks the top line",
+  "line": "points = stroke centre line; gaps = x ranges left unprinted",
+  "symbol": "points = stroke centre polyline of a waveform symbol; stroke = width; mitred joins",
+  "knob": "x,y = shaft centre; d = knob base diameter; scale angles in degrees clockwise from 12 o'clock; numerals at radius r (to the numeral's centre); pointer at min_deg..max_deg",
+  "rotary": "as knob, with detents_deg for the switch positions",
+  "switch": "vertical slide switch: slot = panel opening; legends_top_to_bottom = what each position means (the top position is the upper legend); cap_y_offsets = actuator centre per position from the slot centre (estimated); cap = visible actuator size",
+  "key": "bbox = visible top of the key; white keys run under the black keys (draw the black keys on top); key 0 = C0 ... key 36 = C3 (owner's manual naming)",
+  "wheel": "opening = slot in the deck; face = the wheel (estimated size)",
+  "logo": "artwork place: a box the hardware view leaves for the user's artwork file (place name in \"place\")"
+ },
+ "elements": [
+  {
+   "id": "case_outline",
+   "type": "case",
+   "label": "Pro-One top-view outline",
+   "bbox": [
+    0.0,
+    0.0,
+    653.0,
+    417.0
+   ],
+   "corner_r": 1.0,
+   "colour": "case_black",
+   "note": "top view, 653 x 417 mm (owner-measured 653 x 417 x 130 mm; the photos agree within their parallax, see panel.md). y runs along the top surface, which slopes up towards the rear (~8-10 deg), so a strict plan view would be ~1 % shorter in y.",
+   "x": 326.5,
+   "y": 208.5,
+   "w": 653.0,
+   "h": 417.0,
+   "nx": 0.5,
+   "ny": 0.5
+  },
+  {
+   "id": "cheek_left",
+   "type": "region",
+   "label": "left wooden end cheek",
+   "bbox": [
+    0.0,
+    0.0,
+    12.7,
+    417.0
+   ],
+   "colour": "wood",
+   "note": "solid wood (mahogany, oiled/stained dark red-brown), ~1/2 in (12.7 mm) thick in the rear photo. In side view a wedge: low at the front, rising to the rear, with the top following the slope of the top cover; its top edge stands a little proud of the cover. Two screws on its outer face.",
+   "x": 6.35,
+   "y": 208.5,
+   "w": 12.7,
+   "h": 417.0,
+   "nx": 0.0097,
+   "ny": 0.5
+  },
+  {
+   "id": "cheek_right",
+   "type": "region",
+   "label": "right wooden end cheek",
+   "bbox": [
+    640.3,
+    0.0,
+    653.0,
+    417.0
+   ],
+   "colour": "wood",
+   "x": 646.65,
+   "y": 208.5,
+   "w": 12.7,
+   "h": 417.0,
+   "nx": 0.9903,
+   "ny": 0.5
+  },
+  {
+   "id": "cover_rear_flange",
+   "type": "region",
+   "label": "top cover, rear flange",
+   "bbox": [
+    12.7,
+    6.3,
+    640.3,
+    12.0
+   ],
+   "colour": "cover_black",
+   "note": "black wrinkle-paint steel top cover. Its rear edge (y 6.3) is the top of the rear panel; the cheeks stand 6 mm further back.",
+   "x": 326.5,
+   "y": 9.15,
+   "w": 627.6,
+   "h": 5.7,
+   "nx": 0.5,
+   "ny": 0.0219
+  },
+  {
+   "id": "panel_well",
+   "type": "region",
+   "label": "formed well that holds the printed panel",
+   "bbox": [
+    14.5,
+    12.0,
+    638.5,
+    207.5
+   ],
+   "corner_r": 9.0,
+   "colour": "cover_black",
+   "note": "the cover steps down ~2-3 mm into a rounded-rectangle well; the step reads as a dark band with a thin highlight on its lower edge (rear y 12.0-18.5, front y 203.5-207.5, sides ~2.5 mm). Draw it as a bevel round panel_print_area.",
+   "x": 326.5,
+   "y": 109.75,
+   "w": 624.0,
+   "h": 195.5,
+   "nx": 0.5,
+   "ny": 0.2632
+  },
+  {
+   "id": "panel_print_area",
+   "type": "fill",
+   "label": "printed control panel (smooth black)",
+   "bbox": [
+    17.0,
+    18.5,
+    636.0,
+    203.5
+   ],
+   "corner_r": 7.0,
+   "colour": "panel_black",
+   "note": "smooth satin black with white screen print; slightly smoother and more even than the wrinkle-finish cover round it.",
+   "x": 326.5,
+   "y": 111.0,
+   "w": 619.0,
+   "h": 185.0,
+   "nx": 0.5,
+   "ny": 0.2662
+  },
+  {
+   "id": "deck",
+   "type": "region",
+   "label": "top cover in front of the panel (badge and wheel deck)",
+   "bbox": [
+    12.7,
+    207.5,
+    640.3,
+    403.0
+   ],
+   "colour": "cover_black",
+   "note": "same black wrinkle paint as the rear flange; the key well is cut out of it (key_well).",
+   "x": 326.5,
+   "y": 305.25,
+   "w": 627.6,
+   "h": 195.5,
+   "nx": 0.5,
+   "ny": 0.732
+  },
+  {
+   "id": "key_well",
+   "type": "region",
+   "label": "keyboard opening",
+   "bbox": [
+    106.0,
+    254.0,
+    640.3,
+    417.0
+   ],
+   "corner_r": 4.0,
+   "colour": "well_black",
+   "note": "rounded top-left corner (r ~4); the fascia lip along y 254 catches a highlight (y 253-255) with a shadow under it (255-261) where the keys go in. The left wall (x 106) is the end of the wheel deck.",
+   "x": 373.15,
+   "y": 335.5,
+   "w": 534.3,
+   "h": 163.0,
+   "nx": 0.5714,
+   "ny": 0.8046
+  },
+  {
+   "id": "front_rail",
+   "type": "region",
+   "label": "front rail in front of the keys",
+   "bbox": [
+    12.7,
+    403.0,
+    640.3,
+    417.0
+   ],
+   "colour": "case_black",
+   "note": "top of the bottom pan in front of the key fronts; its vertical front face carries the Sequential Circuits badge (front_face below).",
+   "x": 326.5,
+   "y": 410.0,
+   "w": 627.6,
+   "h": 14.0,
+   "nx": 0.5,
+   "ny": 0.9832
+  },
+  {
+   "id": "box_modulation",
+   "type": "outline_box",
+   "bbox": [
+    30.33,
+    21.88,
+    122.02,
+    198.77
+   ],
+   "corner_r": 6.7,
+   "stroke": 0.75,
+   "colour": "print_white",
+   "gap_top": [
+    59.7,
+    92.7
+   ],
+   "note": "bbox = stroke centre line; the top line is broken by the title between gap_top x values",
+   "x": 76.17,
+   "y": 110.33,
+   "w": 91.69,
+   "h": 176.89,
+   "nx": 0.1166,
+   "ny": 0.2646
+  },
+  {
+   "id": "box_osc_a",
+   "type": "outline_box",
+   "bbox": [
+    126.71,
+    29.2,
+    299.01,
+    79.38
+   ],
+   "corner_r": 6.7,
+   "stroke": 0.75,
+   "colour": "print_white",
+   "gap_top": [
+    195.0,
+    231.0
+   ],
+   "note": "bbox = stroke centre line; the top line is broken by the title between gap_top x values",
+   "x": 212.86,
+   "y": 54.29,
+   "w": 172.3,
+   "h": 50.18,
+   "nx": 0.326,
+   "ny": 0.1302
+  },
+  {
+   "id": "box_mixer",
+   "type": "outline_box",
+   "bbox": [
+    304.56,
+    29.36,
+    421.3,
+    79.4
+   ],
+   "corner_r": 6.7,
+   "stroke": 0.75,
+   "colour": "print_white",
+   "gap_top": [
+    354.0,
+    371.8
+   ],
+   "note": "bbox = stroke centre line; the top line is broken by the title between gap_top x values",
+   "x": 362.93,
+   "y": 54.38,
+   "w": 116.74,
+   "h": 50.04,
+   "nx": 0.5558,
+   "ny": 0.1304
+  },
+  {
+   "id": "box_filter",
+   "type": "outline_box",
+   "bbox": [
+    426.91,
+    29.72,
+    582.63,
+    136.81
+   ],
+   "corner_r": 6.7,
+   "stroke": 0.75,
+   "colour": "print_white",
+   "gap_top": [
+    495.9,
+    513.3
+   ],
+   "note": "bbox = stroke centre line; the top line is broken by the title between gap_top x values",
+   "x": 504.77,
+   "y": 83.27,
+   "w": 155.72,
+   "h": 107.09,
+   "nx": 0.773,
+   "ny": 0.1997
+  },
+  {
+   "id": "box_osc_b",
+   "type": "outline_box",
+   "bbox": [
+    126.87,
+    86.57,
+    337.18,
+    136.29
+   ],
+   "corner_r": 6.7,
+   "stroke": 0.75,
+   "colour": "print_white",
+   "gap_top": [
+    214.4,
+    250.2
+   ],
+   "note": "bbox = stroke centre line; the top line is broken by the title between gap_top x values",
+   "x": 232.03,
+   "y": 111.43,
+   "w": 210.31,
+   "h": 49.72,
+   "nx": 0.3553,
+   "ny": 0.2672
+  },
+  {
+   "id": "box_glide",
+   "type": "outline_box",
+   "bbox": [
+    351.32,
+    86.67,
+    413.02,
+    136.36
+   ],
+   "corner_r": 6.7,
+   "stroke": 0.75,
+   "colour": "print_white",
+   "gap_top": [
+    375.0,
+    389.5
+   ],
+   "note": "bbox = stroke centre line; the top line is broken by the title between gap_top x values",
+   "x": 382.17,
+   "y": 111.52,
+   "w": 61.7,
+   "h": 49.69,
+   "nx": 0.5853,
+   "ny": 0.2674
+  },
+  {
+   "id": "box_lfo",
+   "type": "outline_box",
+   "bbox": [
+    127.17,
+    143.37,
+    221.76,
+    193.68
+   ],
+   "corner_r": 6.7,
+   "stroke": 0.75,
+   "colour": "print_white",
+   "gap_top": [
+    161.0,
+    188.4
+   ],
+   "note": "bbox = stroke centre line; the top line is broken by the title between gap_top x values",
+   "x": 174.47,
+   "y": 168.53,
+   "w": 94.59,
+   "h": 50.31,
+   "nx": 0.2672,
+   "ny": 0.4041
+  },
+  {
+   "id": "box_sequencer",
+   "type": "outline_box",
+   "bbox": [
+    240.34,
+    143.4,
+    285.63,
+    193.71
+   ],
+   "corner_r": 6.7,
+   "stroke": 0.75,
+   "colour": "print_white",
+   "gap_top": [
+    247.8,
+    277.5
+   ],
+   "note": "bbox = stroke centre line; the top line is broken by the title between gap_top x values",
+   "x": 262.99,
+   "y": 168.56,
+   "w": 45.29,
+   "h": 50.31,
+   "nx": 0.4027,
+   "ny": 0.4042
+  },
+  {
+   "id": "box_arpeggiate",
+   "type": "outline_box",
+   "bbox": [
+    291.14,
+    143.53,
+    331.5,
+    193.8
+   ],
+   "corner_r": 6.7,
+   "stroke": 0.75,
+   "colour": "print_white",
+   "gap_top": [
+    298.3,
+    324.5
+   ],
+   "note": "bbox = stroke centre line; the top line is broken by the title between gap_top x values",
+   "x": 311.32,
+   "y": 168.67,
+   "w": 40.36,
+   "h": 50.27,
+   "nx": 0.4768,
+   "ny": 0.4045
+  },
+  {
+   "id": "box_mode",
+   "type": "outline_box",
+   "bbox": [
+    337.2,
+    143.52,
+    421.31,
+    193.99
+   ],
+   "corner_r": 6.7,
+   "stroke": 0.75,
+   "colour": "print_white",
+   "gap_top": [
+    371.7,
+    386.9
+   ],
+   "note": "bbox = stroke centre line; the top line is broken by the title between gap_top x values",
+   "x": 379.25,
+   "y": 168.75,
+   "w": 84.11,
+   "h": 50.47,
+   "nx": 0.5808,
+   "ny": 0.4047
+  },
+  {
+   "id": "box_amplifier",
+   "type": "outline_box",
+   "bbox": [
+    427.1,
+    143.9,
+    582.91,
+    194.67
+   ],
+   "corner_r": 6.7,
+   "stroke": 0.75,
+   "colour": "print_white",
+   "gap_top": [
+    491.3,
+    518.6
+   ],
+   "note": "bbox = stroke centre line; the top line is broken by the title between gap_top x values",
+   "x": 505.0,
+   "y": 169.28,
+   "w": 155.81,
+   "h": 50.77,
+   "nx": 0.7734,
+   "ny": 0.4059
+  },
+  {
+   "id": "line_from_to",
+   "type": "line",
+   "points": [
+    [
+     32.9,
+     29.3
+    ],
+    [
+     119.05,
+     29.3
+    ]
+   ],
+   "stroke": 0.75,
+   "colour": "print_white",
+   "gaps": [
+    [
+     54.0,
+     68.0
+    ],
+    [
+     102.7,
+     109.3
+    ]
+   ],
+   "note": "the FROM / TO header rule across the MODULATION box, broken by the two words"
+  },
+  {
+   "id": "line_mod_divider",
+   "type": "line",
+   "points": [
+    [
+     90.9,
+     29.3
+    ],
+    [
+     90.9,
+     196.4
+    ]
+   ],
+   "stroke": 0.75,
+   "colour": "print_white",
+   "note": "vertical rule between FROM (sources) and TO (destinations); hangs from the header rule"
+  },
+  {
+   "id": "line_shape_a_l",
+   "type": "line",
+   "points": [
+    [
+     214.15,
+     65.8
+    ],
+    [
+     216.55,
+     65.8
+    ]
+   ],
+   "stroke": 0.75,
+   "colour": "print_white",
+   "note": "short dash: OSC A reads \"-SHAPE-\""
+  },
+  {
+   "id": "line_shape_a_r",
+   "type": "line",
+   "points": [
+    [
+     230.75,
+     65.85
+    ],
+    [
+     233.15,
+     65.85
+    ]
+   ],
+   "stroke": 0.75,
+   "colour": "print_white"
+  },
+  {
+   "id": "line_shape_b_l",
+   "type": "line",
+   "points": [
+    [
+     214.55,
+     122.7
+    ],
+    [
+     225.95,
+     122.7
+    ]
+   ],
+   "stroke": 0.75,
+   "colour": "print_white",
+   "note": "OSC B reads \"\u2014\u2014\u2014SHAPE\u2014\u2014\u2014\" under the three shape switches"
+  },
+  {
+   "id": "line_shape_b_r",
+   "type": "line",
+   "points": [
+    [
+     239.95,
+     122.7
+    ],
+    [
+     252.65,
+     122.7
+    ]
+   ],
+   "stroke": 0.75,
+   "colour": "print_white"
+  },
+  {
+   "id": "line_shape_lfo_l",
+   "type": "line",
+   "points": [
+    [
+     177.4,
+     180.05
+    ],
+    [
+     188.45,
+     180.05
+    ]
+   ],
+   "stroke": 0.75,
+   "colour": "print_white"
+  },
+  {
+   "id": "line_shape_lfo_r",
+   "type": "line",
+   "points": [
+    [
+     202.25,
+     180.05
+    ],
+    [
+     215.35,
+     180.05
+    ]
+   ],
+   "stroke": 0.75,
+   "colour": "print_white"
+  },
+  {
+   "id": "t_modulation",
+   "type": "text",
+   "label": "MODULATION",
+   "bbox": [
+    60.52,
+    20.52,
+    91.48,
+    23.58
+   ],
+   "cap_h": 3.1,
+   "font": "panel_title",
+   "colour": "print_white",
+   "align": "centre",
+   "group": "titles",
+   "x": 76.0,
+   "y": 22.05,
+   "w": 30.96,
+   "h": 3.06,
+   "nx": 0.1164,
+   "ny": 0.0529
+  },
+  {
+   "id": "t_from",
+   "type": "text",
+   "label": "FROM",
+   "bbox": [
+    54.52,
+    27.82,
+    67.48,
+    30.88
+   ],
+   "cap_h": 3.1,
+   "font": "panel_title",
+   "colour": "print_white",
+   "align": "centre",
+   "group": "titles",
+   "x": 61.0,
+   "y": 29.35,
+   "w": 12.96,
+   "h": 3.06,
+   "nx": 0.0934,
+   "ny": 0.0704
+  },
+  {
+   "id": "t_to",
+   "type": "text",
+   "label": "TO",
+   "bbox": [
+    103.22,
+    27.72,
+    108.78,
+    30.78
+   ],
+   "cap_h": 3.1,
+   "font": "panel_title",
+   "colour": "print_white",
+   "align": "centre",
+   "group": "titles",
+   "x": 106.0,
+   "y": 29.25,
+   "w": 5.56,
+   "h": 3.06,
+   "nx": 0.1623,
+   "ny": 0.0701
+  },
+  {
+   "id": "t_osc_a",
+   "type": "text",
+   "label": "OSCILLATOR A",
+   "bbox": [
+    195.62,
+    27.62,
+    229.98,
+    30.78
+   ],
+   "cap_h": 3.1,
+   "font": "panel_title",
+   "colour": "print_white",
+   "align": "centre",
+   "group": "titles",
+   "x": 212.8,
+   "y": 29.2,
+   "w": 34.36,
+   "h": 3.16,
+   "nx": 0.3259,
+   "ny": 0.07
+  },
+  {
+   "id": "t_mixer",
+   "type": "text",
+   "label": "MIXER",
+   "bbox": [
+    355.62,
+    27.92,
+    370.48,
+    31.18
+   ],
+   "cap_h": 3.1,
+   "font": "panel_title",
+   "colour": "print_white",
+   "align": "centre",
+   "group": "titles",
+   "x": 363.05,
+   "y": 29.55,
+   "w": 14.86,
+   "h": 3.26,
+   "nx": 0.556,
+   "ny": 0.0709
+  },
+  {
+   "id": "t_filter",
+   "type": "text",
+   "label": "FILTER",
+   "bbox": [
+    496.82,
+    28.52,
+    512.18,
+    31.68
+   ],
+   "cap_h": 3.1,
+   "font": "panel_title",
+   "colour": "print_white",
+   "align": "centre",
+   "group": "titles",
+   "x": 504.5,
+   "y": 30.1,
+   "w": 15.36,
+   "h": 3.16,
+   "nx": 0.7726,
+   "ny": 0.0722
+  },
+  {
+   "id": "t_osc_b",
+   "type": "text",
+   "label": "OSCILLATOR B",
+   "bbox": [
+    215.02,
+    85.12,
+    249.28,
+    88.38
+   ],
+   "cap_h": 3.1,
+   "font": "panel_title",
+   "colour": "print_white",
+   "align": "centre",
+   "group": "titles",
+   "x": 232.15,
+   "y": 86.75,
+   "w": 34.26,
+   "h": 3.26,
+   "nx": 0.3555,
+   "ny": 0.208
+  },
+  {
+   "id": "t_glide",
+   "type": "text",
+   "label": "GLIDE",
+   "bbox": [
+    375.72,
+    85.32,
+    388.98,
+    88.58
+   ],
+   "cap_h": 3.1,
+   "font": "panel_title",
+   "colour": "print_white",
+   "align": "centre",
+   "group": "titles",
+   "x": 382.35,
+   "y": 86.95,
+   "w": 13.26,
+   "h": 3.26,
+   "nx": 0.5855,
+   "ny": 0.2085
+  },
+  {
+   "id": "t_lfo",
+   "type": "text",
+   "label": "LFO/CLOCK",
+   "bbox": [
+    161.32,
+    142.22,
+    188.18,
+    145.48
+   ],
+   "cap_h": 3.1,
+   "font": "panel_title",
+   "colour": "print_white",
+   "align": "centre",
+   "group": "titles",
+   "x": 174.75,
+   "y": 143.85,
+   "w": 26.86,
+   "h": 3.26,
+   "nx": 0.2676,
+   "ny": 0.345
+  },
+  {
+   "id": "t_sequencer",
+   "type": "text",
+   "label": "SEQUENCER",
+   "bbox": [
+    248.62,
+    142.22,
+    276.48,
+    145.48
+   ],
+   "cap_h": 3.1,
+   "font": "panel_title",
+   "colour": "print_white",
+   "align": "centre",
+   "group": "titles",
+   "x": 262.55,
+   "y": 143.85,
+   "w": 27.86,
+   "h": 3.26,
+   "nx": 0.4021,
+   "ny": 0.345
+  },
+  {
+   "id": "t_arpeggiate",
+   "type": "text",
+   "label": "ARPEGGIATE",
+   "bbox": [
+    296.62,
+    142.22,
+    325.78,
+    145.48
+   ],
+   "cap_h": 3.1,
+   "font": "panel_title",
+   "colour": "print_white",
+   "align": "centre",
+   "group": "titles",
+   "x": 311.2,
+   "y": 143.85,
+   "w": 29.16,
+   "h": 3.26,
+   "nx": 0.4766,
+   "ny": 0.345
+  },
+  {
+   "id": "t_mode",
+   "type": "text",
+   "label": "MODE",
+   "bbox": [
+    372.62,
+    142.32,
+    385.98,
+    145.58
+   ],
+   "cap_h": 3.1,
+   "font": "panel_title",
+   "colour": "print_white",
+   "align": "centre",
+   "group": "titles",
+   "x": 379.3,
+   "y": 143.95,
+   "w": 13.36,
+   "h": 3.26,
+   "nx": 0.5809,
+   "ny": 0.3452
+  },
+  {
+   "id": "t_amplifier",
+   "type": "text",
+   "label": "AMPLIFIER",
+   "bbox": [
+    491.92,
+    142.62,
+    518.08,
+    145.88
+   ],
+   "cap_h": 3.1,
+   "font": "panel_title",
+   "colour": "print_white",
+   "align": "centre",
+   "group": "titles",
+   "x": 505.0,
+   "y": 144.25,
+   "w": 26.16,
+   "h": 3.26,
+   "nx": 0.7734,
+   "ny": 0.3459
+  },
+  {
+   "id": "t_src_filenv",
+   "type": "text",
+   "label": "FIL ENV",
+   "bbox": [
+    57.92,
+    77.22,
+    77.08,
+    80.38
+   ],
+   "cap_h": 3.1,
+   "font": "panel_title",
+   "colour": "print_white",
+   "align": "centre",
+   "group": "titles",
+   "x": 67.5,
+   "y": 78.8,
+   "w": 19.16,
+   "h": 3.16,
+   "nx": 0.1034,
+   "ny": 0.189
+  },
+  {
+   "id": "t_src_oscb",
+   "type": "text",
+   "label": "OSC B",
+   "bbox": [
+    59.82,
+    134.42,
+    75.48,
+    137.58
+   ],
+   "cap_h": 3.1,
+   "font": "panel_title",
+   "colour": "print_white",
+   "align": "centre",
+   "group": "titles",
+   "x": 67.65,
+   "y": 136.0,
+   "w": 15.66,
+   "h": 3.16,
+   "nx": 0.1036,
+   "ny": 0.3261
+  },
+  {
+   "id": "t_src_lfo",
+   "type": "text",
+   "label": "LFO",
+   "bbox": [
+    63.02,
+    191.52,
+    72.78,
+    194.58
+   ],
+   "cap_h": 3.1,
+   "font": "panel_title",
+   "colour": "print_white",
+   "align": "centre",
+   "group": "titles",
+   "x": 67.9,
+   "y": 193.05,
+   "w": 9.76,
+   "h": 3.06,
+   "nx": 0.104,
+   "ny": 0.4629
+  },
+  {
+   "id": "l_d1_wh",
+   "type": "text",
+   "label": "WH",
+   "bbox": [
+    93.72,
+    34.22,
+    100.48,
+    36.58
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 97.1,
+   "y": 35.4,
+   "w": 6.76,
+   "h": 2.36,
+   "nx": 0.1487,
+   "ny": 0.0849
+  },
+  {
+   "id": "l_d1_off",
+   "type": "text",
+   "label": "OFF",
+   "bbox": [
+    93.12,
+    42.42,
+    100.08,
+    44.88
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 96.6,
+   "y": 43.65,
+   "w": 6.96,
+   "h": 2.46,
+   "nx": 0.1479,
+   "ny": 0.1047
+  },
+  {
+   "id": "l_d1_dir",
+   "type": "text",
+   "label": "DIR",
+   "bbox": [
+    93.82,
+    50.72,
+    100.38,
+    53.18
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 97.1,
+   "y": 51.95,
+   "w": 6.56,
+   "h": 2.46,
+   "nx": 0.1487,
+   "ny": 0.1246
+  },
+  {
+   "id": "l_d1",
+   "type": "text",
+   "label": "OSC A FREQ",
+   "bbox": [
+    94.72,
+    57.12,
+    118.18,
+    59.98
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 106.45,
+   "y": 58.55,
+   "w": 23.46,
+   "h": 2.86,
+   "nx": 0.163,
+   "ny": 0.1404
+  },
+  {
+   "id": "l_d2_wh",
+   "type": "text",
+   "label": "WH",
+   "bbox": [
+    93.52,
+    67.32,
+    100.48,
+    69.78
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 97.0,
+   "y": 68.55,
+   "w": 6.96,
+   "h": 2.46,
+   "nx": 0.1485,
+   "ny": 0.1644
+  },
+  {
+   "id": "l_d2_off",
+   "type": "text",
+   "label": "OFF",
+   "bbox": [
+    93.12,
+    75.52,
+    99.48,
+    77.98
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 96.3,
+   "y": 76.75,
+   "w": 6.36,
+   "h": 2.46,
+   "nx": 0.1475,
+   "ny": 0.1841,
+   "note": "reads \"OF\" + half an F in the photo: the last letter is partly hidden by the switch actuator; print is \"OFF\""
+  },
+  {
+   "id": "l_d2_dir",
+   "type": "text",
+   "label": "DIR",
+   "bbox": [
+    93.72,
+    83.82,
+    100.48,
+    86.38
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 97.1,
+   "y": 85.1,
+   "w": 6.76,
+   "h": 2.56,
+   "nx": 0.1487,
+   "ny": 0.2041
+  },
+  {
+   "id": "l_d2",
+   "type": "text",
+   "label": "OSC A PW",
+   "bbox": [
+    96.72,
+    90.02,
+    116.48,
+    92.78
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 106.6,
+   "y": 91.4,
+   "w": 19.76,
+   "h": 2.76,
+   "nx": 0.1632,
+   "ny": 0.2192
+  },
+  {
+   "id": "l_d3_wh",
+   "type": "text",
+   "label": "WH",
+   "bbox": [
+    93.92,
+    100.62,
+    100.58,
+    103.08
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 97.25,
+   "y": 101.85,
+   "w": 6.66,
+   "h": 2.46,
+   "nx": 0.1489,
+   "ny": 0.2442
+  },
+  {
+   "id": "l_d3_off",
+   "type": "text",
+   "label": "OFF",
+   "bbox": [
+    93.12,
+    108.82,
+    100.38,
+    111.28
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 96.75,
+   "y": 110.05,
+   "w": 7.26,
+   "h": 2.46,
+   "nx": 0.1482,
+   "ny": 0.2639
+  },
+  {
+   "id": "l_d3_dir",
+   "type": "text",
+   "label": "DIR",
+   "bbox": [
+    93.82,
+    117.12,
+    100.48,
+    119.68
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 97.15,
+   "y": 118.4,
+   "w": 6.66,
+   "h": 2.56,
+   "nx": 0.1488,
+   "ny": 0.2839
+  },
+  {
+   "id": "l_d3",
+   "type": "text",
+   "label": "OSC B FREQ",
+   "bbox": [
+    94.22,
+    122.72,
+    118.08,
+    125.28
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 106.15,
+   "y": 124.0,
+   "w": 23.86,
+   "h": 2.56,
+   "nx": 0.1626,
+   "ny": 0.2974
+  },
+  {
+   "id": "l_d4_wh",
+   "type": "text",
+   "label": "WH",
+   "bbox": [
+    94.02,
+    134.42,
+    100.78,
+    136.88
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 97.4,
+   "y": 135.65,
+   "w": 6.76,
+   "h": 2.46,
+   "nx": 0.1492,
+   "ny": 0.3253
+  },
+  {
+   "id": "l_d4_off",
+   "type": "text",
+   "label": "OFF",
+   "bbox": [
+    93.32,
+    142.62,
+    100.58,
+    145.08
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 96.95,
+   "y": 143.85,
+   "w": 7.26,
+   "h": 2.46,
+   "nx": 0.1485,
+   "ny": 0.345
+  },
+  {
+   "id": "l_d4_dir",
+   "type": "text",
+   "label": "DIR",
+   "bbox": [
+    93.92,
+    150.82,
+    100.88,
+    153.38
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 97.4,
+   "y": 152.1,
+   "w": 6.96,
+   "h": 2.56,
+   "nx": 0.1492,
+   "ny": 0.3647
+  },
+  {
+   "id": "l_d4",
+   "type": "text",
+   "label": "OSC B PW",
+   "bbox": [
+    96.62,
+    157.22,
+    116.98,
+    159.78
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 106.8,
+   "y": 158.5,
+   "w": 20.36,
+   "h": 2.56,
+   "nx": 0.1636,
+   "ny": 0.3801
+  },
+  {
+   "id": "l_d5_wh",
+   "type": "text",
+   "label": "WH",
+   "bbox": [
+    94.02,
+    167.62,
+    100.98,
+    170.08
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 97.5,
+   "y": 168.85,
+   "w": 6.96,
+   "h": 2.46,
+   "nx": 0.1493,
+   "ny": 0.4049
+  },
+  {
+   "id": "l_d5_off",
+   "type": "text",
+   "label": "OFF",
+   "bbox": [
+    93.52,
+    175.82,
+    100.28,
+    178.38
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 96.9,
+   "y": 177.1,
+   "w": 6.76,
+   "h": 2.56,
+   "nx": 0.1484,
+   "ny": 0.4247,
+   "note": "the switch actuator half hides the last F in the photo"
+  },
+  {
+   "id": "l_d5_dir",
+   "type": "text",
+   "label": "DIR",
+   "bbox": [
+    94.22,
+    184.12,
+    100.88,
+    186.58
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 97.55,
+   "y": 185.35,
+   "w": 6.66,
+   "h": 2.46,
+   "nx": 0.1494,
+   "ny": 0.4445
+  },
+  {
+   "id": "l_d5",
+   "type": "text",
+   "label": "FILTER",
+   "bbox": [
+    99.72,
+    190.42,
+    113.08,
+    192.98
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 106.4,
+   "y": 191.7,
+   "w": 13.36,
+   "h": 2.56,
+   "nx": 0.1629,
+   "ny": 0.4597
+  },
+  {
+   "id": "l_s1_wheel",
+   "type": "text",
+   "label": "WHEEL",
+   "bbox": [
+    73.92,
+    41.72,
+    87.98,
+    44.18
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 80.95,
+   "y": 42.95,
+   "w": 14.06,
+   "h": 2.46,
+   "nx": 0.124,
+   "ny": 0.103
+  },
+  {
+   "id": "l_s1_direct",
+   "type": "text",
+   "label": "DIRECT",
+   "bbox": [
+    73.92,
+    62.02,
+    88.28,
+    64.48
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 81.1,
+   "y": 63.25,
+   "w": 14.36,
+   "h": 2.46,
+   "nx": 0.1242,
+   "ny": 0.1517
+  },
+  {
+   "id": "l_s1_amount",
+   "type": "text",
+   "label": "AMOUNT",
+   "bbox": [
+    42.82,
+    72.02,
+    60.68,
+    74.68
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 51.75,
+   "y": 73.35,
+   "w": 17.86,
+   "h": 2.66,
+   "nx": 0.0792,
+   "ny": 0.1759
+  },
+  {
+   "id": "l_s1_route",
+   "type": "text",
+   "label": "ROUTE",
+   "bbox": [
+    74.22,
+    72.12,
+    87.58,
+    74.68
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 80.9,
+   "y": 73.4,
+   "w": 13.36,
+   "h": 2.56,
+   "nx": 0.1239,
+   "ny": 0.176
+  },
+  {
+   "id": "l_s2_wheel",
+   "type": "text",
+   "label": "WHEEL",
+   "bbox": [
+    73.72,
+    98.72,
+    88.18,
+    101.28
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 80.95,
+   "y": 100.0,
+   "w": 14.46,
+   "h": 2.56,
+   "nx": 0.124,
+   "ny": 0.2398
+  },
+  {
+   "id": "l_s2_direct",
+   "type": "text",
+   "label": "DIRECT",
+   "bbox": [
+    74.02,
+    119.42,
+    88.38,
+    121.98
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 81.2,
+   "y": 120.7,
+   "w": 14.36,
+   "h": 2.56,
+   "nx": 0.1243,
+   "ny": 0.2894
+  },
+  {
+   "id": "l_s2_amount",
+   "type": "text",
+   "label": "AMOUNT",
+   "bbox": [
+    42.92,
+    129.72,
+    60.88,
+    132.18
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 51.9,
+   "y": 130.95,
+   "w": 17.96,
+   "h": 2.46,
+   "nx": 0.0795,
+   "ny": 0.314
+  },
+  {
+   "id": "l_s2_route",
+   "type": "text",
+   "label": "ROUTE",
+   "bbox": [
+    74.42,
+    129.52,
+    87.88,
+    132.18
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 81.15,
+   "y": 130.85,
+   "w": 13.46,
+   "h": 2.66,
+   "nx": 0.1243,
+   "ny": 0.3138
+  },
+  {
+   "id": "l_s3_wheel",
+   "type": "text",
+   "label": "WHEEL",
+   "bbox": [
+    73.82,
+    156.12,
+    88.28,
+    158.68
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 81.05,
+   "y": 157.4,
+   "w": 14.46,
+   "h": 2.56,
+   "nx": 0.1241,
+   "ny": 0.3775
+  },
+  {
+   "id": "l_s3_direct",
+   "type": "text",
+   "label": "DIRECT",
+   "bbox": [
+    73.92,
+    177.22,
+    88.68,
+    179.68
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 81.3,
+   "y": 178.45,
+   "w": 14.76,
+   "h": 2.46,
+   "nx": 0.1245,
+   "ny": 0.4279
+  },
+  {
+   "id": "l_s3_amount",
+   "type": "text",
+   "label": "AMOUNT",
+   "bbox": [
+    42.72,
+    186.82,
+    60.98,
+    189.38
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 51.85,
+   "y": 188.1,
+   "w": 18.26,
+   "h": 2.56,
+   "nx": 0.0794,
+   "ny": 0.4511
+  },
+  {
+   "id": "l_s3_route",
+   "type": "text",
+   "label": "ROUTE",
+   "bbox": [
+    74.72,
+    186.52,
+    88.08,
+    189.18
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 81.4,
+   "y": 187.85,
+   "w": 13.36,
+   "h": 2.66,
+   "nx": 0.1247,
+   "ny": 0.4505
+  },
+  {
+   "id": "l_osca_shape",
+   "type": "text",
+   "label": "SHAPE",
+   "bbox": [
+    217.22,
+    64.42,
+    229.98,
+    67.08
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 223.6,
+   "y": 65.75,
+   "w": 12.76,
+   "h": 2.66,
+   "nx": 0.3424,
+   "ny": 0.1577
+  },
+  {
+   "id": "l_osca_sync",
+   "type": "text",
+   "label": "SYNC",
+   "bbox": [
+    284.92,
+    41.52,
+    295.68,
+    44.18
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 290.3,
+   "y": 42.85,
+   "w": 10.76,
+   "h": 2.66,
+   "nx": 0.4446,
+   "ny": 0.1028
+  },
+  {
+   "id": "l_osca_sync_off",
+   "type": "text",
+   "label": "OFF",
+   "bbox": [
+    286.82,
+    64.52,
+    293.58,
+    67.18
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 290.2,
+   "y": 65.85,
+   "w": 6.76,
+   "h": 2.66,
+   "nx": 0.4444,
+   "ny": 0.1579
+  },
+  {
+   "id": "l_osca_freq",
+   "type": "text",
+   "label": "FREQUENCY",
+   "bbox": [
+    135.72,
+    72.02,
+    159.38,
+    74.68
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 147.55,
+   "y": 73.35,
+   "w": 23.66,
+   "h": 2.66,
+   "nx": 0.226,
+   "ny": 0.1759
+  },
+  {
+   "id": "l_osca_pw",
+   "type": "text",
+   "label": "PULSE WIDTH",
+   "bbox": [
+    247.22,
+    71.82,
+    275.68,
+    74.48
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 261.45,
+   "y": 73.15,
+   "w": 28.46,
+   "h": 2.66,
+   "nx": 0.4004,
+   "ny": 0.1754
+  },
+  {
+   "id": "l_mix_osca",
+   "type": "text",
+   "label": "OSC A",
+   "bbox": [
+    319.02,
+    72.02,
+    330.88,
+    74.68
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 324.95,
+   "y": 73.35,
+   "w": 11.86,
+   "h": 2.66,
+   "nx": 0.4976,
+   "ny": 0.1759
+  },
+  {
+   "id": "l_mix_oscb",
+   "type": "text",
+   "label": "OSC B",
+   "bbox": [
+    357.42,
+    72.02,
+    368.98,
+    74.68
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 363.2,
+   "y": 73.35,
+   "w": 11.56,
+   "h": 2.66,
+   "nx": 0.5562,
+   "ny": 0.1759
+  },
+  {
+   "id": "l_mix_noise",
+   "type": "text",
+   "label": "NOISE/EXT",
+   "bbox": [
+    391.12,
+    72.02,
+    412.78,
+    74.68
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 401.95,
+   "y": 73.35,
+   "w": 21.66,
+   "h": 2.66,
+   "nx": 0.6155,
+   "ny": 0.1759
+  },
+  {
+   "id": "l_f_cutoff",
+   "type": "text",
+   "label": "CUTOFF",
+   "bbox": [
+    439.52,
+    72.12,
+    454.58,
+    74.78
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 447.05,
+   "y": 73.45,
+   "w": 15.06,
+   "h": 2.66,
+   "nx": 0.6846,
+   "ny": 0.1761
+  },
+  {
+   "id": "l_f_res",
+   "type": "text",
+   "label": "RESONANCE",
+   "bbox": [
+    473.32,
+    72.22,
+    497.68,
+    74.88
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 485.5,
+   "y": 73.55,
+   "w": 24.36,
+   "h": 2.66,
+   "nx": 0.7435,
+   "ny": 0.1764
+  },
+  {
+   "id": "l_f_envamt_1",
+   "type": "text",
+   "label": "ENVELOPE",
+   "bbox": [
+    513.72,
+    72.32,
+    534.48,
+    74.98
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 524.1,
+   "y": 73.65,
+   "w": 20.76,
+   "h": 2.66,
+   "nx": 0.8026,
+   "ny": 0.1766
+  },
+  {
+   "id": "l_f_envamt_2",
+   "type": "text",
+   "label": "AMOUNT",
+   "bbox": [
+    515.42,
+    76.02,
+    533.18,
+    78.68
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 524.3,
+   "y": 77.35,
+   "w": 17.76,
+   "h": 2.66,
+   "nx": 0.8029,
+   "ny": 0.1855
+  },
+  {
+   "id": "l_f_kbamt_1",
+   "type": "text",
+   "label": "KEYBOARD",
+   "bbox": [
+    551.22,
+    72.42,
+    572.98,
+    74.98
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 562.1,
+   "y": 73.7,
+   "w": 21.76,
+   "h": 2.56,
+   "nx": 0.8608,
+   "ny": 0.1767
+  },
+  {
+   "id": "l_f_kbamt_2",
+   "type": "text",
+   "label": "AMOUNT",
+   "bbox": [
+    553.32,
+    76.12,
+    570.88,
+    78.58
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 562.1,
+   "y": 77.35,
+   "w": 17.56,
+   "h": 2.46,
+   "nx": 0.8608,
+   "ny": 0.1855
+  },
+  {
+   "id": "l_f_attack",
+   "type": "text",
+   "label": "ATTACK",
+   "bbox": [
+    440.42,
+    129.52,
+    455.78,
+    132.18
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 448.1,
+   "y": 130.85,
+   "w": 15.36,
+   "h": 2.66,
+   "nx": 0.6862,
+   "ny": 0.3138
+  },
+  {
+   "id": "l_f_decay",
+   "type": "text",
+   "label": "DECAY",
+   "bbox": [
+    479.32,
+    129.72,
+    491.58,
+    132.38
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 485.45,
+   "y": 131.05,
+   "w": 12.26,
+   "h": 2.66,
+   "nx": 0.7434,
+   "ny": 0.3143
+  },
+  {
+   "id": "l_f_sustain",
+   "type": "text",
+   "label": "SUSTAIN",
+   "bbox": [
+    515.52,
+    129.82,
+    532.48,
+    132.58
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 524.0,
+   "y": 131.2,
+   "w": 16.96,
+   "h": 2.76,
+   "nx": 0.8025,
+   "ny": 0.3146
+  },
+  {
+   "id": "l_f_release",
+   "type": "text",
+   "label": "RELEASE",
+   "bbox": [
+    552.92,
+    130.12,
+    571.18,
+    132.78
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 562.05,
+   "y": 131.45,
+   "w": 18.26,
+   "h": 2.66,
+   "nx": 0.8607,
+   "ny": 0.3152
+  },
+  {
+   "id": "l_master_tune",
+   "type": "text",
+   "label": "MASTER TUNE",
+   "bbox": [
+    593.32,
+    130.42,
+    622.58,
+    132.98
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 607.95,
+   "y": 131.7,
+   "w": 29.26,
+   "h": 2.56,
+   "nx": 0.931,
+   "ny": 0.3158
+  },
+  {
+   "id": "l_oscb_lofreq",
+   "type": "text",
+   "label": "LO FREQ",
+   "bbox": [
+    301.12,
+    98.42,
+    317.58,
+    101.08
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 309.35,
+   "y": 99.75,
+   "w": 16.46,
+   "h": 2.66,
+   "nx": 0.4737,
+   "ny": 0.2392
+  },
+  {
+   "id": "l_oscb_lofreq_n",
+   "type": "text",
+   "label": "NORMAL",
+   "bbox": [
+    301.12,
+    121.32,
+    317.98,
+    123.98
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 309.55,
+   "y": 122.65,
+   "w": 16.86,
+   "h": 2.66,
+   "nx": 0.474,
+   "ny": 0.2941
+  },
+  {
+   "id": "l_oscb_kybd",
+   "type": "text",
+   "label": "KYBD",
+   "bbox": [
+    322.92,
+    98.22,
+    333.38,
+    101.08
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 328.15,
+   "y": 99.65,
+   "w": 10.46,
+   "h": 2.86,
+   "nx": 0.5025,
+   "ny": 0.239
+  },
+  {
+   "id": "l_oscb_kybd_off",
+   "type": "text",
+   "label": "OFF",
+   "bbox": [
+    324.52,
+    121.32,
+    331.38,
+    124.08
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 327.95,
+   "y": 122.7,
+   "w": 6.86,
+   "h": 2.76,
+   "nx": 0.5022,
+   "ny": 0.2942
+  },
+  {
+   "id": "l_oscb_freq",
+   "type": "text",
+   "label": "FREQUENCY",
+   "bbox": [
+    136.22,
+    128.82,
+    159.78,
+    131.48
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 148.0,
+   "y": 130.15,
+   "w": 23.56,
+   "h": 2.66,
+   "nx": 0.2266,
+   "ny": 0.3121
+  },
+  {
+   "id": "l_oscb_pw",
+   "type": "text",
+   "label": "PULSE WIDTH",
+   "bbox": [
+    265.62,
+    128.82,
+    293.88,
+    131.38
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 279.75,
+   "y": 130.1,
+   "w": 28.26,
+   "h": 2.56,
+   "nx": 0.4284,
+   "ny": 0.312
+  },
+  {
+   "id": "l_glide_auto",
+   "type": "text",
+   "label": "AUTO",
+   "bbox": [
+    395.92,
+    98.62,
+    406.28,
+    101.28
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 401.1,
+   "y": 99.95,
+   "w": 10.36,
+   "h": 2.66,
+   "nx": 0.6142,
+   "ny": 0.2397
+  },
+  {
+   "id": "l_glide_normal",
+   "type": "text",
+   "label": "NORMAL",
+   "bbox": [
+    393.22,
+    121.62,
+    410.18,
+    124.18
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 401.7,
+   "y": 122.9,
+   "w": 16.96,
+   "h": 2.56,
+   "nx": 0.6152,
+   "ny": 0.2947
+  },
+  {
+   "id": "l_glide_rate",
+   "type": "text",
+   "label": "RATE",
+   "bbox": [
+    367.42,
+    129.12,
+    377.08,
+    131.78
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 372.25,
+   "y": 130.45,
+   "w": 9.66,
+   "h": 2.66,
+   "nx": 0.5701,
+   "ny": 0.3128
+  },
+  {
+   "id": "l_lfo_shape",
+   "type": "text",
+   "label": "SHAPE",
+   "bbox": [
+    189.12,
+    178.72,
+    201.58,
+    181.38
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 195.35,
+   "y": 180.05,
+   "w": 12.46,
+   "h": 2.66,
+   "nx": 0.2992,
+   "ny": 0.4318
+  },
+  {
+   "id": "l_lfo_freq",
+   "type": "text",
+   "label": "FREQUENCY",
+   "bbox": [
+    136.92,
+    186.32,
+    160.18,
+    188.88
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 148.55,
+   "y": 187.6,
+   "w": 23.26,
+   "h": 2.56,
+   "nx": 0.2275,
+   "ny": 0.4499
+  },
+  {
+   "id": "l_seq_1",
+   "type": "text",
+   "label": "SEQ 1",
+   "bbox": [
+    244.12,
+    153.02,
+    254.98,
+    155.68
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 249.55,
+   "y": 154.35,
+   "w": 10.86,
+   "h": 2.66,
+   "nx": 0.3822,
+   "ny": 0.3701
+  },
+  {
+   "id": "l_seq_2",
+   "type": "text",
+   "label": "SEQ 2",
+   "bbox": [
+    243.82,
+    178.52,
+    255.18,
+    181.18
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 249.5,
+   "y": 179.85,
+   "w": 11.36,
+   "h": 2.66,
+   "nx": 0.3821,
+   "ny": 0.4313
+  },
+  {
+   "id": "l_seq_off",
+   "type": "text",
+   "label": "OFF",
+   "bbox": [
+    254.22,
+    165.82,
+    261.08,
+    168.38
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 257.65,
+   "y": 167.1,
+   "w": 6.86,
+   "h": 2.56,
+   "nx": 0.3946,
+   "ny": 0.4007
+  },
+  {
+   "id": "l_seq_record",
+   "type": "text",
+   "label": "RECORD",
+   "bbox": [
+    266.62,
+    153.02,
+    282.08,
+    155.68
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 274.35,
+   "y": 154.35,
+   "w": 15.46,
+   "h": 2.66,
+   "nx": 0.4201,
+   "ny": 0.3701
+  },
+  {
+   "id": "l_seq_play",
+   "type": "text",
+   "label": "PLAY",
+   "bbox": [
+    270.62,
+    178.52,
+    280.38,
+    181.18
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 275.5,
+   "y": 179.85,
+   "w": 9.76,
+   "h": 2.66,
+   "nx": 0.4219,
+   "ny": 0.4313
+  },
+  {
+   "id": "l_arp_up",
+   "type": "text",
+   "label": "UP",
+   "bbox": [
+    309.92,
+    153.02,
+    314.78,
+    155.68
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 312.35,
+   "y": 154.35,
+   "w": 4.86,
+   "h": 2.66,
+   "nx": 0.4783,
+   "ny": 0.3701
+  },
+  {
+   "id": "l_arp_updown",
+   "type": "text",
+   "label": "UP/DOWN",
+   "bbox": [
+    303.02,
+    178.42,
+    322.38,
+    181.18
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 312.7,
+   "y": 179.8,
+   "w": 19.36,
+   "h": 2.76,
+   "nx": 0.4789,
+   "ny": 0.4312
+  },
+  {
+   "id": "l_arp_off",
+   "type": "text",
+   "label": "OFF",
+   "bbox": [
+    317.62,
+    165.92,
+    324.48,
+    168.48
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "left",
+   "x": 321.05,
+   "y": 167.2,
+   "w": 6.86,
+   "h": 2.56,
+   "nx": 0.4917,
+   "ny": 0.401
+  },
+  {
+   "id": "l_mode_retrig",
+   "type": "text",
+   "label": "RETRIG",
+   "bbox": [
+    343.62,
+    153.12,
+    357.98,
+    155.78
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 350.8,
+   "y": 154.45,
+   "w": 14.36,
+   "h": 2.66,
+   "nx": 0.5372,
+   "ny": 0.3704
+  },
+  {
+   "id": "l_mode_retrig_n",
+   "type": "text",
+   "label": "NORMAL",
+   "bbox": [
+    342.82,
+    178.62,
+    359.78,
+    181.28
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 351.3,
+   "y": 179.95,
+   "w": 16.96,
+   "h": 2.66,
+   "nx": 0.538,
+   "ny": 0.4315
+  },
+  {
+   "id": "l_mode_repeat",
+   "type": "text",
+   "label": "REPEAT/EXT",
+   "bbox": [
+    364.02,
+    153.22,
+    388.38,
+    155.88
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 376.2,
+   "y": 154.55,
+   "w": 24.36,
+   "h": 2.66,
+   "nx": 0.5761,
+   "ny": 0.3706
+  },
+  {
+   "id": "l_mode_repeat_n",
+   "type": "text",
+   "label": "NORMAL",
+   "bbox": [
+    367.72,
+    178.72,
+    384.48,
+    181.48
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 376.1,
+   "y": 180.1,
+   "w": 16.76,
+   "h": 2.76,
+   "nx": 0.576,
+   "ny": 0.4319
+  },
+  {
+   "id": "l_mode_drone",
+   "type": "text",
+   "label": "DRONE",
+   "bbox": [
+    394.82,
+    153.32,
+    408.28,
+    155.88
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 401.55,
+   "y": 154.6,
+   "w": 13.46,
+   "h": 2.56,
+   "nx": 0.6149,
+   "ny": 0.3707
+  },
+  {
+   "id": "l_mode_drone_off",
+   "type": "text",
+   "label": "OFF",
+   "bbox": [
+    398.02,
+    178.92,
+    404.88,
+    181.58
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 401.45,
+   "y": 180.25,
+   "w": 6.86,
+   "h": 2.66,
+   "nx": 0.6148,
+   "ny": 0.4323
+  },
+  {
+   "id": "l_gate",
+   "type": "text",
+   "label": "GATE",
+   "bbox": [
+    408.42,
+    159.62,
+    418.38,
+    162.28
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 413.4,
+   "y": 160.95,
+   "w": 9.96,
+   "h": 2.66,
+   "nx": 0.6331,
+   "ny": 0.386
+  },
+  {
+   "id": "l_a_attack",
+   "type": "text",
+   "label": "ATTACK",
+   "bbox": [
+    440.12,
+    186.02,
+    455.48,
+    188.98
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 447.8,
+   "y": 187.5,
+   "w": 15.36,
+   "h": 2.96,
+   "nx": 0.6858,
+   "ny": 0.4496
+  },
+  {
+   "id": "l_a_decay",
+   "type": "text",
+   "label": "DECAY",
+   "bbox": [
+    479.12,
+    186.52,
+    491.78,
+    189.18
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 485.45,
+   "y": 187.85,
+   "w": 12.66,
+   "h": 2.66,
+   "nx": 0.7434,
+   "ny": 0.4505
+  },
+  {
+   "id": "l_a_sustain",
+   "type": "text",
+   "label": "SUSTAIN",
+   "bbox": [
+    515.02,
+    186.62,
+    532.38,
+    189.28
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 523.7,
+   "y": 187.95,
+   "w": 17.36,
+   "h": 2.66,
+   "nx": 0.802,
+   "ny": 0.4507
+  },
+  {
+   "id": "l_a_release",
+   "type": "text",
+   "label": "RELEASE",
+   "bbox": [
+    552.82,
+    186.92,
+    570.58,
+    189.48
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 561.7,
+   "y": 188.2,
+   "w": 17.76,
+   "h": 2.56,
+   "nx": 0.8602,
+   "ny": 0.4513
+  },
+  {
+   "id": "l_volume",
+   "type": "text",
+   "label": "VOLUME",
+   "bbox": [
+    599.62,
+    187.12,
+    616.58,
+    189.78
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 608.1,
+   "y": 188.45,
+   "w": 16.96,
+   "h": 2.66,
+   "nx": 0.9312,
+   "ny": 0.4519
+  },
+  {
+   "id": "l_osca_octave",
+   "type": "text",
+   "label": "OCTAVE",
+   "bbox": [
+    178.62,
+    68.22,
+    193.58,
+    70.78
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "note": "sits ~3.8 mm higher than the other row-1 legends",
+   "x": 186.1,
+   "y": 69.5,
+   "w": 14.96,
+   "h": 2.56,
+   "nx": 0.285,
+   "ny": 0.1667
+  },
+  {
+   "id": "l_oscb_octave",
+   "type": "text",
+   "label": "OCTAVE",
+   "bbox": [
+    179.12,
+    125.42,
+    194.18,
+    127.98
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 186.65,
+   "y": 126.7,
+   "w": 15.06,
+   "h": 2.56,
+   "nx": 0.2858,
+   "ny": 0.3038
+  },
+  {
+   "id": "l_oscb_shape",
+   "type": "text",
+   "label": "SHAPE",
+   "bbox": [
+    226.52,
+    121.42,
+    239.18,
+    124.08
+   ],
+   "cap_h": 2.55,
+   "font": "panel_legend",
+   "colour": "print_white",
+   "align": "centre",
+   "x": 232.85,
+   "y": 122.75,
+   "w": 12.66,
+   "h": 2.66,
+   "nx": 0.3566,
+   "ny": 0.2944
+  },
+  {
+   "id": "g_osca_saw",
+   "type": "symbol",
+   "label": "sawtooth",
+   "bbox": [
+    211.72,
+    38.22,
+    216.48,
+    44.18
+   ],
+   "points": [
+    [
+     212.02,
+     43.88
+    ],
+    [
+     216.18,
+     38.52
+    ],
+    [
+     216.18,
+     43.88
+    ]
+   ],
+   "stroke": 0.6,
+   "colour": "print_white",
+   "join": "miter",
+   "note": "rising ramp with the vertical drop on the right (\"/|\")",
+   "x": 214.1,
+   "y": 41.2,
+   "w": 4.76,
+   "h": 5.96,
+   "nx": 0.3279,
+   "ny": 0.0988
+  },
+  {
+   "id": "g_osca_pulse",
+   "type": "symbol",
+   "label": "pulse",
+   "bbox": [
+    229.02,
+    38.32,
+    236.68,
+    44.18
+   ],
+   "points": [
+    [
+     229.32,
+     43.88
+    ],
+    [
+     229.32,
+     38.62
+    ],
+    [
+     232.85,
+     38.62
+    ],
+    [
+     232.85,
+     43.88
+    ],
+    [
+     236.38,
+     43.88
+    ]
+   ],
+   "stroke": 0.6,
+   "colour": "print_white",
+   "join": "miter",
+   "note": "up, across, down, then a foot to the right (\"|\u203e|_\"); no foot on the left",
+   "x": 232.85,
+   "y": 41.25,
+   "w": 7.66,
+   "h": 5.86,
+   "nx": 0.3566,
+   "ny": 0.0989
+  },
+  {
+   "id": "g_oscb_saw",
+   "type": "symbol",
+   "label": "sawtooth",
+   "bbox": [
+    212.22,
+    96.52,
+    216.88,
+    102.18
+   ],
+   "points": [
+    [
+     212.52,
+     101.88
+    ],
+    [
+     216.58,
+     96.82
+    ],
+    [
+     216.58,
+     101.88
+    ]
+   ],
+   "stroke": 0.6,
+   "colour": "print_white",
+   "join": "miter",
+   "note": "rising ramp with the vertical drop on the right (\"/|\")",
+   "x": 214.55,
+   "y": 99.35,
+   "w": 4.66,
+   "h": 5.66,
+   "nx": 0.3286,
+   "ny": 0.2382
+  },
+  {
+   "id": "g_oscb_tri",
+   "type": "symbol",
+   "label": "triangle",
+   "bbox": [
+    229.62,
+    96.42,
+    236.48,
+    101.98
+   ],
+   "points": [
+    [
+     229.92,
+     101.68
+    ],
+    [
+     233.05,
+     96.72
+    ],
+    [
+     236.18,
+     101.68
+    ]
+   ],
+   "stroke": 0.6,
+   "colour": "print_white",
+   "join": "miter",
+   "note": "open chevron (\"/\\\")",
+   "x": 233.05,
+   "y": 99.2,
+   "w": 6.86,
+   "h": 5.56,
+   "nx": 0.3569,
+   "ny": 0.2379
+  },
+  {
+   "id": "g_oscb_pulse",
+   "type": "symbol",
+   "label": "pulse",
+   "bbox": [
+    248.32,
+    96.32,
+    255.68,
+    101.98
+   ],
+   "points": [
+    [
+     248.62,
+     101.68
+    ],
+    [
+     248.62,
+     96.62
+    ],
+    [
+     252.0,
+     96.62
+    ],
+    [
+     252.0,
+     101.68
+    ],
+    [
+     255.38,
+     101.68
+    ]
+   ],
+   "stroke": 0.6,
+   "colour": "print_white",
+   "join": "miter",
+   "note": "up, across, down, then a foot to the right (\"|\u203e|_\"); no foot on the left",
+   "x": 252.0,
+   "y": 99.15,
+   "w": 7.36,
+   "h": 5.66,
+   "nx": 0.3859,
+   "ny": 0.2378
+  },
+  {
+   "id": "g_lfo_saw",
+   "type": "symbol",
+   "label": "sawtooth",
+   "bbox": [
+    174.12,
+    152.12,
+    179.28,
+    158.48
+   ],
+   "points": [
+    [
+     174.42,
+     158.18
+    ],
+    [
+     178.98,
+     152.42
+    ],
+    [
+     178.98,
+     158.18
+    ]
+   ],
+   "stroke": 0.6,
+   "colour": "print_white",
+   "join": "miter",
+   "note": "rising ramp with the vertical drop on the right (\"/|\")",
+   "x": 176.7,
+   "y": 155.3,
+   "w": 5.16,
+   "h": 6.36,
+   "nx": 0.2706,
+   "ny": 0.3724
+  },
+  {
+   "id": "g_lfo_tri",
+   "type": "symbol",
+   "label": "triangle",
+   "bbox": [
+    192.12,
+    152.22,
+    199.28,
+    158.18
+   ],
+   "points": [
+    [
+     192.42,
+     157.88
+    ],
+    [
+     195.7,
+     152.52
+    ],
+    [
+     198.98,
+     157.88
+    ]
+   ],
+   "stroke": 0.6,
+   "colour": "print_white",
+   "join": "miter",
+   "note": "open chevron (\"/\\\")",
+   "x": 195.7,
+   "y": 155.2,
+   "w": 7.16,
+   "h": 5.96,
+   "nx": 0.2997,
+   "ny": 0.3722
+  },
+  {
+   "id": "g_lfo_pulse",
+   "type": "symbol",
+   "label": "pulse",
+   "bbox": [
+    211.22,
+    152.32,
+    218.28,
+    158.28
+   ],
+   "points": [
+    [
+     211.52,
+     157.98
+    ],
+    [
+     211.52,
+     152.62
+    ],
+    [
+     214.75,
+     152.62
+    ],
+    [
+     214.75,
+     157.98
+    ],
+    [
+     217.98,
+     157.98
+    ]
+   ],
+   "stroke": 0.6,
+   "colour": "print_white",
+   "join": "miter",
+   "note": "up, across, down, then a foot to the right (\"|\u203e|_\"); no foot on the left",
+   "x": 214.75,
+   "y": 155.3,
+   "w": 7.06,
+   "h": 5.96,
+   "nx": 0.3289,
+   "ny": 0.3724
+  },
+  {
+   "id": "kn_mod_filenv",
+   "type": "knob",
+   "label": "FIL ENV AMOUNT",
+   "section": "modulation",
+   "x": 52.09,
+   "y": 52.9,
+   "d": 16.5,
+   "bbox": [
+    43.84,
+    44.65,
+    60.34,
+    61.15
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.0798,
+   "ny": 0.1269
+  },
+  {
+   "id": "kn_mod_oscb",
+   "type": "knob",
+   "label": "OSC B AMOUNT",
+   "section": "modulation",
+   "x": 52.16,
+   "y": 110.14,
+   "d": 16.5,
+   "bbox": [
+    43.91,
+    101.89,
+    60.41,
+    118.39
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.0799,
+   "ny": 0.2641
+  },
+  {
+   "id": "kn_mod_lfo",
+   "type": "knob",
+   "label": "LFO AMOUNT",
+   "section": "modulation",
+   "x": 52.15,
+   "y": 167.32,
+   "d": 16.5,
+   "bbox": [
+    43.9,
+    159.07,
+    60.4,
+    175.57
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.0799,
+   "ny": 0.4012
+  },
+  {
+   "id": "kn_osca_freq",
+   "type": "knob",
+   "label": "OSC A FREQUENCY",
+   "section": "osc_a",
+   "x": 147.46,
+   "y": 53.18,
+   "d": 16.5,
+   "bbox": [
+    139.21,
+    44.93,
+    155.71,
+    61.43
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.2258,
+   "ny": 0.1275
+  },
+  {
+   "id": "kn_osca_pw",
+   "type": "knob",
+   "label": "OSC A PULSE WIDTH",
+   "section": "osc_a",
+   "x": 261.49,
+   "y": 53.16,
+   "d": 16.5,
+   "bbox": [
+    253.24,
+    44.91,
+    269.74,
+    61.41
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.4004,
+   "ny": 0.1275
+  },
+  {
+   "id": "kn_mix_osca",
+   "type": "knob",
+   "label": "MIXER OSC A",
+   "section": "mixer",
+   "x": 325.16,
+   "y": 53.27,
+   "d": 16.5,
+   "bbox": [
+    316.91,
+    45.02,
+    333.41,
+    61.52
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.4979,
+   "ny": 0.1277
+  },
+  {
+   "id": "kn_mix_oscb",
+   "type": "knob",
+   "label": "MIXER OSC B",
+   "section": "mixer",
+   "x": 363.22,
+   "y": 53.16,
+   "d": 16.5,
+   "bbox": [
+    354.97,
+    44.91,
+    371.47,
+    61.41
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.5562,
+   "ny": 0.1275
+  },
+  {
+   "id": "kn_mix_noise",
+   "type": "knob",
+   "label": "MIXER NOISE/EXT",
+   "section": "mixer",
+   "x": 401.34,
+   "y": 53.22,
+   "d": 16.5,
+   "bbox": [
+    393.09,
+    44.97,
+    409.59,
+    61.47
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.6146,
+   "ny": 0.1276
+  },
+  {
+   "id": "kn_f_cutoff",
+   "type": "knob",
+   "label": "CUTOFF",
+   "section": "filter",
+   "x": 447.26,
+   "y": 53.09,
+   "d": 16.5,
+   "bbox": [
+    439.01,
+    44.84,
+    455.51,
+    61.34
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.6849,
+   "ny": 0.1273
+  },
+  {
+   "id": "kn_f_res",
+   "type": "knob",
+   "label": "RESONANCE",
+   "section": "filter",
+   "x": 485.35,
+   "y": 53.05,
+   "d": 16.5,
+   "bbox": [
+    477.1,
+    44.8,
+    493.6,
+    61.3
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.7433,
+   "ny": 0.1272
+  },
+  {
+   "id": "kn_f_envamt",
+   "type": "knob",
+   "label": "ENVELOPE AMOUNT",
+   "section": "filter",
+   "x": 523.54,
+   "y": 53.08,
+   "d": 16.5,
+   "bbox": [
+    515.29,
+    44.83,
+    531.79,
+    61.33
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.8017,
+   "ny": 0.1273
+  },
+  {
+   "id": "kn_f_kbamt",
+   "type": "knob",
+   "label": "KEYBOARD AMOUNT",
+   "section": "filter",
+   "x": 561.55,
+   "y": 52.98,
+   "d": 16.5,
+   "bbox": [
+    553.3,
+    44.73,
+    569.8,
+    61.23
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.86,
+   "ny": 0.1271
+  },
+  {
+   "id": "kn_f_attack",
+   "type": "knob",
+   "label": "FILTER ATTACK",
+   "section": "filter",
+   "x": 447.41,
+   "y": 110.37,
+   "d": 16.5,
+   "bbox": [
+    439.16,
+    102.12,
+    455.66,
+    118.62
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.6852,
+   "ny": 0.2647
+  },
+  {
+   "id": "kn_f_decay",
+   "type": "knob",
+   "label": "FILTER DECAY",
+   "section": "filter",
+   "x": 485.31,
+   "y": 110.35,
+   "d": 16.5,
+   "bbox": [
+    477.06,
+    102.1,
+    493.56,
+    118.6
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.7432,
+   "ny": 0.2646
+  },
+  {
+   "id": "kn_f_sustain",
+   "type": "knob",
+   "label": "FILTER SUSTAIN",
+   "section": "filter",
+   "x": 523.49,
+   "y": 110.18,
+   "d": 16.5,
+   "bbox": [
+    515.24,
+    101.93,
+    531.74,
+    118.43
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.8017,
+   "ny": 0.2642
+  },
+  {
+   "id": "kn_f_release",
+   "type": "knob",
+   "label": "FILTER RELEASE",
+   "section": "filter",
+   "x": 561.76,
+   "y": 110.17,
+   "d": 16.5,
+   "bbox": [
+    553.51,
+    101.92,
+    570.01,
+    118.42
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.8603,
+   "ny": 0.2642
+  },
+  {
+   "id": "kn_oscb_freq",
+   "type": "knob",
+   "label": "OSC B FREQUENCY",
+   "section": "osc_b",
+   "x": 147.4,
+   "y": 110.21,
+   "d": 16.5,
+   "bbox": [
+    139.15,
+    101.96,
+    155.65,
+    118.46
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.2257,
+   "ny": 0.2643
+  },
+  {
+   "id": "kn_oscb_pw",
+   "type": "knob",
+   "label": "OSC B PULSE WIDTH",
+   "section": "osc_b",
+   "x": 280.43,
+   "y": 110.27,
+   "d": 16.5,
+   "bbox": [
+    272.18,
+    102.02,
+    288.68,
+    118.52
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.4294,
+   "ny": 0.2644
+  },
+  {
+   "id": "kn_glide_rate",
+   "type": "knob",
+   "label": "GLIDE RATE",
+   "section": "glide",
+   "x": 372.63,
+   "y": 110.23,
+   "d": 16.5,
+   "bbox": [
+    364.38,
+    101.98,
+    380.88,
+    118.48
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.5706,
+   "ny": 0.2643
+  },
+  {
+   "id": "kn_lfo_freq",
+   "type": "knob",
+   "label": "LFO/CLOCK FREQUENCY",
+   "section": "lfo",
+   "x": 147.46,
+   "y": 167.38,
+   "d": 16.5,
+   "bbox": [
+    139.21,
+    159.13,
+    155.71,
+    175.63
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.2258,
+   "ny": 0.4014
+  },
+  {
+   "id": "kn_a_attack",
+   "type": "knob",
+   "label": "AMP ATTACK",
+   "section": "amplifier",
+   "x": 447.39,
+   "y": 167.37,
+   "d": 16.5,
+   "bbox": [
+    439.14,
+    159.12,
+    455.64,
+    175.62
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.6851,
+   "ny": 0.4014
+  },
+  {
+   "id": "kn_a_decay",
+   "type": "knob",
+   "label": "AMP DECAY",
+   "section": "amplifier",
+   "x": 485.43,
+   "y": 167.44,
+   "d": 16.5,
+   "bbox": [
+    477.18,
+    159.19,
+    493.68,
+    175.69
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.7434,
+   "ny": 0.4015
+  },
+  {
+   "id": "kn_a_sustain",
+   "type": "knob",
+   "label": "AMP SUSTAIN",
+   "section": "amplifier",
+   "x": 523.61,
+   "y": 167.32,
+   "d": 16.5,
+   "bbox": [
+    515.36,
+    159.07,
+    531.86,
+    175.57
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.8019,
+   "ny": 0.4012
+  },
+  {
+   "id": "kn_a_release",
+   "type": "knob",
+   "label": "AMP RELEASE",
+   "section": "amplifier",
+   "x": 561.82,
+   "y": 167.37,
+   "d": 16.5,
+   "bbox": [
+    553.57,
+    159.12,
+    570.07,
+    175.62
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.8604,
+   "ny": 0.4014
+  },
+  {
+   "id": "kn_master_tune",
+   "type": "knob",
+   "label": "MASTER TUNE",
+   "section": "master",
+   "x": 607.8,
+   "y": 110.15,
+   "d": 16.5,
+   "bbox": [
+    599.55,
+    101.9,
+    616.05,
+    118.4
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "5",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "4",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "3",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "2",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "1",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "0",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "1",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "2",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "3",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "4",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "5",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "note": "scale reads 5 4 3 2 1 0 1 2 3 4 5 (centre 0 at 12 o'clock); +-2 semitones per the owner's manual",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.9308,
+   "ny": 0.2641
+  },
+  {
+   "id": "kn_volume",
+   "type": "knob",
+   "label": "VOLUME",
+   "section": "master",
+   "x": 607.8,
+   "y": 167.22,
+   "d": 16.5,
+   "bbox": [
+    599.55,
+    158.97,
+    616.05,
+    175.47
+   ],
+   "min_deg": -150,
+   "max_deg": 150,
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -150,
+     -120,
+     -90,
+     -60,
+     -30,
+     0,
+     30,
+     60,
+     90,
+     120,
+     150
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -150,
+      "r": 16.1
+     },
+     {
+      "text": "1",
+      "deg": -120,
+      "r": 15.4
+     },
+     {
+      "text": "2",
+      "deg": -90,
+      "r": 15.85
+     },
+     {
+      "text": "3",
+      "deg": -60,
+      "r": 15.6
+     },
+     {
+      "text": "4",
+      "deg": -30,
+      "r": 15.45
+     },
+     {
+      "text": "5",
+      "deg": 0,
+      "r": 15.15
+     },
+     {
+      "text": "6",
+      "deg": 30,
+      "r": 15.25
+     },
+     {
+      "text": "7",
+      "deg": 60,
+      "r": 15.6
+     },
+     {
+      "text": "8",
+      "deg": 90,
+      "r": 15.7
+     },
+     {
+      "text": "9",
+      "deg": 120,
+      "r": 15.85
+     },
+     {
+      "text": "10",
+      "deg": 150,
+      "r": 16.2
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.9308,
+   "ny": 0.401
+  },
+  {
+   "id": "rs_osca_octave",
+   "type": "rotary",
+   "label": "OSC A OCTAVE",
+   "section": "osc_a",
+   "x": 185.43,
+   "y": 52.98,
+   "d": 16.5,
+   "bbox": [
+    177.18,
+    44.73,
+    193.68,
+    61.23
+   ],
+   "positions": 4,
+   "detents_deg": [
+    -54,
+    -18,
+    18,
+    54
+   ],
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -53,
+     -17,
+     22,
+     56.5
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -52,
+      "r": 15.0
+     },
+     {
+      "text": "1",
+      "deg": -15.5,
+      "r": 15.7
+     },
+     {
+      "text": "2",
+      "deg": 21.5,
+      "r": 15.9
+     },
+     {
+      "text": "3",
+      "deg": 54,
+      "r": 16.3
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "note": "4-position rotary switch (octave 0-3) under the same knob as the pots. Centre from the PCB artwork. Detents assumed 36 deg apart; the printed ticks measure -53/-17/+22/+56.5 deg (+-3 deg: the knob hides the left half of the scale in the photo).",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.284,
+   "ny": 0.1271
+  },
+  {
+   "id": "rs_oscb_octave",
+   "type": "rotary",
+   "label": "OSC B OCTAVE",
+   "section": "osc_b",
+   "x": 185.44,
+   "y": 110.01,
+   "d": 16.5,
+   "bbox": [
+    177.19,
+    101.76,
+    193.69,
+    118.26
+   ],
+   "positions": 4,
+   "detents_deg": [
+    -54,
+    -18,
+    18,
+    54
+   ],
+   "knob": "pro_one",
+   "scale": {
+    "ticks_deg": [
+     -53,
+     -17,
+     22,
+     56.5
+    ],
+    "tick_r": [
+     8.6,
+     12.8
+    ],
+    "tick_w": 0.55,
+    "numerals": [
+     {
+      "text": "0",
+      "deg": -52,
+      "r": 15.0
+     },
+     {
+      "text": "1",
+      "deg": -15.5,
+      "r": 15.7
+     },
+     {
+      "text": "2",
+      "deg": 21.5,
+      "r": 15.9
+     },
+     {
+      "text": "3",
+      "deg": 54,
+      "r": 16.3
+     }
+    ],
+    "numeral_cap_h": 2.55,
+    "font": "panel_legend",
+    "colour": "print_white"
+   },
+   "colour": "knob_black",
+   "note": "4-position rotary switch (octave 0-3) under the same knob as the pots. Centre from the PCB artwork. Detents assumed 36 deg apart; the printed ticks measure -53/-17/+22/+56.5 deg (+-3 deg: the knob hides the left half of the scale in the photo).",
+   "w": 16.5,
+   "h": 16.5,
+   "nx": 0.284,
+   "ny": 0.2638
+  },
+  {
+   "id": "sw_route_filenv",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "FIL ENV ROUTE",
+   "positions": 2,
+   "x": 80.78,
+   "y": 53.15,
+   "bbox": [
+    76.98,
+    46.9,
+    84.58,
+    59.4
+   ],
+   "slot": [
+    76.98,
+    46.9,
+    84.58,
+    59.4
+   ],
+   "legends_top_to_bottom": [
+    "WHEEL",
+    "DIRECT"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "centre from the TM100A PCB artwork (switch footprint)",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.1237,
+   "ny": 0.1275
+  },
+  {
+   "id": "sw_route_oscb",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "OSC B ROUTE",
+   "positions": 2,
+   "x": 80.81,
+   "y": 110.3,
+   "bbox": [
+    77.01,
+    104.05,
+    84.61,
+    116.55
+   ],
+   "slot": [
+    77.01,
+    104.05,
+    84.61,
+    116.55
+   ],
+   "legends_top_to_bottom": [
+    "WHEEL",
+    "DIRECT"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "centre from the TM100A PCB artwork (switch footprint)",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.1238,
+   "ny": 0.2645
+  },
+  {
+   "id": "sw_route_lfo",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "LFO ROUTE",
+   "positions": 2,
+   "x": 80.8,
+   "y": 167.4,
+   "bbox": [
+    77.0,
+    161.15,
+    84.6,
+    173.65
+   ],
+   "slot": [
+    77.0,
+    161.15,
+    84.6,
+    173.65
+   ],
+   "legends_top_to_bottom": [
+    "WHEEL",
+    "DIRECT"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "centre from the switch grid (same column and row as its neighbours)",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.1237,
+   "ny": 0.4014
+  },
+  {
+   "id": "sw_dest_osca_freq",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "TO OSC A FREQ",
+   "positions": 3,
+   "x": 106.21,
+   "y": 43.61,
+   "bbox": [
+    102.41,
+    34.11,
+    110.01,
+    53.11
+   ],
+   "slot": [
+    102.41,
+    34.11,
+    110.01,
+    53.11
+   ],
+   "legends_top_to_bottom": [
+    "WH",
+    "OFF",
+    "DIR"
+   ],
+   "cap_y_offsets": [
+    -5.7,
+    0.0,
+    5.7
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "centre from the TM100A PCB artwork (switch footprint)",
+   "w": 7.6,
+   "h": 19.0,
+   "nx": 0.1626,
+   "ny": 0.1046
+  },
+  {
+   "id": "sw_dest_osca_pw",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "TO OSC A PW",
+   "positions": 3,
+   "x": 106.14,
+   "y": 76.95,
+   "bbox": [
+    102.34,
+    67.45,
+    109.94,
+    86.45
+   ],
+   "slot": [
+    102.34,
+    67.45,
+    109.94,
+    86.45
+   ],
+   "legends_top_to_bottom": [
+    "WH",
+    "OFF",
+    "DIR"
+   ],
+   "cap_y_offsets": [
+    -5.7,
+    0.0,
+    5.7
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "centre from the TM100A PCB artwork (switch footprint)",
+   "w": 7.6,
+   "h": 19.0,
+   "nx": 0.1625,
+   "ny": 0.1845
+  },
+  {
+   "id": "sw_dest_oscb_freq",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "TO OSC B FREQ",
+   "positions": 3,
+   "x": 106.23,
+   "y": 110.32,
+   "bbox": [
+    102.43,
+    100.82,
+    110.03,
+    119.82
+   ],
+   "slot": [
+    102.43,
+    100.82,
+    110.03,
+    119.82
+   ],
+   "legends_top_to_bottom": [
+    "WH",
+    "OFF",
+    "DIR"
+   ],
+   "cap_y_offsets": [
+    -5.7,
+    0.0,
+    5.7
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "centre from the TM100A PCB artwork (switch footprint)",
+   "w": 7.6,
+   "h": 19.0,
+   "nx": 0.1627,
+   "ny": 0.2646
+  },
+  {
+   "id": "sw_dest_oscb_pw",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "TO OSC B PW",
+   "positions": 3,
+   "x": 106.12,
+   "y": 143.68,
+   "bbox": [
+    102.32,
+    134.18,
+    109.92,
+    153.18
+   ],
+   "slot": [
+    102.32,
+    134.18,
+    109.92,
+    153.18
+   ],
+   "legends_top_to_bottom": [
+    "WH",
+    "OFF",
+    "DIR"
+   ],
+   "cap_y_offsets": [
+    -5.7,
+    0.0,
+    5.7
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "centre from the TM100A PCB artwork (switch footprint)",
+   "w": 7.6,
+   "h": 19.0,
+   "nx": 0.1625,
+   "ny": 0.3446
+  },
+  {
+   "id": "sw_dest_filter",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "TO FILTER",
+   "positions": 3,
+   "x": 106.16,
+   "y": 176.81,
+   "bbox": [
+    102.36,
+    167.31,
+    109.96,
+    186.31
+   ],
+   "slot": [
+    102.36,
+    167.31,
+    109.96,
+    186.31
+   ],
+   "legends_top_to_bottom": [
+    "WH",
+    "OFF",
+    "DIR"
+   ],
+   "cap_y_offsets": [
+    -5.7,
+    0.0,
+    5.7
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "centre from the TM100A PCB artwork (switch footprint)",
+   "w": 7.6,
+   "h": 19.0,
+   "nx": 0.1626,
+   "ny": 0.424
+  },
+  {
+   "id": "sw_osca_saw",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "OSC A SAWTOOTH",
+   "positions": 2,
+   "x": 214.4,
+   "y": 53.25,
+   "bbox": [
+    210.6,
+    47.0,
+    218.2,
+    59.5
+   ],
+   "slot": [
+    210.6,
+    47.0,
+    218.2,
+    59.5
+   ],
+   "legends_top_to_bottom": [
+    "ON",
+    "OFF"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "centre from the TM100A PCB artwork (switch footprint)",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.3283,
+   "ny": 0.1277
+  },
+  {
+   "id": "sw_osca_pulse",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "OSC A PULSE",
+   "positions": 2,
+   "x": 233.04,
+   "y": 53.21,
+   "bbox": [
+    229.24,
+    46.96,
+    236.84,
+    59.46
+   ],
+   "slot": [
+    229.24,
+    46.96,
+    236.84,
+    59.46
+   ],
+   "legends_top_to_bottom": [
+    "ON",
+    "OFF"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "centre from the TM100A PCB artwork (switch footprint)",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.3569,
+   "ny": 0.1276
+  },
+  {
+   "id": "sw_osca_sync",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "OSC A SYNC",
+   "positions": 2,
+   "x": 290.14,
+   "y": 53.23,
+   "bbox": [
+    286.34,
+    46.98,
+    293.94,
+    59.48
+   ],
+   "slot": [
+    286.34,
+    46.98,
+    293.94,
+    59.48
+   ],
+   "legends_top_to_bottom": [
+    "SYNC",
+    "OFF"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "centre from the TM100A PCB artwork (switch footprint)",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.4443,
+   "ny": 0.1276
+  },
+  {
+   "id": "sw_oscb_saw",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "OSC B SAWTOOTH",
+   "positions": 2,
+   "x": 214.7,
+   "y": 110.3,
+   "bbox": [
+    210.9,
+    104.05,
+    218.5,
+    116.55
+   ],
+   "slot": [
+    210.9,
+    104.05,
+    218.5,
+    116.55
+   ],
+   "legends_top_to_bottom": [
+    "ON",
+    "OFF"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "x from the waveform symbol above it (+-0.5 mm), y from the row",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.3288,
+   "ny": 0.2645
+  },
+  {
+   "id": "sw_oscb_tri",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "OSC B TRIANGLE",
+   "positions": 2,
+   "x": 233.2,
+   "y": 110.3,
+   "bbox": [
+    229.4,
+    104.05,
+    237.0,
+    116.55
+   ],
+   "slot": [
+    229.4,
+    104.05,
+    237.0,
+    116.55
+   ],
+   "legends_top_to_bottom": [
+    "ON",
+    "OFF"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "x from the waveform symbol above it (+-0.5 mm), y from the row",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.3571,
+   "ny": 0.2645
+  },
+  {
+   "id": "sw_oscb_pulse",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "OSC B PULSE",
+   "positions": 2,
+   "x": 252.1,
+   "y": 110.36,
+   "bbox": [
+    248.3,
+    104.11,
+    255.9,
+    116.61
+   ],
+   "slot": [
+    248.3,
+    104.11,
+    255.9,
+    116.61
+   ],
+   "legends_top_to_bottom": [
+    "ON",
+    "OFF"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "centre from the TM100A PCB artwork (switch footprint)",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.3861,
+   "ny": 0.2647
+  },
+  {
+   "id": "sw_oscb_lofreq",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "OSC B LO FREQ",
+   "positions": 2,
+   "x": 309.5,
+   "y": 110.3,
+   "bbox": [
+    305.7,
+    104.05,
+    313.3,
+    116.55
+   ],
+   "slot": [
+    305.7,
+    104.05,
+    313.3,
+    116.55
+   ],
+   "legends_top_to_bottom": [
+    "LO FREQ",
+    "NORMAL"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "x from the legends above and below (+-0.4 mm), y from the row",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.474,
+   "ny": 0.2645
+  },
+  {
+   "id": "sw_oscb_kybd",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "OSC B KYBD",
+   "positions": 2,
+   "x": 328.0,
+   "y": 110.3,
+   "bbox": [
+    324.2,
+    104.05,
+    331.8,
+    116.55
+   ],
+   "slot": [
+    324.2,
+    104.05,
+    331.8,
+    116.55
+   ],
+   "legends_top_to_bottom": [
+    "KYBD",
+    "OFF"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "x from the legends above and below (+-0.4 mm), y from the row",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.5023,
+   "ny": 0.2645
+  },
+  {
+   "id": "sw_glide_auto",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "GLIDE AUTO",
+   "positions": 2,
+   "x": 401.4,
+   "y": 110.3,
+   "bbox": [
+    397.6,
+    104.05,
+    405.2,
+    116.55
+   ],
+   "slot": [
+    397.6,
+    104.05,
+    405.2,
+    116.55
+   ],
+   "legends_top_to_bottom": [
+    "AUTO",
+    "NORMAL"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "x from the legends above and below (+-0.4 mm), y from the row",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.6147,
+   "ny": 0.2645
+  },
+  {
+   "id": "sw_lfo_saw",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "LFO SAWTOOTH",
+   "positions": 2,
+   "x": 176.12,
+   "y": 167.41,
+   "bbox": [
+    172.32,
+    161.16,
+    179.92,
+    173.66
+   ],
+   "slot": [
+    172.32,
+    161.16,
+    179.92,
+    173.66
+   ],
+   "legends_top_to_bottom": [
+    "ON",
+    "OFF"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "centre from the TM100A PCB artwork (switch footprint)",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.2697,
+   "ny": 0.4015
+  },
+  {
+   "id": "sw_lfo_tri",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "LFO TRIANGLE",
+   "positions": 2,
+   "x": 195.2,
+   "y": 167.4,
+   "bbox": [
+    191.4,
+    161.15,
+    199.0,
+    173.65
+   ],
+   "slot": [
+    191.4,
+    161.15,
+    199.0,
+    173.65
+   ],
+   "legends_top_to_bottom": [
+    "ON",
+    "OFF"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "x from the waveform symbol above it (+-0.5 mm), y from the row",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.2989,
+   "ny": 0.4014
+  },
+  {
+   "id": "sw_lfo_pulse",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "LFO PULSE",
+   "positions": 2,
+   "x": 214.25,
+   "y": 167.44,
+   "bbox": [
+    210.45,
+    161.19,
+    218.05,
+    173.69
+   ],
+   "slot": [
+    210.45,
+    161.19,
+    218.05,
+    173.69
+   ],
+   "legends_top_to_bottom": [
+    "ON",
+    "OFF"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "centre from the TM100A PCB artwork (switch footprint)",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.3281,
+   "ny": 0.4015
+  },
+  {
+   "id": "sw_seq_bank",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "SEQUENCER SEQ 1/OFF/SEQ 2",
+   "positions": 3,
+   "x": 249.5,
+   "y": 167.35,
+   "bbox": [
+    245.7,
+    157.85,
+    253.3,
+    176.85
+   ],
+   "slot": [
+    245.7,
+    157.85,
+    253.3,
+    176.85
+   ],
+   "legends_top_to_bottom": [
+    "SEQ 1",
+    "OFF",
+    "SEQ 2"
+   ],
+   "cap_y_offsets": [
+    -5.7,
+    0.0,
+    5.7
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "x from the slot in the photo (+-0.4 mm), y from the row",
+   "w": 7.6,
+   "h": 19.0,
+   "nx": 0.3821,
+   "ny": 0.4013
+  },
+  {
+   "id": "sw_seq_record",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "SEQUENCER RECORD/PLAY",
+   "positions": 2,
+   "x": 274.8,
+   "y": 167.35,
+   "bbox": [
+    271.0,
+    161.1,
+    278.6,
+    173.6
+   ],
+   "slot": [
+    271.0,
+    161.1,
+    278.6,
+    173.6
+   ],
+   "legends_top_to_bottom": [
+    "RECORD",
+    "PLAY"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "x from the slot in the photo (+-0.4 mm), y from the row",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.4208,
+   "ny": 0.4013
+  },
+  {
+   "id": "sw_arp",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "ARPEGGIATE UP/OFF/UP-DOWN",
+   "positions": 3,
+   "x": 312.8,
+   "y": 167.35,
+   "bbox": [
+    309.0,
+    157.85,
+    316.6,
+    176.85
+   ],
+   "slot": [
+    309.0,
+    157.85,
+    316.6,
+    176.85
+   ],
+   "legends_top_to_bottom": [
+    "UP",
+    "OFF",
+    "UP/DOWN"
+   ],
+   "cap_y_offsets": [
+    -5.7,
+    0.0,
+    5.7
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "x from the slot in the photo (+-0.4 mm), y from the row",
+   "w": 7.6,
+   "h": 19.0,
+   "nx": 0.479,
+   "ny": 0.4013
+  },
+  {
+   "id": "sw_mode_retrig",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "MODE RETRIG",
+   "positions": 2,
+   "x": 350.59,
+   "y": 167.35,
+   "bbox": [
+    346.79,
+    161.1,
+    354.39,
+    173.6
+   ],
+   "slot": [
+    346.79,
+    161.1,
+    354.39,
+    173.6
+   ],
+   "legends_top_to_bottom": [
+    "RETRIG",
+    "NORMAL"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "centre from the TM100A PCB artwork (switch footprint)",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.5369,
+   "ny": 0.4013
+  },
+  {
+   "id": "sw_mode_repeat",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "MODE REPEAT/EXT",
+   "positions": 2,
+   "x": 376.15,
+   "y": 167.35,
+   "bbox": [
+    372.35,
+    161.1,
+    379.95,
+    173.6
+   ],
+   "slot": [
+    372.35,
+    161.1,
+    379.95,
+    173.6
+   ],
+   "legends_top_to_bottom": [
+    "REPEAT/EXT",
+    "NORMAL"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "x from the legends above and below (+-0.4 mm), y from the row",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.576,
+   "ny": 0.4013
+  },
+  {
+   "id": "sw_mode_drone",
+   "type": "switch",
+   "kind": "vslide",
+   "label": "MODE DRONE",
+   "positions": 2,
+   "x": 401.53,
+   "y": 167.31,
+   "bbox": [
+    397.73,
+    161.06,
+    405.33,
+    173.56
+   ],
+   "slot": [
+    397.73,
+    161.06,
+    405.33,
+    173.56
+   ],
+   "legends_top_to_bottom": [
+    "DRONE",
+    "OFF"
+   ],
+   "cap_y_offsets": [
+    -2.8,
+    2.8
+   ],
+   "cap": {
+    "w": 5.6,
+    "h": 6.8,
+    "ribs": 9,
+    "height": 5.0
+   },
+   "colour": "cap_black",
+   "source": "centre from the TM100A PCB artwork (switch footprint)",
+   "w": 7.6,
+   "h": 12.5,
+   "nx": 0.6149,
+   "ny": 0.4012
+  },
+  {
+   "id": "led_gate",
+   "type": "led",
+   "label": "GATE",
+   "x": 413.6,
+   "y": 167.4,
+   "d": 5.0,
+   "bbox": [
+    411.1,
+    164.9,
+    416.1,
+    169.9
+   ],
+   "colour": "led_off",
+   "colour_on": "led_on",
+   "note": "T-1 3/4 (5 mm) red diffused dome LED in a panel hole, under the GATE legend; lit while the gate is on. Centre +-0.5 mm (the dome is raised, parallax).",
+   "w": 5.0,
+   "h": 5.0,
+   "nx": 0.6334,
+   "ny": 0.4014
+  },
+  {
+   "id": "trim_osca_offset",
+   "type": "hole",
+   "label": "OSC A OFFSET",
+   "x": 118.3,
+   "y": 69.7,
+   "d": 2.7,
+   "bbox": [
+    116.95,
+    68.35,
+    119.65,
+    71.05
+   ],
+   "colour": "hole_black",
+   "note": "unlabelled access hole for a tuning trimmer below the panel (screwdriver through the panel)",
+   "w": 2.7,
+   "h": 2.7,
+   "nx": 0.1812,
+   "ny": 0.1671
+  },
+  {
+   "id": "trim_osca_scale",
+   "type": "hole",
+   "label": "OSC A SCALE",
+   "x": 124.4,
+   "y": 94.6,
+   "d": 2.7,
+   "bbox": [
+    123.05,
+    93.25,
+    125.75,
+    95.95
+   ],
+   "colour": "hole_black",
+   "note": "unlabelled access hole for a tuning trimmer below the panel (screwdriver through the panel)",
+   "w": 2.7,
+   "h": 2.7,
+   "nx": 0.1905,
+   "ny": 0.2269
+  },
+  {
+   "id": "trim_osca_hitrim",
+   "type": "hole",
+   "label": "OSC A HI TRIM",
+   "x": 160.4,
+   "y": 76.9,
+   "d": 2.7,
+   "bbox": [
+    159.05,
+    75.55,
+    161.75,
+    78.25
+   ],
+   "colour": "hole_black",
+   "note": "unlabelled access hole for a tuning trimmer below the panel (screwdriver through the panel)",
+   "w": 2.7,
+   "h": 2.7,
+   "nx": 0.2456,
+   "ny": 0.1844
+  },
+  {
+   "id": "trim_oscb_offset",
+   "type": "hole",
+   "label": "OSC B OFFSET",
+   "x": 118.9,
+   "y": 127.2,
+   "d": 2.7,
+   "bbox": [
+    117.55,
+    125.85,
+    120.25,
+    128.55
+   ],
+   "colour": "hole_black",
+   "note": "unlabelled access hole for a tuning trimmer below the panel (screwdriver through the panel)",
+   "w": 2.7,
+   "h": 2.7,
+   "nx": 0.1821,
+   "ny": 0.305
+  },
+  {
+   "id": "trim_oscb_scale",
+   "type": "hole",
+   "label": "OSC B SCALE",
+   "x": 124.4,
+   "y": 152.3,
+   "d": 2.7,
+   "bbox": [
+    123.05,
+    150.95,
+    125.75,
+    153.65
+   ],
+   "colour": "hole_black",
+   "note": "unlabelled access hole for a tuning trimmer below the panel (screwdriver through the panel)",
+   "w": 2.7,
+   "h": 2.7,
+   "nx": 0.1905,
+   "ny": 0.3652
+  },
+  {
+   "id": "trim_oscb_hitrim",
+   "type": "hole",
+   "label": "OSC B HI TRIM",
+   "x": 160.8,
+   "y": 134.2,
+   "d": 2.7,
+   "bbox": [
+    159.45,
+    132.85,
+    162.15,
+    135.55
+   ],
+   "colour": "hole_black",
+   "note": "unlabelled access hole for a tuning trimmer below the panel (screwdriver through the panel)",
+   "w": 2.7,
+   "h": 2.7,
+   "nx": 0.2462,
+   "ny": 0.3218
+  },
+  {
+   "id": "trim_minus1v",
+   "type": "hole",
+   "label": "-1V TRIM",
+   "x": 309.7,
+   "y": 39.1,
+   "d": 2.7,
+   "bbox": [
+    308.35,
+    37.75,
+    311.05,
+    40.45
+   ],
+   "colour": "hole_black",
+   "note": "unlabelled access hole for a tuning trimmer below the panel (screwdriver through the panel)",
+   "w": 2.7,
+   "h": 2.7,
+   "nx": 0.4743,
+   "ny": 0.0938
+  },
+  {
+   "id": "wheel_pitch",
+   "type": "wheel",
+   "label": "PITCH",
+   "param": "pitch_bend",
+   "bbox": [
+    47.0,
+    274.4,
+    55.6,
+    336.5
+   ],
+   "opening": {
+    "bbox": [
+     47.0,
+     274.4,
+     55.6,
+     336.5
+    ],
+    "colour": "slot_black"
+   },
+   "face": {
+    "w": 6.4,
+    "d": 63.0,
+    "colour": "wheel_black",
+    "rib": "a raised moulded grip bump across the rim (seen at y ~310-317 at rest)"
+   },
+   "orientation": "vertical",
+   "rest": "centre detent",
+   "colour": "wheel_black",
+   "note": "black moulded SCI wheel (same part as the Prophet-5 rev 3 / Prophet-600 wheels) in a slot in the deck; no printed legend on the unit. Order left to right: PITCH, MOD (owner's manual fig. 1-0). Wheel diameter and width are estimates.",
+   "x": 51.3,
+   "y": 305.45,
+   "w": 8.6,
+   "h": 62.1,
+   "nx": 0.0786,
+   "ny": 0.7325
+  },
+  {
+   "id": "wheel_mod",
+   "type": "wheel",
+   "label": "MOD",
+   "param": "mod_wheel",
+   "bbox": [
+    82.0,
+    274.4,
+    90.6,
+    336.5
+   ],
+   "opening": {
+    "bbox": [
+     82.0,
+     274.4,
+     90.6,
+     336.5
+    ],
+    "colour": "slot_black"
+   },
+   "face": {
+    "w": 6.4,
+    "d": 63.0,
+    "colour": "wheel_black",
+    "rib": "a raised moulded grip bump across the rim (seen at y ~310-317 at rest)"
+   },
+   "orientation": "vertical",
+   "rest": "stays where left; down (towards the player) = no modulation",
+   "colour": "wheel_black",
+   "note": "black moulded SCI wheel (same part as the Prophet-5 rev 3 / Prophet-600 wheels) in a slot in the deck; no printed legend on the unit. Order left to right: PITCH, MOD (owner's manual fig. 1-0). Wheel diameter and width are estimates.",
+   "x": 86.3,
+   "y": 305.45,
+   "w": 8.6,
+   "h": 62.1,
+   "nx": 0.1322,
+   "ny": 0.7325
+  },
+  {
+   "id": "screw_wheels_tl",
+   "type": "screw",
+   "x": 33.5,
+   "y": 279.5,
+   "d": 6.0,
+   "bbox": [
+    30.5,
+    276.5,
+    36.5,
+    282.5
+   ],
+   "colour": "screw_silver",
+   "note": "zinc-plated pan-head screw (6-32) holding the wheel bracket",
+   "w": 6.0,
+   "h": 6.0,
+   "nx": 0.0513,
+   "ny": 0.6703
+  },
+  {
+   "id": "screw_wheels_tr",
+   "type": "screw",
+   "x": 68.8,
+   "y": 279.3,
+   "d": 6.0,
+   "bbox": [
+    65.8,
+    276.3,
+    71.8,
+    282.3
+   ],
+   "colour": "screw_silver",
+   "note": "zinc-plated pan-head screw (6-32) holding the wheel bracket",
+   "w": 6.0,
+   "h": 6.0,
+   "nx": 0.1054,
+   "ny": 0.6698
+  },
+  {
+   "id": "screw_wheels_bl",
+   "type": "screw",
+   "x": 33.7,
+   "y": 331.3,
+   "d": 6.0,
+   "bbox": [
+    30.7,
+    328.3,
+    36.7,
+    334.3
+   ],
+   "colour": "screw_silver",
+   "note": "zinc-plated pan-head screw (6-32) holding the wheel bracket",
+   "w": 6.0,
+   "h": 6.0,
+   "nx": 0.0516,
+   "ny": 0.7945
+  },
+  {
+   "id": "screw_wheels_br",
+   "type": "screw",
+   "x": 69.3,
+   "y": 331.1,
+   "d": 6.0,
+   "bbox": [
+    66.3,
+    328.1,
+    72.3,
+    334.1
+   ],
+   "colour": "screw_silver",
+   "note": "zinc-plated pan-head screw (6-32) holding the wheel bracket",
+   "w": 6.0,
+   "h": 6.0,
+   "nx": 0.1061,
+   "ny": 0.794
+  },
+  {
+   "id": "key_0",
+   "type": "key",
+   "label": "C0",
+   "key": 0,
+   "white": true,
+   "bbox": [
+    114.71,
+    261.5,
+    137.29,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 126.0,
+   "y": 332.0,
+   "w": 22.58,
+   "h": 141.0,
+   "nx": 0.193,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_1",
+   "type": "key",
+   "label": "C#0",
+   "key": 1,
+   "white": false,
+   "bbox": [
+    129.18,
+    256.0,
+    141.68,
+    350.5
+   ],
+   "top_face_w": 8.5,
+   "colour": "key_black",
+   "x": 135.43,
+   "y": 303.25,
+   "w": 12.5,
+   "h": 94.5,
+   "nx": 0.2074,
+   "ny": 0.7272
+  },
+  {
+   "id": "key_2",
+   "type": "key",
+   "label": "D0",
+   "key": 2,
+   "white": true,
+   "bbox": [
+    138.29,
+    261.5,
+    160.86,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 149.57,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.2291,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_3",
+   "type": "key",
+   "label": "D#0",
+   "key": 3,
+   "white": false,
+   "bbox": [
+    157.46,
+    256.0,
+    169.96,
+    350.5
+   ],
+   "top_face_w": 8.5,
+   "colour": "key_black",
+   "x": 163.71,
+   "y": 303.25,
+   "w": 12.5,
+   "h": 94.5,
+   "nx": 0.2507,
+   "ny": 0.7272
+  },
+  {
+   "id": "key_4",
+   "type": "key",
+   "label": "E0",
+   "key": 4,
+   "white": true,
+   "bbox": [
+    161.86,
+    261.5,
+    184.43,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 173.15,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.2652,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_5",
+   "type": "key",
+   "label": "F0",
+   "key": 5,
+   "white": true,
+   "bbox": [
+    185.43,
+    261.5,
+    208.0,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 196.72,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.3013,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_6",
+   "type": "key",
+   "label": "F#0",
+   "key": 6,
+   "white": false,
+   "bbox": [
+    198.88,
+    256.0,
+    211.38,
+    350.5
+   ],
+   "top_face_w": 8.5,
+   "colour": "key_black",
+   "x": 205.13,
+   "y": 303.25,
+   "w": 12.5,
+   "h": 94.5,
+   "nx": 0.3141,
+   "ny": 0.7272
+  },
+  {
+   "id": "key_7",
+   "type": "key",
+   "label": "G0",
+   "key": 7,
+   "white": true,
+   "bbox": [
+    209.0,
+    261.5,
+    231.57,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 220.28,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.3373,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_8",
+   "type": "key",
+   "label": "G#0",
+   "key": 8,
+   "white": false,
+   "bbox": [
+    225.82,
+    256.0,
+    238.32,
+    350.5
+   ],
+   "top_face_w": 8.5,
+   "colour": "key_black",
+   "x": 232.07,
+   "y": 303.25,
+   "w": 12.5,
+   "h": 94.5,
+   "nx": 0.3554,
+   "ny": 0.7272
+  },
+  {
+   "id": "key_9",
+   "type": "key",
+   "label": "A0",
+   "key": 9,
+   "white": true,
+   "bbox": [
+    232.57,
+    261.5,
+    255.14,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 243.85,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.3734,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_10",
+   "type": "key",
+   "label": "A#0",
+   "key": 10,
+   "white": false,
+   "bbox": [
+    252.76,
+    256.0,
+    265.26,
+    350.5
+   ],
+   "top_face_w": 8.5,
+   "colour": "key_black",
+   "x": 259.01,
+   "y": 303.25,
+   "w": 12.5,
+   "h": 94.5,
+   "nx": 0.3966,
+   "ny": 0.7272
+  },
+  {
+   "id": "key_11",
+   "type": "key",
+   "label": "B0",
+   "key": 11,
+   "white": true,
+   "bbox": [
+    256.14,
+    261.5,
+    278.71,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 267.42,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.4095,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_12",
+   "type": "key",
+   "label": "C1",
+   "key": 12,
+   "white": true,
+   "bbox": [
+    279.71,
+    261.5,
+    302.29,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 291.0,
+   "y": 332.0,
+   "w": 22.58,
+   "h": 141.0,
+   "nx": 0.4456,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_13",
+   "type": "key",
+   "label": "C#1",
+   "key": 13,
+   "white": false,
+   "bbox": [
+    294.18,
+    256.0,
+    306.68,
+    350.5
+   ],
+   "top_face_w": 8.5,
+   "colour": "key_black",
+   "x": 300.43,
+   "y": 303.25,
+   "w": 12.5,
+   "h": 94.5,
+   "nx": 0.4601,
+   "ny": 0.7272
+  },
+  {
+   "id": "key_14",
+   "type": "key",
+   "label": "D1",
+   "key": 14,
+   "white": true,
+   "bbox": [
+    303.29,
+    261.5,
+    325.86,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 314.58,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.4817,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_15",
+   "type": "key",
+   "label": "D#1",
+   "key": 15,
+   "white": false,
+   "bbox": [
+    322.46,
+    256.0,
+    334.96,
+    350.5
+   ],
+   "top_face_w": 8.5,
+   "colour": "key_black",
+   "x": 328.71,
+   "y": 303.25,
+   "w": 12.5,
+   "h": 94.5,
+   "nx": 0.5034,
+   "ny": 0.7272
+  },
+  {
+   "id": "key_16",
+   "type": "key",
+   "label": "E1",
+   "key": 16,
+   "white": true,
+   "bbox": [
+    326.86,
+    261.5,
+    349.43,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 338.14,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.5178,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_17",
+   "type": "key",
+   "label": "F1",
+   "key": 17,
+   "white": true,
+   "bbox": [
+    350.43,
+    261.5,
+    373.0,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 361.72,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.5539,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_18",
+   "type": "key",
+   "label": "F#1",
+   "key": 18,
+   "white": false,
+   "bbox": [
+    363.88,
+    256.0,
+    376.38,
+    350.5
+   ],
+   "top_face_w": 8.5,
+   "colour": "key_black",
+   "x": 370.13,
+   "y": 303.25,
+   "w": 12.5,
+   "h": 94.5,
+   "nx": 0.5668,
+   "ny": 0.7272
+  },
+  {
+   "id": "key_19",
+   "type": "key",
+   "label": "G1",
+   "key": 19,
+   "white": true,
+   "bbox": [
+    374.0,
+    261.5,
+    396.57,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 385.28,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.59,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_20",
+   "type": "key",
+   "label": "G#1",
+   "key": 20,
+   "white": false,
+   "bbox": [
+    390.82,
+    256.0,
+    403.32,
+    350.5
+   ],
+   "top_face_w": 8.5,
+   "colour": "key_black",
+   "x": 397.07,
+   "y": 303.25,
+   "w": 12.5,
+   "h": 94.5,
+   "nx": 0.6081,
+   "ny": 0.7272
+  },
+  {
+   "id": "key_21",
+   "type": "key",
+   "label": "A1",
+   "key": 21,
+   "white": true,
+   "bbox": [
+    397.57,
+    261.5,
+    420.14,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 408.86,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.6261,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_22",
+   "type": "key",
+   "label": "A#1",
+   "key": 22,
+   "white": false,
+   "bbox": [
+    417.76,
+    256.0,
+    430.26,
+    350.5
+   ],
+   "top_face_w": 8.5,
+   "colour": "key_black",
+   "x": 424.01,
+   "y": 303.25,
+   "w": 12.5,
+   "h": 94.5,
+   "nx": 0.6493,
+   "ny": 0.7272
+  },
+  {
+   "id": "key_23",
+   "type": "key",
+   "label": "B1",
+   "key": 23,
+   "white": true,
+   "bbox": [
+    421.14,
+    261.5,
+    443.71,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 432.42,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.6622,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_24",
+   "type": "key",
+   "label": "C2",
+   "key": 24,
+   "white": true,
+   "bbox": [
+    444.71,
+    261.5,
+    467.29,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 456.0,
+   "y": 332.0,
+   "w": 22.58,
+   "h": 141.0,
+   "nx": 0.6983,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_25",
+   "type": "key",
+   "label": "C#2",
+   "key": 25,
+   "white": false,
+   "bbox": [
+    459.18,
+    256.0,
+    471.68,
+    350.5
+   ],
+   "top_face_w": 8.5,
+   "colour": "key_black",
+   "x": 465.43,
+   "y": 303.25,
+   "w": 12.5,
+   "h": 94.5,
+   "nx": 0.7128,
+   "ny": 0.7272
+  },
+  {
+   "id": "key_26",
+   "type": "key",
+   "label": "D2",
+   "key": 26,
+   "white": true,
+   "bbox": [
+    468.29,
+    261.5,
+    490.86,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 479.58,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.7344,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_27",
+   "type": "key",
+   "label": "D#2",
+   "key": 27,
+   "white": false,
+   "bbox": [
+    487.46,
+    256.0,
+    499.96,
+    350.5
+   ],
+   "top_face_w": 8.5,
+   "colour": "key_black",
+   "x": 493.71,
+   "y": 303.25,
+   "w": 12.5,
+   "h": 94.5,
+   "nx": 0.7561,
+   "ny": 0.7272
+  },
+  {
+   "id": "key_28",
+   "type": "key",
+   "label": "E2",
+   "key": 28,
+   "white": true,
+   "bbox": [
+    491.86,
+    261.5,
+    514.43,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 503.14,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.7705,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_29",
+   "type": "key",
+   "label": "F2",
+   "key": 29,
+   "white": true,
+   "bbox": [
+    515.43,
+    261.5,
+    538.0,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 526.71,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.8066,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_30",
+   "type": "key",
+   "label": "F#2",
+   "key": 30,
+   "white": false,
+   "bbox": [
+    528.88,
+    256.0,
+    541.38,
+    350.5
+   ],
+   "top_face_w": 8.5,
+   "colour": "key_black",
+   "x": 535.13,
+   "y": 303.25,
+   "w": 12.5,
+   "h": 94.5,
+   "nx": 0.8195,
+   "ny": 0.7272
+  },
+  {
+   "id": "key_31",
+   "type": "key",
+   "label": "G2",
+   "key": 31,
+   "white": true,
+   "bbox": [
+    539.0,
+    261.5,
+    561.57,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 550.29,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.8427,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_32",
+   "type": "key",
+   "label": "G#2",
+   "key": 32,
+   "white": false,
+   "bbox": [
+    555.82,
+    256.0,
+    568.32,
+    350.5
+   ],
+   "top_face_w": 8.5,
+   "colour": "key_black",
+   "x": 562.07,
+   "y": 303.25,
+   "w": 12.5,
+   "h": 94.5,
+   "nx": 0.8608,
+   "ny": 0.7272
+  },
+  {
+   "id": "key_33",
+   "type": "key",
+   "label": "A2",
+   "key": 33,
+   "white": true,
+   "bbox": [
+    562.57,
+    261.5,
+    585.14,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 573.86,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.8788,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_34",
+   "type": "key",
+   "label": "A#2",
+   "key": 34,
+   "white": false,
+   "bbox": [
+    582.76,
+    256.0,
+    595.26,
+    350.5
+   ],
+   "top_face_w": 8.5,
+   "colour": "key_black",
+   "x": 589.01,
+   "y": 303.25,
+   "w": 12.5,
+   "h": 94.5,
+   "nx": 0.902,
+   "ny": 0.7272
+  },
+  {
+   "id": "key_35",
+   "type": "key",
+   "label": "B2",
+   "key": 35,
+   "white": true,
+   "bbox": [
+    586.14,
+    261.5,
+    608.71,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 597.42,
+   "y": 332.0,
+   "w": 22.57,
+   "h": 141.0,
+   "nx": 0.9149,
+   "ny": 0.7962
+  },
+  {
+   "id": "key_36",
+   "type": "key",
+   "label": "C3",
+   "key": 36,
+   "white": true,
+   "bbox": [
+    609.71,
+    261.5,
+    632.29,
+    402.5
+   ],
+   "front_corner_r": 0.8,
+   "colour": "key_white",
+   "x": 621.0,
+   "y": 332.0,
+   "w": 22.58,
+   "h": 141.0,
+   "nx": 0.951,
+   "ny": 0.7962
+  },
+  {
+   "id": "logo_name",
+   "type": "logo",
+   "place": "name",
+   "label": "Pro-One badge",
+   "bbox": [
+    470.1,
+    218.0,
+    586.6,
+    244.1
+   ],
+   "corner_r": 3.0,
+   "colour": "badge_silver",
+   "note": "brand mark slot, not drawn: the \"Pro~One\" nameplate (brushed silver aluminium plate, black lettering, self-adhesive) on the deck right of centre. The box is the whole plate as it looks; filled from the artwork pack (place \"name\").",
+   "x": 528.35,
+   "y": 231.05,
+   "w": 116.5,
+   "h": 26.1,
+   "nx": 0.8091,
+   "ny": 0.5541
+  }
+ ],
+ "front_face": {
+  "note": "vertical front face of the front rail (not visible in the top view). x in the top-view frame; z measured down from the rail top.",
+  "height": 25.0,
+  "height_note": "estimated",
+  "items": [
+   {
+    "id": "logo_maker",
+    "type": "logo",
+    "place": "maker",
+    "label": "Sequential Circuits badge",
+    "bbox_x": [
+     117.9,
+     269.9
+    ],
+    "z": [
+     3.0,
+     21.8
+    ],
+    "w": 152.0,
+    "h": 18.8,
+    "corner_r": 1.5,
+    "colour": "badge_silver",
+    "note": "brand mark slot, not drawn: the small brushed-silver \"SEQUENTIAL CIRCUITS\" nameplate on the front rail, below the wheels and the first keys (x from a dealer photo, +-5 mm; size from a photo of the reproduction badge set, scaled by the Pro-One badge, +-3 %). Filled from the artwork pack (place \"maker\")."
+   }
+  ]
+ },
+ "rear_panel": {
+  "note": "Rear face, seen from behind but given in top-view x (x = 0 at the left cheek as seen from the FRONT, so items appear mirrored if drawn as seen from behind). z = mm down from the top edge of the rear face. Measured on a straight dealer photo (Retro Gear Shop, 94503914_4.jpg), scaled to the 653 mm width: +-1.5 mm.",
+  "face": {
+   "x": [
+    12.7,
+    640.3
+   ],
+   "z": [
+    0.0,
+    112.5
+   ],
+   "colour": "cover_black",
+   "note": "black wrinkle paint; set 6.3 mm in from the cheek rear ends"
+  },
+  "items": [
+   {
+    "id": "rear_jack_box",
+    "type": "outline_box",
+    "x_seen_from_rear": [
+     215.0,
+     521.25
+    ],
+    "x": [
+     131.75,
+     438.0
+    ],
+    "z": [
+     18.75,
+     43.0
+    ],
+    "corner_r": 4.0,
+    "stroke": 0.6,
+    "colour": "print_white",
+    "note": "white keyline round the seven jacks"
+   },
+   {
+    "id": "rear_jack_audio_out",
+    "type": "jack",
+    "label": "AUDIO OUT",
+    "x_seen_from_rear": 230.75,
+    "x": 422.25,
+    "z": 27.5,
+    "d_nut": 9.5,
+    "kind": "1/4 in phone jack (stereo; mono or stereo plug, headphones)",
+    "legend": {
+     "text": "AUDIO OUT",
+     "z": 37.0,
+     "cap_h": 2.4,
+     "font": "panel_legend",
+     "colour": "print_white"
+    }
+   },
+   {
+    "id": "rear_jack_audio_in",
+    "type": "jack",
+    "label": "AUDIO IN",
+    "x_seen_from_rear": 281.75,
+    "x": 371.25,
+    "z": 27.5,
+    "d_nut": 9.5,
+    "kind": "1/4 in phone jack (mono)",
+    "legend": {
+     "text": "AUDIO IN",
+     "z": 37.0,
+     "cap_h": 2.4,
+     "font": "panel_legend",
+     "colour": "print_white"
+    }
+   },
+   {
+    "id": "rear_jack_filter_cv_in",
+    "type": "jack",
+    "label": "FILTER CV IN",
+    "x_seen_from_rear": 331.75,
+    "x": 321.25,
+    "z": 27.5,
+    "d_nut": 9.5,
+    "kind": "1/4 in phone jack (mono)",
+    "legend": {
+     "text": "FILTER CV IN",
+     "z": 37.0,
+     "cap_h": 2.4,
+     "font": "panel_legend",
+     "colour": "print_white"
+    }
+   },
+   {
+    "id": "rear_jack_gate_out",
+    "type": "jack",
+    "label": "GATE OUT",
+    "x_seen_from_rear": 381.25,
+    "x": 271.75,
+    "z": 27.5,
+    "d_nut": 9.5,
+    "kind": "1/4 in phone jack (mono)",
+    "legend": {
+     "text": "GATE OUT",
+     "z": 37.0,
+     "cap_h": 2.4,
+     "font": "panel_legend",
+     "colour": "print_white"
+    }
+   },
+   {
+    "id": "rear_jack_cv_out",
+    "type": "jack",
+    "label": "CV OUT",
+    "x_seen_from_rear": 418.75,
+    "x": 234.25,
+    "z": 27.5,
+    "d_nut": 9.5,
+    "kind": "1/4 in phone jack (mono)",
+    "legend": {
+     "text": "CV OUT",
+     "z": 37.0,
+     "cap_h": 2.4,
+     "font": "panel_legend",
+     "colour": "print_white"
+    }
+   },
+   {
+    "id": "rear_jack_gate_clk_in",
+    "type": "jack",
+    "label": "GATE/CLK IN",
+    "x_seen_from_rear": 468.25,
+    "x": 184.75,
+    "z": 27.5,
+    "d_nut": 9.5,
+    "kind": "1/4 in phone jack (mono)",
+    "legend": {
+     "text": "GATE/CLK IN",
+     "z": 37.0,
+     "cap_h": 2.4,
+     "font": "panel_legend",
+     "colour": "print_white"
+    }
+   },
+   {
+    "id": "rear_jack_cv_in",
+    "type": "jack",
+    "label": "CV IN",
+    "x_seen_from_rear": 506.25,
+    "x": 146.75,
+    "z": 27.5,
+    "d_nut": 9.5,
+    "kind": "1/4 in phone jack (mono)",
+    "legend": {
+     "text": "CV IN",
+     "z": 37.0,
+     "cap_h": 2.4,
+     "font": "panel_legend",
+     "colour": "print_white"
+    }
+   },
+   {
+    "id": "rear_link_gate_cv_out",
+    "type": "line",
+    "x_seen_from_rear": [
+     386.5,
+     413.5
+    ],
+    "z": 27.5,
+    "stroke": 0.6,
+    "colour": "print_white",
+    "note": "printed rule joining GATE OUT and CV OUT",
+    "x": [
+     239.5,
+     266.5
+    ]
+   },
+   {
+    "id": "rear_link_gate_cv_in",
+    "type": "line",
+    "x_seen_from_rear": [
+     473.5,
+     501.0
+    ],
+    "z": 27.5,
+    "stroke": 0.6,
+    "colour": "print_white",
+    "note": "printed rule joining GATE/CLK IN and CV IN",
+    "x": [
+     152.0,
+     179.5
+    ]
+   },
+   {
+    "id": "rear_power",
+    "type": "switch",
+    "kind": "rocker",
+    "label": "POWER",
+    "x_seen_from_rear": [
+     32.5,
+     47.5
+    ],
+    "z": [
+     40.5,
+     70.5
+    ],
+    "colour": "cap_black",
+    "note": "black rocker in a black bezel, vertical, no printed legend; on = top pressed (I/O marks on the rocker itself)",
+    "x": [
+     605.5,
+     620.5
+    ]
+   },
+   {
+    "id": "rear_ac_cord",
+    "type": "grommet",
+    "label": "mains cord",
+    "x_seen_from_rear": 40.0,
+    "z": 89.5,
+    "d": 12.0,
+    "note": "fixed mains cord through a black strain relief",
+    "x": 613.0
+   },
+   {
+    "id": "rear_fuse",
+    "type": "fuseholder",
+    "label": "FUSE",
+    "x_seen_from_rear": [
+     72.5,
+     97.5
+    ],
+    "z": [
+     70.5,
+     94.0
+    ],
+    "colour": "red",
+    "note": "square red push-to-open fuse holder with \"FUSE\" and \"PRESS\" moulded on the cap: the Rev 1.2 back-panel fuseholder",
+    "x": [
+     555.5,
+     580.5
+    ]
+   },
+   {
+    "id": "rear_line_voltage",
+    "type": "switch",
+    "kind": "slide",
+    "label": "115/230 V selector",
+    "x_seen_from_rear": [
+     106.75,
+     113.75
+    ],
+    "z": [
+     75.5,
+     87.5
+    ],
+    "screws_z": [
+     67.5,
+     96.0
+    ],
+    "note": "small black slide switch between two screws; voltage markings not legible in the photos",
+    "x": [
+     539.25,
+     546.25
+    ]
+   },
+   {
+    "id": "rear_serial_label",
+    "type": "label",
+    "label": "serial label",
+    "x_seen_from_rear": [
+     25.0,
+     71.0
+    ],
+    "z": [
+     7.0,
+     34.0
+    ],
+    "lines": [
+     "MODEL 100 SYNTHESIZER",
+     "Serial # 100-[number]",
+     "SEQUENTIAL CIRCUITS INC",
+     "San Jose, CA"
+    ],
+    "note": "black-on-silver foil sticker with the serial number in a box; carries the company name, so treat it as artwork (place \"serial\") or leave a blank silver label",
+    "x": [
+     582.0,
+     628.0
+    ]
+   },
+   {
+    "id": "rear_logo_maker",
+    "type": "logo",
+    "place": "maker",
+    "label": "SEQUENTIAL CIRCUITS INC (printed)",
+    "x_seen_from_rear": [
+     130.0,
+     354.0
+    ],
+    "z": [
+     73.8,
+     88.0
+    ],
+    "note": "white printed logotype, not drawn; the same mark as the front badge",
+    "x": [
+     299.0,
+     523.0
+    ]
+   },
+   {
+    "id": "rear_logo_name",
+    "type": "logo",
+    "place": "name",
+    "label": "Pro-One (printed)",
+    "x_seen_from_rear": [
+     406.3,
+     618.8
+    ],
+    "z": [
+     58.8,
+     88.8
+    ],
+    "note": "large white printed Pro-One logotype, not drawn",
+    "x": [
+     34.2,
+     246.7
+    ]
+   }
+  ]
+ },
+ "ui_suggestions": [
+  {
+   "id": "ui_layout",
+   "type": "note",
+   "note": "Full top view 653 x 417 mm. At 2 px/mm it is 1306 x 834 px, which fits the existing 1300 px HardwareView width (2.0 px/mm leaves the 2.55 mm legends 5 px tall: readable but small). A panel-only view (y 0-207.5, the control panel and its well) at 2 px/mm is 1306 x 415 px; add the keyboard below it from the measured key geometry."
+  },
+  {
+   "id": "ui_wheels",
+   "type": "note",
+   "note": "The wheels have no printed legends; the owner's manual names them PITCH (left) and MOD (right)."
+  }
+ ]
+}

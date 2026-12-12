@@ -43,6 +43,9 @@ struct Calibration {
 	double pin1ShiftV = 0;      // the BA662's I_ABC input (pin 1) against Q31's V_EB, from nominal: how deep Q31
 	                            // starts each note in saturation, which sets how fast the VCA opens
 	double vcaSwing = 1;        // the BA662 output's swing either side of its bias, against the reverse-engineered chip's
+	double vcaSatV = 0;         // > 0: how far over its bias the BA662's output goes before it saturates, whatever
+	                            // its load (model 3). 0: vcaSwing of the top its load allows, so it follows VOLUME
+	double r119Ohms = 47e3, r120Ohms = 22e3; // R119 and R120, the ACCENT wiper's way to the VCA's control pin (through C36, D27)
 	double c13UF = 1.0;         // C13, the accent sweep's capacitor (1 uF electrolytic)
 	double vr4bOhms = 50e3;     // VR4-B, RESONANCE's second gang in the accent sweep (50k B)
 	// The knobs against their dials: each pot's track runs from <knob>DialLow to <knob>DialHigh of
@@ -55,6 +58,7 @@ struct Calibration {
 	// with the ladder current, the loop's gain over 1 + (I / resLossI)^2 (0: none).
 	double ladderIMax = 0.65e-3, resLossI = 0;
 	double r72Ohms = 100e3;     // R72, the accent sweep's wiper into the cutoff summing node
+	double resTrackMax = 1;     // RESONANCE at the end of its turn: the share of its track both gangs' wipers reach
 	// The hiss a note carries: the BA662's input noise (nV/sqrt(Hz), white; 0: none). It goes through
 	// the VCA with the signal, so it comes and goes with each note.
 	double vcaNoiseNv = 0;
@@ -63,10 +67,12 @@ struct Calibration {
 // The unit Lemus plays: the defaults above with the trims and open part values fitted to a real
 // TB-303 (Din Sync's reference recordings, 400 notes; tools/compare/dinsync_fit.py, docs/model.md).
 // `model` is the plugin's model version (plugin/PluginProcessor.h): a session keeps the unit it was
-// saved with. 1: as fitted 2026-10 (to 0.2.8). 2 (2026-12): the knobs against their dials. From
+// saved with. 1: as fitted 2026-10 (to 0.2.8). 2 (2026-12): the knobs against their dials. 3
+// (2026-12): VOLUME no longer moves where the VCA saturates, ACCENT runs 5-95 % of its turn and
+// RESONANCE stops at 97 % of its track. From
 // model 2 the plugin ships this unit with TM3 at the service notes' 2.0 ms (its factory trims), not at
 // the fitted ring below; tb303render --unit is the unit as fitted.
-constexpr int kLatestModel = 2;
+constexpr int kLatestModel = 3;
 inline Calibration unitCalibration(int model = kLatestModel)
 {
 	Calibration c;
@@ -132,6 +138,32 @@ inline Calibration unitCalibration(int model = kLatestModel)
 		// tolerance) bring them to 2.2-4 semitones, and #275000's from 4-6.5 to 1.5-4.
 		c.vr4bOhms = 50e3;
 		c.c13UF = 1.2;
+	}
+	if (model >= 3) {
+		// Where the VCA saturates no longer follows VOLUME. Models 1 and 2 took a fifth of the top the
+		// output's load allows, and that top falls with VOLUME's load (5.4 V at VOLUME 7 and under, 4.7 V
+		// at 10): accents flattened at 1.08 V up to VOLUME 7 and at 0.94 V at 10, so a loud accent stood
+		// ~1 dB less over the plain notes at full VOLUME. No unit shows that, and one played at VOLUME 10
+		// doesn't flatten at all. It is the chip's own now, ahead of its load: 1.09 V, where it was fitted
+		// (Din Sync's unit, VOLUME 6).
+		c.vcaSatV = 1.09;
+		// ACCENT's track from 5 to 95 % of the knob's turn (model 2: 16 to 84 %). Model 2's law was fitted
+		// to the accents' level at RESONANCE 0 with every unit at the shipped VCA; with each unit's own
+		// (where it flattens, its accent current) it was too steep near the top: a fourth unit's ACCENT
+		// sweep, every position at RESONANCE 10, has its accent's sweep peak 3.5-4 semitones under
+		// model 2's at 8 and 9, as Din Sync's at every knob 75 and 100 % (ACCENT 75 % 2.7-2.9 semitones
+		// under). Fitted to the three units' accents together (docs/model.md, "ACCENT's law").
+		c.accentDialLow = 0.05;
+		c.accentDialHigh = 0.95;
+		// RESONANCE's wipers stop at 97 % of their track at the end of the turn. Model 2 went to the end:
+		// full RESONANCE rang longer than on all three measured units (the plain notes' Q, cycle by cycle,
+		// with the ring matched: a user's unit +5 %, Din Sync's +8 %, #275000's +9 to +41 % from CUT OFF 0
+		// to 8). With the stop: -3 %, -1 %, -12 to +13 %. Which part does it isn't known (a 50k pot's end
+		// at 1.5k would; docs/model.md, "Full RESONANCE (model 3)"). It costs the whistle at the top of
+		// the range: with every knob at 100 %, 4-16 kHz stands 3-5 dB under Din Sync's (was within 0-2).
+		// Model 2's loss there stays: without it that wins back ~1 dB, but Din Sync's 168 A/B scenes and
+		// ADSR Sounds' 12 move further from their recordings.
+		c.resTrackMax = 0.97;
 	}
 	return c;
 }

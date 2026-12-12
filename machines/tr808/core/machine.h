@@ -77,7 +77,9 @@ public:
 	uint16_t instrumentData() const { return m_data; }
 
 	// LED brightness 0-1: the 16 step LEDs (averaged over the multiplex) and the four others.
-	float stepLed(int step) const { return step >= 0 && step < 16 ? m_stepLevel[size_t(step)] : 0.0f; }
+	// A step LED's brightness as the eye sees it, averaged over the last whole scan cycle of the
+	// matrix (read at any moment, the 30 ms persistence still ripples with the scan).
+	float stepLed(int step) const { return step >= 0 && step < 16 ? m_stepSeen[size_t(step)] : 0.0f; }
 	float led(Led l) const { return m_ledLevel[size_t(l)]; }
 	uint16_t stepLedsNow() const { return m_ledNow; }
 
@@ -139,6 +141,10 @@ private:
 
 	uint16_t m_ledNow = 0;
 	std::array<float, 16> m_stepOn{}, m_stepLevel{};
+	std::array<float, 16> m_stepSum{}, m_stepSeen{}; // over the scan cycle so far, the last whole one
+	double m_stepSumSeconds = 0;
+	uint8_t m_ledColumns = 0; // the columns H selects
+	bool m_ledCycle = false;  // column 1's turn came round again: a scan cycle ended
 	float m_holdE0 = 0, m_holdE1 = 0; // the LED drivers' base capacitors (C4, C5), volts
 	std::array<float, size_t(Led::Count)> m_ledLevel{};
 };

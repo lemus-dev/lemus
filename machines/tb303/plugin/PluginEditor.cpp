@@ -61,8 +61,8 @@ void TB303Editor::runSnapshotIfAsked()
 		if (ringTest) {
 			const auto r = safe->m_view.scopeReading();
 			const double ms = r.fromFirstOccurrenceOf("ring ", false, false).getDoubleValue();
-			std::printf("%s  the scope times TP6's ring at %s (the trims say %.2f ms)\n", std::abs(ms - 2.5) < 0.15 ? "ok   " : "FAIL ",
-			            r.toRawUTF8(), tb303::trims::ringMs(safe->m_proc.trims()));
+			const double want = tb303::trims::ringMs(safe->m_proc.trims()); // the factory's 2.0 ms from model 2 (model 1: 2.5)
+			std::printf("%s  the scope times TP6's ring at %s (the trims say %.2f ms)\n", std::abs(ms - want) < 0.15 ? "ok   " : "FAIL ", r.toRawUTF8(), want);
 			std::fflush(stdout);
 		}
 		const auto image = safe->createComponentSnapshot(safe->getLocalBounds(), true, 2.0f);

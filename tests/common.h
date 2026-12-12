@@ -273,6 +273,172 @@ inline int saveState(const juce::String &machine, const juce::String &file)
 	return state.getSize() > 0 && juce::File::getCurrentWorkingDirectory().getChildFile(file).replaceWithData(state.getData(), state.getSize()) ? 0 : 1;
 }
 
+// An open panel at rest draws nothing, or next to nothing. A panel that redraws itself whole on
+// every timer tick, changed or not, takes a share of a core where drawing isn't done by the GPU
+// (Linux, GitHub #9) and slows the host's own windows. Each machine whose ROMs are in the private
+// ROM folder is powered on, run past its boot, and its editor opened with silence playing in time;
+// over the next second the areas its repaints cover must add up to less than the whole editor once
+// (a blinking cursor or LED that redraws itself alone is fine). Then, drawn only where it asks, it
+// must still show what a note and moving every knob change.
+//   lemustest_instrument --idle [ID...]   (lemustest_fx too) this check alone, for the machines named
+struct RepaintSpy final : juce::CachedComponentImage {
+	juce::Rectangle<int> whole;
+	int64_t area = 0;
+	int count = 0;
+	juce::RectangleList<int> dirty; // asked for since the window last drew
+	void paint(juce::Graphics &) override {}
+	bool invalidateAll() override { return invalidate(whole); }
+	bool invalidate(const juce::Rectangle<int> &r) override
+	{
+		const auto in = r.getIntersection(whole);
+		if (in.isEmpty())
+			return false;
+		area += int64_t(in.getWidth()) * in.getHeight();
+		++count;
+		dirty.add(in);
+		return false; // nothing on screen to pass it to
+	}
+	void releaseResources() override {}
+};
+
+inline void checkIdlePanel(const lemus::MachineInfo &info)
+{
+	if (LemusProcessor::anyRequired(LemusProcessor::missingRoms(info))) {
+		std::printf("      %s: its ROMs aren't in the private ROM folder: idle panel not checked\n", info.id.toRawUTF8());
+		return;
+	}
+	lemus::setRomPromptAnswered(info.id, true); // kept in memory: the ROM folder is overridden
+	LemusProcessor p;
+	if (!p.selectMachine(info.id)) {
+		check(false, info.id + ": loads, for the idle panel");
+		return;
+	}
+	p.setRateAndBufferSizeDetails(kRate, kBlock);
+	p.prepareToPlay(kRate, kBlock);
+	juce::AudioBuffer<float> block(std::max({2, p.getTotalNumInputChannels(), p.getTotalNumOutputChannels()}), kBlock);
+	juce::MidiBuffer midi;
+	auto play = [&](double seconds) {
+		for (int i = 0; i < juce::roundToInt(seconds * kRate / kBlock); ++i) {
+			block.clear();
+			const juce::ScopedLock sl(p.getCallbackLock());
+			p.processBlock(block, midi);
+			midi.clear();
+		}
+	};
+	play(4.0); // past its power-on and its firmware's boot (the TR-909 mutes for 2.5 s)
+	{
+		std::unique_ptr<juce::AudioProcessorEditor> e(p.createEditorIfNeeded());
+		juce::Component frame; // stands in for the window: every repaint inside the editor reaches it
+		frame.setBounds(e->getLocalBounds());
+		auto *spy = new RepaintSpy;
+		spy->whole = frame.getLocalBounds();
+		frame.setCachedComponentImage(spy); // owned by the frame
+		frame.addAndMakeVisible(*e);
+		frame.setVisible(true);
+		// silence in time with the clock, the message loop running between blocks
+		auto run = [&](double seconds) {
+			const double end = juce::Time::getMillisecondCounterHiRes() + seconds * 1000.0;
+			while (juce::Time::getMillisecondCounterHiRes() < end) {
+				play(kBlock / kRate);
+				pump(int(1000.0 * kBlock / kRate));
+			}
+		};
+		run(0.5); // its first frames
+		spy->area = 0;
+		spy->count = 0;
+		const double t0 = juce::Time::getMillisecondCounterHiRes();
+		run(1.0);
+		const double seconds = (juce::Time::getMillisecondCounterHiRes() - t0) / 1000.0;
+		const double share = double(spy->area) / double(std::max<int64_t>(1, int64_t(spy->whole.getWidth()) * spy->whole.getHeight())) / seconds;
+		check(share < 1.0, info.id + ": its panel at rest redraws " + juce::String(spy->count / seconds, 1) + " times a second, " +
+		                       juce::String(juce::roundToInt(100.0 * share)) + " % of the editor a second (under 100 %)");
+
+		// And it still redraws what changes. The window here is an image: the editor drawn whole once,
+		// then only the areas it asks for, as a host's window draws it. After notes and knob moves that
+		// image must be the editor drawn whole now: a panel that redraws less than what moved leaves
+		// stale pixels behind.
+		auto drawWhole = [&] {
+			juce::Image img(juce::Image::ARGB, frame.getWidth(), frame.getHeight(), true, juce::SoftwareImageType());
+			juce::Graphics g(img);
+			e->paintEntireComponent(g, true);
+			return img;
+		};
+		juce::Image screen = drawWhole();
+		spy->dirty.clear();
+		juce::String staleWhere;
+		auto stale = [&] {
+			if (frame.getLocalBounds() != e->getBounds()) { // the editor changed size: start the window again
+				frame.setBounds(e->getBounds().withZeroOrigin());
+				spy->whole = frame.getLocalBounds();
+				screen = drawWhole();
+				spy->dirty.clear();
+				return 0;
+			}
+			for (const auto &r : spy->dirty) {
+				screen.clear(r);
+				juce::Graphics g(screen);
+				g.reduceClipRegion(r);
+				e->paintEntireComponent(g, true);
+			}
+			spy->dirty.clear();
+			const auto now = drawWhole();
+			const juce::Image::BitmapData a(screen, juce::Image::BitmapData::readOnly), b(now, juce::Image::BitmapData::readOnly);
+			// A pixel a level or two off isn't stale: where a repaint area's edge cuts an anti-aliased
+			// edge, JUCE's software renderer draws it a level off from the whole editor's.
+			auto off = [](juce::Colour p, juce::Colour q) {
+				return std::max({std::abs(int(p.getRed()) - int(q.getRed())), std::abs(int(p.getGreen()) - int(q.getGreen())),
+				                 std::abs(int(p.getBlue()) - int(q.getBlue())), std::abs(int(p.getAlpha()) - int(q.getAlpha()))}) > 2;
+			};
+			int n = 0;
+			juce::Rectangle<int> box;
+			for (int y = 0; y < now.getHeight(); ++y)
+				for (int x = 0; x < now.getWidth(); ++x)
+					if (off(a.getPixelColour(x, y), b.getPixelColour(x, y))) {
+						box = n++ == 0 ? juce::Rectangle<int>(x, y, 1, 1) : box.getUnion({x, y, 1, 1});
+					}
+			if (n > 0 && staleWhere.isEmpty())
+				staleWhere = " (first at " + box.toString() + ")";
+			return n;
+		};
+		int stalePixels = stale();
+		if (LemusProcessor::kInstrument) {
+			midi.addEvent(juce::MidiMessage::noteOn(1, 48, uint8_t(100)), 0);
+			run(0.4);
+			stalePixels += stale();
+			midi.addEvent(juce::MidiMessage::noteOff(1, 48), 0);
+			run(0.4);
+			stalePixels += stale();
+		}
+		if (auto *m = p.machineProcessor()) { // every knob and switch moved at once, then back
+			std::vector<float> was;
+			for (auto *param : m->getParameters())
+				was.push_back(param->getValue());
+			for (auto *param : m->getParameters())
+				param->setValueNotifyingHost(std::fmod(param->getValue() + 0.37f, 1.0f));
+			run(0.4);
+			stalePixels += stale();
+			for (size_t i = 0; i < was.size(); ++i)
+				m->getParameters()[int(i)]->setValueNotifyingHost(was[i]);
+			run(0.4);
+			stalePixels += stale();
+		}
+		check(stalePixels == 0, info.id + ": and redraws what notes and knob moves change (" + juce::String(stalePixels) +
+		                            " stale pixels" + staleWhere + ")");
+		frame.removeChildComponent(e.get());
+	}
+	p.releaseResources();
+}
+
+inline void testIdlePanels(const juce::StringArray &only = {}, const juce::File &restore = {})
+{
+	std::printf("\nIdle panels\n");
+	lemus::romfolder::setOverride(juce::File(juce::String(LEMUS_PRIVATE_DIR) + "/roms"));
+	for (const auto &m : lemus::machines())
+		if (only.isEmpty() || only.contains(m.id))
+			checkIdlePanel(m);
+	lemus::romfolder::setOverride(restore);
+}
+
 // Each machine's checks through its host register themselves (machines/<id>/tests/host.cpp):
 //   LEMUS_HOST_TEST(tb303) { ... }
 // and the host's test program runs them in machine order (runHostTests).
