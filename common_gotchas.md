@@ -1,0 +1,112 @@
+# Common gotchas
+
+Bugs that hit two or more machines, and how to check a machine for each. Every plugin in a
+release is checked against every entry (`tools/release/README.md`, step 2), and a new machine at
+its ship gate (`CONTRIBUTING.md`). A bug that turns up in a second machine goes in here, whoever
+finds it, without asking first. A new entry means checking every existing machine for it; each one
+that fails gets its own entry in Lemus's bug list.
+
+`RULES.md` has what every plugin does the same and the traps that bit one machine.
+
+Entry: **the bug.** What to do, and the plugins it hit. Check: how to find it in a machine.
+
+## Behaviour
+
+- **Typed text lands somewhere else.** Typed text is read on the scale the readout shows: a
+  parameter whose text isn't its raw value needs a `withValueFromStringFunction` inverting it, and
+  a test that every readout types back (a typed 5 sent knobs to their top on the SP-12,
+  Drumulator, Bass Station Rack, SH-101, 808, 606).
+  Check: the machine's own test types each readout's text back into it and gets the same value.
+- **POWER comes back at once.** POWER doesn't share the load's warm path: a load that runs the boot
+  ahead makes POWER come back at once. Time a power cycle against the unit's own boot
+  (ob-poly-1000, em-digital-p1; al-fx-quad2; on 2026-12-12 eight more: al-fx-quad, al-fx-quadgt,
+  ac-digital-vc, ob-poly-xp, ko-digital-1 and three unreleased).
+  Check: the machine's plugin test cycles POWER and times the first sound and display against the
+  unit's boot (`qv2plugintest`). In the code, `setPower` or `setPowered` reaches nothing that runs
+  the boot off-line (a `runSilent`, `idle` or `boot` of a fixed number of seconds).
+
+## Real time
+
+- **Allocation on the audio thread.** No allocation, string work or lookups by name on the audio
+  thread for a control change, a note, a MIDI byte or falling asleep (the MS-20 lowered every
+  control's name on each knob move, 34-62 % of its cost; te-comp-2a allocated 128 KB going to
+  sleep; ob-poly-xp's MIDI deque every 4 KB; al-fx-quad2 swapped its MIDI out buffer away each
+  block, so the next byte reallocated). A part a control moves is set in the parsed netlist,
+  never parsed again (ro-drums-909's BD PITCH, 8.9 M instructions a move).
+  Check: no shared test yet. Read the paths a control change, a note, a MIDI byte and falling
+  asleep take in `processBlock` for `new`, containers that grow, `juce::String` and lookups by
+  name; the paced deadline test shows the cost of the ones its workloads reach.
+- **One-off work in a block.** One-off work goes off the audio thread before it is needed: a POWER
+  switch's operating points are solved while the unit is off (mo-mono-mmd's were 146 M
+  instructions, 11 blocks), and a recompiler is warmed at the first boot on a board thrown away,
+  its code kept across the reset to the exact power-on state (ac-digital-vc compiled 3-9 ms on a
+  knob's first move).
+  Check: POWER on and each control's first move, measured paced (`lemusdeadline_instrument|fx
+  <id> --paced`, at 128 and 1024): no block misses.
+- **NaN input.** Input from the host can be NaN or infinite: take it as silence before it reaches
+  any state, and test it at the converter or meter, where a reverb's tail can't hide a dead input
+  (a NaN in a filter state silenced al-fx-quad and al-fx-quad2 until reset).
+  Check: the machine's plugin test feeds NaN and infinity, then silence, and reads the converter
+  or meter coming back.
+- **A boot thread under an offline render or a rate change.** A firmware that boots on its own
+  thread is waited for in `processBlock` when `isNonRealtime()`, or an offline render starts silent
+  (al-fx-quad2 in lemus-render); it prepares at the newest rate, again if `prepareToPlay` changed it
+  meanwhile, and the latency reported meanwhile is that rate's (al-fx-quad, al-fx-quadgt,
+  al-fx-quad2).
+  Check: lemus-render renders a fresh instance with sound from the start; the plugin test prepares
+  at a second rate during the boot and reads the rate and latency it ends on.
+
+## The shell
+
+- **A sequencer that stops in Bitwig and Cubase.** A machine whose own sequencer or arpeggiator
+  plays with no notes coming in reports an endless tail (`getTailLengthSeconds()` infinity, JUCE's
+  kInfiniteTail): Bitwig's default suspend ("Trust plugin") and Cubase stop calling a plugin once
+  its tail has passed with no notes in, except on the selected track, and the sequencer stops for
+  good (ro-mono-303, a user in Bitwig; ro-drums-606).
+  Check: every machine with its own sequencer or arpeggiator returns infinity from
+  `getTailLengthSeconds()` through the shell.
+
+## Circuits
+
+- **A thump after a reset.** A reset (power-on, session load, sleep) lands on the DC operating
+  point with the inputs' averages in it, or the first note thumps through the coupling capacitors
+  (se-mono-p1's C143, 0.28 of full scale); the averages from the controls as they are at the wake,
+  not as they were at the sleep (ro-poly-j8's HPF, 5.5 dB loud chord onsets).
+  Check: the first note after a power-on, a session load and a wake (with a control moved while
+  asleep) starts as a later note does.
+
+## Firmware
+
+- **LCD line 2 stale.** An HD44780 in 2-line mode counts its address 27h → 40h and 67h → 00h (and
+  back): an OS that writes both lines in one run of 80 leaves line 2 stale otherwise (ko-digital-1,
+  ev-fx-3000; em-drums-12).
+  Check: the machine's HD44780 model wraps both ways, in a test.
+
+## Drawing
+
+- **Blurred LCD dots.** Draw dot-matrix LCDs in whole screen pixels: an image at the screen's
+  resolution put down 1:1, with a clear margin (the renderer softens an image's outer pixels off the
+  pixel grid), touching dots rounded from each character's corner. Look at 100, 125, 150 and 200 %
+  (float rectangles blurred in seven machines: both QuadraVerbs, QuadraVerb 2, M1, SP-12, HR-16,
+  Virus).
+  Check: the editor's snapshot (`lemustest_instrument|fx --snapshot <id> <png>`) at each scale.
+- **The whole panel redrawn at rest.** An open panel at rest draws nothing: its timer compares what
+  it shows with the last tick and repaints only what changed, the whole panel only when all of it
+  did (POWER, a boot, the ROMs) (al-fx-quad, al-fx-quadgt, al-drums-16/16b: a user's report of high
+  CPU with the window open on Linux; al-fx-quad2, em-drums-12, se-mono-p1, ro-drums-909 and others
+  after them).
+  Check: `lemustest_instrument --idle <id>` or `lemustest_fx --idle <id>`.
+
+## Platforms
+
+- **Silent on Windows after hours.** `long` is 32 bits on Windows: sample counters, and anything
+  shifted past bit 31, are `int64_t` (both QuadraVerbs and the M1 went silent for good after hours;
+  em-drums-d's `1L << 40` constant wouldn't compile there, and its saved resampler phase changed
+  size). Grep a machine for `long` before its first Windows build (al-drums-16 had the same
+  resampler and constant).
+  Check: `grep -rnw long machines/<id>`: no counter or shift that can pass bit 31.
+- **Linux builds break on a missing include.** Include what you use: Apple's headers pull in
+  `<cstddef>`, `<cstdint>`, `<string>` and `<algorithm>` that Linux's don't, so `size_t` and friends
+  break only there (ko-mono-20's vco.h, em-drums-d's analog.h, GitHub #9 and #10).
+  Check: none automatic (the Linux release build uses clang, where it passes): a gcc build, or each
+  file includes the headers for what it uses.

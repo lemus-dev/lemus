@@ -27,6 +27,7 @@ export const cardClips: Record<string, { src: string; title: string }> = {
   'no-mono-bsr': { src: '/media/no-mono-bsr/demo.m4a', title: 'The built-in demo' },
   'ko-mono-20': { src: '/media/ko-mono-20/bass.m4a', title: 'Bass' },
   'al-fx-quad': { src: '/media/al-fx-quad/dry.m4a', title: 'The line, dry' },
+  'al-fx-quad2': { src: '/media/al-fx-quad2/dry.m4a', title: 'The line, dry' },
   'em-drums-d': { src: '/media/em-drums-d/seg45.m4a', title: 'Segment 45' },
   'ko-digital-1': { src: '/media/ko-digital-1/piano.m4a', title: "Piano 8'" },
   'al-drums-16': { src: '/media/al-drums-16/demo-song.m4a', title: 'The demo song' },
@@ -34,6 +35,7 @@ export const cardClips: Record<string, { src: string; title: string }> = {
   'ro-drums-606': { src: '/media/ro-drums-606/mambo.m4a', title: 'Mambo' },
   'mo-mono-mmd': { src: '/media/mo-mono-mmd/air.m4a', title: 'Bach, Air' },
   'se-mono-p1': { src: '/media/se-mono-p1/phunko-basso.m4a', title: 'Phunko Basso' },
+  'em-digital-p1': { src: '/media/em-digital-p1/stereo-piano.m4a', title: 'Stereo Piano' },
 };
 
 // Released machines by group, oldest machine first.

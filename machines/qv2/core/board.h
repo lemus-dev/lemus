@@ -92,7 +92,8 @@ public:
 
 	void midiIn(uint8_t byte) { m_midiIn.push_back(byte); }
 	size_t midiInQueued() const { return m_midiIn.size(); } // bytes the UART hasn't taken yet
-	std::vector<uint8_t> takeMidiOut();
+	// The MIDI bytes sent since the last call, appended to `into` (no allocation once both have room).
+	void takeMidiOut(std::vector<uint8_t> &into);
 
 private:
 	uint8_t xread(uint16_t addr) override;

@@ -94,6 +94,7 @@ bool Board::checkRom(const std::vector<uint8_t> &rom)
 Board::Board(std::vector<uint8_t> rom) : m_rom(std::move(rom))
 {
 	m_rom.resize(kRomSize, 0xff);
+	m_midiOut.reserve(4096); // a block's worth of bytes at 31250 baud many times over
 	m_cpu.setBus(this);
 	powerOn();
 }
@@ -213,11 +214,10 @@ bool Board::rxIdle()
 	return m_rxBits == 0 && m_midiIn.empty();
 }
 
-std::vector<uint8_t> Board::takeMidiOut()
+void Board::takeMidiOut(std::vector<uint8_t> &into)
 {
-	std::vector<uint8_t> out;
-	out.swap(m_midiOut);
-	return out;
+	into.insert(into.end(), m_midiOut.begin(), m_midiOut.end());
+	m_midiOut.clear(); // keeps its room: the audio thread doesn't allocate for the next bytes
 }
 
 void Board::runCpuTo(double cycle)

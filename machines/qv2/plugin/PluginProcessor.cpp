@@ -270,8 +270,7 @@ void QV2Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuff
 	// MIDI out as the UART sends it: whole messages this block, a message still being sent kept for
 	// the next one (with the last status, for running status)
 	midi.clear();
-	const auto sent = board.takeMidiOut();
-	m_midiOut.insert(m_midiOut.end(), sent.begin(), sent.end());
+	board.takeMidiOut(m_midiOut);
 	size_t at = 0;
 	while (at < m_midiOut.size()) {
 		const uint8_t first = m_midiOut[at];

@@ -552,6 +552,34 @@ int main(int argc, char **argv)
 		check(finite && peak <= 6.05f, "60 s of playing: finite, no runaway");
 	}
 
+	std::printf("Readouts and the display\n");
+	{
+		// each knob's readout typed back gives the same setting (common_gotchas.md, "Typed text")
+		bool same = true;
+		for (const char *id : {"inputL", "inputR", "output"}) {
+			auto *param = b.params().getParameter(id);
+			for (const float v : {0.0f, 0.1f, 0.333f, 0.545f, 0.777f, 1.0f}) {
+				const auto text = param->getText(v, 0);
+				same = same && std::abs(param->getValueForText(text) - v) < 0.0006f;
+			}
+		}
+		check(same, "each knob's readout typed back gives the same setting");
+		// the LCD's address counter wraps as the HD44780's (common_gotchas.md, "LCD line 2 stale")
+		qv2::Hd44780 lcd;
+		auto at = [&](uint8_t cmd, int after) {
+			lcd.write(false, uint8_t(0x80 | after));
+			lcd.write(false, cmd);
+			lcd.write(true, 'x');
+			return lcd.addr;
+		};
+		lcd.write(false, 0x38); // 2 lines
+		const bool up = at(0x06, 0x27) == 0x40 && at(0x06, 0x67) == 0x00;
+		const bool down = at(0x04, 0x40) == 0x27 && at(0x04, 0x00) == 0x67;
+		lcd.write(false, 0x30); // 1 line
+		const bool one = at(0x06, 0x4f) == 0x00 && at(0x04, 0x00) == 0x4f;
+		check(up && down && one, "the LCD's address wraps as the HD44780's: 27h to 40h and 67h to 00h with two lines (and back), 4Fh to 00h with one");
+	}
+
 	std::printf("Power\n");
 	b.setPowered(false);
 	const auto off = run(b, in);

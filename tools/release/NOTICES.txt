@@ -75,7 +75,7 @@ SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 
 The Access Virus C's 80C515 and the Alesis QuadraVerb GT's, QuadraVerb's,
 HR-16's and HR-16:B's 80C31s are ports of MAME's MCS-51 core (src/devices/cpu/mcs51), and the Virus
-C's LCD controller a port of MAME's HD44780 (src/devices/video/hd44780), all
+C's and the E-mu Proteus/1 XR's LCD controllers ports of MAME's HD44780 (src/devices/video/hd44780), all
 licensed under the BSD 3-Clause licence (its text is above):
 
 Copyright (c) Steve Ellenoff, Manuel Abadia, Couriersud (mcs51)
@@ -126,6 +126,37 @@ Copyright (c) Wilbert Pol, Nathan Woods (pit8253)
 Copyright (c) smf, Robbbert (i8251)
 
 
+The E-mu Proteus/1 XR's sound chip follows MAME's proteus_snd device
+(src/mame/emusys/proteus_snd.cpp), licensed under the BSD 3-Clause licence
+(its text is above):
+
+Copyright (c) Grant McNaught
+
+
+The E-mu Proteus/1 XR's 68000 is Moira (https://github.com/dirkwhoffmann/Moira),
+licensed under the MIT licence:
+
+Copyright (c) 2019 - 2026 Dirk W. Hoffmann
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+
 The Access Virus C's DSP56362 is the dsp56300 emulator
 (https://github.com/dsp56300/dsp56300), and which DSP timer drives each of
 its LFO RATE LEDs follows Gearmulator (https://github.com/dsp56300/gearmulator),
@@ -169,7 +200,7 @@ below):
 Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost)
 
 
-The Novation Bass Station Rack's panel legends use Liberation Sans Bold,
+The Novation Bass Station Rack's and the E-mu Proteus/1 XR's panel legends use Liberation Sans Bold,
 licensed under the SIL Open Font License 1.1 (its text is below):
 
 Digitized data copyright (c) 2010 Google Corporation

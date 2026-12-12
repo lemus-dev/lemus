@@ -1,0 +1,392 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shot from '../../components/Shot.astro';
+import Num from '../../components/Num.astro';
+import panel from '../../assets/em-digital-p1/panel.webp';
+
+// The plugin's view at its default size, 1255 × 156: the panel y 0–116 (2.6 px a millimetre),
+// the bottom bar y 116–156. The top bar is the host's, above it, and isn't in the shots.
+const base = { w: 1255, h: 156 };
+// A box by its top-left corner and size in panel millimetres (machines/proteus/docs/panel.json) as view pixels.
+const mm = (x: number, y: number, w: number, h: number) => ({ x: x * 2.6, y: y * 2.6, w: w * 2.6, h: h * 2.6 });
+// A round control by its centre and diameter.
+const round = (cx: number, cy: number, d: number) => mm(cx - d / 2, cy - d / 2, d, d);
+const at = {
+  maker: mm(404.2, 3.1, 30.6, 4.6),
+  name: mm(46.9, 2.3, 39.8, 7.1),
+  power: round(49.5, 26.4, 11),
+  master: round(113.3, 26.6, 14),
+  edit: round(151.8, 26.6, 14),
+  enter: round(190.05, 26.6, 14),
+  lcd: mm(212.5, 10.7, 68.7, 22.2),
+  cursor: round(303.9, 26.6, 14),
+  data: round(341.7, 23.1, 17.8),
+  volume: round(419.5, 23.0, 17.8),
+};
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'first-start', title: 'The first start' },
+    { id: 'roms', title: 'The ROMs' },
+    { id: 'artwork', title: 'Panel artwork' },
+    { id: 'first-sound', title: 'Your first sound' },
+  ] },
+  { id: 'panel', title: 'The panel', sub: [
+    { id: 'memory', title: 'Presets and memory' },
+    { id: 'keys-data', title: 'The keys and DATA' },
+    { id: 'volume', title: 'VOLUME' },
+    { id: 'power', title: 'POWER' },
+  ] },
+  { id: 'outputs', title: 'The outputs' },
+  { id: 'bars', title: 'The bars', sub: [
+    { id: 'top-bar', title: 'The top bar' },
+    { id: 'state', title: 'State' },
+    { id: 'bottom-bar', title: 'The bottom bar' },
+  ] },
+  { id: 'midi', title: 'MIDI and your DAW', sub: [
+    { id: 'midi-in', title: 'MIDI IN' },
+    { id: 'midi-out', title: 'MIDI OUT' },
+    { id: 'automation', title: 'Automation and sessions' },
+  ] },
+  { id: 'keyboard', title: 'Keyboard and mouse', sub: [
+    { id: 'keys', title: 'Computer keys' },
+    { id: 'mouse', title: 'Mouse' },
+  ] },
+];
+---
+<Base title="em-digital-p1 user guide · Lemus" description="How to use em-digital-p1: the ROMs and the factory user presets, panel artwork, presets and memory, the keys and DATA, VOLUME and POWER, the MAIN and SUB outputs, MIDI IN and OUT, sessions and the computer keys." current="em-digital-p1">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/em-digital-p1">em-digital-p1</a> / User guide</nav>
+<h1><span class="nowrap">em-digital-p1</span> user guide</h1>
+<p class="lede">em-digital-p1 runs the Proteus/1 XR's own firmware, so what you know from a Proteus applies here, and its operation manual covers the presets, the MASTER and EDIT menus and MIDI. This guide covers what the plugin adds or leaves out. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+
+<h3 id="first-start">The first start</h3>
+<p>The firmware and the sounds belong to E-mu, so we can't include them, and without its ROMs em-digital-p1 has nothing to run. The first time it starts without them it asks for them. <span class="k">Locate ROM…</span> takes a file, a zip holding it, or a folder. It checks a file and copies it into the ROM folder, and a folder becomes the ROM folder.</p>
+<p>A new instance is a unit as the factory left it, and one that's been on a while, so there's no boot to wait for. It opens on preset 000, Stereo Piano, in Omni mode. With E-mu's factory user presets in the ROM folder it holds those, as units left the factory, and without them presets 064 to 255 are as the firmware's own Initialize leaves them.</p>
+
+<h3 id="roms">The ROMs</h3>
+<p>It finds them by checksum anywhere in the <a href="/support#rom">ROM folder</a>, whatever they're called, and MAME's proteusxr set works as it is. All of them are needed apart from the factory user presets.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">SHA1</th><th scope="col">Holds</th></tr></thead>
+<tbody>
+<tr><td class="mono">ip485_901101.ic37</td><td class="num">65,536 bytes</td><td class="mono">bcd668ac2c5ffbf43dc1c50a3bbd85a87b537845</td><td>The program, v2.30, low bytes (MAME's proteusxr)</td></tr>
+<tr><td class="mono">ip486_901101.ic38</td><td class="num">65,536 bytes</td><td class="mono">7e8f6474545bf24e6af318db4cd573ad05c66cbb</td><td>The program, v2.30, high bytes</td></tr>
+<tr><td class="mono">ip402_b0msb.bin</td><td class="num">524,288 bytes</td><td class="mono">edb714212bce3a84d5b76abbff1ac4af2961a42a</td><td>Waves, bank 0, high bytes</td></tr>
+<tr><td class="mono">ip382_b0lsb.bin</td><td class="num">524,288 bytes</td><td class="mono">5eacb2208e254043676de685b545d8f17f284f5c</td><td>Waves, bank 0, low bytes</td></tr>
+<tr><td class="mono">ip403_b1msb.bin</td><td class="num">524,288 bytes</td><td class="mono">7ff5eb2c83ea45f33b9fc8983f94b8cf7cca4d4c</td><td>Waves, bank 1, high bytes</td></tr>
+<tr><td class="mono">ip383_b1lsb.bin</td><td class="num">524,288 bytes</td><td class="mono">c3abe07987703fe4a19f27de40ca10ae3cf6b706</td><td>Waves, bank 1, low bytes</td></tr>
+<tr><td class="mono">ip404_b2msb.bin</td><td class="num">524,288 bytes</td><td class="mono">a1c02c379d97faac2680507244b863fc3730d069</td><td>Waves, bank 2, high bytes</td></tr>
+<tr><td class="mono">ip384_b2lsb.bin</td><td class="num">524,288 bytes</td><td class="mono">c246851b97e13fdd057fcfe0fbe6af7016a22e07</td><td>Waves, bank 2, low bytes</td></tr>
+<tr><td class="mono">ip405_b3msb.bin</td><td class="num">524,288 bytes</td><td class="mono">66361832d6f9a160f49068e0730a80ae65b85fe3</td><td>Waves, bank 3, high bytes</td></tr>
+<tr><td class="mono">ip385_b3lsb.bin</td><td class="num">524,288 bytes</td><td class="mono">4d662ac18bc2bd8f5fdeb45124b48a62e0ac5489</td><td>Waves, bank 3, low bytes</td></tr>
+<tr><td class="mono">hd44780_a00.bin</td><td class="num">4,096 bytes</td><td class="mono">65cf075a988cdcbb316b9afdd0529b374a1a65ec</td><td>The LCD's character ROM (MAME's hd44780 device). The LCD is drawn from it</td></tr>
+<tr><td class="mono">Proteus1XRPresets.syx</td><td class="num">67,840 bytes</td><td class="mono">c3143b3ac2fac4d82e2bba332957cba75d22cb10</td><td>E-mu's factory user presets, 000 to 255, as SysEx: a new instance's presets (optional)</td></tr>
+</tbody>
+</table>
+</div>
+<p>A new instance gets the factory user presets sent into its MIDI IN, as the factory loaded them, so the first instance in a session takes about a second longer to open. A session keeps its own presets either way.</p>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The two blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={panel} base={base} alt="The panel with the two blank artwork places outlined: name at the top left and maker at the top right" marks={[{ ...at.name, n: 'name' }, { ...at.maker, n: 'maker' }]} caption="The two places." />
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">em-digital-p1-maker.svg or .png</td><td>E-mu Systems logo</td><td>30.6 × 4.6 mm</td></tr>
+<tr><td class="mono">em-digital-p1-name.svg or .png</td><td>PROTEUS/1 logo</td><td>39.8 × 7.1 mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>The plain names (<span class="mono">maker.svg</span>…) in <span class="path">artwork/proteus/</span> or <span class="mono">artwork/proteus.zip</span> work too, and win over these.</p>
+
+<h3 id="first-sound">Your first sound</h3>
+<Shot src={panel} base={base} alt="The LCD, DATA and VOLUME outlined" crop={{ x: 520, y: 0, w: 735, h: 116 }} marks={[{ ...at.lcd, n: 1 }, { ...at.data, n: 2 }, { ...at.volume, n: 3 }]} />
+<ul>
+<li>Play MIDI notes, and preset 000, Stereo Piano, plays on every channel.</li>
+<li>With the LCD <Num n="1" /> showing a preset, DATA <Num n="2" /> steps through them. From your DAW, a program change does the same.</li>
+<li>VOLUME <Num n="3" /> sets the level, as on the unit.</li>
+</ul>
+</section>
+
+<!-- ===================================================================== -->
+<section id="panel">
+<div class="eyebrow">2</div>
+<h2>The panel</h2>
+<p>It's the unit's, measured from photos. Every key goes through the firmware, every LED shows what the firmware lights, and the LCD shows the dots its controller draws from its character ROM.</p>
+
+<h3 id="memory">Presets and memory</h3>
+<ul>
+<li>The user presets and the MASTER settings live in the unit's battery-backed RAM, as the operation manual describes, with E-mu's factory user presets in it at first if you have them.</li>
+<li>The session keeps all of it, the page on the LCD included (see <a href="#automation">Automation and sessions</a>).</li>
+<li>State, Reset… in the top bar makes a new instance.</li>
+</ul>
+
+<h3 id="keys-data">The keys and DATA</h3>
+<Shot src={panel} base={base} alt="MASTER, EDIT, ENTER, CURSOR and DATA outlined" crop={{ x: 240, y: 0, w: 740, h: 116 }} marks={[{ ...at.master, n: 1 }, { ...at.edit, n: 2 }, { ...at.enter, n: 3 }, { ...at.cursor, n: 4 }, { ...at.data, n: 5 }]} />
+<p>MASTER <Num n="1" />, EDIT <Num n="2" />, ENTER <Num n="3" /> and CURSOR <Num n="4" /> do what the operation manual says, and DATA <Num n="5" /> clicks round in steps, as the unit's does. The LEDs over the keys and MIDI light as the firmware sets them.</p>
+
+<h3 id="volume">VOLUME</h3>
+<p>VOLUME is the unit's own knob, and the firmware reads it as the real one does.</p>
+
+<h3 id="power">POWER</h3>
+<Shot src={panel} base={base} alt="POWER outlined" crop={{ x: 60, y: 0, w: 420, h: 116 }} marks={[{ ...at.power, n: 1 }]} />
+<p>POWER <Num n="1" /> turns the unit off and on. Off, it's silent and dark and keeps its memory, and on, the firmware boots from that memory as a real one does: the LCD stays blank for about a second, then shows its banner, and the preset comes up after about 2.25 s. A new instance or a session load doesn't need it, because the plugin starts on. Hold MASTER and EDIT while you switch it on for the firmware's diagnostics.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="outputs">
+<div class="eyebrow">3</div>
+<h2>The outputs</h2>
+<ul>
+<li><span class="k">MAIN</span> is the plugin's main output. On a mono track you get the MONO/RIGHT jack alone, left and right summed.</li>
+<li><span class="k">SUB 1 and SUB 2</span> are two more stereo outputs your DAW can turn on. Turning one on is a plug in that jack, so the firmware sends the channels routed there to it (MASTER, MIX OUTPUT), and with it off they play from MAIN, as on the unit.</li>
+</ul>
+</section>
+
+<!-- ===================================================================== -->
+<section id="bars">
+<div class="eyebrow">4</div>
+<h2>The bars</h2>
+
+<h3 id="top-bar">The top bar</h3>
+<ul>
+<li><span class="k">BETA</span> after the name means this version is a beta. About shows the version.</li>
+<li><span class="k">ROMs</span> shows the ROM folder, the ROMs and the <a href="#artwork">artwork</a>, with their full paths, and Show, Change… and Rescan for the folder.</li>
+<li><span class="k">State</span> is below, in <a href="#state">State</a>.</li>
+<li><span class="k">About</span> shows the version, the ROM folder and artwork in use, the <a href="/support#updates">update check</a>, and links to this guide, the site and the forum. A newer version shows as a button in the bar.</li>
+</ul>
+
+<h3 id="state">State</h3>
+<ul>
+<li><span class="k">Save to file…</span> saves the instance: VOLUME, POWER and the whole unit with its memory.</li>
+<li><span class="k">Load from file…</span> loads one. The standalone app's Options menu saves and loads the same files.</li>
+<li><span class="k">Reset…</span> makes it a new instance, with the factory user presets again if you have them.</li>
+</ul>
+
+<h3 id="bottom-bar">The bottom bar</h3>
+<dl class="legend">
+<div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
+</dl>
+</section>
+
+<!-- ===================================================================== -->
+<section id="midi">
+<div class="eyebrow">5</div>
+<h2>MIDI and your DAW</h2>
+
+<h3 id="midi-in">MIDI IN</h3>
+<p>Your DAW's MIDI goes into the Proteus's MIDI IN at the real speed, and the firmware plays it as a real one does: notes, program changes, pitch bend and controllers, on all 16 channels in MULTI mode. A new instance is in Omni mode, so one preset plays on every channel until you change MIDI MODE in MASTER.</p>
+<p>Of the SysEx, only E-mu's own reaches MIDI IN, so preset dumps and parameter changes load and a DAW's tuning messages at Play don't hold up the first notes.</p>
+
+<h3 id="midi-out">MIDI OUT</h3>
+<p>The Proteus's MIDI OUT is the plugin's MIDI output, so whatever it sends there, such as a SysEx dump of its presets, reaches your DAW.</p>
+
+<h3 id="automation">Automation and sessions</h3>
+<p>Volume is the one parameter, and it can be automated. Everything else goes by the panel or MIDI.</p>
+<p>A session saves it and the whole unit, its memory and the page on the LCD included, as <a href="#state">State</a> does, and the unit carries on from there when the session opens.</p>
+<p>With nothing playing the voices sleep. The firmware keeps running, so the LCD and MIDI carry on.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="keyboard">
+<div class="eyebrow">6</div>
+<h2>Keyboard and mouse</h2>
+
+<h3 id="keys">Computer keys</h3>
+<p>Click the panel first.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Keys</th><th scope="col">Panel</th></tr></thead>
+<tbody>
+<tr><td class="mono">M, E</td><td>MASTER, EDIT</td></tr>
+<tr><td class="mono">Return</td><td>ENTER</td></tr>
+<tr><td class="mono">Left, Right</td><td>CURSOR</td></tr>
+<tr><td class="mono">Up, Down, Page Up, Page Down</td><td>DATA, a step up or down</td></tr>
+<tr><td class="mono">?</td><td>The key list</td></tr>
+<tr><td class="mono">Escape</td><td>Closes the key list, and lets go of held keys</td></tr>
+</tbody>
+</table>
+</div>
+<p>On keyboards with other layouts M and E go by place. Some DAWs keep letter keys for themselves.</p>
+
+<h3 id="mouse">Mouse</h3>
+<ul>
+<li><span class="k">DATA:</span> drag up or down, or use the mouse wheel. Shift is finer.</li>
+<li><span class="k">VOLUME:</span> drag up or down, or use the mouse wheel. Shift is finer, and a double-click puts it back to its default.</li>
+<li><span class="k">Keys</span> stay held while the button is. A right-click holds a key until you click it again, which is how you hold MASTER and EDIT at power-on, and Escape lets go of them all.</li>
+<li><span class="k">POWER:</span> click to switch it off or on.</li>
+<li><span class="k">Window:</span> drag the bottom-right corner to resize it.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.card { border: 2px solid var(--ink); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

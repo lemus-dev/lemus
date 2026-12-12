@@ -88,6 +88,10 @@ EPROM dump or factory preset bank, or a 2.x unit recorded on Concert Hall with a
 
 ## Done
 
+- 2026-12-12, the release's check against common_gotchas.md: MIDI out no longer allocates on the
+  audio thread (Board::takeMidiOut appends into the processor's reserved buffer; it swapped its
+  own out each block, so the next byte reallocated). qv2plugintest now types each knob's readout
+  back and checks the LCD address wraps both ways in both line modes. Golden renders exact.
 - 2026-12-12, POWER boots in real time (ux): POWER on reused the load's path, which runs 1.5 s of
   the boot ahead on a thread, so the unit came back at once. It now only resets the unit and the
   audio thread runs the boot: the banner from 0.09 s, the program at 1.28 s (from the battery RAM),

@@ -1,0 +1,172 @@
+---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../layouts/Base.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
+import { bySlug } from '../data/machines';
+import panelShot from '../assets/em-digital-p1/panel.webp';
+
+const m = bySlug('em-digital-p1');
+const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
+// A small copy for the view thumbnail.
+const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
+const thumb = { panelShot: await small(panelShot) };
+
+// E-mu's factory presets playing parts of our own (private/proteus/site/make_clips.py).
+const clips = [
+  { file: 'stereo-piano', title: 'Stereo Piano', detail: 'preset 000, a ballad, our own' },
+  { file: 'hall-strings', title: 'Hall Strings', detail: 'preset 001, slow chords, our own' },
+  { file: 'rock-drums', title: 'Rock Drums 1', detail: 'preset 014, a rock beat, our own' },
+  { file: 'slap-bass', title: 'Slap/PopBass', detail: 'preset 023, a funk line, our own' },
+];
+---
+<Base title="em-digital-p1 · Lemus" description="em-digital-p1 emulates the E-mu Proteus/1 XR: its own v2.30 firmware on an emulated 68000, the sample player from MAME's model of the chip, and the DACs and output filters from the schematic. Free for macOS, Windows and Linux." current="em-digital-p1">
+<PluginTop machine={m}>
+<Fragment slot="data">
+<div><dt class="lbl">ROM images</dt><dd>the program, the eight wave ROMs and the LCD's character ROM, not included</dd></div>
+<div><dt class="lbl">Firmware</dt><dd>E-mu's v2.30 runs unmodified on an emulated 68000. The LCD, the panel's keys, DATA, the presets and MIDI are all its own.</dd></div>
+<div><dt class="lbl">Outputs</dt><dd>MAIN, SUB 1 and SUB 2, each in stereo, and MIDI OUT</dd></div>
+<div><dt class="lbl">CPU</dt><dd>About 2 % of one core at 48 kHz with all 32 voices playing, on an M-series Mac. When it's quiet the voices sleep and the firmware carries on, at about 1.2 %.</dd></div>
+</Fragment>
+</PluginTop>
+
+<Panel src={panel.src} thumb={thumb.panelShot} alt="em-digital-p1: the Proteus/1 XR's 1U front panel with POWER, the MIDI light, MASTER, EDIT and ENTER, the LCD showing preset 000 Stereo Piano, CURSOR, DATA and VOLUME, its brand marks' places left blank, and the bar with ?" width={1255} height={156} caption={"The Proteus/1 XR as a new instance opens, on preset 000, Stereo Piano."} />
+
+<section id="hear" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="em-digital-p1" tracks={clips.map((c) => ({ src: `/media/em-digital-p1/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
+<p class="note">These are E-mu's factory presets playing parts we wrote. It's em-digital-p1 alone, a new instance and one take each, with no effects.</p>
+</div>
+</section>
+
+<section id="made" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">There's no Proteus here, so we checked ours against ngspice for the output stage and against free recordings of a real Proteus/1, note by note.</p>
+
+<div class="numbers">
+<div class="measure">
+<div class="figure">
+<div class="big">1.3-2.5 dB</div>
+<div class="what">from a real Proteus/1, across the spectrum, on four factory presets</div>
+<div class="dim small">Stereo Piano comes out 1.8 dB off, Hall Strings 1.3, El. Piano 2.0 and Vibe n Me 2.5. We transcribed the notes from each recording and played them on ours.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">0.5 dB</div>
+<div class="what">or closer, left against right, on every drum hit of a real unit's kit</div>
+<div class="dim small">On Rock Drums 1 each lone hit's balance matches the recording within 0.1-0.5 dB, which settles which way the chip pans.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">0.001 dB</div>
+<div class="what">the output filters against ngspice</div>
+<div class="dim small">The converters' hold, the three-pole filter after each and MAIN's summer, modelled from the schematic and run as one filter per output.</div>
+</div>
+</div>
+</div>
+
+<ol class="steps">
+<li>
+<div class="step-n">01</div>
+<div class="step">
+<h3 class="h3">The firmware</h3>
+<p class="dim">E-mu's v2.30 program runs from reset on Moira's 68000 at 10 MHz. Around it we wired the MC68901 that runs the panel, the timers and MIDI, and the LCD module, as the schematic draws them, and MIDI comes in at the real 31,250 baud.</p>
+</div>
+</li>
+<li>
+<div class="step-n">02</div>
+<div class="step">
+<h3 class="h3">The sound chip</h3>
+<p class="dim">Nobody has published how E-mu's sample player chip works, so ours follows MAME's model of it, worked out from the firmware and E-mu's patent. Its 32 voices play the 4 MB of wave ROM, with that model's interpolation, envelopes and pan.</p>
+</div>
+</li>
+<li>
+<div class="step-n">03</div>
+<div class="step">
+<h3 class="h3">The outputs</h3>
+<p class="dim">The six converters and the filters after them come from the schematic, and they come out within 0.001 dB of ngspice running the same circuit. The output stage's hiss is always on, as on the unit.</p>
+</div>
+</li>
+<li>
+<div class="step-n">04</div>
+<div class="step">
+<h3 class="h3">Real units</h3>
+<p class="dim">We compared ours with free recordings of a real Proteus/1, with the notes transcribed from each recording and played on ours. The spectrum comes out within 1.3-2.5 dB on four factory presets, and the drum kit's hits match left to right.</p>
+</div>
+</li>
+</ol>
+</div>
+</section>
+
+<Fold id="accuracy" heading="Accuracy" summary="We know of 5 places where ours still differs from a real one." open big>
+<dl class="diffs">
+<div><dt>The sound chip</dt><dd>It's MAME's reconstruction of the chip rather than a measured one, so the interpolation, how fast the envelopes move, the level curve and the pan law are that model's best guess.</dd></div>
+<div><dt>Stereo Piano, Hall Strings and Vibe n Me</dt><dd>These layer several voices with their own pans, and ours come out mirrored left to right against the recordings, at the same width. The kits and the one-voice presets agree, though, and the recordings come from a plain Proteus/1 rather than an XR, so it may be the unit and not us.</dd></div>
+<div><dt>El. Piano</dt><dd>Ours is 6.6 dB louder at 1 kHz than the one recording we have. One recording of one preset can't tell us whether it's ours or the recording.</dd></div>
+<div><dt>Stereo Piano's top end</dt><dd>Ours is 3-5 dB brighter than the recording at 6-10 kHz. It's within 1 dB of the Hall Strings and El. Piano recordings, so it isn't the whole unit.</dd></div>
+<div><dt>Output level</dt><dd>Nobody has published the unit's own output level, so we set it to Lemus's level standard.</dd></div>
+</dl>
+<div class="not">
+<h3 class="h3">Not emulated</h3>
+<p class="dim">VOLUME's taper, which we take as linear. The rear panel isn't drawn, so the SUB 1 and SUB 2 jacks are outputs your DAW turns on.</p>
+</div>
+<div id="help" class="help">
+<div class="help-text">
+<h3 class="h3">Own a Proteus?</h3>
+<p>Another recording of Stereo Piano, Hall Strings or Vibe n Me, best from a Proteus/1 XR, would tell us whether their stereo is ours or the unit we heard. A recording of El. Piano would settle its 1 kHz, a VOLUME sweep the knob's taper, and a SysEx dump of an XR's factory user presets would let us check 128 to 255.</p>
+</div>
+<a href="https://lemus.discourse.group" class="btn red">The forum</a>
+</div>
+</Fold>
+
+<RomArtwork machine={m} heading="ROM images">
+<p>The program and the sounds belong to E-mu, so we can't include them. em-digital-p1 needs the two program ROMs (<span class="mono">ip485_901101.ic37</span> and <span class="mono">ip486_901101.ic38</span>), the eight wave ROMs (<span class="mono">ip402_b0msb.bin</span> to <span class="mono">ip385_b3lsb.bin</span>) and the LCD's character ROM (<span class="mono">hd44780_a00.bin</span>). MAME's proteusxr set works as it is. E-mu's factory user presets as SysEx, <span class="mono">Proteus1XRPresets.syx</span>, give a new instance the user presets units left the factory with. <a href="/em-digital-p1/guide#roms">The ROMs</a></p>
+</RomArtwork>
+
+<Changes machine={m} />
+</Base>
+
+<style>
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
+.small { font-size: 15px; }
+.mono { font-size: 0.9em; color: var(--ink); }
+
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
+.measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
+.measure + .measure { border-top: 1px solid var(--rule); }
+.figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.big { font: 700 56px/1 var(--display); font-variant-numeric: tabular-nums; }
+.what { font-weight: 500; }
+
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
+.steps > li + li { border-top: 1px solid var(--rule); }
+.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
+.step p { margin: 0; max-width: 52em; }
+
+.diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
+.diffs > div + div { border-top: 1px solid var(--rule); }
+.diffs > div::before { content: '≠'; grid-row: span 2; font: 700 24px/1.05 var(--mono); color: var(--red); }
+.diffs dt { font-family: var(--display); font-weight: 600; font-size: 23px; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; }
+.diffs dd { margin: 0; color: var(--ink2); font-size: 16px; }
+.not { max-width: 62em; display: flex; flex-direction: column; gap: 8px; }
+.not .h3 { font-size: 26px; letter-spacing: 0.02em; }
+.not p { margin: 0; font-size: 16px; }
+.help { max-width: 62em; box-sizing: border-box; border: 2px dashed var(--red); padding: 24px 26px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
+.help-text { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.help .h3 { font-size: 28px; font-weight: 700; letter-spacing: 0; }
+.help p { margin: 0; font-size: 16px; }
+</style>

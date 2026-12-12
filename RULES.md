@@ -3,7 +3,8 @@
 What every Lemus plugin does the same, and the traps earlier machines fell into. One line each:
 what to do, and the plugin that taught it. The story behind a rule is in that machine's
 `docs/improvements.md`. Read this before building or changing a plugin. Rules are added only when
-the project decides one; a fix's lesson goes in that machine's `docs/improvements.md`.
+the project decides one; a fix's lesson goes in that machine's `docs/improvements.md`. A bug that
+hit two or more machines is in `common_gotchas.md`, with how to check for it.
 
 ## Consistency
 
@@ -34,9 +35,6 @@ the project decides one; a fix's lesson goes in that machine's `docs/improvement
 - Knob readouts show the printed scale to two decimals, centre-zero ones with their sign; units
   (%, Hz, BPM, dB, ms) and named positions keep theirs (a tenth was too coarse to tune ko-mono-20's
   VCO 2 PITCH by).
-- Typed text is read on the scale the readout shows: a parameter whose text isn't its raw value
-  needs a `withValueFromStringFunction` inverting it, and a test that every readout types back (a
-  typed 5 sent knobs to their top on the SP-12, Drumulator, Bass Station Rack, SH-101, 808, 606).
 
 ### Behaviour
 
@@ -45,8 +43,6 @@ the project decides one; a fix's lesson goes in that machine's `docs/improvement
 - A plugin or session load is a warm unit; only the modelled POWER switch boots, with the keys the
   panel holds down from reset for the unit's power-up combinations (ro-drums-909; al-fx-quad2's
   self-test and reinitialization were unreachable).
-- POWER doesn't share the load's warm path: a load that runs the boot ahead makes POWER come back
-  at once. Time a power cycle against the unit's own boot (ob-poly-1000, em-digital-p1).
 - A session reopens as it was saved, the whole board with the CPU's own RAM (the 303's pattern, the
   808's rhythm, the 101's arpeggio).
 - Sleep once settled: exact zeros, instant wake, a measured tail; hiss runs on (ro-mono-303,
@@ -95,38 +91,18 @@ the project decides one; a fix's lesson goes in that machine's `docs/improvement
   builds in turn (te-comp-2a's column solve: +8 % Mins/s, -5 % time).
 - A worker of a machine's own sits outside the host's audio workgroup: the shell doesn't pass it
   on, VST3 and CLAP have none, Windows has no equivalent (ko-mono-20, forum t/81).
-- No allocation, string work or lookups by name on the audio thread for a control change, a note,
-  a MIDI byte or falling asleep (the MS-20 lowered every control's name on each knob move, 34-62 %
-  of its cost; te-comp-2a allocated 128 KB going to sleep; ob-poly-xp's MIDI deque every 4 KB). A
-  part a control moves is set in the parsed netlist, never parsed again (ro-drums-909's BD PITCH,
-  8.9 M instructions a move).
 - Caches a control's move throws away (step systems, factorisations) are built again once it stops,
   a few per block, not in the next note's or edge's block (ro-drums-909's trigger edges).
-- One-off work goes off the audio thread before it is needed: a POWER switch's operating points
-  are solved while the unit is off (mo-mono-mmd's were 146 M instructions, 11 blocks), and a
-  recompiler is warmed at the first boot on a board thrown away, its code kept across the reset to
-  the exact power-on state (ac-digital-vc compiled 3-9 ms on a knob's first move).
 - `LemusProcessor` calls the machine's `processBlock` under its own lock: a machine that rebuilds
   DSP state from the message thread locks or checks suspend in its own `processBlock` (ro-drums-909;
   only a paced threaded test or ASan shows it).
 - A host's bypass skips the machine, so a note-off sent meanwhile never arrives: track which notes
   are held, never count note-ons against note-offs (ko-mono-20 kept notes sounding).
-- Input from the host can be NaN or infinite: take it as silence before it reaches any state, and
-  test it at the converter or meter, where a reverb's tail can't hide a dead input (a NaN in a filter
-  state silenced al-fx-quad and al-fx-quad2 until reset).
 - Logic and GarageBand send about 420 bytes of tuning SysEx at every Play: drop SysEx not for the
   machine before a UART-fed firmware (the 909's start came 128 ms late).
-- A firmware that boots on its own thread is waited for in `processBlock` when `isNonRealtime()`,
-  or an offline render starts silent (al-fx-quad2 in lemus-render); it prepares at the newest rate,
-  again if `prepareToPlay` changed it meanwhile, and the latency reported meanwhile is that rate's
-  (al-fx-quad, al-fx-quadgt, al-fx-quad2).
 
 ### The shell
 
-- A machine whose own sequencer or arpeggiator plays with no notes coming in reports an endless
-  tail (`getTailLengthSeconds()` infinity, JUCE's kInfiniteTail): Bitwig's default suspend ("Trust
-  plugin") and Cubase stop calling a plugin once its tail has passed with no notes in, except on the
-  selected track, and the sequencer stops for good (ro-mono-303, a user in Bitwig; ro-drums-606).
 - Hosts only ever see `host/LemusProcessor`, the shell wrapping every machine: a change made only in
   a machine's own processor (its own `processBlockBypassed`, say) never reaches a DAW, so test host
   behaviour through the shell (the Linux port; an unnamed program failed the VST3 validator, so the
@@ -149,10 +125,6 @@ the project decides one; a fix's lesson goes in that machine's `docs/improvement
 - Short renders miss slow instabilities: put stability workloads in fits and plugin tests.
 - Sleep keeps whatever still moves under the threshold and advances it by the time asleep, and a
   test checks that state itself (se-mono-p1 reset its filter envelope mid-release).
-- A reset (power-on, session load, sleep) lands on the DC operating point with the inputs' averages
-  in it, or the first note thumps through the coupling capacitors (se-mono-p1's C143, 0.28 of full
-  scale); the averages from the controls as they are at the wake, not as they were at the sleep
-  (ro-poly-j8's HPF, 5.5 dB loud chord onsets).
 - A circuit its own noise starts stays silent forever in a noiseless model at exact zero: give it
   the start the noise would (em-drums-d's jumpered SSM2044).
 - Power-on drives parts through voltages playing never reaches: make device models continuous
@@ -217,8 +189,6 @@ the project decides one; a fix's lesson goes in that machine's `docs/improvement
   own rate, by level envelope at the host's (al-drums-16).
 - Prefer MAME's ROM set over other dumps of the same chip (the HR-16's other U16 dump had 13 bad
   bytes at 64 KB bank boundaries).
-- An HD44780 in 2-line mode counts its address 27h → 40h and 67h → 00h (and back): an OS that
-  writes both lines in one run of 80 leaves line 2 stale otherwise (ko-digital-1, ev-fx-3000).
 
 ### Measuring and references
 
@@ -263,10 +233,6 @@ the project decides one; a fix's lesson goes in that machine's `docs/improvement
 
 ### Drawing
 
-- Draw dot-matrix LCDs in whole screen pixels: an image at the screen's resolution put down 1:1,
-  with a clear margin (the renderer softens an image's outer pixels off the pixel grid), touching
-  dots rounded from each character's corner. Look at 100, 125, 150 and 200 % (float rectangles
-  blurred in seven machines: both QuadraVerbs, QuadraVerb 2, M1, SP-12, HR-16, Virus).
 - JUCE: `setSize` last in the editor's constructor.
 - In a view's methods, a panel constant named like one of the view's own (`kWidth`) is the view's:
   name the panel's namespace (pr-dist-r's front shadow ran 630 mm wide, past the cheek).
@@ -276,17 +242,10 @@ the project decides one; a fix's lesson goes in that machine's `docs/improvement
 - The development hosts link every machine into one binary: namespace every class and helper, and
   give `juce_add_binary_data` the machine's own `HEADER_NAME` and `NAMESPACE` (pr-dist-r and
   te-comp-2a broke Lemus FX).
-- `long` is 32 bits on Windows: sample counters, and anything shifted past bit 31, are `int64_t`
-  (both QuadraVerbs and the M1 went silent for good after hours; em-drums-d's `1L << 40` constant
-  wouldn't compile there, and its saved resampler phase changed size). Grep a machine for `long`
-  before its first Windows build (al-drums-16 had the same resampler and constant).
 - `vector_size(16)` members crash on clang-cl when placed 8 mod 16: add `aligned(8)` (pr-dist-r's
   first Windows build).
 - Keep `LINKER:--as-needed` in the top CMakeLists.txt: JUCE links `-latomic`, which a bare Debian or
   Fedora lacks (the Linux port).
-- Include what you use: Apple's headers pull in `<cstddef>`, `<cstdint>`, `<string>` and
-  `<algorithm>` that Linux's don't, so `size_t` and friends break only there (ko-mono-20's vco.h,
-  em-drums-d's analog.h, GitHub #9 and #10).
 - `linux` is a predefined macro in gnu++ modes: name nothing `linux` (the Plugin Manager).
 - JUCE's file copy drops the execute bit: set it again on a copied app and on `.so` files (the
   Linux Plugin Manager).

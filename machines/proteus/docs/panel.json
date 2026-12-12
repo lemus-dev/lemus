@@ -1,0 +1,584 @@
+{
+ "machine": "proteus",
+ "unit": "E-mu Systems Proteus/1 XR 16-bit multi-timbral digital sound module (1989-90), 19 in 1U rack. Proteus/1, /2 and /3 (and their XR versions) share this front moulding; only the name mark, the XR badge and (on some units) the vents differ.",
+ "source": "Primary front: Wikimedia Commons File:Proteus1.jpg (3515 x 1417, CC BY-SA 4.0, a Proteus/1 shot straight on, background painted out), rectified by a homography from four fitted straight edges (plate top edge at the top of the front-face fillet highlight, bottom edge, both ear ends; 60-120 sub-pixel samples each, rms 1.6, 0.5, 0.3, 0.5 px) to 482.6 x 44.45 mm at 10 px/mm. Second front: Commons File:E-MU_Proteus_2_XR.png (3675 x 351, CC BY 4.0, cut-out straight on), rectified the same way. XR details (badge, vents, case-side jogs) from Audiofanzine user photo 6604718 (Proteus/1 XR from above), rectified by its outline and then mapped onto the primary by a homography fitted to 8 printed legends (rms 0.29 mm, max 0.60). Lit LCD and the wave mark from Audiofanzine user photo 6691546 (Proteus/1 XR, LCD lit); LED lenses and vent ends checked on Audiofanzine user photos 6911576 and 6911578 (Proteus/1 in a rack). Checks: the photos give the plate height as 44.41 mm (primary) and 44.57 / ~44.0 mm (second) against 44.45 (1U; manual: H 1.75 in, W 19 in); printed legends agree between the two fronts to 0.62 mm rms (max 1.2 mm, at the right end where the second photo's bottom edge bows); rack-slot spacing 31.7 mm vertical (EIA 31.75) and 466.0 mm horizontal (EIA hole spacing 465.1; the slots are 9 mm long).",
+ "units": "mm from the front's top left corner (the left ear's outer edge, the plate's top edge), x right, y down",
+ "width": 482.6,
+ "height": 44.45,
+ "width_note": "EIA 19 in, 1U; the manual gives H 1.75 in, W 19 in, L 8.5 in",
+ "accuracy": "Printed items +-0.6 mm in position (two fronts agree to 0.62 mm rms, max 1.2 mm), sizes +-0.3 mm (ink boxes include ~0.1-0.2 mm of blur a side). Button caps: centres +-0.3 mm, diameter +-0.5 mm. Rack slots +-0.8 mm. Parts not in the plate's plane move with the camera: the LCD module sits behind the window (the two photos put its text 1.2 mm apart in y; the mean is given, +-0.7 mm), knob caps stand ~15 mm proud (their faces are shifted 3-7 mm right in both photos; centres given at the shaft/well), so knob body diameters are +-1.5 mm. XR-only items (badge, vents) +-0.6 mm; the right vents' left ends are hidden by the DATA knob in the XR photo (+-1.5 mm).",
+ "colours": {
+  "plate": "#2d302f",
+  "ear": "#2d302f",
+  "legend": "#dfe1dc",
+  "legend_gold": "#c2b075",
+  "name_panel": "#25282a",
+  "xr_badge": "#3a3a3a",
+  "xr_frame": "#535353",
+  "wave_mark": "#c39549",
+  "lcd_bezel": "#303435",
+  "lcd_glass_unlit": "#130f0b",
+  "lcd_lit": "#102507",
+  "lcd_ink": "#d8fdac",
+  "button": "#1d2023",
+  "button_legend": null,
+  "led_off": "#202326",
+  "led_on": "#ff2a1a",
+  "led_midi": "#ff2a1a",
+  "knob": "#26282a",
+  "knob_index": "#d9d8ce",
+  "power_switch": "#17191b",
+  "slot": "#0c0e10"
+ },
+ "colours_method": "Medians over each surface in the rectified photos, picked per surface from the frontal Commons Proteus/2 XR (most neutral light) and cross-checked on the Commons Proteus/1 and Audiofanzine 6604718. The plate is dark charcoal plastic: plate 323637 (P2 XR) / 252623-343836 (P/1) / 21211e (6604718, warm, underexposed). Legends are off-white: dfe2e0 (P2 XR), f5f2e8 (6604718, overexposed), bfb8ac (P/1, underexposed). Subtitle gold c0af72 (P2 XR) / cfbb87 (6604718) / aa8d60 (6691546). lcd_lit and lcd_ink from the Commons Proteus/1 (straight on, LCD lit): field 0e2006 and glyphs 8faa6b (the brightest 2 %) raw, its plate 272926; scaled by plate to 2d302f, 102507 and a6c783. The glyph drawn at VIEWING ANGLE -5, where the firmware's Initialize leaves it (HardwareView drawLcd: 75 % from field to lcd_ink there), is a6c783, so lcd_ink is d8fdac. Audiofanzine 6691546 (phone, daylight) shows the same look more saturated (field 376104, glyphs aafa2a, green clipped); a self-lit display against a daylit plate can't be scaled by the plate, so it sets no level. lcd_glass_unlit from 6604718 (0e0a07 raw, scaled by that photo's plate exposure). button_legend is null: the caps are plain black. led_on is NOT measured: no photo shows a lit LED; the manual says the LEDs are red, so the value is a placeholder red. led_off is the unlit lens on the P2 XR (1b1e21-242829); under warm light (6911576) the lenses look red-brown, so they may be red-tinted. slot is the shadowed through-hole (shows whatever is behind). knob_index from the VOLUME dot (P2 XR).",
+ "fonts": {
+  "legend": "Panel legends: bold condensed grotesque, all caps, white/off-white, ink 2.4-2.5 mm tall. The power legend is 'I / O' between two small push-button pictograms (the left one lower and flatter than the right one).",
+  "maker": "'E-mu Systems, Inc.' in bold condensed upright sans, mixed case, off-white; ink 4.6 mm tall including the y descender and comma.",
+  "name": "'PROTEUS/1' (/2, /3 on the others) in a wide geometric sans, off-white; 'PRO' is printed heavier than 'TEUS/1'. Ink 6.1 mm tall.",
+  "subtitle": "Two lines in gold, bold condensed caps 2.4-2.5 mm: '16 BIT MULTI-TIMBRAL' over 'DIGITAL SOUND MODULE', left aligned.",
+  "xr": "'XR' in a light geometric sans, off-white, 3.9 mm tall, inside a thin light-grey frame (XR units only)."
+ },
+ "ears": [
+  [
+   0.0,
+   0.0,
+   35.1,
+   44.45
+  ],
+  [
+   447.5,
+   0.0,
+   35.1,
+   44.45
+  ]
+ ],
+ "ears_note": "The front is one moulding with integral ears; no seam. The ears are the parts outside the case sides, which show as jogs in the lowest rib at x 35.0 and 447.4 (three photos: 34.4/35.2/35.2 and 448.3/446.8/447.2). The ribs and the colour run straight across.",
+ "slots": [
+  {
+   "c": [
+    7.9,
+    6.2
+   ],
+   "w": 9.1,
+   "h": 5.2
+  },
+  {
+   "c": [
+    7.9,
+    37.9
+   ],
+   "w": 9.1,
+   "h": 5.2
+  },
+  {
+   "c": [
+    473.9,
+    6.2
+   ],
+   "w": 9.1,
+   "h": 5.2
+  },
+  {
+   "c": [
+    473.9,
+    37.9
+   ],
+   "w": 9.1,
+   "h": 5.2
+  }
+ ],
+ "slots_note": "Obround through-slots, long axis horizontal (through-hole 8.9-9.4 x 5.0-5.5 on the P2 XR, where the white background shows through). Centres are the mean of both fronts (P2 XR 8.15/473.8, 4.6-6.7 and 36.8-38.9; P/1 7.5/474.0, 6.4-7.2 and 37.9-38.0). EIA puts 1U holes at 6.35 and 38.1.",
+ "plate": {
+  "box": [
+   0.0,
+   0.0,
+   482.6,
+   44.45
+  ],
+  "fillet": "the top edge is rounded: a 0.5-0.9 mm highlight band along y 0-0.9 on every photo"
+ },
+ "name_panel": {
+  "box": [
+   33.0,
+   1.8,
+   104.8,
+   7.9
+  ],
+  "note": "darker recessed strip behind the name mark, subtitle and (XR) badge, with a thin light lip along its top and bottom edges"
+ },
+ "lcd": {
+  "bezel": [
+   212.5,
+   10.7,
+   68.7,
+   22.2
+  ],
+  "glass": [
+   215.4,
+   13.2,
+   62.9,
+   15.9
+  ],
+  "active": [
+   219.4,
+   15.5,
+   54.8,
+   11.45
+  ],
+  "chars": [
+   16,
+   2
+  ],
+  "char_pitch": [
+   3.46,
+   5.9
+  ],
+  "char_size": [
+   2.88,
+   5.55
+  ],
+  "dot_pitch": [
+   0.585,
+   0.7
+  ],
+  "backlit": true,
+  "note": "Recessed window with a chamfered surround (the bezel is the plate's plastic; its lower chamfer catches light). 16 x 2 character LCD, 5 x 8 cells. Char pitch x from the glyph runs on both fronts (3.45-3.48; 15 pitches = 51.9 mm) and line pitch 5.9 on both. The first glyph starts 219.4-219.8, the 16th ends 274.3-274.5. Glyph width (2.85-2.9) and 7-row cap height (4.85-4.9) fit dot pitches 0.585 x 0.70 with 0.55 x 0.65 dots; char_size and dot_pitch are derived from those, not resolved dot by dot. Active y is the mean of the two fronts (line 1 top 16.1 on the P/1, 14.9 on the P2 XR: the module sits behind the glass). The manual: 'When power is applied, the liquid crystal display will light.' As photographed lit, the glyphs are brighter than the green field; unlit cells show faintly."
+ },
+ "knobs": {
+  "data": {
+   "c": [
+    341.7,
+    23.1
+   ],
+   "d": 15.5,
+   "cap_d": 11.9,
+   "well_d": 17.8,
+   "index": null,
+   "note": "DATA: stepped encoder (manual: clicks). Black knob with straight vertical ribs round the body and a plain flat face; no index. It sits in a dark round well in the plate. c and well_d from the well's edge (P2 XR 341.99,22.79 d 17.63 rms 0.07; P/1 341.44,23.39); d from the body's top silhouette (13.8-17.2 across photos)."
+  },
+  "volume": {
+   "c": [
+    419.5,
+    23.0
+   ],
+   "d": 15.5,
+   "cap_d": 11.3,
+   "well_d": 17.8,
+   "index": {
+    "kind": "dot",
+    "d": 1.9,
+    "r": 3.5,
+    "colour": "knob_index"
+   },
+   "note": "VOLUME: black fluted knob in a dark round well; a white filled dot on the face, about 3.5 mm from the centre (its angle is wherever the knob was left). c and well_d from the well (P2 XR 419.06,23.27 d 17.70; P/1 419.90,22.71)."
+  }
+ },
+ "buttons": [
+  {
+   "id": "power",
+   "c": [
+    49.5,
+    26.4
+   ],
+   "w": 9.4,
+   "h": 9.4,
+   "d": 9.4,
+   "shape": "round",
+   "led": null,
+   "note": "push-on/push-off, glossy black cylinder that stands proud; circle fits 9.3 (P2 XR) and 9.7 (P/1, soft), centre +-0.8 mm"
+  },
+  {
+   "id": "master",
+   "c": [
+    113.3,
+    26.6
+   ],
+   "w": 12.8,
+   "h": 12.8,
+   "d": 12.8,
+   "shape": "round",
+   "led": {
+    "c": [
+     113.55,
+     12.3
+    ],
+    "d": 3.0,
+    "w": 10.6,
+    "h": 3.0,
+    "shape": "rect",
+    "lens": {
+     "w": 9.4,
+     "h": 1.8
+    }
+   }
+  },
+  {
+   "id": "edit",
+   "c": [
+    151.8,
+    26.6
+   ],
+   "w": 12.8,
+   "h": 12.8,
+   "d": 12.8,
+   "shape": "round",
+   "led": {
+    "c": [
+     151.85,
+     12.3
+    ],
+    "d": 3.0,
+    "w": 10.6,
+    "h": 3.0,
+    "shape": "rect",
+    "lens": {
+     "w": 9.4,
+     "h": 1.8
+    }
+   }
+  },
+  {
+   "id": "enter",
+   "c": [
+    190.05,
+    26.6
+   ],
+   "w": 12.8,
+   "h": 12.8,
+   "d": 12.8,
+   "shape": "round",
+   "led": {
+    "c": [
+     190.1,
+     12.3
+    ],
+    "d": 3.0,
+    "w": 10.6,
+    "h": 3.0,
+    "shape": "rect",
+    "lens": {
+     "w": 9.4,
+     "h": 1.8
+    }
+   }
+  },
+  {
+   "id": "cursor",
+   "c": [
+    303.9,
+    26.6
+   ],
+   "w": 12.8,
+   "h": 12.8,
+   "d": 12.8,
+   "shape": "round",
+   "led": null
+  }
+ ],
+ "buttons_note": "Round black caps with no legend on them, each in a slightly larger hole (dark gap ring to d ~14). Circle fits: P/1 113.21/151.70/189.88/304.03, y 26.5-27.4, d 12.2-12.6 (soft); P2 XR 113.36/151.88/190.22/303.76, y 26.1-26.8, d 12.70-12.95; dark-blob width 13.0 on the P2 XR. y is the common row (26.6, +-0.4). LEDs are rectangular windows above MASTER, EDIT and ENTER (manual: 'The red LED above the enter button flashes'): a dark 10.6 x 3.0 frame round a 9.4 x 1.8 lens, centres from both fronts (P2 XR spreads <= 0.1 mm); d is the frame height, use w/h for the shape.",
+ "leds": {
+  "midi": {
+   "c": [
+    81.7,
+    12.3
+   ],
+   "d": 3.0,
+   "w": 10.6,
+   "h": 3.0,
+   "shape": "rect",
+   "lens": {
+    "w": 9.4,
+    "h": 1.8
+   },
+   "note": "MIDI activity LED, same window as the button LEDs, over the MIDI legend"
+  }
+ },
+ "power": [
+  44.8,
+  21.7,
+  9.4,
+  9.4
+ ],
+ "legends": [
+  {"text": "I", "box": [47.12, 14.55, 0.5, 2.4], "colour": "legend", "note": "the power legend's glyphs one by one, each its ink on the P2 XR (y 14.50-16.99); the push-button pictograms either side are power_pictograms; P/1 photo too soft for this one"},
+  {"text": "/", "box": [48.73, 14.55, 1.48, 2.4], "colour": "legend", "note": "the power legend's glyphs one by one, each its ink on the P2 XR (y 14.50-16.99); the push-button pictograms either side are power_pictograms; P/1 photo too soft for this one"},
+  {"text": "O", "box": [50.98, 14.55, 1.31, 2.4], "colour": "legend", "note": "the power legend's glyphs one by one, each its ink on the P2 XR (y 14.50-16.99); the push-button pictograms either side are power_pictograms; P/1 photo too soft for this one"},
+  {
+   "text": "MIDI",
+   "box": [
+    78.9,
+    15.1,
+    5.05,
+    2.5
+   ],
+   "colour": "legend"
+  },
+  {
+   "text": "MASTER",
+   "box": [
+    108.6,
+    15.3,
+    9.2,
+    2.5
+   ],
+   "colour": "legend"
+  },
+  {
+   "text": "EDIT",
+   "box": [
+    149.2,
+    15.55,
+    4.8,
+    2.4
+   ],
+   "colour": "legend"
+  },
+  {
+   "text": "ENTER",
+   "box": [
+    186.55,
+    15.55,
+    7.0,
+    2.45
+   ],
+   "colour": "legend"
+  },
+  {
+   "text": "CURSOR",
+   "box": [
+    299.15,
+    15.6,
+    8.9,
+    2.4
+   ],
+   "colour": "legend"
+  },
+  {
+   "text": "DATA",
+   "box": [
+    354.95,
+    15.7,
+    5.4,
+    2.4
+   ],
+   "colour": "legend"
+  },
+  {
+   "text": "VOLUME",
+   "box": [
+    431.9,
+    15.7,
+    9.2,
+    2.45
+   ],
+   "colour": "legend"
+  },
+  {
+   "text": "16 BIT MULTI-TIMBRAL",
+   "box": [
+    93.4,
+    3.0,
+    28.3,
+    2.4
+   ],
+   "colour": "legend_gold"
+  },
+  {
+   "text": "DIGITAL SOUND MODULE",
+   "box": [
+    93.1,
+    6.6,
+    30.1,
+    2.5
+   ],
+   "colour": "legend_gold"
+  },
+  {
+   "text": "XR",
+   "box": [
+    126.8,
+    3.8,
+    9.0,
+    3.9
+   ],
+   "colour": "legend",
+   "xr_only": true
+  }
+ ],
+ "legends_note": "Boxes are the printed ink (x, y, w, h), mean of both fronts (VOLUME's y from the P/1 only: the P2 XR's right end sits 0.9 mm low). DATA and VOLUME sit up and right of their knobs, not centred over them; the button legends are centred over their caps. XR from the P2 XR photo.",
+ "power_pictograms": [
+  [42.54, 15.6, 2.21, 1.05],
+  [41.98, 16.6, 3.48, 0.42],
+  [53.91, 14.7, 1.97, 1.95],
+  [53.2, 16.65, 3.35, 0.5]
+ ],
+ "power_pictograms_note": "The push-button pictograms either side of I/O, as rectangles (x, y, w, h) in the legend colour: left, released (a low block on a base), block 42.54-44.75 x 15.6-16.6, base 41.98-45.46 x 16.6-17.02; right, pushed in (a tall block on a base), block 53.91-55.88 x 14.7-16.65, base 53.20-56.55 x 16.65-17.15. Ink components and their row widths on the P2 XR front (10 px/mm, half-intensity edge).",
+ "logos": [
+  {
+   "mark": "maker",
+   "label": "E-mu Systems, Inc.",
+   "box": [
+    404.2,
+    3.1,
+    30.6,
+    4.6
+   ],
+   "colour": "legend"
+  },
+  {
+   "mark": "name",
+   "label": "PROTEUS/1",
+   "box": [
+    46.9,
+    2.3,
+    39.8,
+    7.1
+   ],
+   "colour": "legend"
+  }
+ ],
+ "logos_note": "Boxes only. maker box from the P/1 (P2 XR: 404.1-434.5 x 3.7-8.5, its right end low). name box: x from the letters' ink, which agrees on both fronts to 0.3 mm (P 46.9-51.7 ... slash 79.6-82.4 on the P2 XR; the P/1's '1' 84.2-86.7); height from the sharp P2 XR (caps 6.7 mm, the slash 7.1 mm; the P/1's glossy letter tops read 0.6 mm low), centred where the P/1's ink sits (5.85 mm). The P2 XR's 'PROTEUS/2' is 46.9-88.5 wide (a wider 2).",
+ "badge": {
+  "xr": {
+   "frame": [
+    124.5,
+    2.9,
+    12.9,
+    5.8
+   ],
+   "text_box": [
+    126.8,
+    3.8,
+    9.0,
+    3.9
+   ],
+   "note": "XR units only: thin light frame round 'XR' at the right end of the name panel (P2 XR; the P/1 XR photo mapped onto the primary gives 124.3-137.5)"
+  }
+ },
+ "wave_mark": {
+  "box": [
+   35.5,
+   2.8,
+   10.5,
+   6.1
+  ],
+  "colour": "wave_mark",
+  "note": "yellow-orange waveform squiggle left of PROTEUS/1 on one XR unit (Audiofanzine 6691546); absent on the other XR (6604718), the Commons Proteus/1 and P2 XR and 6911576. Box scaled from the PROTEUS/1 ink in that photo (+-0.6 mm)."
+ },
+ "rules": [],
+ "rules_note": "No printed lines. The horizontal lines on the front are moulded ribs (see ribs).",
+ "ribs": [
+  {
+   "y": [
+    10.6,
+    14.1
+   ],
+   "x": [
+    0.0,
+    482.6
+   ],
+   "breaks": [
+    [
+     212.5,
+     281.2
+    ]
+   ]
+  },
+  {
+   "y": [
+    18.5,
+    21.6
+   ],
+   "x": [
+    0.0,
+    482.6
+   ],
+   "breaks": [
+    [
+     212.5,
+     281.2
+    ]
+   ]
+  },
+  {
+   "y": [
+    24.0,
+    27.4
+   ],
+   "x": [
+    0.0,
+    482.6
+   ],
+   "breaks": [
+    [
+     212.5,
+     281.2
+    ]
+   ]
+  },
+  {
+   "y": [
+    29.9,
+    33.0
+   ],
+   "x": [
+    35.1,
+    447.5
+   ],
+   "breaks": [
+    [
+     212.5,
+     281.2
+    ]
+   ]
+  },
+  {
+   "y": [
+    29.9,
+    30.2
+   ],
+   "x": [
+    0.0,
+    35.1
+   ]
+  },
+  {
+   "y": [
+    29.9,
+    30.2
+   ],
+   "x": [
+    447.5,
+    482.6
+   ]
+  }
+ ],
+ "ribs_note": "Moulded horizontal ribs, from vertical profiles on the P/1 (camera level, light from above): each rib has a dark line at its top (y[0]) and a sharp highlight at its bottom edge (y[1]), shading lighter downwards between. The P2 XR puts the same lines 0.3-0.6 mm lower. The lowest rib is 3.1 mm tall across the case body and only a single highlight line on the ears. The LED windows sit in the top rib, the vents in the third and fourth; the LCD bezel interrupts all four; buttons and knob wells sit over them.",
+ "vents": [
+  [
+   63.7,
+   24.5,
+   38.7,
+   2.8
+  ],
+  [
+   63.7,
+   30.3,
+   38.7,
+   2.8
+  ],
+  [
+   354.8,
+   24.6,
+   51.8,
+   2.8
+  ],
+  [
+   354.8,
+   30.4,
+   51.8,
+   2.8
+  ]
+ ],
+ "vents_note": "Two pairs of long horizontal slots, between the power button and MASTER and between DATA and VOLUME. Present on two Proteus/1 XR units (6604718, 6691546), the Commons Proteus/1 XR and the Proteus/1 in 6911576/6911578; absent on the Commons Proteus/1 and the Commons Proteus/2 XR, so they vary by production run, not by XR. Measured on 6604718 mapped onto the primary; the right pair's left ends hide behind the DATA knob there (6911578 shows them starting just right of it)."
+}

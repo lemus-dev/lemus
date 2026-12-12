@@ -188,6 +188,42 @@
         }
       ]
     },
+    "al-fx-quad2": {
+      "machine": "qv2",
+      "roms": [
+        {
+          "name": "qv2_v201e.bin",
+          "size": 131072,
+          "sha1": "daaca3559326aef5af1a0982e35d7c918ec23de2",
+          "crc32": "da6cfd54",
+          "what": "Firmware ROM",
+          "optional": false
+        },
+        {
+          "name": "hd44780_a00.bin",
+          "size": 4096,
+          "sha1": "65cf075a988cdcbb316b9afdd0529b374a1a65ec",
+          "crc32": "e459877c",
+          "what": "LCD font ROM",
+          "optional": false
+        }
+      ],
+      "artwork": "qv2.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "Alesis logo"
+        },
+        {
+          "id": "name",
+          "label": "QuadraVerb 2 logo"
+        },
+        {
+          "id": "adat",
+          "label": "adat OPTICAL logo"
+        }
+      ]
+    },
     "al-fx-quadgt": {
       "machine": "qvgt",
       "roms": [
@@ -226,6 +262,120 @@
         {
           "id": "name",
           "label": "QuadraVerb GT logo"
+        }
+      ]
+    },
+    "em-digital-p1": {
+      "machine": "proteus",
+      "roms": [
+        {
+          "name": "ip485_901101.ic37",
+          "size": 65536,
+          "sha1": "bcd668ac2c5ffbf43dc1c50a3bbd85a87b537845",
+          "crc32": "3c1d85c6",
+          "what": "Program (low)",
+          "optional": false
+        },
+        {
+          "name": "ip486_901101.ic38",
+          "size": 65536,
+          "sha1": "7e8f6474545bf24e6af318db4cd573ad05c66cbb",
+          "crc32": "036bf047",
+          "what": "Program (high)",
+          "optional": false
+        },
+        {
+          "name": "ip402_b0msb.bin",
+          "size": 524288,
+          "sha1": "edb714212bce3a84d5b76abbff1ac4af2961a42a",
+          "crc32": "ecb30a59",
+          "what": "Waves 1 (high)",
+          "optional": false
+        },
+        {
+          "name": "ip382_b0lsb.bin",
+          "size": 524288,
+          "sha1": "5eacb2208e254043676de685b545d8f17f284f5c",
+          "crc32": "f30101b6",
+          "what": "Waves 1 (low)",
+          "optional": false
+        },
+        {
+          "name": "ip403_b1msb.bin",
+          "size": 524288,
+          "sha1": "7ff5eb2c83ea45f33b9fc8983f94b8cf7cca4d4c",
+          "crc32": "ab2086ec",
+          "what": "Waves 2 (high)",
+          "optional": false
+        },
+        {
+          "name": "ip383_b1lsb.bin",
+          "size": 524288,
+          "sha1": "c3abe07987703fe4a19f27de40ca10ae3cf6b706",
+          "crc32": "8df7c2d2",
+          "what": "Waves 2 (low)",
+          "optional": false
+        },
+        {
+          "name": "ip404_b2msb.bin",
+          "size": 524288,
+          "sha1": "a1c02c379d97faac2680507244b863fc3730d069",
+          "crc32": "fd8fd68a",
+          "what": "Waves 3 (high)",
+          "optional": false
+        },
+        {
+          "name": "ip384_b2lsb.bin",
+          "size": 524288,
+          "sha1": "c246851b97e13fdd057fcfe0fbe6af7016a22e07",
+          "crc32": "b1bea229",
+          "what": "Waves 3 (low)",
+          "optional": false
+        },
+        {
+          "name": "ip405_b3msb.bin",
+          "size": 524288,
+          "sha1": "66361832d6f9a160f49068e0730a80ae65b85fe3",
+          "crc32": "80d1a873",
+          "what": "Waves 4 (high)",
+          "optional": false
+        },
+        {
+          "name": "ip385_b3lsb.bin",
+          "size": 524288,
+          "sha1": "4d662ac18bc2bd8f5fdeb45124b48a62e0ac5489",
+          "crc32": "375ca330",
+          "what": "Waves 4 (low)",
+          "optional": false
+        },
+        {
+          "name": "hd44780_a00.bin",
+          "size": 4096,
+          "sha1": "65cf075a988cdcbb316b9afdd0529b374a1a65ec",
+          "crc32": "e459877c",
+          "what": "LCD font ROM",
+          "optional": false
+        },
+        {
+          "name": "Proteus1XRPresets.syx",
+          "size": 67840,
+          "sha1": "c3143b3ac2fac4d82e2bba332957cba75d22cb10",
+          "crc32": "f5be56e7",
+          "what": "Factory user presets (E-mu's SysEx)",
+          "optional": true,
+          "without": "the user presets start as the firmware's Initialize leaves them",
+          "extra": true
+        }
+      ],
+      "artwork": "proteus.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "E-mu Systems logo"
+        },
+        {
+          "id": "name",
+          "label": "PROTEUS/1 logo"
         }
       ]
     },

@@ -1,0 +1,404 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shot from '../../components/Shot.astro';
+import Num from '../../components/Num.astro';
+import panel from '../../assets/al-fx-quad2/panel.webp';
+import rear from '../../assets/al-fx-quad2/rear.webp';
+
+// The plugin's view at its default size, 1255 × 154: the panel y 0–114 (2.6 px a millimetre),
+// the bottom bar y 114–154. The top bar is the host's, above it, and isn't in the shots.
+const base = { w: 1255, h: 154 };
+// A box by its top-left corner and size in panel millimetres (machines/qv2/docs/panel.json) as view pixels.
+const mm = (x: number, y: number, w: number, h: number) => ({ x: x * 2.6, y: y * 2.6, w: w * 2.6, h: h * 2.6 });
+// A key by its centre across and its row's centre (keys 15.8 × 12.7 mm).
+const key = (cx: number, cy: number) => mm(cx - 7.9, cy - 6.35, 15.8, 12.7);
+const at = {
+  maker: mm(96.5, 3.4, 23.0, 4.0),
+  name: mm(34.4, 2.8, 51.3, 8.5),
+  adat: mm(437.8, 26.5, 7.6, 4.1),
+  input: mm(44.6 - 7.0, 24.5 - 7.0, 14.0, 14.0),
+  output: mm(70.0 - 4.9, 24.5 - 4.9, 9.8, 9.8),
+  lcd: mm(117.6, 10.8, 129.8, 23.6),
+  value: mm(273.6 - 15.7, 21.3 - 15.7, 31.4, 31.4),
+  program: key(307.7, 12.6),
+  store: key(307.7, 30.5),
+  power: mm(442.3 - 4.35, 12.6 - 4.35, 8.7, 8.7),
+};
+// The rear's jacks, a group at a time: from the first's left edge to the last's right.
+const jacks = (a: number, b: number) => mm(a - 8.5, 18.0, b - a + 17, 25.4);
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'first-start', title: 'The first start' },
+    { id: 'roms', title: 'The ROMs' },
+    { id: 'artwork', title: 'Panel artwork' },
+    { id: 'first-sound', title: 'Your first sound' },
+  ] },
+  { id: 'panel', title: 'The panel', sub: [
+    { id: 'memory', title: 'Programs and memory' },
+    { id: 'levels', title: 'INPUT LEVEL and the meter' },
+    { id: 'power', title: 'POWER' },
+    { id: 'service', title: 'Self-test and reinitializing' },
+  ] },
+  { id: 'rear', title: 'The rear', sub: [
+    { id: 'audio', title: 'INPUT and OUTPUT' },
+    { id: 'footswitches', title: 'Footswitches' },
+  ] },
+  { id: 'bars', title: 'The bars', sub: [
+    { id: 'top-bar', title: 'The top bar' },
+    { id: 'state', title: 'State' },
+    { id: 'bottom-bar', title: 'The bottom bar' },
+  ] },
+  { id: 'midi', title: 'MIDI and your DAW', sub: [
+    { id: 'midi-in', title: 'MIDI in' },
+    { id: 'midi-out', title: 'MIDI out' },
+    { id: 'automation', title: 'Automation and sessions' },
+  ] },
+  { id: 'keyboard', title: 'Keyboard and mouse', sub: [
+    { id: 'keys', title: 'Computer keys' },
+    { id: 'mouse', title: 'Mouse' },
+  ] },
+];
+---
+<Base title="al-fx-quad2 user guide · Lemus" description="How to use al-fx-quad2: the ROMs, panel artwork, programs and memory, INPUT LEVEL and the meter, POWER, the self-test, the rear's jacks and footswitches, MIDI and your DAW." current="al-fx-quad2">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/al-fx-quad2">al-fx-quad2</a> / User guide</nav>
+<h1><span class="nowrap">al-fx-quad2</span> user guide</h1>
+<p class="lede">al-fx-quad2 runs the QuadraVerb 2's own firmware, so what you know from a QuadraVerb 2 applies here, and its reference manual covers the presets, the blocks, the edit pages and the effects. This guide covers what the plugin adds or leaves out. It's an effect, so put it on a track or bus with audio. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+
+<h3 id="first-start">The first start</h3>
+<p>The firmware, with the effects and the factory presets in it, belongs to Alesis, so we can't include it, and without it al-fx-quad2 has nothing to run. The first time it starts without its ROMs it asks for them. <span class="k">Locate ROM…</span> takes a file, a zip holding it, or a folder. It checks a file and copies it into the ROM folder, and a folder becomes the ROM folder.</p>
+<p>Then the firmware boots. The first time, the unit is reinitialized the way the service manual does it, as if switched on holding PROGRAM, COMPARE and BLOCK ◀, so every program and setting is the factory's. After that it starts from the memory the session keeps.</p>
+
+<h3 id="roms">The ROMs</h3>
+<p>It needs two files, and it finds them by checksum anywhere in the <a href="/support#rom">ROM folder</a>, whatever they're called.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">SHA1</th><th scope="col">Holds</th></tr></thead>
+<tbody>
+<tr><td class="mono">qv2_v201e.bin</td><td class="num">131,072 bytes</td><td class="mono">daaca3559326aef5af1a0982e35d7c918ec23de2</td><td>The 27C010 EPROM (U2): firmware 2.01, the effects, the factory presets and the panel</td></tr>
+<tr><td class="mono">hd44780_a00.bin</td><td class="num">4,096 bytes</td><td class="mono">65cf075a988cdcbb316b9afdd0529b374a1a65ec</td><td>The display controller's character ROM, as in MAME's sets. The display's characters are drawn from it</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The three blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). The Alesis and adat OPTICAL ones show on the rear too. <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={panel} base={base} alt="The panel with the three blank artwork places outlined: name at the top left, maker beside it over the display, adat under POWER" marks={[{ ...at.name, n: 'name' }, { ...at.maker, n: 'maker' }, { ...at.adat, n: 'adat' }]} caption="The three places." />
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">al-fx-quad2-maker.svg or .png</td><td>Alesis logo</td><td>23.0 × 4.0 mm</td></tr>
+<tr><td class="mono">al-fx-quad2-name.svg or .png</td><td>QuadraVerb 2 logo</td><td>51.3 × 8.5 mm</td></tr>
+<tr><td class="mono">al-fx-quad2-adat.svg or .png</td><td>adat OPTICAL logo</td><td>7.6 × 4.1 mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>The plain names (<span class="mono">maker.svg</span>…) in <span class="path">artwork/qv2/</span> or <span class="mono">artwork/qv2.zip</span> work too, and win over these.</p>
+
+<h3 id="first-sound">Your first sound</h3>
+<Shot src={panel} base={base} alt="INPUT LEVEL, OUTPUT, the display, VALUE / ENTER and PROGRAM outlined" crop={{ x: 60, y: 0, w: 780, h: 114 }} marks={[{ ...at.input, n: 1 }, { ...at.output, n: 2 }, { ...at.lcd, n: 3 }, { ...at.value, n: 4 }, { ...at.program, n: 5 }]} />
+<ul>
+<li>Play audio through the track. A new instance is on preset 00, Concert Hall, and at the default INPUT LEVEL <Num n="1" /> and OUTPUT <Num n="2" /> it comes out at about the level it goes in.</li>
+<li>With the display <Num n="3" /> showing a program, turn VALUE / ENTER <Num n="4" /> to pick another. Its number flashes, and pushing VALUE / ENTER loads it, the DEFERRED selection mode a reinitialized unit has.</li>
+<li>PROGRAM <Num n="5" /> goes back to the program from an edit page. The other keys open their pages, PAGE ◀ ▶ moves through a page, BLOCK ◀ ▶ through the blocks, and VALUE / ENTER changes a setting, as the reference manual describes.</li>
+</ul>
+</section>
+
+<!-- ===================================================================== -->
+<section id="panel">
+<div class="eyebrow">2</div>
+<h2>The panel</h2>
+<p>It's the unit's, measured from photos. Every key goes through the firmware's own key scan, every LED and the meter show what the firmware lights, and the display shows the controller's dots from its character ROM. The routing diagram under the text lights from the same bits the firmware sets on the unit's display.</p>
+
+<h3 id="memory">Programs and memory</h3>
+<ul>
+<li>The user programs and the global settings live in the unit's battery-backed RAM, and STORE <Num n="1" /> saves an edited program into it, as on the unit.</li>
+<li>The session keeps all of it (see <a href="#automation">Automation and sessions</a>).</li>
+<li>State, Reset… in the top bar makes a new instance, with the factory programs again.</li>
+</ul>
+<Shot src={panel} base={base} alt="STORE outlined" crop={{ x: 680, y: 0, w: 420, h: 114 }} marks={[{ ...at.store, n: 1 }]} />
+
+<h3 id="levels">INPUT LEVEL and the meter</h3>
+<p>INPUT LEVEL is two knobs on one shaft, the outer ring for LEFT and the centre for RIGHT. At their default 3.33, with OUTPUT at 5.45, audio comes out at about the level it went in, and a full-scale signal from your DAW lights −3 dB on the meter but not CLIP. Turned up far enough, the A/D clips. The meter shows each input from −32 dB to CLIP, and the converters' own noise is always there, as on a unit.</p>
+
+<h3 id="power">POWER</h3>
+<p>POWER <Num n="1" /> turns the unit off and on. Off, it's silent and dark and keeps its memory. On, it boots from that memory in real time, the banner first and the program about 1.3 s later, as the unit does. A new instance or a session load doesn't need it, because the plugin starts on.</p>
+<Shot src={panel} base={base} alt="POWER outlined" crop={{ x: 960, y: 0, w: 295, h: 114 }} marks={[{ ...at.power, n: 1 }]} />
+
+<h3 id="service">Self-test and reinitializing</h3>
+<p>A right-click holds a key down, and held keys stay down through POWER, so you can start the unit the way the service manual does.</p>
+<ul>
+<li><span class="k">PROGRAM and BLOCK ▶</span> held through POWER on start the self-test. Pressing the two together steps to each next test, and after CHECKSUM OK they leave it, on preset 00. It shows MIDI JACK BAD and OPTICAL BAD, as a unit with no loop cables would.</li>
+<li><span class="k">PROGRAM, COMPARE and BLOCK ◀</span> held through POWER on reinitialize the unit, with every program and setting back to the factory's.</li>
+</ul>
+<p>Escape lets go of held keys.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="rear">
+<div class="eyebrow">3</div>
+<h2>The rear</h2>
+<p><span class="k">REAR</span> in the bottom bar turns the unit round.</p>
+<Shot src={rear} base={base} alt="The rear panel: POWER 9 VAC, MIDI IN and THRU/OUT, the BYPASS and ADVANCE footswitch jacks, 48kHz IN, DIGITAL IN and OUT, INPUT L and R/MONO, OUTPUT L and R" marks={[{ ...jacks(56.1, 56.1), n: 1 }, { ...jacks(87.2, 107.8), n: 2 }, { ...jacks(134.2, 160.9), n: 3 }, { ...jacks(189.7, 189.7), n: 4 }, { ...jacks(231.2, 249.0), n: 5 }, { ...jacks(280.2, 306.6), n: 6 }, { ...jacks(331.2, 356.2), n: 7 }]} />
+
+<h3 id="audio">INPUT and OUTPUT</h3>
+<ul>
+<li><span class="k">INPUT L and R/MONO</span> <Num n="6" /> are the plugin's input, and a mono track feeds both, as R/MONO does on the unit with nothing in L.</li>
+<li><span class="k">OUTPUT L and R</span> <Num n="7" /> are its output. On a mono track you get the two mixed.</li>
+</ul>
+
+<h3 id="footswitches">Footswitches</h3>
+<p>Click <span class="k">BYPASS</span> or <span class="k">ADVANCE</span> <Num n="3" /> for a footswitch press, and they do what the reference manual describes. MIDI IN and THRU/OUT <Num n="2" /> take no cable, because MIDI comes from the DAW (<a href="#midi">MIDI and your DAW</a>). 48kHz IN <Num n="4" /> and the DIGITAL jacks <Num n="5" /> aren't emulated, because the plugin runs at your DAW's rate. POWER <Num n="1" /> is the socket for the unit's adapter.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="bars">
+<div class="eyebrow">4</div>
+<h2>The bars</h2>
+
+<h3 id="top-bar">The top bar</h3>
+<ul>
+<li><span class="k">BETA</span> after the name means this version is a beta. About shows the version.</li>
+<li><span class="k">ROMs</span> shows the ROM folder, the ROMs and the <a href="#artwork">artwork</a>, with their full paths, and Show, Change… and Rescan for the folder.</li>
+<li><span class="k">State</span> is below, in <a href="#state">State</a>.</li>
+<li><span class="k">About</span> shows the version, the ROM folder and artwork in use, the <a href="/support#updates">update check</a>, and links to this guide, the site and the forum. A newer version shows as a button in the bar.</li>
+</ul>
+
+<h3 id="state">State</h3>
+<ul>
+<li><span class="k">Save to file…</span> saves the instance: the knobs and the battery RAM, with every program, the edits and the global settings.</li>
+<li><span class="k">Load from file…</span> loads one.</li>
+<li><span class="k">Reset…</span> makes it a new instance, with the factory programs and every knob at its default.</li>
+</ul>
+
+<h3 id="bottom-bar">The bottom bar</h3>
+<dl class="legend">
+<div><dt>REAR</dt><dd>The rear panel (<a href="#rear">The rear</a>).</dd></div>
+<div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
+</dl>
+</section>
+
+<!-- ===================================================================== -->
+<section id="midi">
+<div class="eyebrow">5</div>
+<h2>MIDI and your DAW</h2>
+
+<h3 id="midi-in">MIDI in</h3>
+<p>The DAW's MIDI goes to the firmware through the unit's MIDI IN, byte by byte, and it does with it what the unit does, on the channel its MIDI page sets: the modulation routings' controllers, Alesis's own SysEx, and program changes. A reinitialized unit has program changes off, so turn them on with MIDI PROGRAM CHANGE on MIDI page 2. Other makers' SysEx stays out, so that a DAW's tuning messages at Play don't hold up a program change.</p>
+
+<h3 id="midi-out">MIDI out</h3>
+<p>What the unit sends from MIDI THRU/OUT comes out of the plugin's MIDI output, such as the dumps its MIDI page sends. Route it to another track to record it.</p>
+
+<h3 id="automation">Automation and sessions</h3>
+<p>Three parameters can be automated, Input Level Left, Input Level Right and Output, the panel's knobs. Everything else goes by the panel or MIDI.</p>
+<p>A session saves them and the battery RAM, as <a href="#state">State</a> does, and the instance boots from them when the session opens.</p>
+<p>After about 6 s of silence (the longest delay is 5.46 s) the DSP sleeps. The 80C31 keeps running, so the display and LEDs carry on, and the hiss goes on too. Sound at the input, a key or MIDI wakes it. al-fx-quad2 reports a 30 s tail.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="keyboard">
+<div class="eyebrow">6</div>
+<h2>Keyboard and mouse</h2>
+
+<h3 id="keys">Computer keys</h3>
+<p>Click the panel first.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Keys</th><th scope="col">Panel</th></tr></thead>
+<tbody>
+<tr><td class="mono">Left, Right</td><td>PAGE ◀ ▶</td></tr>
+<tr><td class="mono">[, ]</td><td>BLOCK ◀ ▶</td></tr>
+<tr><td class="mono">Down, Up</td><td>VALUE / ENTER, turned down, up</td></tr>
+<tr><td class="mono">Return</td><td>VALUE / ENTER, pushed</td></tr>
+<tr><td class="mono">P</td><td>PROGRAM</td></tr>
+<tr><td class="mono">B</td><td>BYPASS</td></tr>
+<tr><td class="mono">S</td><td>STORE</td></tr>
+<tr><td class="mono">C</td><td>COMPARE</td></tr>
+<tr><td class="mono">?</td><td>The key list</td></tr>
+<tr><td class="mono">Escape</td><td>Closes the key list and lets go of held keys</td></tr>
+</tbody>
+</table>
+</div>
+<p>Some DAWs keep letter keys for themselves.</p>
+
+<h3 id="mouse">Mouse</h3>
+<ul>
+<li><span class="k">VALUE / ENTER:</span> drag it or use the mouse wheel to turn it, and click to push it.</li>
+<li><span class="k">Knobs:</span> drag up or down, or use the mouse wheel. Shift is finer, and a double-click goes back to the start position. On INPUT LEVEL the outer ring is LEFT and the centre RIGHT.</li>
+<li><span class="k">Keys</span> stay held while the button is. A right-click holds a key.</li>
+<li><span class="k">REAR:</span> click BYPASS or ADVANCE for a footswitch press.</li>
+<li><span class="k">Window:</span> drag the bottom-right corner to resize it.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.card { border: 2px solid var(--ink); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

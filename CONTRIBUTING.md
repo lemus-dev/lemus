@@ -293,7 +293,7 @@ behaviour.
 - The CPU budget in improvements.md is met.
 - A UX round has run since the panel last changed, and every item holds.
 - No open item marked as a release blocker.
-- The machine follows every rule in `RULES.md`.
+- The machine follows every rule in `RULES.md` and passes every check in `common_gotchas.md`.
 - The machine's README has its numbers, its known differences and what isn't emulated.
   "Compared with <maker>'s software" is a section apart from "validated against real units".
   It names who built it, by name or handle; the machine's page on lemusdev.org says the same.
@@ -307,4 +307,6 @@ changes the sound bumps `kModelVersion` and keeps the old behaviour for old sess
 
 What every plugin does the same, and the traps earlier machines fell into, are in `RULES.md`. Read it
 before phase 0 and again at the ship gate. A fix's lesson goes in the machine's
-`docs/improvements.md`; new rules come from the maintainer.
+`docs/improvements.md`; new rules come from the maintainer. Bugs that hit two or more machines are
+in `common_gotchas.md`, each with how to check a machine for it: a bug you find that is already in
+another machine goes in there.

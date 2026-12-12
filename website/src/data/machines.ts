@@ -654,6 +654,21 @@ export const machines: Machine[] = [
     ],
   },
   {
+    slug: 'al-fx-quad2',
+    emulates: 'Alesis QuadraVerb 2',
+    year: 1994,
+    type: 'multi-effects',
+    status: 'working',
+    withoutRom: 'none',
+    standalone: false,
+    keywords: 'quadraverb 2 quadraverb2 qv2 q2 alesis reverb delay chorus flange pitch shifter leslie eq overdrive multi effects adat',
+    nav: true,
+    release: { version: '0.1.0', tag: 'al-fx-quad2-v0.1.0', stage: 'beta', mac: 'al-fx-quad2-0.1.0-mac.pkg', windows: 'al-fx-quad2-0.1.0-windows.zip', linux: 'al-fx-quad2-0.1.0-linux.tar.gz' },
+    changes: [
+      { version: '0.1.0', notes: ['The first release, a beta.'] },
+    ],
+  },
+  {
     slug: 'em-drums-d',
     emulates: 'E-mu Drumulator',
     year: 1983,
@@ -796,6 +811,18 @@ export const machines: Machine[] = [
         notes: ['The first release, a beta.'],
       },
     ],
+  },
+  {
+    slug: 'em-digital-p1',
+    emulates: 'E-mu Proteus/1 XR',
+    year: 1989,
+    type: 'sound module',
+    status: 'working',
+    withoutRom: 'none',
+    keywords: 'proteus proteus/1 proteus 1 xr emu e-mu rompler sample pcm multi-timbral 68000 rack 1u stereo piano pop rock 1989',
+    nav: true,
+    release: { version: '0.1.0', tag: 'em-digital-p1-v0.1.0', stage: 'beta', mac: 'em-digital-p1-0.1.0-mac.pkg', windows: 'em-digital-p1-0.1.0-windows.zip', linux: 'em-digital-p1-0.1.0-linux.tar.gz' },
+    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
   },
 ];
 

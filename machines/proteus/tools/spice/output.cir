@@ -1,0 +1,23 @@
+* E-mu Proteus/1 XR: one output channel after its DAC (SCH 3, channel 1's designators), the
+* MAIN LEFT summer after it. Ideal op-amps (5532: GBW 10 MHz, far above the band).
+V1 in 0 AC 1
+* the divider and first pole
+R46 in a 13.3k
+R38 a 0 13.3k
+C26 a 0 2200p
+* unity Sallen-Key (IC4)
+R28 a b 5.36k
+R21 b p 5.11k
+C19 b out 0.01u
+C13 p 0 220p
+E1 out 0 p 0 1
+* the inverting summer (IC5): R13 in, R32 and C30 across
+R13 out s 10k
+R32 s main 10k
+C30 s main 100p
+E2 main 0 0 s 1e7
+.control
+ac dec 200 10 100k
+wrdata ac.txt vdb(out) vdb(main)
+.endc
+.end
