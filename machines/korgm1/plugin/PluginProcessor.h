@@ -84,7 +84,8 @@ public:
 	void setAdc(int ch, uint8_t value);
 	void panelNote(int note, int velocity);
 	// The rear's POWER switch: off, the unit stops (silent, the LCD dark); on, it boots from its
-	// battery RAM as the real one does (a plugin load is not a power-on: sessions carry on).
+	// battery RAM as the real one does, in real time (a plugin load is not a power-on: sessions carry
+	// on).
 	bool powered() const { return m_powered.load(); }
 	void setPower(bool on);
 	std::vector<uint8_t> ram() const;
@@ -95,7 +96,12 @@ public:
 
 private:
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
-	std::unique_ptr<korgm1::Machine> newMachine(const std::vector<uint8_t> *ram) const;
+	// A unit with this battery RAM (none: a new unit, Korg's factory programs in and program 00
+	// selected once booted). Warm (a plugin load, a session: not a power-on): the OS's start-up (2.6 s)
+	// run ahead here. Live (POWER, which always has the battery RAM): only reset; the audio thread
+	// runs the start-up in real time, as the unit does. A new unit always boots warm: its programs go
+	// in after the OS has started, and only a load makes one.
+	std::unique_ptr<korgm1::Machine> newMachine(const std::vector<uint8_t> *ram, bool live = false) const;
 
 	juce::AudioProcessorValueTreeState m_params;
 	std::atomic<float> *m_volume = nullptr;

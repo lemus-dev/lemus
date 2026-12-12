@@ -71,7 +71,9 @@ public:
 	void waitForBoot();
 	qv::Unit &unitForTests() { return *m_unit; }
 
-	// The POWER switch. Off: silent, the battery keeps the RAM. On: a power-on, the firmware from reset.
+	// The POWER switch. Off: silent, the battery keeps the RAM. On: a power-on, the firmware from
+	// reset, booting in real time on the audio thread (the banner, then the program), silent
+	// meanwhile; keys held through it are down from reset.
 	bool powered() const { return m_powered; }
 	void setPowered(bool on);
 
@@ -98,7 +100,7 @@ public:
 
 private:
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
-	void startBoot(const std::vector<uint8_t> &ram);
+	void startBoot(const std::vector<uint8_t> &ram, bool live = false);
 	void stopBoot();
 	void publishDisplay();
 	void applyGains();
@@ -126,6 +128,7 @@ private:
 
 	std::vector<Key> m_keys;
 	juce::SpinLock m_keysLock;
+	std::atomic<uint32_t> m_held{0}; // the keys (bits 0-15) and footswitches (16, 17) held: down from a power-on
 	std::vector<float> m_silence;
 	std::vector<float> m_right; // the right output, with one output jack
 

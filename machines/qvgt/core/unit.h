@@ -46,6 +46,10 @@ public:
 	// The POWER switch on: the 80C31 from reset with the RAM as the battery kept it, the boot
 	// banners run through without audio (`seconds` of the unit's time).
 	void powerOn(double seconds = 3.2);
+	// After powerOn(0) and prepare(), for a boot run in real time (the plugin's POWER): C100, the dry
+	// VCA's control voltage, from 0 V (discharged: the VCA shut), not settled at the reset state of
+	// latch 0600h (all ones: the VCA open), which the firmware rewrites at once.
+	void dischargeDryCv() { m_cv = 0; }
 	// What the unit does at the factory: STORE, PAGE UP three times ("RECALL ALL 90 ALESIS
 	// PROGRAMS"), STORE (reference manual 3.6), through the panel keys, without audio.
 	void recallFactoryPrograms();

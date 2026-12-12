@@ -68,7 +68,7 @@ public:
 	void setMemoryProtect(bool on);
 	bool memoryProtect() const { return m_protect.load(); }
 	// POWER (rear): off stops the unit (silence, dark panel); on starts the firmware again from the
-	// battery RAM, as at power-on. Saved with the session.
+	// battery RAM, as at power-on, in real time. Saved with the session.
 	bool powered() const { return m_powered.load(); }
 	void setPowered(bool on);
 
@@ -97,7 +97,10 @@ public:
 
 private:
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
-	std::unique_ptr<xpander::Machine> newMachine(const std::vector<uint8_t> *ram) const;
+	// A unit with this battery RAM. Warm (a plugin load, a session: not a power-on): the firmware's
+	// start (core/warm.h boot, about 3 s) run ahead here. Live (POWER): only reset; the audio thread
+	// runs the start in real time, as the unit does.
+	std::unique_ptr<xpander::Machine> newMachine(const std::vector<uint8_t> *ram, bool live = false) const;
 	void startWarmUp();
 	void feedMidi(xpander::Machine &m, const juce::MidiMessage &msg);
 	void collectMidiOut(xpander::Machine &m, juce::MidiBuffer &out, int sample);

@@ -77,7 +77,9 @@ Alesis logo) and `name` (the QuadraVerb logo), sized as `docs/panel.json` measur
 ## What works
 
 - Two firmwares (v2.03 ahead of v1.07); the factory programs on first load; the RAM in the
-  session; POWER (off: silent, the RAM kept; on: a boot from it); MIDI in and out.
+  session; POWER (off: silent, the RAM kept; on: a boot from it in real time, the program about
+  2.8 s in, and keys held through it reach the self-diagnostics or the reinitialization); MIDI in
+  and out.
 - The analog stages at 4 times the DSP's rate: the INPUT stages (0 to +20 dB, clipping at the
   rails), the mono sum, the pre-emphasis and the sample-and-holds that undo it, the CEM3381 dry
   path, the OUTPUT stages; levels in volts at the jacks (0 dBFS = +4 dBu).

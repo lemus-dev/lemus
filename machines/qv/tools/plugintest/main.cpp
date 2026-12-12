@@ -1,6 +1,7 @@
 // Headless test of the QuadraVerb's processor: it boots with the factory programs, the effects
-// sound, the session keeps the RAM, the unit sleeps with exact zeros and wakes, POWER, the same
-// input gives the same output, the latency is the host's rate's (prepared during the boot too), and
+// sound, the session keeps the RAM, the unit sleeps with exact zeros and wakes, POWER (a boot in
+// real time, silent meanwhile; keys held through it; a load still boots ahead), the same input
+// gives the same output, the latency is the host's rate's (prepared during the boot too), and
 // NaN input passes as silence. Needs the ROM from the private folder (QV_ROM).
 #include "HardwareView.h"
 #include "PluginProcessor.h"
@@ -9,8 +10,10 @@
 
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <limits>
+#include <vector>
 
 namespace {
 
@@ -96,6 +99,48 @@ juce::String lcd(const QVProcessor &p, int line)
 	for (int i = 0; i < 16; ++i)
 		s += juce::String::charToString(juce::juce_wchar(d.text[line][i] >= 0x20 && d.text[line][i] < 0x7f ? d.text[line][i] : '#'));
 	return s;
+}
+
+float dbfs(float v) { return 20 * std::log10(v + 1e-30f); }
+
+// POWER on, then the boot in real time, as the audio thread runs it, on `in` (looped; silence when
+// empty), for at most 5 s: when the LCD first shows the firmware's banner (ALESIS, QUADRAVERB), and
+// when it shows `until` (after the banner, if `afterBanner`). Returns the seconds each took (-1:
+// never), and the output's peak until 0.2 s before `until` (the DSP's program starts sounding a
+// moment before the LCD names it). QV_POWER_TRACE prints the screens as they change.
+struct PowerOn {
+	double banner = -1, seconds = -1;
+	float peak = 0; // the output's while it boots
+};
+PowerOn powerOn(QVProcessor &x, const juce::String &until, bool afterBanner, const juce::AudioBuffer<float> &in = {})
+{
+	x.setPowered(true);
+	x.waitForBoot();
+	PowerOn r;
+	juce::String last;
+	std::vector<float> peaks;
+	for (int n = 0; n < int(kRate * 5); n += kBlock) {
+		auto block = silence(kBlock);
+		for (int ch = 0; ch < 2 && in.getNumSamples() > 0; ++ch)
+			for (int i = 0; i < kBlock; ++i)
+				block.setSample(ch, i, in.getSample(ch, (n + i) % in.getNumSamples()));
+		const auto out = run(x, block);
+		peaks.push_back(out.getMagnitude(0, kBlock));
+		const auto shown = lcd(x, 0) + "|" + lcd(x, 1);
+		if (shown != last && std::getenv("QV_POWER_TRACE") != nullptr)
+			std::printf("    %6.3f s |%s|\n", double(n + kBlock) / kRate, shown.toRawUTF8());
+		last = shown;
+		if (r.banner < 0 && shown.contains("ALESIS") && shown.contains("QUADRAVERB"))
+			r.banner = double(n + kBlock) / kRate;
+		if (shown.contains(until) && (!afterBanner || r.banner >= 0)) {
+			r.seconds = double(n + kBlock) / kRate;
+			break;
+		}
+	}
+	const int quiet = int(peaks.size()) - int(0.2 * kRate / kBlock);
+	for (int k = 0; k < quiet; ++k)
+		r.peak = std::max(r.peak, peaks[size_t(k)]);
+	return r;
 }
 
 } // namespace
@@ -434,13 +479,66 @@ int main(int argc, char **argv)
 	b.setPowered(false);
 	const auto off = run(b, in);
 	check(off.getMagnitude(0, off.getNumSamples()) == 0.0f, "POWER off: silent");
-	b.setPowered(true);
-	b.waitForBoot();
-	b.prepareToPlay(kRate, kBlock);
-	run(b, silence(kBlock * 10));
+	// a power-on is the firmware's own boot in real time, not the load's warm one (it used to come
+	// back at once): the banner, then the program from the battery RAM, the output silent meanwhile
+	const auto on = powerOn(b, beforeOff, true);
 	const auto onLcd = lcd(b, 0) + "|" + lcd(b, 1);
+	std::printf("    the banner %.2f s after POWER on, the program %.2f s; the output meanwhile peaks at %.1f dBFS\n", on.banner, on.seconds, dbfs(on.peak));
 	std::printf("    LCD |%s|\n", onLcd.toRawUTF8());
-	check(b.booted() && onLcd == beforeOff, "POWER on: boots from the RAM the battery kept (the same program)");
+	check(b.booted() && on.banner > 0.05 && on.banner < 0.3 && on.seconds > 2.6 && on.seconds < 3.1 && on.peak < 0.0001f,
+	      "POWER on boots in real time: the banner, then the program about 2.8 s in, the output under -80 dBFS meanwhile");
+	check(onLcd == beforeOff, "POWER on: boots from the RAM the battery kept (the same program)");
+	b.setPowered(false);
+	const auto playing = powerOn(b, beforeOff, true, in);
+	std::printf("    with the riff playing through it: the program %.2f s in, the output until then peaks at %.1f dBFS\n", playing.seconds, dbfs(playing.peak));
+	check(playing.seconds > 2.6 && playing.seconds < 3.1 && playing.peak < 0.0001f, "and with the riff playing through it: nothing passes until the program (the dry VCA shut from power-on)");
+	{
+		// a load still boots ahead (a plugin load is not a power-on): the program from the first block
+		QVProcessor w(&rom, &font);
+		w.setRateAndBufferSizeDetails(kRate, kBlock);
+		w.setStateInformation(state.getData(), int(state.getSize()));
+		w.waitForBoot();
+		w.prepareToPlay(kRate, kBlock);
+		run(w, silence(kBlock));
+		check(w.booted() && lcd(w, 1).contains("EQ+CRS+DLY+RVB"), "a session load still boots ahead: the program from the first block");
+		// POWER cycled during a new instance's first boot (no RAM yet): the factory programs ahead,
+		// as the unit leaves the factory, then the boot in real time
+		QVProcessor f(&rom, &font);
+		f.setRateAndBufferSizeDetails(kRate, kBlock);
+		f.prepareToPlay(kRate, kBlock);
+		f.setPowered(false);
+		const auto fresh = powerOn(f, "EQ+CRS+DLY+RVB", true);
+		std::printf("    POWER cycled during the first boot: the banner %.2f s, program 00 %.2f s\n", fresh.banner, fresh.seconds);
+		check(fresh.banner > 0 && fresh.seconds > 2.6 && fresh.seconds < 3.1, "POWER cycled during the first boot: the factory programs, booted in real time");
+	}
+
+	// The service manual's self-diagnostics (5.0): BYPASS and CONFIG held through the power-on, down
+	// from reset (the firmware reads them before the banner)
+	b.setPowered(false);
+	b.setKey(qv::Unit::kKeyBypass, true);
+	b.setKey(qv::Unit::kKeyConfig, true);
+	const auto test = powerOn(b, "QUAD DIAGNOSTICS", false);
+	b.setKey(qv::Unit::kKeyBypass, false);
+	b.setKey(qv::Unit::kKeyConfig, false);
+	std::printf("    holding BYPASS and CONFIG: \"QUAD DIAGNOSTICS\" %.2f s after POWER on\n", test.seconds);
+	check(test.seconds > 0 && test.banner < 0, "POWER on holding BYPASS and CONFIG: the self-diagnostics, no banner");
+	b.setPowered(false);
+	const auto back = powerOn(b, beforeOff, true);
+	check(back.seconds > 0, "keys let go: the next POWER on boots to the program the battery kept");
+	// The reinitialization (5.0): BYPASS and PROG held through the power-on; the factory programs,
+	// program 00, without the banner. From program 05, so it shows.
+	juce::MidiBuffer pc;
+	pc.addEvent(juce::MidiMessage::programChange(1, 5), 0);
+	run(b, silence(int(kRate * 1.0)), 0, &pc);
+	const bool on05 = lcd(b, 1).contains("STEREO  FLANGE");
+	b.setPowered(false);
+	b.setKey(qv::Unit::kKeyBypass, true);
+	b.setKey(qv::Unit::kKeyProgram, true);
+	const auto reinit = powerOn(b, beforeOff, false);
+	b.setKey(qv::Unit::kKeyBypass, false);
+	b.setKey(qv::Unit::kKeyProgram, false);
+	std::printf("    holding BYPASS and PROG, from program 05: program 00 %.2f s after POWER on\n", reinit.seconds);
+	check(on05 && reinit.seconds > 0 && reinit.banner < 0, "POWER on holding BYPASS and PROG: reinitialized, on program 00, no banner");
 
 	std::printf(g_failures ? "\n%d FAILED\n" : "\nAll passed.\n", g_failures);
 	return g_failures ? 1 : 0;

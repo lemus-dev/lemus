@@ -59,9 +59,11 @@ void QVProcessor::stopBoot()
 	m_cancelBoot = false;
 }
 
-// The firmware from reset with `ram` (empty: a new unit, which gets the factory programs), as fast
-// as it runs, without audio.
-void QVProcessor::startBoot(const std::vector<uint8_t> &ram)
+// The firmware from reset with `ram` (empty: a new unit, which gets the factory programs). A load
+// runs the boot ahead, as fast as it runs, without audio (a plugin load is not a power-on); `live`
+// (POWER) only resets it, and the audio thread runs the boot in real time, as the unit does: the
+// banner, then the program about 2.8 s in (from the battery RAM), silent meanwhile.
+void QVProcessor::startBoot(const std::vector<uint8_t> &ram, bool live)
 {
 	stopBoot();
 	m_bootRam = ram;
@@ -74,19 +76,43 @@ void QVProcessor::startBoot(const std::vector<uint8_t> &ram)
 	auto unit = std::make_unique<qv::Unit>(m_rom);
 	if (ram.size() == qv::kRamSize)
 		std::memcpy(unit->board().ram().data(), ram.data(), qv::kRamSize);
+	// POWER: the keys and footswitches held through it are down from reset (the self-test, BYPASS
+	// and CONFIG; the reinitialization, BYPASS and PROG). Panel input queued while off is dropped, as
+	// a unit that is off takes none; the held keys stand for it.
+	uint32_t held = 0;
+	if (live) {
+		held = m_held.load();
+		const juce::SpinLock::ScopedLockType lock(m_keysLock);
+		m_keys.clear();
+	}
 	m_unit = std::move(unit);
 	const bool factory = ram.size() != qv::kRamSize;
-	m_boot = std::thread([this, factory] {
+	m_boot = std::thread([this, factory, live, held] {
 		auto &u = *m_unit;
-		u.powerOn();
-		if (factory && !m_cancelBoot)
-			u.recallFactoryPrograms();
+		if (factory) {
+			// a new unit: the factory programs, as it leaves the factory (ahead, POWER or not)
+			u.powerOn();
+			if (!m_cancelBoot)
+				u.recallFactoryPrograms();
+		}
+		if (live) {
+			for (int k = 0; k < 16; ++k)
+				if ((held >> k) & 1)
+					u.board().setKey(k, true);
+			for (int f = 0; f < 2; ++f)
+				if ((held >> (16 + f)) & 1)
+					u.board().setFootswitch(f, true);
+			u.powerOn(0.0);
+		} else if (!factory)
+			u.powerOn();
 		while (!m_cancelBoot) {
 			// at the host's rate. A prepareToPlay meanwhile leaves a unit that isn't ready to this,
 			// with the new rate in m_rate: prepared again until the rate it has is still the host's
 			// (as the QuadraVerb GT's)
 			const double rate = m_rate.load();
 			u.prepare(rate);
+			if (live)
+				u.dischargeDryCv();
 			applyGains();
 			const juce::SpinLock::ScopedLockType lock(m_audioLock);
 			if (rate == m_rate.load()) {
@@ -119,7 +145,7 @@ void QVProcessor::setPowered(bool on)
 		return;
 	}
 	m_powered = true;
-	startBoot(m_offRam);
+	startBoot(m_offRam, true);
 }
 
 // Mono or stereo, both ways, as the jacks take it (sheet 1): the left input takes the right's
@@ -153,6 +179,11 @@ void QVProcessor::applyGains()
 
 void QVProcessor::setKey(int key, bool down, bool hard)
 {
+	const uint32_t bit = key >= kFootswitchKey ? 1u << (16 + ((key - kFootswitchKey) & 1)) : 1u << (key & 15);
+	if (down)
+		m_held.fetch_or(bit);
+	else
+		m_held.fetch_and(~bit);
 	const juce::SpinLock::ScopedLockType lock(m_keysLock);
 	m_keys.push_back({key, down, hard});
 }

@@ -1,5 +1,6 @@
 // xpanderplugintest: the Xpander's processor headless. The first start (memory reset and TUNE ALL,
-// cached), MIDI notes in tune, the panel (a press reaches the firmware), the session state.
+// cached), MIDI notes in tune, the panel (a press reaches the firmware), POWER (a power cycle timed
+// against the firmware's start; a load warm), the session state.
 // Needs the ROMs from the private folder. --site <dir> writes the website's panel picture. --panel <dir> also opens the editor, presses a key through
 // it, and writes PNGs of it (1x, 2x, the rear, the key list) to <dir>.
 #include "HardwareView.h"
@@ -8,6 +9,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 
 namespace {
 int g_fails = 0;
@@ -86,6 +88,57 @@ double pitch(const std::vector<float> &x)
 			++n;
 		}
 	return n > 1 ? kRate * (n - 1) / (last - first) : 0;
+}
+
+bool blank(const std::string &t) { return t.find_first_not_of(' ') == std::string::npos; }
+
+// This thread's CPU time: a block's own work, whatever else the machine runs.
+double threadSeconds()
+{
+	timespec ts{};
+	clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
+	return double(ts.tv_sec) + 1e-9 * double(ts.tv_nsec);
+}
+
+// POWER on, then the firmware's start in real time, as the audio thread runs it, a block at a time
+// for 4 s, with a C4 coming in every 0.25 s (held about 0.2 s) all along: when a display first
+// shows something, when VFD1 first shows `patch`, when a note is first heard (over -60 dBFS) and
+// the output's peak before that, and the slowest block's CPU time against its time.
+struct PowerOn {
+	double shown = -1, patch = -1, sound = -1; // seconds after POWER on
+	float peak = 0;                            // the output's, before a note is heard
+	double worst = 0;                          // the slowest block's CPU time, a share of its time
+};
+PowerOn powerOn(Rig &rig, const char *patch)
+{
+	PowerOn r;
+	rig.p->setPowered(true);
+	const double block = double(kBlock) / kRate;
+	const int every = int(0.25 / block), held = int(0.2 / block);
+	for (int b = 0; b < int(4.0 / block); ++b) {
+		std::vector<juce::MidiMessage> midi;
+		if (b % every == 0)
+			midi.push_back(juce::MidiMessage::noteOn(1, 60, juce::uint8(100)));
+		else if (b % every == held)
+			midi.push_back(juce::MidiMessage::noteOff(1, 60));
+		const double t0 = threadSeconds();
+		const auto out = rig.run(block, midi);
+		r.worst = std::max(r.worst, (threadSeconds() - t0) / block);
+		const double t = (b + 1) * block;
+		float pk = 0;
+		for (auto v : out)
+			pk = std::max(pk, std::fabs(v));
+		if (r.sound < 0 && pk > 0.001f)
+			r.sound = t;
+		if (r.sound < 0)
+			r.peak = std::max(r.peak, pk);
+		if (r.shown < 0 && !(blank(rig.p->displayText(0)) && blank(rig.p->displayText(1)) && blank(rig.p->displayText(2))))
+			r.shown = t;
+		if (r.patch < 0 && rig.p->displayText(0).find(patch) != std::string::npos)
+			r.patch = t;
+	}
+	rig.run(0.3, {juce::MidiMessage::noteOff(1, 60)});
+	return r;
 }
 
 // The editor: it opens at its size, a click on TUNE PAGE reaches the firmware, and its pictures.
@@ -291,6 +344,51 @@ int main(int argc, char **argv)
 	rig.run(0.1);
 	rig.p->setSwitch(3, 6, false);
 	rig.run(0.3);
+
+	// POWER: off is silent and dark. On, the firmware starts again from the battery RAM in real time,
+	// as on the unit (a plugin load is warm instead): the displays blank through its start, then the
+	// patch page; silent through the start, though notes come in all along; then it plays, in tune.
+	rig.p->setPowered(false);
+	const auto off = rig.run(0.5, {juce::MidiMessage::noteOn(1, 60, juce::uint8(100))});
+	rig.run(0.1, {juce::MidiMessage::noteOff(1, 60)});
+	bool offSilent = true;
+	for (auto v : off)
+		offSilent = offSilent && v == 0.0f;
+	check(offSilent && blank(rig.p->displayText(0)) && blank(rig.p->displayText(2)), "POWER off: silent, the displays dark");
+	const auto on = powerOn(rig, "BERHEIM");
+	std::printf("     after POWER on: a note first heard %.3f s, a display lit %.3f s, the patch page %.3f s; before the note the output %s; the slowest block %.0f %% of its time\n",
+	            on.sound, on.shown, on.patch, on.peak == 0.0f ? "is exact zeros" : ("peaks at " + juce::String(20 * std::log10(on.peak), 1) + " dBFS").toRawUTF8(), 100 * on.worst);
+	check(on.shown > 1.0 && on.patch >= on.shown && on.patch < 3.0, "POWER on boots in real time: the displays blank through the firmware's start, then the patch page");
+	check(on.sound > 1.0 && on.peak == 0.0f && std::fabs(on.sound - on.shown) < 0.1,
+	      "silent through the start (exact zeros), though notes come in all along; the first heard as the displays light");
+	{
+		const auto c4on = rig.run(1.0, {juce::MidiMessage::noteOn(1, 60, juce::uint8(100))});
+		rig.run(1.0, {juce::MidiMessage::noteOff(1, 60)});
+		const double c = 1200 * std::log2(pitch(c4on) / 261.6256);
+		check(std::fabs(c) < 10 && rig.p->displayText(0).find("BERHEIM") != std::string::npos, "then C4 in tune, from the tune in the battery RAM (" + juce::String(c, 1) + " cents)");
+	}
+	// CLEAR held through POWER on: the firmware's software reset asks first (service manual p. 36,
+	// research.md); NO starts the unit as it was.
+	rig.p->setPowered(false);
+	rig.run(0.1);
+	rig.p->setSwitch(6, 5, true);
+	rig.p->setPowered(true);
+	rig.run(1.0);
+	const auto asked = rig.p->displayText(1);
+	rig.p->setSwitch(6, 5, false);
+	rig.run(0.1);
+	rig.p->setSwitch(4, 5, true); // P2 6, under NO
+	rig.run(0.1);
+	rig.p->setSwitch(4, 5, false);
+	rig.run(2.5);
+	check(asked.find("RESET MEM0RY?") != std::string::npos && rig.p->displayText(0).find("BERHEIM") != std::string::npos,
+	      "CLEAR held through POWER on: RESET MEMORY? (" + juce::String(asked).trim() + "); NO, and the patch page");
+	{
+		Rig warm;
+		warm.p->waitForWarmUp();
+		warm.run(double(kBlock) / kRate);
+		check(warm.p->displayText(0).find("BERHEIM") != std::string::npos, "a plugin load is warm: the patch page in its first block");
+	}
 
 	juce::MemoryBlock state;
 	rig.p->getStateInformation(state);

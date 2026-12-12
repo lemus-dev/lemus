@@ -89,7 +89,7 @@ is above):
 Copyright (c) Dan Boris, Mirko Buffoni, Aaron Giles, Couriersud
 
 
-The Oberheim Xpander's two 6809s are a port of MAME's Motorola 6809 core
+The Oberheim Xpander's two 6809s and the Oberheim Matrix-1000's are a port of MAME's Motorola 6809 core
 (src/devices/cpu/m6809), licensed under the BSD 3-Clause licence (its text
 is above):
 
@@ -200,7 +200,7 @@ below):
 Copyright 2020 The Jost Project Authors (https://github.com/indestructible-type/Jost)
 
 
-The Novation Bass Station Rack's and the E-mu Proteus/1 XR's panel legends use Liberation Sans Bold,
+The Novation Bass Station Rack's, the E-mu Proteus/1 XR's and the Oberheim Matrix-1000's panel legends use Liberation Sans Bold,
 licensed under the SIL Open Font License 1.1 (its text is below):
 
 Digitized data copyright (c) 2010 Google Corporation

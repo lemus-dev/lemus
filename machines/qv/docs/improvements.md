@@ -84,11 +84,6 @@ units found it (`docs/circuit.md`, `docs/firmware.md`, `docs/research.md`), and 
 ## Plan, in order
 
 1. No release blockers left (0.1.0 beta, 2026-11-27).
-2. POWER on reuses the load's warm boot (`plugin/PluginProcessor.cpp` `setPowered` calls
-   `startBoot`, whose thread runs `Unit::powerOn`'s 3.2 s of the firmware ahead, unheard, as fast
-   as it runs), so the unit comes back at once; POWER should reset cold and boot in real time on
-   the audio thread, a load staying warm, as the QuadraVerb 2 now does (RULES.md, Behaviour) (ux).
-   Found 2026-12-12 by reading the code, not yet timed.
 
 Waits on data: the 20 kHz module and the sample-and-hold window (a flat program with its dry
 source); the DSP's number formats (a unit's output at known settings near clipping and at low
@@ -107,6 +102,19 @@ login to download).
 
 ## Done
 
+- 2026-12-12, POWER boots in real time (ux): POWER on reused the load's path, which runs 3.2 s of
+  the boot ahead on a thread, so the unit came back at once. It now only resets the unit and the
+  audio thread runs the boot: the banner from 0.09 s, the copyright at 1.36 s, the program at
+  2.81 s (from the battery RAM), the output under -93 dBFS meanwhile (the hiss), with or without
+  input. For that the dry VCA's control voltage (C52) starts discharged at a power-on: settled at
+  latch 0600h's reset state it let the input through for the first milliseconds (-28 dBFS). Keys
+  held through POWER are down from reset, so the self-diagnostics (BYPASS and CONFIG, on screen at
+  0.09 s) and the reinitialization (BYPASS and PROG, program 00 at 0.47 s with no banner) work from
+  the panel; before, the held keys reached the unit only after its boot. A plugin load and a session
+  reload still boot ahead (a load is not a power-on), and POWER cycled before a new instance's
+  first boot is done still gets the factory programs ahead, then boots in real time. Golden renders
+  exact. qvplugintest checks the times, the silence, the held keys and the warm load. Lesson: a
+  power-on starts the analog stages cold too, not settled at what the latches hold at reset.
 - 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel draws nothing
   at rest.** Its timer repainted the whole editor 30 times a second, 23 times its area a second:
   CPU on the message thread in every open window. It now repaints the LCD, the signal LEDs, a key

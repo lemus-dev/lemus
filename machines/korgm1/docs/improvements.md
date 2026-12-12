@@ -175,6 +175,21 @@ machines with a sequencer got the endless tail then): either with the cost, or o
 
 ## Done
 
+- 2026-12-12, POWER boots in real time (ux): POWER on reused the load's path, which runs the OS's
+  start-up (`Machine::boot`, 2.6 s) before the unit is handed over, so the unit came back at once on
+  its Program screen. POWER now only resets the board, and the audio thread runs the start-up: the
+  boot screen (KORG Music Workstation M1) from 0.05 s, then the Program screen on program 00 at
+  2.07 s (2.11 s with notes coming in), the output exact zeros until then though notes come in all
+  along (the first is heard at 2.05 s). A plugin load and a session reload still boot ahead (a load
+  is not a power-on), and so does a new unit's first start: Korg's programs go in once the OS has
+  started, and only a load makes a new unit (POWER always has the battery RAM). Keys held through
+  POWER on are down from the reset, since the switches are set before each block runs; no power-up
+  combination is modelled. korgm1plugintest checks the times, the silence, that it then plays on
+  program 00, and that a load shows the Program screen in its first block. The paced deadline test
+  can't drive POWER, so the plugin test times the start-up's blocks: the slowest is 5 % of its time
+  (thread CPU time, 480-sample blocks at 48 kHz). On its own workload the paced test misses none
+  (worst 5.3 % at 128, 11.5 % at 1024). Golden renders `build/korgm1-golden-12` exact (the core is
+  unchanged); host test and auval pass.
 - 2026-12-10, fix (GitHub #9's check; Chris's go, unreleased): **a parameter the host moves now
   shows.** The panel already drew nothing at rest, but the timer looked only at the LCD, the lamps,
   the sliders' A/D readings and POWER: CONTRAST or a slider's parameter moved by the host or a

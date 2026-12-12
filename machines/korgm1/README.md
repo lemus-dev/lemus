@@ -90,7 +90,10 @@ The panel works like the M1's own. The keys, lamps, VALUE slider, joystick and L
 the OS, and the 61 keys and your DAW's MIDI go into MIDI IN on channel 1 (the OS's default). MIDI
 OUT comes out as the plugin's MIDI output, and outputs 3 and 4 are two optional mono outputs.
 The panel opens on a close-up of the controls, and WHOLE UNIT shows the whole M1 with the joystick
-and all 61 keys. REAR turns it round so you can reach POWER, which boots it, and the LCD's CONTRAST.
+and all 61 keys. REAR turns it round so you can reach POWER and the LCD's CONTRAST. POWER boots the
+M1 in real time, as the unit does, so the KORG boot screen stays up for about 2 s, with no sound,
+before the Program screen comes up on program 00. Opening the plugin or a session doesn't boot it,
+because the unit is already on.
 
 A saved session keeps the whole unit, so the programs, combinations, songs and global settings
 come back along with the page it was on. Only Korg's own SysEx reaches MIDI IN, so Korg's dumps

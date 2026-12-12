@@ -1,7 +1,7 @@
 // Headless test of the Korg M1's processor: it boots with the factory programs, MIDI plays it,
 // a session keeps the battery RAM, it sleeps with exact zeros and wakes, the same session and MIDI
-// give the same output, and random MIDI leaves it finite and bounded. Needs the ROMs from the
-// private folder.
+// give the same output, POWER boots it in real time (timed; a load is warm), and random MIDI leaves
+// it finite and bounded. Needs the ROMs from the private folder.
 //
 //   korgm1plugintest [--snapshot out.png [--rear | --whole] [--scale S] [--clean]]
 //   korgm1plugintest --save-state PROGRAM FILE   a new unit's state on factory program PROGRAM
@@ -12,6 +12,7 @@
 
 #include <cmath>
 #include <cstdio>
+#include <ctime>
 #include <random>
 
 namespace {
@@ -99,6 +100,58 @@ bool allZero(const juce::AudioBuffer<float> &b, int from, int to)
 std::vector<std::pair<int, juce::MidiMessage>> note(double at, double len, int key, int vel = 100)
 {
 	return {{int(at * kRate), juce::MidiMessage::noteOn(1, key, juce::uint8(vel))}, {int((at + len) * kRate), juce::MidiMessage::noteOff(1, key)}};
+}
+
+bool lit(const std::string &line)
+{
+	return line.find_first_not_of(" #") != std::string::npos;   // '#': a custom character, blank at reset
+}
+
+// This thread's CPU time: a block's own work, whatever else the machine runs.
+double threadSeconds()
+{
+	timespec ts{};
+	clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
+	return double(ts.tv_sec) + 1e-9 * double(ts.tv_nsec);
+}
+
+// POWER on, then the OS's start-up in real time, as the audio thread runs it, a block at a time for
+// 4 s, with a C4 coming in every 0.25 s (held 0.2 s) all along: when the LCD first shows text, when
+// line 1 first shows `program`, when a note is first heard (over -60 dBFS) and the output's peak
+// before that, and the slowest block's CPU time against its time.
+struct PowerOn {
+	double shown = -1, program = -1, sound = -1;   // seconds after POWER on
+	float peak = 0;                                // the output's, before a note is heard
+	double worst = 0;                              // the slowest block's CPU time, a share of its time
+};
+PowerOn powerOn(KorgM1Processor &p, const char *program)
+{
+	PowerOn r;
+	p.setPower(true);
+	const double block = double(kBlock) / kRate;
+	const int every = int(0.25 / block + 0.5), held = int(0.2 / block + 0.5);
+	for (int b = 0; b < int(4.0 / block); ++b) {
+		std::vector<std::pair<int, juce::MidiMessage>> ev;
+		if (b % every == 0)
+			ev.push_back({0, juce::MidiMessage::noteOn(1, 60, juce::uint8(100))});
+		else if (b % every == held)
+			ev.push_back({0, juce::MidiMessage::noteOff(1, 60)});
+		const double t0 = threadSeconds();
+		const auto out = run(p, block, ev);
+		r.worst = std::max(r.worst, (threadSeconds() - t0) / block);
+		const double t = (b + 1) * block;
+		const float pk = std::max(out.getMagnitude(0, 0, kBlock), out.getMagnitude(1, 0, kBlock));
+		if (r.sound < 0 && pk > 0.001f)
+			r.sound = t;
+		if (r.sound < 0)
+			r.peak = std::max(r.peak, pk);
+		if (r.shown < 0 && (lit(p.lcdLine(0)) || lit(p.lcdLine(1))))
+			r.shown = t;
+		if (r.program < 0 && p.lcdLine(0).find(program) != std::string::npos)
+			r.program = t;
+	}
+	run(p, 0.3, {{0, juce::MidiMessage::noteOff(1, 60)}});
+	return r;
 }
 
 } // namespace
@@ -305,11 +358,21 @@ int main(int argc, char **argv)
 		auto b = make();
 		b->setStateInformation(state.getData(), int(state.getSize()));
 		check(!b->powered(), "a session keeps it off");
-		a->setPower(true);
-		run(*a, 0.5);
+		// on: the OS starts up in real time, as on the unit (a plugin load is warm instead)
+		const auto up = powerOn(*a, "I00");
+		std::printf("    after POWER on: the boot screen %.3f s, the Program screen %.3f s, a note first heard %.3f s; before the note the output %s; the slowest block %.0f %% of its time\n",
+		            up.shown, up.program, up.sound, up.peak == 0.0f ? "is exact zeros" : ("peaks at " + juce::String(20 * std::log10(up.peak), 1) + " dBFS").toRawUTF8(), 100 * up.worst);
+		check(up.shown >= 0 && up.shown < 0.5 && up.program > 1.0 && up.program < 3.0,
+		      "on: it boots in real time, the boot screen (KORG Music Workstation M1), then the Program screen");
+		check(up.sound > 1.0 && up.peak == 0.0f && std::abs(up.sound - up.program) < 0.1,
+		      "silent through the start-up (exact zeros), though notes come in all along; the first heard as the Program screen comes up");
 		const auto on = run(*a, 2.0, note(0.1, 0.5, 60));
-		check(a->powered() && peakDb(on, 0, on.getNumSamples()) > -40, "on: it boots and plays");
+		check(a->powered() && peakDb(on, 0, on.getNumSamples()) > -40, "then it plays");
 		check(a->lcdLine(0).find("I00") != std::string::npos, "and comes up on program 00, as at a power-on");
+		auto w = make();
+		run(*w, double(kBlock) / kRate);
+		std::printf("    a new instance's first block: [%s]\n", w->lcdLine(0).c_str());
+		check(w->lcdLine(0).find("PROG  I00") != std::string::npos, "a plugin load is warm: the Program screen in its first block");
 	}
 	std::printf("\nWithout the preload\n");
 	{

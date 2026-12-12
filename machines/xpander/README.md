@@ -120,7 +120,10 @@ What works:
 - TUNE, both its pages and TUNE ALL, against the model: the corrections are stored in the battery
   RAM as on the unit.
 - MEMORY PROTECT on the rear: with it on, RAM 0 and 1 (U2, U3) can't be written, as on the unit.
-- POWER on the rear: off, it is silent with the RAM kept; on, it boots from that RAM.
+- POWER on the rear: off, it is silent with the RAM kept. On, it boots from that RAM in real time,
+  as the unit does, so the displays stay dark and it stays silent for about 2 s before the patch
+  page comes up. Hold CLEAR as you switch it on and the firmware asks RESET MEMORY?, as in the
+  service manual. Opening the plugin or a session doesn't boot it, because the unit is already on.
 - The six VOICE outputs as extra plugin outputs.
 - Sleep: a voice whose VCA is shut and whose output has stayed under -120 dB (re 10 V) for 100 ms
   stops its oscillators and filter. With every voice asleep the outputs are exact zeros. A rising

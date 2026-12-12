@@ -1,6 +1,7 @@
 // Headless test of the QuadraVerb GT's processor: it boots with the factory programs, the effects
-// sound, the session keeps the RAM, the unit sleeps with exact zeros and wakes, POWER, and the
-// same input gives the same output; an offline render waits for the boot, the latency is the
+// sound, the session keeps the RAM, the unit sleeps with exact zeros and wakes, POWER (a boot in
+// real time, silent meanwhile; keys held through it; a load still boots ahead), and the same input
+// gives the same output; an offline render waits for the boot, the latency is the
 // host's rate's, NaN input passes as silence, a save with no audio running is quick, and a
 // decimal-comma locale changes nothing. Needs the ROM from the private folder (QVGT_ROM).
 #include "HardwareView.h"
@@ -12,10 +13,12 @@
 #include <clocale>
 #include <cmath>
 #include <cstdio>
+#include <cstdlib>
 #include <cstring>
 #include <limits>
 #include <string>
 #include <thread>
+#include <vector>
 
 namespace {
 
@@ -118,6 +121,48 @@ juce::String lcd(const QVGTProcessor &p, int line)
 	for (int i = 0; i < 16; ++i)
 		s += juce::String::charToString(juce::juce_wchar(d.text[line][i] >= 0x20 && d.text[line][i] < 0x7f ? d.text[line][i] : '#'));
 	return s;
+}
+
+float dbfs(float v) { return 20 * std::log10(v + 1e-30f); }
+
+// POWER on, then the boot in real time, as the audio thread runs it, on `in` (looped; silence when
+// empty), for at most 5 s: when the LCD first shows the firmware's banner (ALESIS, QUADRAVERB GT), and
+// when it shows `until` (after the banner, if `afterBanner`). Returns the seconds each took (-1:
+// never), and the output's peak until 0.2 s before `until` (the DSP's program starts sounding a
+// moment before the LCD names it). QVGT_POWER_TRACE prints the screens as they change.
+struct PowerOn {
+	double banner = -1, seconds = -1;
+	float peak = 0; // the output's while it boots
+};
+PowerOn powerOn(QVGTProcessor &x, const juce::String &until, bool afterBanner, const juce::AudioBuffer<float> &in = {})
+{
+	x.setPowered(true);
+	x.waitForBoot();
+	PowerOn r;
+	juce::String last;
+	std::vector<float> peaks;
+	for (int n = 0; n < int(kRate * 5); n += kBlock) {
+		auto block = silence(kBlock);
+		for (int ch = 0; ch < 2 && in.getNumSamples() > 0; ++ch)
+			for (int i = 0; i < kBlock; ++i)
+				block.setSample(ch, i, in.getSample(ch, (n + i) % in.getNumSamples()));
+		const auto out = run(x, block);
+		peaks.push_back(out.getMagnitude(0, kBlock));
+		const auto shown = lcd(x, 0) + "|" + lcd(x, 1);
+		if (shown != last && std::getenv("QVGT_POWER_TRACE") != nullptr)
+			std::printf("    %6.3f s |%s|\n", double(n + kBlock) / kRate, shown.toRawUTF8());
+		last = shown;
+		if (r.banner < 0 && shown.contains("ALESIS") && shown.contains("QUADRAVERB"))
+			r.banner = double(n + kBlock) / kRate;
+		if (shown.contains(until) && (!afterBanner || r.banner >= 0)) {
+			r.seconds = double(n + kBlock) / kRate;
+			break;
+		}
+	}
+	const int quiet = int(peaks.size()) - int(0.2 * kRate / kBlock);
+	for (int k = 0; k < quiet; ++k)
+		r.peak = std::max(r.peak, peaks[size_t(k)]);
+	return r;
 }
 
 } // namespace
@@ -405,18 +450,59 @@ int main(int argc, char **argv)
 	}
 
 	std::printf("Power\n");
+	const auto beforeOff = lcd(b, 0) + "|" + lcd(b, 1);
 	b.setPowered(false);
 	const auto off = run(b, in);
 	check(off.getMagnitude(0, off.getNumSamples()) == 0.0f, "POWER off: silent");
-	b.setPowered(true);
-	b.waitForBoot();
-	b.prepareToPlay(kRate, kBlock);
-	run(b, silence(kBlock * 10));
-	check(b.booted() && lcd(b, 1).contains("GUITARBYALESIS"), "POWER on: boots from the RAM the battery kept");
+	// a power-on is the firmware's own boot in real time, not the load's warm one (it used to come
+	// back at once): the banner, then the program from the battery RAM, the output silent meanwhile
+	const auto on = powerOn(b, beforeOff, true);
+	const auto onLcd = lcd(b, 0) + "|" + lcd(b, 1);
+	std::printf("    the banner %.2f s after POWER on, the program %.2f s; the output meanwhile peaks at %.1f dBFS\n", on.banner, on.seconds, dbfs(on.peak));
+	std::printf("    LCD |%s|\n", onLcd.toRawUTF8());
+	check(b.booted() && on.banner > 0.05 && on.banner < 0.3 && on.seconds > 2.6 && on.seconds < 3.1 && on.peak < 0.0001f,
+	      "POWER on boots in real time: the banner, then the program about 2.8 s in, the output under -80 dBFS meanwhile");
+	check(onLcd == beforeOff && lcd(b, 1).contains("GUITARBYALESIS"), "POWER on: boots from the RAM the battery kept");
+	b.setPowered(false);
+	const auto playing = powerOn(b, beforeOff, true, in);
+	std::printf("    with the riff playing through it: the program %.2f s in, the output until then peaks at %.1f dBFS\n", playing.seconds, dbfs(playing.peak));
+	check(playing.seconds > 2.6 && playing.seconds < 3.1 && playing.peak < 0.0001f, "and with the riff playing through it: nothing passes until the program (the dry VCA shut from power-on)");
+	{
+		// a load still boots ahead (a plugin load is not a power-on): the program from the first block
+		QVGTProcessor w(&rom, &font);
+		w.setRateAndBufferSizeDetails(kRate, kBlock);
+		w.setStateInformation(state.getData(), int(state.getSize()));
+		w.waitForBoot();
+		w.prepareToPlay(kRate, kBlock);
+		run(w, silence(kBlock));
+		check(w.booted() && lcd(w, 1).contains("GUITARBYALESIS"), "a session load still boots ahead: the program from the first block");
+		// POWER cycled during a new instance's first boot (no RAM yet): the factory programs ahead,
+		// as the unit leaves the factory, then the boot in real time
+		QVGTProcessor f(&rom, &font);
+		f.setRateAndBufferSizeDetails(kRate, kBlock);
+		f.prepareToPlay(kRate, kBlock);
+		f.setPowered(false);
+		const auto fresh = powerOn(f, "GUITARBYALESIS", true);
+		std::printf("    POWER cycled during the first boot: the banner %.2f s, program 00 %.2f s\n", fresh.banner, fresh.seconds);
+		check(fresh.banner > 0 && fresh.seconds > 2.6 && fresh.seconds < 3.1, "POWER cycled during the first boot: the factory programs, booted in real time");
+	}
+	// The service manual's self-diagnostics (5.0): BYPASS and CONFIG held through the power-on, down
+	// from reset (the firmware reads them before the banner)
+	b.setPowered(false);
+	b.setKey(qvgt::Unit::kKeyBypass, true);
+	b.setKey(qvgt::Unit::kKeyConfig, true);
+	const auto test = powerOn(b, "QUAD DIAGNOSTICS", false);
+	b.setKey(qvgt::Unit::kKeyBypass, false);
+	b.setKey(qvgt::Unit::kKeyConfig, false);
+	std::printf("    holding BYPASS and CONFIG: \"QUAD DIAGNOSTICS\" %.2f s after POWER on\n", test.seconds);
+	check(test.seconds > 0 && test.banner < 0, "POWER on holding BYPASS and CONFIG: the self-diagnostics, no banner");
+	b.setPowered(false);
+	const auto back = powerOn(b, beforeOff, true);
+	check(back.seconds > 0, "keys let go: the next POWER on boots to the program the battery kept");
 
 	std::printf("Offline renders\n");
 	{
-		// A bounce right after loading, a session load or POWER on: the host can wait for the boot
+		// A bounce right after loading or a session load: the host can wait for the boot
 		// (it used to be cleared until the boot was done, about 120 ms of wall time: a short bounce
 		// came out silent). Booted, the output starts at the latency (the hiss alone is nonzero).
 		const auto firstSound = [](const juce::AudioBuffer<float> &o) {
@@ -441,9 +527,14 @@ int main(int argc, char **argv)
 		check(bounce(x, "right after loading"), "a bounce right after loading has the effects from the start (the latency)");
 		x.setStateInformation(state.getData(), int(state.getSize()));
 		check(bounce(x, "right after a session load"), "and right after a session load");
+		// POWER on is a power-on: rendered offline too, the firmware boots in the render's own time
+		// (silent through the banners, then the effects), not ahead
 		x.setPowered(false);
 		x.setPowered(true);
-		check(bounce(x, "right after POWER on"), "and right after POWER on");
+		const auto o = run(x, riff(int(kRate * 4)));
+		const float boot = rmsDb(o, 0, int(kRate * 2.5)), after = rmsDb(o, int(kRate * 3.2), int(kRate * 4));
+		std::printf("    right after POWER on: %.1f dB over the first 2.5 s, %.1f dB 3.2-4 s in\n", boot, after);
+		check(boot < -80 && after > -40, "right after POWER on, the boot in the render's own time: silent, then the effects");
 		QVGTProcessor live(&rom, &font);
 		live.setRateAndBufferSizeDetails(kRate, kBlock);
 		live.prepareToPlay(kRate, kBlock);

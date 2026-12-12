@@ -58,7 +58,8 @@ What works:
 - The firmware boots (banners, program 00), takes MIDI program changes, and runs its programs: EQ,
   pitch, delay, reverb, Leslie, ring modulator, resonators, sampling, as the DSP decode has them.
 - The factory programs on first load; the RAM in the session; the POWER switch (off: silent, the RAM
-  kept; on: a boot from it).
+  kept; on: a boot from it in real time, the program about 2.8 s in, and BYPASS and CONFIG held
+  through it start the self-diagnostics).
 - The preamp at 4 times the DSP's rate on a circuit solver, each stage checked against ngspice
   (`tools/spice/suite.py`); the firmware sets it through its latches as on the unit.
 - The A/D's pre-emphasis and the D/A's sample-and-holds that undo it, the CEM3381 dry path, the

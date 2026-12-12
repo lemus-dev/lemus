@@ -96,14 +96,17 @@ juce::File XpanderProcessor::warmCacheFile() const
 	    .getChildFile(m_patches.empty() ? xpander::kFactoryFile : xpander::kFactoryPatchesFile);
 }
 
-std::unique_ptr<xpander::Machine> XpanderProcessor::newMachine(const std::vector<uint8_t> *ram) const
+std::unique_ptr<xpander::Machine> XpanderProcessor::newMachine(const std::vector<uint8_t> *ram, bool live) const
 {
 	auto m = std::make_unique<xpander::Machine>(m_mainRom.data(), m_voiceRom.data());
 	m->prepare(m_rate);
 	if (ram != nullptr && ram->size() == size_t(kRamSize))
 		std::copy(ram->begin(), ram->end(), m->main().ram().begin());
 	m->main().setMemoryProtect(m_protect.load());
-	xpander::boot(*m);
+	if (live)
+		m->powerOn();
+	else
+		xpander::boot(*m);
 	return m;
 }
 
@@ -193,9 +196,27 @@ void XpanderProcessor::setPowered(bool on)
 	if (on == m_powered.load())
 		return;
 	if (on && m_romOk) {
-		// The firmware starts again from the battery RAM (built here, swapped in by the audio thread).
+		// The firmware starts again from the battery RAM (built here, swapped in by the audio thread),
+		// live, as on the unit: the audio thread runs its start in real time, the displays blank and
+		// the output silent for about 1.9 s, then the patch page. Panel input queued while the unit was
+		// off is dropped, as a unit that is off takes none; keys still held are down from the reset,
+		// for the firmware's power-up combinations (CLEAR: the software reset).
+		{
+			const juce::SpinLock::ScopedLockType l(m_queueLock);
+			auto held = m_held;
+			for (const auto &e : m_queue)
+				if (e.kind == PanelEvent::Switch) {
+					auto &c = held[size_t(e.a & 7)];
+					c = uint8_t(e.down ? (c | 1 << e.b) : (c & ~(1 << e.b)));
+				}
+			m_queue.clear();
+			for (int c = 0; c < 8; ++c)
+				for (int row = 0; row < 8; ++row)
+					if ((held[size_t(c)] >> row) & 1)
+						m_queue.push_back({PanelEvent::Switch, c, row, true});
+		}
 		const auto r = ram();
-		auto next = newMachine(&r);
+		auto next = newMachine(&r, true);
 		const juce::SpinLock::ScopedLockType l(m_swapLock);
 		m_pending = std::move(next);
 	}

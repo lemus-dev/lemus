@@ -1,0 +1,528 @@
+{
+ "source": "104411550_0.jpg (Reverb listing 104411550, a black-faced unit, straight on, 4131 x 3120): scale 8.353 px/mm from the rack ears' slot centres (x 135 and 4020, the EIA-310 465.1 mm spacing), the plate's top left at px (62, 1041); cross-checked against 101332455_0.jpg (keys and LEDs within 0.5 mm). Every value in mm from the plate's top left.",
+ "width": 482.6,
+ "height": 43.6,
+ "colours": {
+  "face": "#1c1c1f",
+  "legend": "#e9e9e6",
+  "blue": "#3b6ccc",
+  "red": "#c2363a",
+  "stripe": "#3d69c4",
+  "key": "#2b2b2e",
+  "key_text": "#efefec",
+  "display": "#0d0707",
+  "display_filter": "#2a0b0b",
+  "led_off": "#5a1210",
+  "screw": "#2a2a2d",
+  "slot": "#0b0b0d",
+  "skirt": "#141416",
+  "rocker": "#121214",
+  "bezel": "#0e0e10"
+ },
+ "slots": {
+  "w": 8.8,
+  "h": 6.6,
+  "centres": [
+   [
+    4.5,
+    5.3
+   ],
+   [
+    8.7,
+    37.0
+   ],
+   [
+    477.4,
+    4.7
+   ],
+   [
+    473.8,
+    36.4
+   ]
+  ]
+ },
+ "screws": {
+  "d": 5.6,
+  "centres": [
+   [
+    29.5,
+    8.3
+   ],
+   [
+    31.1,
+    34.6
+   ],
+   [
+    454.9,
+    8.3
+   ],
+   [
+    452.3,
+    33.4
+   ],
+   [
+    264.9,
+    37.6
+   ]
+  ]
+ },
+ "stripe": {
+  "box": [
+   58.4,
+   1.1,
+   149.7,
+   1.8
+  ]
+ },
+ "logos": [
+  {
+   "place": "maker",
+   "mark": "oberheim",
+   "box": [
+    43.1,
+    2.2,
+    84.2,
+    13.7
+   ]
+  },
+  {
+   "place": "name",
+   "mark": "matrix_1000",
+   "box": [
+    130.2,
+    4.8,
+    78.4,
+    11.8
+   ]
+  }
+ ],
+ "knob": {
+  "param": "volume",
+  "c": [
+   52.1,
+   24.4
+  ],
+  "d": 13.2,
+  "pointer_r": 3.9,
+  "from": -150,
+  "to": 150
+ },
+ "keys": [
+  {
+   "id": "key0",
+   "name": "0",
+   "box": [
+    312.2,
+    9.1,
+    12.6,
+    8.5
+   ],
+   "legend": {
+    "text": "0",
+    "cap": 3.0,
+    "x": 318.5,
+    "y": 13.3
+   }
+  },
+  {
+   "id": "key1",
+   "name": "1",
+   "box": [
+    327.4,
+    9.1,
+    12.3,
+    8.5
+   ],
+   "legend": {
+    "text": "1",
+    "cap": 3.0,
+    "x": 333.5,
+    "y": 13.3
+   }
+  },
+  {
+   "id": "key2",
+   "name": "2",
+   "box": [
+    343.0,
+    9.1,
+    12.1,
+    8.5
+   ],
+   "legend": {
+    "text": "2",
+    "cap": 3.0,
+    "x": 349.1,
+    "y": 13.3
+   }
+  },
+  {
+   "id": "key3",
+   "name": "3",
+   "box": [
+    358.0,
+    9.1,
+    12.0,
+    8.5
+   ],
+   "legend": {
+    "text": "3",
+    "cap": 3.0,
+    "x": 364.0,
+    "y": 13.3
+   }
+  },
+  {
+   "id": "key4",
+   "name": "4",
+   "box": [
+    372.7,
+    9.1,
+    12.2,
+    8.5
+   ],
+   "legend": {
+    "text": "4",
+    "cap": 3.0,
+    "x": 378.8,
+    "y": 13.3
+   }
+  },
+  {
+   "id": "key5",
+   "name": "5",
+   "box": [
+    311.6,
+    24.4,
+    12.3,
+    8.6
+   ],
+   "legend": {
+    "text": "5",
+    "cap": 3.0,
+    "x": 317.8,
+    "y": 28.7
+   }
+  },
+  {
+   "id": "key6",
+   "name": "6",
+   "box": [
+    326.8,
+    24.4,
+    12.3,
+    8.6
+   ],
+   "legend": {
+    "text": "6",
+    "cap": 3.0,
+    "x": 332.9,
+    "y": 28.7
+   }
+  },
+  {
+   "id": "key7",
+   "name": "7",
+   "box": [
+    341.9,
+    24.4,
+    12.0,
+    8.6
+   ],
+   "legend": {
+    "text": "7",
+    "cap": 3.0,
+    "x": 347.9,
+    "y": 28.7
+   }
+  },
+  {
+   "id": "key8",
+   "name": "8",
+   "box": [
+    357.2,
+    24.4,
+    12.0,
+    8.6
+   ],
+   "legend": {
+    "text": "8",
+    "cap": 3.0,
+    "x": 363.2,
+    "y": 28.7
+   }
+  },
+  {
+   "id": "key9",
+   "name": "9",
+   "box": [
+    371.6,
+    24.4,
+    12.2,
+    8.6
+   ],
+   "legend": {
+    "text": "9",
+    "cap": 3.0,
+    "x": 377.7,
+    "y": 28.7
+   }
+  },
+  {
+   "id": "select",
+   "name": "Select",
+   "box": [
+    72.5,
+    24.7,
+    12.8,
+    9.0
+   ]
+  },
+  {
+   "id": "bank",
+   "name": "Bank Lock",
+   "box": [
+    191.5,
+    24.8,
+    12.7,
+    8.9
+   ]
+  },
+  {
+   "id": "plus",
+   "name": "+",
+   "box": [
+    291.9,
+    9.2,
+    12.6,
+    9.2
+   ],
+   "legend": {
+    "text": "+",
+    "cap": 3.0,
+    "x": 298.2,
+    "y": 13.8
+   }
+  },
+  {
+   "id": "minus",
+   "name": "−",
+   "box": [
+    291.5,
+    24.4,
+    12.3,
+    9.0
+   ],
+   "legend": {
+    "text": "−",
+    "cap": 3.0,
+    "x": 297.6,
+    "y": 28.9
+   }
+  },
+  {
+   "id": "enter",
+   "name": "Enter",
+   "box": [
+    271.5,
+    24.4,
+    12.3,
+    9.2
+   ]
+  }
+ ],
+ "leds": [
+  {
+   "name": "Patch",
+   "c": [
+    99.5,
+    29.6
+   ],
+   "d": 2.6
+  },
+  {
+   "name": "Channel",
+   "c": [
+    115.3,
+    29.6
+   ],
+   "d": 2.6
+  },
+  {
+   "name": "Fine Tune",
+   "c": [
+    131.1,
+    29.6
+   ],
+   "d": 2.6
+  },
+  {
+   "name": "Units",
+   "c": [
+    146.7,
+    29.6
+   ],
+   "d": 2.6
+  },
+  {
+   "name": "Data Dump",
+   "c": [
+    162.1,
+    29.6
+   ],
+   "d": 2.6
+  },
+  {
+   "name": "Ext. Funct.",
+   "c": [
+    177.7,
+    29.6
+   ],
+   "d": 2.6
+  }
+ ],
+ "display": {
+  "window": [
+   217.6,
+   11.3,
+   40.5,
+   20.4
+  ],
+  "digits": [
+   [
+    217.9,
+    14.0,
+    11.0,
+    15.0
+   ],
+   [
+    232.3,
+    14.0,
+    11.0,
+    15.0
+   ],
+   [
+    246.8,
+    14.0,
+    11.0,
+    15.0
+   ]
+  ]
+ },
+ "power": {
+  "bezel": [
+   428.3,
+   10.7,
+   16.2,
+   20.4
+  ],
+  "rocker": [
+   433.1,
+   13.6,
+   9.8,
+   14.4
+  ]
+ },
+ "texts": {
+  "legends": [
+   {
+    "text": "Volume",
+    "x": 52.4,
+    "y": 36.6,
+    "cap": 3.3,
+    "colour": "legend"
+   },
+   {
+    "text": "Select",
+    "x": 78.2,
+    "y": 20.6,
+    "cap": 3.5,
+    "colour": "blue"
+   },
+   {
+    "text": "Bank Lock",
+    "x": 201.2,
+    "y": 21.2,
+    "cap": 3.5,
+    "colour": "blue"
+   },
+   {
+    "text": "Enter",
+    "x": 276.5,
+    "y": 20.8,
+    "cap": 3.5,
+    "colour": "blue"
+   },
+   {
+    "text": "Power",
+    "x": 417.9,
+    "y": 20.5,
+    "cap": 3.5,
+    "colour": "red"
+   },
+   {
+    "text": "Patch",
+    "x": 100.9,
+    "y": 21.7,
+    "cap": 2.3,
+    "colour": "legend"
+   },
+   {
+    "text": "Channel",
+    "x": 118.3,
+    "y": 21.7,
+    "cap": 2.3,
+    "colour": "legend"
+   },
+   {
+    "text": "Fine",
+    "x": 131.4,
+    "y": 20.7,
+    "cap": 2.3,
+    "colour": "legend"
+   },
+   {
+    "text": "Tune",
+    "x": 131.4,
+    "y": 25.0,
+    "cap": 2.3,
+    "colour": "legend"
+   },
+   {
+    "text": "Units",
+    "x": 147.6,
+    "y": 21.7,
+    "cap": 2.3,
+    "colour": "legend"
+   },
+   {
+    "text": "Data",
+    "x": 163.8,
+    "y": 20.7,
+    "cap": 2.3,
+    "colour": "legend"
+   },
+   {
+    "text": "Dump",
+    "x": 163.8,
+    "y": 25.0,
+    "cap": 2.3,
+    "colour": "legend"
+   },
+   {
+    "text": "Ext",
+    "x": 178.1,
+    "y": 20.7,
+    "cap": 2.3,
+    "colour": "legend"
+   },
+   {
+    "text": "Funct",
+    "x": 179.3,
+    "y": 25.0,
+    "cap": 2.3,
+    "colour": "legend"
+   }
+  ]
+ }
+}

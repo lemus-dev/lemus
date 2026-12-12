@@ -248,6 +248,21 @@ Waits on data: the RES 62/63 pitch, the input taper, the comparator delay, the R
 
 ## Done
 
+- 2026-12-12, POWER boots in real time (ux): POWER on reused the load's path, which runs the
+  firmware's start (`boot` in core/warm.cpp, 3 s with the voices off) before the unit is handed
+  over, so the unit came back at once on its patch page. POWER now only resets it, and the audio
+  thread runs the start: the displays dark and the output exact zeros for 1.94 s, though notes come
+  in all along, then the first note heard at 1.94 s, a display lit at 1.96 s and the patch page at
+  1.97 s (from the battery RAM). A plugin load and a session reload still boot ahead (a load is not
+  a power-on). Panel input queued while the unit was off is dropped and keys still held are down
+  from the reset, so CLEAR held through POWER on now reaches the firmware's software reset (RESET
+  MEMORY?, service manual p. 36), which the boot ahead had run past. xpanderplugintest checks the
+  times, the silence, CLEAR (answered NO) and that a load shows the patch page in its first block.
+  The paced deadline test can't drive POWER, so the plugin test times the start's blocks: the
+  slowest is 25 % of its time (thread CPU time, 256-sample blocks at 48 kHz). On its own workload
+  the paced test misses none (worst 41.6 % at 128, 36.0 % at 1024). Golden renders
+  `build/xpander-golden-24` and `-24p` exact (the core is unchanged); host test and auval pass.
+  Lesson: time a power cycle against the firmware's own start, not just the screen it ends on.
 - 2026-12-04, behaviour, for the next version: SysEx not Oberheim's (10), nor a universal identity
   request, stays out of the firmware (RULES.md). Logic and GarageBand send about 420 bytes of tuning
   SysEx at each Play; through the UART at MIDI speed it delayed the first note from 12.9 ms to 141.2 ms

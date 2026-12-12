@@ -62,11 +62,18 @@ KorgM1Processor::KorgM1Processor(const juce::MemoryBlock *osLow, const juce::Mem
 	m_machine = newMachine(nullptr);
 }
 
-std::unique_ptr<korgm1::Machine> KorgM1Processor::newMachine(const std::vector<uint8_t> *ram) const
+std::unique_ptr<korgm1::Machine> KorgM1Processor::newMachine(const std::vector<uint8_t> *ram, bool live) const
 {
 	auto m = std::make_unique<korgm1::Machine>(m_os, m_pcm, m_tables);
-	if (ram != nullptr && ram->size() == size_t(kRamSize))
+	const bool kept = ram != nullptr && ram->size() == size_t(kRamSize);
+	if (kept)
 		std::copy(ram->begin(), ram->end(), m->board().ram().begin());
+	if (live && kept)
+	{
+		m->board().powerOn();   // the OS's start-up runs as the audio thread calls process()
+		m->prepare(m_rate);
+		return m;
+	}
 	m->boot();
 	if (ram == nullptr && !m_programs.empty())
 	{
@@ -263,9 +270,11 @@ void KorgM1Processor::setPower(bool on)
 		return;
 	if (on && !m_os.empty())
 	{
-		// a power-on: the OS boots with the battery RAM as it was
+		// a power-on: the OS boots with the battery RAM as it was, live, as on the unit: the audio
+		// thread runs its start-up in real time (the boot screen, then the Program screen), muted
+		// until the first program's effects are in
 		const auto r = ram();
-		auto next = newMachine(r.size() == 0x10000 ? &r : nullptr);
+		auto next = newMachine(r.size() == 0x10000 ? &r : nullptr, true);
 		const juce::SpinLock::ScopedLockType l(m_machineLock);
 		m_machine = std::move(next);
 	}
