@@ -1,0 +1,12 @@
+{
+  "sp12.lemus": {
+    "label": "lemus",
+    "plugin": "em-drums-12",
+    "names": {
+      "mix": "Mix Volume",
+      "metronome": "Metronome Volume",
+      "samplegain": "Sample Gain",
+      "sync": "Sync to Host"
+    }
+  }
+}

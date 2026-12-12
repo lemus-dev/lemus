@@ -1,0 +1,3775 @@
+{
+  "machine": "E-mu SP-12 (1985), top panel",
+  "source": "Measured from used-unit listing photos (800 px). Main photo 94782811-1 (near straight-on from above). Lens distortion (k1 = 0.0097, one radial term about the image centre) and the plane homography were fitted together so that 24 printed straight edges (section outlines) come out straight and square (rms 0.13 mm); the homography maps the faceplate's four corners (the crisper edge, fitted lines rms 0.3 px) to a 465.0 x 360.0 rectangle. Scale anchor: the case width, 19.5 in = 495.3 mm, applied at mid-depth of the case top, which measures as a trapezoid (back 489.1, front 501.5 mm); scale factor 1.00025. Checks: slider and pad pitch 31.79 and 31.86 mm against an assumed 1.25 in (31.75) grid (+0.1 %, +0.3 %); square keys and pads h/w 0.996-1.003 (aspect); a second listing's photo (98569722-0) gives the same case trapezoid within 1.2 mm. Accuracy: +-0.5 mm on spacings within an area, +-1.0 mm on absolute x, +-1.5 mm on absolute y (aspect uncertain to 0.5 %), +-2 mm for 3-D parts (knobs, slider caps, pad tops) and the rear panel +-3-4 mm. Colours: per-channel gains that make the printed white outline neutral, mean of the three units where shown (see colours_method).",
+  "units": "mm",
+  "origin": "Origin: x = the left-most point of the case top (its front-left corner; the top is a trapezoid, so the back-left corner is at x = 5.66), y = the back edge of the case top. x runs left to right, y runs from the back (top of the drawing) down the sloping top toward the front; all distances are along the sloping surface, not a plan view.",
+  "width": 501.54,
+  "height": 393.45,
+  "accuracy": {
+    "spacing_within_area": 0.5,
+    "absolute_x": 1.0,
+    "absolute_y": 1.5,
+    "three_d_parts": 2.0,
+    "rear": 3.5,
+    "text_boxes": 0.4,
+    "colours": "approximate (see colours_method)"
+  },
+  "colours": {
+    "case_grey": "#746e74",
+    "faceplate_cream": "#d9d2c7",
+    "header_band": "#c5bfba",
+    "outline_white": "#f4f4f2",
+    "section_blue": "#465d7b",
+    "legend_white": "#e3e3ee",
+    "legend_dark": "#261402",
+    "rule_red": "#8a393f",
+    "rule_dark": "#3f414c",
+    "key_blue": "#58a4d5",
+    "key_bezel": "#1b1a1c",
+    "red_key": "#dd2739",
+    "play_pad": "#211e1f",
+    "led_red_on": "#eb3036",
+    "led_red_off": "#69151f",
+    "lcd_window": "#47413f",
+    "lcd_wall_light": "#b5b7ca",
+    "lcd_backlight": "#9a9a80",
+    "lcd_ink": "#6e6751",
+    "slider_slot": "#353a3e",
+    "slider_cap": "#26272a",
+    "slider_cap_stripe": "#e3e6ea",
+    "knob": "#29272a",
+    "knob_line": "#f0f0f0",
+    "rear_panel": "#484b54",
+    "rear_plate_blue": "#3c4a62",
+    "fuse_red": "#cd4c4d",
+    "jack_nut": "#c8c8c4",
+    "din_socket": "#1b1a1c"
+  },
+  "colours_method": {
+    "method": "Each photo was white-balanced with per-channel gains that make the printed white box outline neutral; values are sRGB hex. Where three listings (three units) show the part, the value is the mean of the three units; thin prints (legends, rules, LCD ink) come from the sharpest close-up only, because at 800 px they blur into the background.",
+    "case_grey": "mean of 3 units (#a6a7ad, #786f72, #454756 before averaging; strongly lighting-dependent)",
+    "faceplate_cream": "mean of 3 units (#e8ddca, #e1d1c4, #c3c7c7)",
+    "header_band": "mean of 3 units (#bfbcaf, #cdbcb3, #c2c5cb); slightly darker than the faceplate",
+    "outline_white": "white reference (neutral by construction); luminance from the close-ups",
+    "section_blue": "mean of 3 units (#6c7a89, #2c537f, #3a4b6a): photos disagree a lot (exposure/processing)",
+    "legend_white": "close-up 94782811-10 (RECORD/EDIT legend)",
+    "legend_dark": "close-up 91379858-5 (Master Control title), darkest 3 %",
+    "rule_red": "close-up 91379858-5, reddest 20 % of the rule",
+    "rule_dark": "close-up 91379858-5",
+    "key_blue": "median over 7 listings of the lit key tops (the brightest 40 % of the key-blue pixels each: #588cd3, #5f99c9, #5399d0, #73b0dc, #73a4d5, #13cbf2, #4fade3); was the mean of 3 units (#62afec, #0193f7, #046cd3), two of them saturated by their processing. The caps are flat and matte.",
+    "key_bezel": "black switch body around each square cap; from the main photo, not colour-critical",
+    "red_key": "mean of 2 units (#f6484f, #c40523)",
+    "play_pad": "mean of 2 units (#2d2a2a, #141315); the pad top has a soft sheen",
+    "led_red_on": "mean of the lit LEDs in two units (#f26160, #e4000c)",
+    "led_red_off": "mean of unlit LEDs in 3 units",
+    "lcd_backlight": "glass, mean of 3 units; the photos do not show whether the EL backlight was on",
+    "lcd_ink": "close-up 91379858-5, darkest 1 % of the characters; blur-limited, real segments are darker",
+    "slider_cap": "mean of the main photo and close-up 94782811-10",
+    "rear_panel": "mean of 2 units (#525769 from 97955547-4, balanced on its grey backdrop; #3f4040 from 94782811-5, balanced on its white counter): one slate, one near-neutral",
+    "rear_plate_blue": "mean of the same 2 units (#2b4268, #4c525b; the second photo is hazy)",
+    "fuse_red": "97955547-4 (the red square cap), balanced on its backdrop"
+  },
+  "case": {
+    "outline": [[5.66, 0.0], [494.72, 0.0], [501.54, 393.45], [0.0, 393.45]],
+    "outline_order": "back-left, back-right, front-right, front-left",
+    "corner_radius": 6.4,
+    "colour": "case_grey",
+    "width_back": 489.06,
+    "width_front": 501.54,
+    "note": "Measured as a trapezoid (narrower at the back) in two photos from different listings (back/front width ratio 0.975 and 0.976); drawn as measured. Corner radius from the diagonal method, 5.5-8.0 mm per corner."
+  },
+  "faceplate": {
+    "box": [18.01, 20.91, 465.12, 360.09],
+    "corner_radius": 4.7,
+    "colour": "faceplate_cream",
+    "note": "the cream printed overlay; its outer edge is the step from the case grey"
+  },
+  "logos": [
+    {
+      "place": "maker",
+      "mark": "emu",
+      "label": "E-mu logo",
+      "box": [355.85, 361.69, 102.4, 13.8],
+      "note": "ink extent of 'E-mu Systems, Inc.' (incl. the y descender and comma), dark ink on cream, bottom right of the faceplate; 13.8 high from the ink's aspect on two units' photos (7.33-7.45; was 10.38, too short), the bottom edge kept"
+    },
+    {
+      "place": "model",
+      "mark": "sp12",
+      "label": "SP-12 sampling percussion",
+      "box": [36.27, 26.53, 133.03, 16.88],
+      "parts": {
+        "SP-12": [36.27, 26.53, 46.88, 15.0],
+        "sampling percussion": [92.15, 34.81, 77.15, 8.6]
+      },
+      "note": "one print: 'SP-12' (bold, dark grey-blue) and 'sampling percussion' (lower case, same baseline at y 41.53), top left of the faceplate; box = ink extent incl. descenders"
+    }
+  ],
+  "sections": [
+    {
+      "id": "setup",
+      "title": "Set-up",
+      "box": [26.36, 45.98, 85.14, 84.47],
+      "corner_radius": 4.1,
+      "outline": {
+        "colour": "outline_white",
+        "width": 1.1,
+        "note": "white line centred on the box edge"
+      },
+      "header": {
+        "band": {
+          "box": [26.91, 46.53, 84.04, 16.95],
+          "colour": "header_band",
+          "note": "rounded top corners follow the box"
+        },
+        "red_rule": {
+          "y": 60.24,
+          "width": 0.9,
+          "colour": "rule_red",
+          "segments": [[26.71, 33.56], [65.97, 109.58]],
+          "note": "on the title baseline, broken where the title sits"
+        },
+        "dark_rule": {
+          "y": 62.09,
+          "width": 0.5,
+          "colour": "rule_dark",
+          "x": [26.91, 110.95]
+        }
+      },
+      "field": {
+        "box": [26.91, 63.49, 84.04, 66.42],
+        "colour": "section_blue"
+      },
+      "title_text": {
+        "text": "Set-up",
+        "box": [34.56, 52.83, 30.41, 7.4],
+        "anchor": [34.56, 60.24],
+        "align": "left",
+        "baseline": 60.24,
+        "cap_height": 7.4,
+        "font": "serif (Garamond-like, regular weight)",
+        "colour": "legend_dark",
+        "note": "box = ink extent left-right, cap top to baseline; descenders (p, y, g) go below"
+      },
+      "function_list": {
+        "texts": ["setup_fn_11", "setup_fn_12", "setup_fn_13", "setup_fn_14", "setup_fn_15", "setup_fn_16", "setup_fn_17", "setup_fn_18", "setup_fn_19", "setup_fn_20", "setup_fn_21", "setup_fn_22", "setup_fn_23"],
+        "rules": ["setup_rule_11", "setup_rule_12", "setup_rule_13", "setup_rule_14", "setup_rule_15", "setup_rule_16", "setup_rule_17", "setup_rule_18", "setup_rule_19", "setup_rule_20", "setup_rule_21", "setup_rule_22"],
+        "note": "numbers keyed in on the keypad after pressing the section's key"
+      }
+    },
+    {
+      "id": "cassette_disk",
+      "title": "Cassette/Disk",
+      "box": [116.9, 45.98, 91.61, 84.47],
+      "corner_radius": 4.1,
+      "outline": {
+        "colour": "outline_white",
+        "width": 1.1,
+        "note": "white line centred on the box edge"
+      },
+      "header": {
+        "band": {
+          "box": [117.45, 46.53, 90.51, 17.2],
+          "colour": "header_band",
+          "note": "rounded top corners follow the box"
+        },
+        "red_rule": {
+          "y": 60.44,
+          "width": 0.9,
+          "colour": "rule_red",
+          "segments": [[118.0, 124.2], [190.42, 207.27]],
+          "note": "on the title baseline, broken where the title sits"
+        },
+        "dark_rule": {
+          "y": 62.34,
+          "width": 0.5,
+          "colour": "rule_dark",
+          "x": [117.45, 207.96]
+        }
+      },
+      "field": {
+        "box": [117.45, 63.74, 90.51, 66.17],
+        "colour": "section_blue"
+      },
+      "title_text": {
+        "text": "Cassette/Disk",
+        "box": [125.2, 53.03, 64.22, 7.4],
+        "anchor": [125.2, 60.44],
+        "align": "left",
+        "baseline": 60.44,
+        "cap_height": 7.4,
+        "font": "serif (Garamond-like, regular weight)",
+        "colour": "legend_dark",
+        "note": "box = ink extent left-right, cap top to baseline; descenders (p, y, g) go below"
+      },
+      "function_list": {
+        "texts": ["cass_fn_1", "cass_fn_2", "cass_fn_3", "cass_fn_4", "cass_fn_5", "cass_fn_6", "cass_fn_7", "cass_fn_8", "cass_fn_9", "cass_fn_0", "cass_sel_1", "cass_sel_2"],
+        "rules": ["cass_rule_1", "cass_rule_2", "cass_rule_3", "cass_rule_4", "cass_rule_5", "cass_rule_6", "cass_rule_7", "cass_rule_8", "cass_rule_9", "cass_sel_rule", "cass_separator"],
+        "note": "numbers keyed in on the keypad after pressing the section's key"
+      }
+    },
+    {
+      "id": "sync",
+      "title": "Sync",
+      "box": [214.67, 45.98, 39.43, 84.47],
+      "corner_radius": 4.1,
+      "outline": {
+        "colour": "outline_white",
+        "width": 1.1,
+        "note": "white line centred on the box edge"
+      },
+      "header": {
+        "band": {
+          "box": [215.22, 46.53, 38.33, 17.3],
+          "colour": "header_band",
+          "note": "rounded top corners follow the box"
+        },
+        "red_rule": {
+          "y": 60.39,
+          "width": 0.9,
+          "colour": "rule_red",
+          "segments": [[215.92, 220.88], [241.58, 253.53]],
+          "note": "on the title baseline, broken where the title sits"
+        },
+        "dark_rule": {
+          "y": 62.39,
+          "width": 0.5,
+          "colour": "rule_dark",
+          "x": [215.22, 253.55]
+        }
+      },
+      "field": {
+        "box": [215.22, 63.84, 38.33, 66.07],
+        "colour": "section_blue"
+      },
+      "title_text": {
+        "text": "Sync",
+        "box": [221.88, 52.98, 18.7, 7.4],
+        "anchor": [221.88, 60.39],
+        "align": "left",
+        "baseline": 60.39,
+        "cap_height": 7.4,
+        "font": "serif (Garamond-like, regular weight)",
+        "colour": "legend_dark",
+        "note": "box = ink extent left-right, cap top to baseline; descenders (p, y, g) go below"
+      },
+      "function_list": {
+        "texts": ["sync_fn_1", "sync_fn_2", "sync_fn_3", "sync_fn_4"],
+        "rules": ["sync_rule_1", "sync_rule_2", "sync_rule_3"],
+        "note": "numbers keyed in on the keypad after pressing the section's key"
+      }
+    },
+    {
+      "id": "sample",
+      "title": "Sample",
+      "box": [259.55, 45.98, 91.87, 84.47],
+      "corner_radius": 4.1,
+      "outline": {
+        "colour": "outline_white",
+        "width": 1.1,
+        "note": "white line centred on the box edge"
+      },
+      "header": {
+        "band": {
+          "box": [260.1, 46.53, 90.77, 17.0],
+          "colour": "header_band",
+          "note": "rounded top corners follow the box"
+        },
+        "red_rule": {
+          "y": 60.34,
+          "width": 0.9,
+          "colour": "rule_red",
+          "segments": [[260.7, 267.35], [303.36, 348.32]],
+          "note": "on the title baseline, broken where the title sits"
+        },
+        "dark_rule": {
+          "y": 62.04,
+          "width": 0.5,
+          "colour": "rule_dark",
+          "x": [260.1, 350.87]
+        }
+      },
+      "field": {
+        "box": [260.1, 63.54, 90.77, 66.37],
+        "colour": "section_blue"
+      },
+      "title_text": {
+        "text": "Sample",
+        "box": [268.35, 52.93, 34.01, 7.4],
+        "anchor": [268.35, 60.34],
+        "align": "left",
+        "baseline": 60.34,
+        "cap_height": 7.4,
+        "font": "serif (Garamond-like, regular weight)",
+        "colour": "legend_dark",
+        "note": "box = ink extent left-right, cap top to baseline; descenders (p, y, g) go below"
+      },
+      "function_list": {
+        "texts": ["sample_fn_1", "sample_fn_2", "sample_fn_3", "sample_fn_4", "sample_fn_5", "sample_fn_6", "sample_fn_7", "sample_fn_9"],
+        "rules": ["sample_rule_1", "sample_rule_2", "sample_rule_3", "sample_rule_4"],
+        "note": "numbers keyed in on the keypad after pressing the section's key"
+      }
+    },
+    {
+      "id": "master_control",
+      "title": "Master Control",
+      "box": [356.58, 45.37, 118.19, 245.47],
+      "corner_radius": 4.1,
+      "outline": {
+        "colour": "outline_white",
+        "width": 1.1,
+        "note": "white line centred on the box edge"
+      },
+      "header": {
+        "band": {
+          "box": [357.13, 45.92, 117.09, 16.85],
+          "colour": "header_band",
+          "note": "rounded top corners follow the box"
+        },
+        "red_rule": {
+          "y": 59.58,
+          "width": 0.9,
+          "colour": "rule_red",
+          "segments": [[357.68, 364.28], [439.9, 471.96]],
+          "note": "on the title baseline, broken where the title sits"
+        },
+        "dark_rule": {
+          "y": 61.33,
+          "width": 0.5,
+          "colour": "rule_dark",
+          "x": [357.13, 474.22]
+        }
+      },
+      "field": {
+        "box": [357.13, 62.78, 117.09, 227.52],
+        "colour": "section_blue"
+      },
+      "title_text": {
+        "text": "Master Control",
+        "box": [365.28, 52.17, 73.62, 7.4],
+        "anchor": [365.28, 59.58],
+        "align": "left",
+        "baseline": 59.58,
+        "cap_height": 7.4,
+        "font": "serif (Garamond-like, regular weight)",
+        "colour": "legend_dark",
+        "note": "box = ink extent left-right, cap top to baseline; descenders (p, y, g) go below"
+      }
+    },
+    {
+      "id": "programming",
+      "title": "Programming",
+      "box": [26.56, 135.85, 324.63, 55.58],
+      "corner_radius": 4.1,
+      "outline": {
+        "colour": "outline_white",
+        "width": 1.1,
+        "note": "white line centred on the box edge"
+      },
+      "header": {
+        "band": {
+          "box": [27.11, 136.4, 323.53, 16.43],
+          "colour": "header_band",
+          "note": "rounded top corners follow the box"
+        },
+        "red_rule": {
+          "y": 149.31,
+          "width": 0.9,
+          "colour": "rule_red",
+          "segments": [[28.94, 33.96], [99.87, 349.59]],
+          "note": "on the title baseline, broken where the title sits"
+        },
+        "dark_rule": {
+          "y": 151.16,
+          "width": 0.5,
+          "colour": "rule_dark",
+          "x": [27.11, 350.64]
+        }
+      },
+      "field": {
+        "box": [27.11, 152.84, 323.53, 38.05],
+        "colour": "section_blue"
+      },
+      "title_text": {
+        "text": "Programming",
+        "box": [34.96, 141.91, 63.92, 7.4],
+        "anchor": [34.96, 149.31],
+        "align": "left",
+        "baseline": 149.31,
+        "cap_height": 7.4,
+        "font": "serif (Garamond-like, regular weight)",
+        "colour": "legend_dark",
+        "note": "box = ink extent left-right, cap top to baseline; descenders (p, y, g) go below"
+      }
+    },
+    {
+      "id": "performance",
+      "title": "Performance",
+      "box": [26.65, 197.01, 448.27, 163.17],
+      "corner_radius": 4.1,
+      "outline": {
+        "colour": "outline_white",
+        "width": 1.1,
+        "note": "white line centred on the box edge"
+      },
+      "header": {
+        "band": {
+          "box": [27.2, 197.56, 323.73, 15.75],
+          "colour": "header_band",
+          "note": "rounded top corners follow the box"
+        },
+        "red_rule": {
+          "y": 209.91,
+          "width": 0.9,
+          "colour": "rule_red",
+          "segments": [[27.28, 33.95], [97.16, 350.86]],
+          "note": "on the title baseline, broken where the title sits"
+        },
+        "dark_rule": {
+          "y": 211.86,
+          "width": 0.5,
+          "colour": "rule_dark",
+          "x": [27.2, 350.93]
+        }
+      },
+      "field": {
+        "polygon": [[27.2, 213.31], [350.93, 213.31], [350.93, 297.2], [474.37, 297.2], [474.37, 359.63], [27.2, 359.63]],
+        "colour": "section_blue"
+      },
+      "title_text": {
+        "text": "Performance",
+        "box": [34.95, 202.51, 61.22, 7.4],
+        "anchor": [34.95, 209.91],
+        "align": "left",
+        "baseline": 209.91,
+        "cap_height": 7.4,
+        "font": "serif (Garamond-like, regular weight)",
+        "colour": "legend_dark",
+        "note": "box = ink extent left-right, cap top to baseline; descenders (p, y, g) go below"
+      },
+      "outline_polygon": [[26.65, 197.01], [351.48, 197.01], [351.48, 296.65], [474.92, 296.65], [474.92, 360.18], [26.65, 360.18]],
+      "outline_polygon_note": "L shape: convex corners use corner_radius; the inner (concave) corner at [351.48, 296.65] is rounded too, radius not measured (use corner_radius)",
+      "transport_area": {
+        "box": [351.48, 296.65, 123.44, 63.54],
+        "note": "the bottom-right transport area (TAP/REPEAT, RUN/STOP, RECORD/EDIT): the right arm of the Performance outline, no header, no title"
+      }
+    }
+  ],
+  "keys": [
+    {
+      "id": "set_up",
+      "section": "setup",
+      "kind": "blue_square",
+      "box": [42.09, 77.43, 14.37, 14.37],
+      "cap": [44.27, 79.62, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [49.28, 84.62],
+      "label": {
+        "above": [],
+        "below": []
+      },
+      "label_note": "section title 'Set-up'; LED above",
+      "matrix": {
+        "row": 4,
+        "col": 2,
+        "data_bit": "D5",
+        "index": 22,
+        "schematic": "SET-UP",
+        "checked": "firmware v2.6 in sp12run: 'Set-up Function? [11-23]'"
+      },
+      "label_texts": []
+    },
+    {
+      "id": "cass_disk",
+      "section": "cassette_disk",
+      "kind": "blue_square",
+      "box": [132.54, 77.72, 14.37, 14.37],
+      "cap": [134.73, 79.91, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [139.73, 84.91],
+      "label": {
+        "above": [],
+        "below": []
+      },
+      "label_note": "section title 'Cassette/Disk'; LED above",
+      "matrix": {
+        "row": 4,
+        "col": 1,
+        "data_bit": "D6",
+        "index": 21,
+        "schematic": "CASS/DISK",
+        "checked": "firmware v2.6 in sp12run: ' Cassette/Disk [11-39]'"
+      },
+      "label_texts": []
+    },
+    {
+      "id": "sync",
+      "section": "sync",
+      "kind": "blue_square",
+      "box": [226.91, 77.86, 14.37, 14.37],
+      "cap": [229.09, 80.04, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [234.1, 85.04],
+      "label": {
+        "above": [],
+        "below": []
+      },
+      "label_note": "section title 'Sync'; LED above",
+      "matrix": {
+        "row": 4,
+        "col": 0,
+        "data_bit": "D7",
+        "index": 20,
+        "schematic": "SYNC",
+        "checked": "firmware v2.6 in sp12run: 'Sync: Internal'"
+      },
+      "label_texts": []
+    },
+    {
+      "id": "sample",
+      "section": "sample",
+      "kind": "red_square",
+      "box": [273.59, 77.83, 14.37, 14.37],
+      "cap": [275.78, 80.02, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [280.78, 85.02],
+      "label": {
+        "above": [],
+        "below": ["SAMPLE"]
+      },
+      "label_note": "LED above",
+      "matrix": {
+        "row": 5,
+        "col": 4,
+        "data_bit": "D3",
+        "index": 29,
+        "schematic": "SAMPLE",
+        "checked": "firmware v2.6 in sp12run: 'User 1 +00dB' + VU bars"
+      },
+      "label_texts": ["sample_key_label"]
+    },
+    {
+      "id": "tempo",
+      "section": "master_control",
+      "kind": "blue_square",
+      "box": [371.67, 126.09, 14.37, 14.37],
+      "cap": [373.85, 128.28, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [378.85, 133.28],
+      "label": {
+        "above": [],
+        "below": ["TEMPO"]
+      },
+      "matrix": {
+        "row": 5,
+        "col": 3,
+        "data_bit": "D4",
+        "index": 28,
+        "schematic": "TEMPO"
+      },
+      "label_texts": ["tempo_label"]
+    },
+    {
+      "id": "left",
+      "section": "master_control",
+      "kind": "blue_square",
+      "box": [395.57, 125.5, 14.37, 14.37],
+      "cap": [397.75, 127.69, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [402.75, 132.69],
+      "label": {
+        "above": [],
+        "below": ["←"]
+      },
+      "label_note": "printed left arrow",
+      "matrix": {
+        "row": 5,
+        "col": 2,
+        "data_bit": "D5",
+        "index": 27,
+        "schematic": "<",
+        "checked": "firmware v2.6 in sp12run: 'Song 00' (decrements)"
+      },
+      "label_texts": ["left_label"]
+    },
+    {
+      "id": "right",
+      "section": "master_control",
+      "kind": "blue_square",
+      "box": [420.24, 125.38, 14.37, 14.37],
+      "cap": [422.42, 127.56, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [427.42, 132.56],
+      "label": {
+        "above": [],
+        "below": ["→"]
+      },
+      "label_note": "printed right arrow",
+      "matrix": {
+        "row": 5,
+        "col": 1,
+        "data_bit": "D6",
+        "index": 26,
+        "schematic": ">",
+        "checked": "firmware v2.6 in sp12run: 'Song 02' (increments)"
+      },
+      "label_texts": ["right_label"]
+    },
+    {
+      "id": "enter",
+      "section": "master_control",
+      "kind": "blue_square",
+      "box": [444.46, 125.58, 14.37, 14.37],
+      "cap": [446.65, 127.77, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [451.65, 132.77],
+      "label": {
+        "above": [],
+        "below": ["ENTER"]
+      },
+      "matrix": {
+        "row": 5,
+        "col": 0,
+        "data_bit": "D7",
+        "index": 25,
+        "schematic": "ENTER"
+      },
+      "label_texts": ["enter_label"]
+    },
+    {
+      "id": "key_0",
+      "section": "master_control",
+      "kind": "blue_square",
+      "box": [407.91, 265.62, 14.37, 14.37],
+      "cap": [410.1, 267.81, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [415.1, 272.81],
+      "label": {
+        "above": ["0"],
+        "below": []
+      },
+      "matrix": {
+        "row": 7,
+        "col": 0,
+        "data_bit": "D7",
+        "index": 35,
+        "schematic": "ZERO"
+      },
+      "label_texts": ["key_0_digit"]
+    },
+    {
+      "id": "key_1",
+      "section": "master_control",
+      "kind": "blue_square",
+      "box": [386.32, 201.71, 14.37, 14.37],
+      "cap": [388.5, 203.89, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [393.5, 208.9],
+      "label": {
+        "above": ["1"],
+        "below": []
+      },
+      "matrix": {
+        "row": 7,
+        "col": 1,
+        "data_bit": "D6",
+        "index": 36,
+        "schematic": "ONE"
+      },
+      "label_texts": ["key_1_digit"]
+    },
+    {
+      "id": "key_2",
+      "section": "master_control",
+      "kind": "blue_square",
+      "box": [407.65, 201.89, 14.37, 14.37],
+      "cap": [409.83, 204.07, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [414.83, 209.08],
+      "label": {
+        "above": ["2"],
+        "below": []
+      },
+      "matrix": {
+        "row": 7,
+        "col": 2,
+        "data_bit": "D5",
+        "index": 37,
+        "schematic": "TWO"
+      },
+      "label_texts": ["key_2_digit"]
+    },
+    {
+      "id": "key_3",
+      "section": "master_control",
+      "kind": "blue_square",
+      "box": [429.31, 201.68, 14.37, 14.37],
+      "cap": [431.5, 203.86, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [436.5, 208.86],
+      "label": {
+        "above": ["3"],
+        "below": []
+      },
+      "matrix": {
+        "row": 7,
+        "col": 3,
+        "data_bit": "D4",
+        "index": 38,
+        "schematic": "THREE"
+      },
+      "label_texts": ["key_3_digit"]
+    },
+    {
+      "id": "key_4",
+      "section": "master_control",
+      "kind": "blue_square",
+      "box": [386.31, 223.11, 14.37, 14.37],
+      "cap": [388.49, 225.29, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [393.5, 230.29],
+      "label": {
+        "above": ["4"],
+        "below": []
+      },
+      "matrix": {
+        "row": 7,
+        "col": 4,
+        "data_bit": "D3",
+        "index": 39,
+        "schematic": "FOUR"
+      },
+      "label_texts": ["key_4_digit"]
+    },
+    {
+      "id": "key_5",
+      "section": "master_control",
+      "kind": "blue_square",
+      "box": [407.65, 223.03, 14.37, 14.37],
+      "cap": [409.83, 225.22, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [414.83, 230.22],
+      "label": {
+        "above": ["5"],
+        "below": []
+      },
+      "matrix": {
+        "row": 6,
+        "col": 0,
+        "data_bit": "D7",
+        "index": 30,
+        "schematic": "FIVE"
+      },
+      "label_texts": ["key_5_digit"]
+    },
+    {
+      "id": "key_6",
+      "section": "master_control",
+      "kind": "blue_square",
+      "box": [429.08, 222.9, 14.37, 14.37],
+      "cap": [431.27, 225.08, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [436.27, 230.09],
+      "label": {
+        "above": ["6"],
+        "below": []
+      },
+      "matrix": {
+        "row": 6,
+        "col": 1,
+        "data_bit": "D6",
+        "index": 31,
+        "schematic": "SIX"
+      },
+      "label_texts": ["key_6_digit"]
+    },
+    {
+      "id": "key_7",
+      "section": "master_control",
+      "kind": "blue_square",
+      "box": [386.28, 244.39, 14.37, 14.37],
+      "cap": [388.46, 246.58, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [393.47, 251.58],
+      "label": {
+        "above": ["7"],
+        "below": ["NO"]
+      },
+      "matrix": {
+        "row": 6,
+        "col": 2,
+        "data_bit": "D5",
+        "index": 32,
+        "schematic": "SEVEN"
+      },
+      "label_texts": ["key_7_digit", "no_label"]
+    },
+    {
+      "id": "key_8",
+      "section": "master_control",
+      "kind": "blue_square",
+      "box": [408.17, 244.47, 14.37, 14.37],
+      "cap": [410.36, 246.66, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [415.36, 251.66],
+      "label": {
+        "above": ["8"],
+        "below": []
+      },
+      "matrix": {
+        "row": 6,
+        "col": 3,
+        "data_bit": "D4",
+        "index": 33,
+        "schematic": "EIGHT"
+      },
+      "label_texts": ["key_8_digit"]
+    },
+    {
+      "id": "key_9",
+      "section": "master_control",
+      "kind": "blue_square",
+      "box": [429.2, 244.35, 14.37, 14.37],
+      "cap": [431.38, 246.53, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [436.38, 251.54],
+      "label": {
+        "above": ["9"],
+        "below": ["YES"]
+      },
+      "matrix": {
+        "row": 6,
+        "col": 4,
+        "data_bit": "D3",
+        "index": 34,
+        "schematic": "NINE"
+      },
+      "label_texts": ["key_9_digit", "yes_label"]
+    },
+    {
+      "id": "song_segment",
+      "section": "programming",
+      "kind": "blue_square",
+      "box": [42.36, 162.4, 14.37, 14.37],
+      "cap": [44.54, 164.59, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [49.54, 169.59],
+      "label": {
+        "above": [],
+        "below": []
+      },
+      "label_note": "LEDs SONG (upper) and SEGMENT (lower) to its right",
+      "matrix": {
+        "row": 4,
+        "col": 3,
+        "data_bit": "D4",
+        "index": 23,
+        "schematic": "SONG/SEG",
+        "checked": "firmware v2.6 in sp12run: toggles 'Song 01' / 'Seg 01'"
+      },
+      "label_texts": []
+    },
+    {
+      "id": "prog_trigger",
+      "section": "programming",
+      "kind": "blue_square",
+      "box": [95.68, 161.98, 14.37, 14.37],
+      "cap": [97.86, 164.16, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [102.86, 169.16],
+      "label": {
+        "above": ["TRIGGER"],
+        "below": ["METRONOME"]
+      },
+      "modes": {
+        "song": "TRIGGER",
+        "segment": "METRONOME"
+      },
+      "matrix": {
+        "row": 3,
+        "col": 1,
+        "data_bit": "D6",
+        "index": 16,
+        "schematic": "METRO",
+        "checked": "firmware v2.6 in sp12run: segment mode: 'Metronome: 1/4'"
+      },
+      "label_texts": ["prog_trigger_above_0", "prog_trigger_below_0"]
+    },
+    {
+      "id": "prog_repeat",
+      "section": "programming",
+      "kind": "blue_square",
+      "box": [127.48, 162.43, 14.37, 14.37],
+      "cap": [129.66, 164.62, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [134.67, 169.62],
+      "label": {
+        "above": ["REPEAT"],
+        "below": ["SWING"]
+      },
+      "modes": {
+        "song": "REPEAT",
+        "segment": "SWING"
+      },
+      "matrix": {
+        "row": 3,
+        "col": 2,
+        "data_bit": "D5",
+        "index": 17,
+        "schematic": "REP START",
+        "checked": "firmware v2.6 in sp12run: segment mode: '   Swing: 50%'"
+      },
+      "label_texts": ["prog_repeat_above_0", "prog_repeat_below_0"]
+    },
+    {
+      "id": "prog_subsong",
+      "section": "programming",
+      "kind": "blue_square",
+      "box": [159.36, 162.27, 14.37, 14.37],
+      "cap": [161.55, 164.45, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [166.55, 169.46],
+      "label": {
+        "above": ["SUBSONG"],
+        "below": ["COPY"]
+      },
+      "modes": {
+        "song": "SUBSONG",
+        "segment": "COPY"
+      },
+      "matrix": {
+        "row": 3,
+        "col": 3,
+        "data_bit": "D4",
+        "index": 18,
+        "schematic": "REP END",
+        "checked": "firmware v2.6 in sp12run: segment mode: 'Copy From Seg'"
+      },
+      "label_texts": ["prog_subsong_above_0", "prog_subsong_below_0"]
+    },
+    {
+      "id": "prog_end",
+      "section": "programming",
+      "kind": "blue_square",
+      "box": [191.29, 162.28, 14.37, 14.37],
+      "cap": [193.47, 164.47, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [198.48, 169.47],
+      "label": {
+        "above": ["END"],
+        "below": ["TIME", "SIGNATURE"]
+      },
+      "modes": {
+        "song": "END",
+        "segment": "TIME SIGNATURE"
+      },
+      "matrix": {
+        "row": 3,
+        "col": 4,
+        "data_bit": "D3",
+        "index": 19,
+        "schematic": "END",
+        "checked": "firmware v2.6 in sp12run: segment mode: ' Time Signature / 04/4'"
+      },
+      "label_texts": ["prog_end_above_0", "prog_end_below_0", "prog_end_below_1"]
+    },
+    {
+      "id": "prog_insert",
+      "section": "programming",
+      "kind": "blue_square",
+      "box": [222.91, 162.1, 14.37, 14.37],
+      "cap": [225.09, 164.29, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [230.1, 169.29],
+      "label": {
+        "above": ["INSERT"],
+        "below": ["SEGMENT", "LENGTH"]
+      },
+      "modes": {
+        "song": "INSERT",
+        "segment": "SEGMENT LENGTH"
+      },
+      "matrix": {
+        "row": 2,
+        "col": 0,
+        "data_bit": "D7",
+        "index": 10,
+        "schematic": "INSERT",
+        "checked": "firmware v2.6 in sp12run: segment mode: 'Segment Length: / 02 Bars 00 Beats'"
+      },
+      "label_texts": ["prog_insert_above_0", "prog_insert_below_0", "prog_insert_below_1"]
+    },
+    {
+      "id": "prog_delete",
+      "section": "programming",
+      "kind": "blue_square",
+      "box": [255.04, 162.14, 14.37, 14.37],
+      "cap": [257.22, 164.33, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [262.22, 169.33],
+      "label": {
+        "above": ["DELETE"],
+        "below": ["ERASE"]
+      },
+      "modes": {
+        "song": "DELETE",
+        "segment": "ERASE"
+      },
+      "matrix": {
+        "row": 2,
+        "col": 1,
+        "data_bit": "D6",
+        "index": 11,
+        "schematic": "DELETE",
+        "checked": "firmware v2.6 in sp12run: segment mode: '... sound or segment' (erase)"
+      },
+      "label_texts": ["prog_delete_above_0", "prog_delete_below_0"]
+    },
+    {
+      "id": "prog_tempo_change",
+      "section": "programming",
+      "kind": "blue_square",
+      "box": [286.74, 162.26, 14.37, 14.37],
+      "cap": [288.92, 164.44, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [293.92, 169.44],
+      "label": {
+        "above": ["TEMPO", "CHANGE"],
+        "below": ["AUTO", "CORRECT"]
+      },
+      "modes": {
+        "song": "TEMPO CHANGE",
+        "segment": "AUTO CORRECT"
+      },
+      "matrix": {
+        "row": 2,
+        "col": 2,
+        "data_bit": "D5",
+        "index": 12,
+        "schematic": "TEMPO",
+        "checked": "firmware v2.6 in sp12run: segment mode: '  Autocorrect: / 1/8'"
+      },
+      "label_texts": [
+        "prog_tempo_change_above_0",
+        "prog_tempo_change_above_1",
+        "prog_tempo_change_below_0",
+        "prog_tempo_change_below_1"
+      ]
+    },
+    {
+      "id": "prog_mix_change",
+      "section": "programming",
+      "kind": "blue_square",
+      "box": [318.42, 161.8, 14.37, 14.37],
+      "cap": [320.6, 163.99, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [325.6, 168.99],
+      "label": {
+        "above": ["MIX", "CHANGE"],
+        "below": ["STEP", "PROGRAM"]
+      },
+      "modes": {
+        "song": "MIX CHANGE",
+        "segment": "STEP PROGRAM"
+      },
+      "matrix": {
+        "row": 2,
+        "col": 3,
+        "data_bit": "D4",
+        "index": 13,
+        "schematic": "MIX",
+        "checked": "firmware v2.6 in sp12run: segment mode: step program 'Ms01 Bt01  1/8'"
+      },
+      "label_texts": ["prog_mix_change_above_0", "prog_mix_change_above_1", "prog_mix_change_below_0", "prog_mix_change_below_1"]
+    },
+    {
+      "id": "slider_function",
+      "section": "performance",
+      "kind": "blue_square",
+      "box": [42.51, 245.12, 14.37, 14.37],
+      "cap": [44.7, 247.31, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [49.7, 252.31],
+      "label": {
+        "above": [],
+        "below": []
+      },
+      "label_note": "LEDs TUNE/DECAY, MIX, MULTI MODE to its right",
+      "matrix": {
+        "row": 4,
+        "col": 4,
+        "data_bit": "D3",
+        "index": 24,
+        "schematic": "TUNE/LEVEL",
+        "checked": "firmware v2.6 in sp12run: 1st press slider bar display + TUNE/DECAY LED, 2nd MIX LED, 3rd back"
+      },
+      "label_texts": []
+    },
+    {
+      "id": "bank_select",
+      "section": "performance",
+      "kind": "blue_square",
+      "box": [42.66, 319.67, 14.37, 14.37],
+      "cap": [44.84, 321.85, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [49.85, 326.85],
+      "label": {
+        "above": [],
+        "below": []
+      },
+      "label_note": "LEDs 4, 3, (SELECT), 2, 1 to its right",
+      "matrix": {
+        "row": 3,
+        "col": 0,
+        "data_bit": "D7",
+        "index": 15,
+        "schematic": "SND SEL",
+        "checked": "firmware v2.6 in sp12run: steps the SELECT LEDs 1-2-3-4"
+      },
+      "label_texts": []
+    },
+    {
+      "id": "play_1",
+      "section": "performance",
+      "kind": "play_pad",
+      "box": [92.81, 316.47, 20.56, 20.56],
+      "cap": [95.83, 319.49, 14.5, 14.5],
+      "cap_note": "black square pad; outer = base, cap = flat top face (bevelled sides between)",
+      "centre": [103.08, 326.75],
+      "label": {
+        "above": ["USER 1", "HIHAT 1"],
+        "below": ["TOM 1", "BASS 1"]
+      },
+      "sounds_by_bank": {
+        "4": "USER 1",
+        "3": "HIHAT 1",
+        "2": "TOM 1",
+        "1": "BASS 1"
+      },
+      "matrix": {
+        "row": 0,
+        "col": 0,
+        "data_bit": "D7",
+        "index": 0,
+        "schematic": "PLAY 1"
+      },
+      "label_texts": ["play_1_above_0", "play_1_above_1", "play_1_below_0", "play_1_below_1"]
+    },
+    {
+      "id": "play_2",
+      "section": "performance",
+      "kind": "play_pad",
+      "box": [124.73, 316.39, 20.56, 20.56],
+      "cap": [127.76, 319.41, 14.5, 14.5],
+      "cap_note": "black square pad; outer = base, cap = flat top face (bevelled sides between)",
+      "centre": [135.01, 326.67],
+      "label": {
+        "above": ["USER 2", "HIHAT 2"],
+        "below": ["TOM 2", "BASS 2"]
+      },
+      "sounds_by_bank": {
+        "4": "USER 2",
+        "3": "HIHAT 2",
+        "2": "TOM 2",
+        "1": "BASS 2"
+      },
+      "matrix": {
+        "row": 0,
+        "col": 1,
+        "data_bit": "D6",
+        "index": 1,
+        "schematic": "PLAY 2"
+      },
+      "label_texts": ["play_2_above_0", "play_2_above_1", "play_2_below_0", "play_2_below_1"]
+    },
+    {
+      "id": "play_3",
+      "section": "performance",
+      "kind": "play_pad",
+      "box": [156.7, 316.36, 20.56, 20.56],
+      "cap": [159.73, 319.38, 14.5, 14.5],
+      "cap_note": "black square pad; outer = base, cap = flat top face (bevelled sides between)",
+      "centre": [166.98, 326.64],
+      "label": {
+        "above": ["USER 3", "HIHAT 3"],
+        "below": ["TOM 3", "SNARE 1"]
+      },
+      "sounds_by_bank": {
+        "4": "USER 3",
+        "3": "HIHAT 3",
+        "2": "TOM 3",
+        "1": "SNARE 1"
+      },
+      "matrix": {
+        "row": 0,
+        "col": 2,
+        "data_bit": "D5",
+        "index": 2,
+        "schematic": "PLAY 3"
+      },
+      "label_texts": ["play_3_above_0", "play_3_above_1", "play_3_below_0", "play_3_below_1"]
+    },
+    {
+      "id": "play_4",
+      "section": "performance",
+      "kind": "play_pad",
+      "box": [188.43, 316.33, 20.56, 20.56],
+      "cap": [191.46, 319.36, 14.5, 14.5],
+      "cap_note": "black square pad; outer = base, cap = flat top face (bevelled sides between)",
+      "centre": [198.71, 326.61],
+      "label": {
+        "above": ["USER 4", "CLAPS 1"],
+        "below": ["TOM 4", "SNARE 2"]
+      },
+      "sounds_by_bank": {
+        "4": "USER 4",
+        "3": "CLAPS 1",
+        "2": "TOM 4",
+        "1": "SNARE 2"
+      },
+      "matrix": {
+        "row": 0,
+        "col": 3,
+        "data_bit": "D4",
+        "index": 3,
+        "schematic": "PLAY 4"
+      },
+      "label_texts": ["play_4_above_0", "play_4_above_1", "play_4_below_0", "play_4_below_1"]
+    },
+    {
+      "id": "play_5",
+      "section": "performance",
+      "kind": "play_pad",
+      "box": [220.44, 316.29, 20.56, 20.56],
+      "cap": [223.47, 319.32, 14.5, 14.5],
+      "cap_note": "black square pad; outer = base, cap = flat top face (bevelled sides between)",
+      "centre": [230.72, 326.57],
+      "label": {
+        "above": ["USER 5", "CLAPS 2"],
+        "below": ["EL TOM 1", "EL SNARE 1"]
+      },
+      "sounds_by_bank": {
+        "4": "USER 5",
+        "3": "CLAPS 2",
+        "2": "EL TOM 1",
+        "1": "EL SNARE 1"
+      },
+      "matrix": {
+        "row": 0,
+        "col": 4,
+        "data_bit": "D3",
+        "index": 4,
+        "schematic": "PLAY 5"
+      },
+      "label_texts": ["play_5_above_0", "play_5_above_1", "play_5_below_0", "play_5_below_1"]
+    },
+    {
+      "id": "play_6",
+      "section": "performance",
+      "kind": "play_pad",
+      "box": [252.09, 316.31, 20.56, 20.56],
+      "cap": [255.12, 319.34, 14.5, 14.5],
+      "cap_note": "black square pad; outer = base, cap = flat top face (bevelled sides between)",
+      "centre": [262.37, 326.59],
+      "label": {
+        "above": ["USER 6", "RIDE 1"],
+        "below": ["EL TOM 2", "EL SNARE 2"]
+      },
+      "sounds_by_bank": {
+        "4": "USER 6",
+        "3": "RIDE 1",
+        "2": "EL TOM 2",
+        "1": "EL SNARE 2"
+      },
+      "matrix": {
+        "row": 1,
+        "col": 0,
+        "data_bit": "D7",
+        "index": 5,
+        "schematic": "PLAY 6"
+      },
+      "label_texts": ["play_6_above_0", "play_6_above_1", "play_6_below_0", "play_6_below_1"]
+    },
+    {
+      "id": "play_7",
+      "section": "performance",
+      "kind": "play_pad",
+      "box": [283.96, 316.15, 20.56, 20.56],
+      "cap": [286.99, 319.18, 14.5, 14.5],
+      "cap_note": "black square pad; outer = base, cap = flat top face (bevelled sides between)",
+      "centre": [294.24, 326.43],
+      "label": {
+        "above": ["USER 7", "RIDE 2"],
+        "below": ["EL TOM 3", "RIM"]
+      },
+      "sounds_by_bank": {
+        "4": "USER 7",
+        "3": "RIDE 2",
+        "2": "EL TOM 3",
+        "1": "RIM"
+      },
+      "matrix": {
+        "row": 1,
+        "col": 1,
+        "data_bit": "D6",
+        "index": 6,
+        "schematic": "PLAY 7"
+      },
+      "label_texts": ["play_7_above_0", "play_7_above_1", "play_7_below_0", "play_7_below_1"]
+    },
+    {
+      "id": "play_8",
+      "section": "performance",
+      "kind": "play_pad",
+      "box": [315.87, 316.07, 20.56, 20.56],
+      "cap": [318.9, 319.1, 14.5, 14.5],
+      "cap_note": "black square pad; outer = base, cap = flat top face (bevelled sides between)",
+      "centre": [326.15, 326.35],
+      "label": {
+        "above": ["USER 8", "CRASH"],
+        "below": ["EL TOM 4", "COWBELL"]
+      },
+      "sounds_by_bank": {
+        "4": "USER 8",
+        "3": "CRASH",
+        "2": "EL TOM 4",
+        "1": "COWBELL"
+      },
+      "matrix": {
+        "row": 1,
+        "col": 2,
+        "data_bit": "D5",
+        "index": 7,
+        "schematic": "PLAY 8"
+      },
+      "label_texts": ["play_8_above_0", "play_8_above_1", "play_8_below_0", "play_8_below_1"]
+    },
+    {
+      "id": "tap_repeat",
+      "section": "performance",
+      "kind": "play_pad",
+      "box": [377.21, 316.0, 20.56, 20.56],
+      "cap": [380.24, 319.02, 14.5, 14.5],
+      "cap_note": "black square pad; outer = base, cap = flat top face (bevelled sides between)",
+      "centre": [387.49, 326.27],
+      "label": {
+        "above": [],
+        "below": ["TAP/REPEAT"]
+      },
+      "matrix": {
+        "row": 1,
+        "col": 3,
+        "data_bit": "D4",
+        "index": 8,
+        "schematic": "REPEAT"
+      },
+      "label_texts": ["tap_repeat_label"]
+    },
+    {
+      "id": "run_stop",
+      "section": "performance",
+      "kind": "play_pad",
+      "box": [409.27, 316.02, 20.56, 20.56],
+      "cap": [412.29, 319.04, 14.5, 14.5],
+      "cap_note": "black square pad; outer = base, cap = flat top face (bevelled sides between)",
+      "centre": [419.54, 326.3],
+      "label": {
+        "above": [],
+        "below": ["RUN/STOP"]
+      },
+      "label_note": "LED above",
+      "matrix": {
+        "row": 1,
+        "col": 4,
+        "data_bit": "D3",
+        "index": 9,
+        "schematic": "RUN/STOP"
+      },
+      "label_texts": ["run_stop_label"]
+    },
+    {
+      "id": "record_edit",
+      "section": "performance",
+      "kind": "red_square",
+      "box": [444.59, 319.1, 14.37, 14.37],
+      "cap": [446.77, 321.28, 10.0, 10.0],
+      "cap_note": "box = black switch body (bezel), cap = coloured square cap",
+      "centre": [451.77, 326.28],
+      "label": {
+        "above": [],
+        "below": ["RECORD/EDIT"]
+      },
+      "label_note": "LED above",
+      "matrix": {
+        "row": 2,
+        "col": 4,
+        "data_bit": "D3",
+        "index": 14,
+        "schematic": "RECORD"
+      },
+      "label_texts": ["record_edit_label"]
+    }
+  ],
+  "keys_note": "box = outer square (black switch body for square keys, base for pads); cap = top face. Centres from the switch-body edges (in the panel plane), sizes are the medians of each kind: square-key body 14.37, cap 10.0; pad 20.55, pad top 14.5; RECORD/EDIT measured 14.8 body / 10.1 cap. matrix: row = port 0x88 D2..D0 value, col 0 = D7 ... 4 = D3 of port 0x18 (0 = pressed), index = row*5+col (core/board.h).",
+  "leds": [
+    {
+      "id": "led_set_up",
+      "for": "set_up",
+      "centre": [49.74, 72.1],
+      "diameter": 4.3,
+      "latch": {
+        "port": "0x8C",
+        "bit": 7,
+        "on_when": 0
+      },
+      "schematic": "SET-UP",
+      "mapping_source": "firmware"
+    },
+    {
+      "id": "led_cass_disk",
+      "for": "cass_disk",
+      "centre": [140.47, 72.2],
+      "diameter": 4.3,
+      "latch": {
+        "port": "0x8C",
+        "bit": 6,
+        "on_when": 0
+      },
+      "schematic": "CASS/DISK",
+      "mapping_source": "firmware"
+    },
+    {
+      "id": "led_sync",
+      "for": "sync",
+      "centre": [234.6, 72.21],
+      "diameter": 4.3,
+      "latch": {
+        "port": "0x8C",
+        "bit": 5,
+        "on_when": 0
+      },
+      "schematic": "SYNC",
+      "mapping_source": "firmware"
+    },
+    {
+      "id": "led_sample",
+      "for": "sample",
+      "centre": [280.98, 72.28],
+      "diameter": 4.3,
+      "latch": {
+        "port": "0x8C",
+        "bit": 4,
+        "on_when": 0
+      },
+      "schematic": "SAMPLE",
+      "mapping_source": "firmware"
+    },
+    {
+      "id": "led_song",
+      "for": "song_segment",
+      "centre": [63.02, 157.57],
+      "diameter": 4.3,
+      "latch": {
+        "port": "0x8C",
+        "bit": 2,
+        "on_when": 0
+      },
+      "schematic": "SONG",
+      "mapping_source": "firmware"
+    },
+    {
+      "id": "led_segment",
+      "for": "song_segment",
+      "centre": [63.09, 181.23],
+      "diameter": 4.3,
+      "latch": {
+        "port": "0x8C",
+        "bit": 1,
+        "on_when": 0
+      },
+      "schematic": "SEGMENT",
+      "mapping_source": "firmware"
+    },
+    {
+      "id": "led_tune_decay",
+      "for": "slider_function",
+      "centre": [63.56, 240.57],
+      "diameter": 4.3,
+      "latch": {
+        "port": "0x8C",
+        "bit": 0,
+        "on_when": 0
+      },
+      "schematic": "TUNING",
+      "mapping_source": "firmware"
+    },
+    {
+      "id": "led_mix",
+      "for": "slider_function",
+      "centre": [63.72, 252.42],
+      "diameter": 4.3,
+      "latch": {
+        "port": "0x90",
+        "bit": 7,
+        "on_when": 0
+      },
+      "schematic": "LEVEL",
+      "mapping_source": "firmware"
+    },
+    {
+      "id": "led_multi_mode",
+      "for": "slider_function",
+      "centre": [63.61, 264.44],
+      "diameter": 4.3,
+      "latch": {
+        "port": "0x90",
+        "bit": 6,
+        "on_when": 0
+      },
+      "schematic": "DECAY",
+      "mapping_source": "elimination + service LED-test order"
+    },
+    {
+      "id": "led_select_4",
+      "for": "bank_select",
+      "centre": [63.68, 309.3],
+      "diameter": 4.3,
+      "latch": {
+        "port": "0x90",
+        "bit": 5,
+        "on_when": 0
+      },
+      "schematic": "SND SEL A",
+      "mapping_source": "firmware"
+    },
+    {
+      "id": "led_select_3",
+      "for": "bank_select",
+      "centre": [63.92, 318.73],
+      "diameter": 4.3,
+      "latch": {
+        "port": "0x90",
+        "bit": 4,
+        "on_when": 0
+      },
+      "schematic": "SND SEL B",
+      "mapping_source": "firmware"
+    },
+    {
+      "id": "led_select_2",
+      "for": "bank_select",
+      "centre": [63.89, 334.94],
+      "diameter": 4.3,
+      "latch": {
+        "port": "0x90",
+        "bit": 3,
+        "on_when": 0
+      },
+      "schematic": "SND SEL C",
+      "mapping_source": "firmware"
+    },
+    {
+      "id": "led_select_1",
+      "for": "bank_select",
+      "centre": [63.43, 344.33],
+      "diameter": 4.3,
+      "latch": {
+        "port": "0x90",
+        "bit": 2,
+        "on_when": 0
+      },
+      "schematic": "SND SEL D",
+      "mapping_source": "firmware"
+    },
+    {
+      "id": "led_run_stop",
+      "for": "run_stop",
+      "centre": [419.19, 308.85],
+      "diameter": 4.3,
+      "latch": {
+        "port": "0x90",
+        "bit": 1,
+        "on_when": 0
+      },
+      "schematic": "RUN/STOP",
+      "mapping_source": "schematic name"
+    },
+    {
+      "id": "led_record",
+      "for": "record_edit",
+      "centre": [451.09, 308.62],
+      "diameter": 4.3,
+      "latch": {
+        "port": "0x90",
+        "bit": 0,
+        "on_when": 0
+      },
+      "schematic": "RECORD",
+      "mapping_source": "schematic name"
+    }
+  ],
+  "leds_note": "TIL220 (T-1 3/4) red LEDs; diameter = median red area at half maximum (4.0-4.7). latch: write 0 to the bit to light it (cpu.md 5.3); 0x8C D3 is not an LED (S/PSELECT).",
+  "sliders": {
+    "slot_width": 1.95,
+    "slot_top": 216.68,
+    "slot_bottom": 287.42,
+    "travel": {
+      "top": 217.65,
+      "bottom": 286.45,
+      "note": "assumed: the stem runs the whole slot; up = maximum (ADC 255)"
+    },
+    "cap": {
+      "width": 16.95,
+      "depth": 7.3,
+      "stripe": {
+        "depth": 1.2,
+        "edge": "front (bottom)",
+        "colour": "slider_cap_stripe"
+      },
+      "colour": "slider_cap",
+      "note": "top-view footprint of the black cap; the white stripe is its front edge"
+    },
+    "items": [
+      {
+        "id": "slider_1",
+        "x": 103.16,
+        "number": "1",
+        "number_text": "slider_1_number",
+        "adc": "IN0",
+        "number_anchor": [102.88, 297.08],
+        "number_cap_height": 3.0
+      },
+      {
+        "id": "slider_2",
+        "x": 135.04,
+        "number": "2",
+        "number_text": "slider_2_number",
+        "adc": "IN1",
+        "number_anchor": [134.55, 297.08],
+        "number_cap_height": 3.0
+      },
+      {
+        "id": "slider_3",
+        "x": 166.88,
+        "number": "3",
+        "number_text": "slider_3_number",
+        "adc": "IN2",
+        "number_anchor": [166.37, 297.08],
+        "number_cap_height": 3.0
+      },
+      {
+        "id": "slider_4",
+        "x": 198.69,
+        "number": "4",
+        "number_text": "slider_4_number",
+        "adc": "IN3",
+        "number_anchor": [197.92, 296.97],
+        "number_cap_height": 3.0
+      },
+      {
+        "id": "slider_5",
+        "x": 230.4,
+        "number": "5",
+        "number_text": "slider_5_number",
+        "adc": "IN4",
+        "number_anchor": [229.62, 297.08],
+        "number_cap_height": 3.0
+      },
+      {
+        "id": "slider_6",
+        "x": 262.21,
+        "number": "6",
+        "number_text": "slider_6_number",
+        "adc": "IN5",
+        "number_anchor": [261.27, 296.95],
+        "number_cap_height": 3.0
+      },
+      {
+        "id": "slider_7",
+        "x": 293.94,
+        "number": "7",
+        "number_text": "slider_7_number",
+        "adc": "IN6",
+        "number_anchor": [293.12, 297.08],
+        "number_cap_height": 3.0
+      },
+      {
+        "id": "slider_8",
+        "x": 325.79,
+        "number": "8",
+        "number_text": "slider_8_number",
+        "adc": "IN7 via 4053 (port 0x8C D3 = 1)",
+        "number_anchor": [324.88, 297.05],
+        "number_cap_height": 3.0
+      }
+    ],
+    "scale": {
+      "lines_y": [219.79, 226.97, 234.14, 241.3, 248.5, 255.68, 262.87, 270.07, 277.18, 284.44],
+      "x": [95.33, 333.39],
+      "line_width": 0.5,
+      "colour": "legend_white",
+      "note": "10 lines, pitch 7.18 mm, continuous across all eight slots (interrupted only by the slots)"
+    }
+  },
+  "knobs": [
+    {
+      "id": "sample_gain",
+      "section": "sample",
+      "centre": [325.09, 85.32],
+      "diameter": 19.0,
+      "top_diameter": 13.5,
+      "label": ["GAIN"],
+      "label_texts": ["gain_label"],
+      "pot": "SAMPLE GAIN, 10k log",
+      "label_anchors": [[324.98, 100.15]],
+      "label_cap_height": 2.0
+    },
+    {
+      "id": "mix_volume",
+      "section": "master_control",
+      "centre": [392.91, 169.04],
+      "diameter": 19.0,
+      "top_diameter": 13.5,
+      "label": ["MIX", "VOLUME"],
+      "label_texts": ["mix_volume_label_0", "mix_volume_label_1"],
+      "pot": "MIX VOL, 10k log",
+      "label_anchors": [[392.72, 183.75], [392.89, 187.46]],
+      "label_cap_height": 2.0
+    },
+    {
+      "id": "metronome_volume",
+      "section": "master_control",
+      "centre": [436.12, 168.54],
+      "diameter": 19.0,
+      "top_diameter": 13.5,
+      "label": ["METRONOME", "VOLUME"],
+      "label_texts": ["metronome_volume_label_0", "metronome_volume_label_1"],
+      "pot": "METRONOME VOL, 10k log",
+      "label_anchors": [[436.16, 183.24], [436.43, 187.23]],
+      "label_cap_height": 2.0
+    }
+  ],
+  "knobs_note": "Black round knobs with a white pointer line on the top. Centre = base (shaft) position from the silhouette edges nearest the camera nadir, cross-checked with the centred legends below (within 0.5 mm) and, for MIX/METRONOME, the keypad columns 1 and 3. diameter = base silhouette; top_diameter = lighter top face, rough (+-1.5 mm).",
+  "lcd": {
+    "window": [378.11, 70.72, 73.82, 29.81],
+    "window_colour": "lcd_window",
+    "window_note": "opening in the panel; through it the module's dark frame shows around the glass (the light inner walls seen at the top and right in photos are perspective)",
+    "glass": [381.51, 78.32, 60.72, 16.2],
+    "glass_colour": "lcd_backlight",
+    "chars": {
+      "columns": 16,
+      "rows": 2,
+      "origin": [383.81, 80.67],
+      "pitch_x": 3.55,
+      "pitch_y": 5.94,
+      "cell": [2.96, 5.56],
+      "dots": [5, 8],
+      "dot_pitch": [0.6, 0.7],
+      "ink": "lcd_ink",
+      "note": "origin = top-left of the first cell. 16 cells of line 2 span 56.1 mm in a close-up ('Ver 2.2 12/18/85'), line pitch 6.0 mm, glass 60.7 x 16.2 mm: all match an HD44780 16x2 module of the LM016 type (VA 61 x 15.8, pitch 3.55, cell 2.96 x 5.56, line pitch 5.94), whose cell numbers are used; the origin is measured (+-0.5 mm)."
+    }
+  },
+  "texts": [
+    {
+      "id": "setup_fn_11",
+      "text": "11 MULTI PITCH",
+      "box": [63.91, 69.98, 22.37, 2.04],
+      "anchor": [63.91, 72.02],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "setup_fn_12",
+      "text": "12 MULTI LEVEL",
+      "box": [64.06, 74.51, 22.04, 1.99],
+      "anchor": [64.06, 76.5],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "setup_fn_13",
+      "text": "13 EXIT MULTI MODE",
+      "box": [64.14, 79.04, 29.38, 1.95],
+      "anchor": [64.14, 80.99],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "setup_fn_14",
+      "text": "14 DYNAMIC BUTTONS",
+      "box": [64.51, 83.86, 31.59, 1.3],
+      "anchor": [64.51, 85.16],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "setup_fn_15",
+      "text": "15 DEFINE MIX",
+      "box": [64.06, 88.04, 20.47, 2.03],
+      "anchor": [64.06, 90.07],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "setup_fn_16",
+      "text": "16 SELECT MIX",
+      "box": [64.05, 92.5, 21.4, 2.06],
+      "anchor": [64.05, 94.56],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "setup_fn_17",
+      "text": "17 CHANNEL ASSIGN",
+      "box": [64.62, 97.11, 28.87, 1.6],
+      "anchor": [64.62, 98.72],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "setup_fn_18",
+      "text": "18 DECAY/TUNE SELECT",
+      "box": [64.68, 101.57, 34.47, 1.54],
+      "anchor": [64.68, 103.11],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "setup_fn_19",
+      "text": "19 LOOP/TRUNCATE",
+      "box": [64.42, 105.6, 28.49, 2.04],
+      "anchor": [64.42, 107.64],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "setup_fn_20",
+      "text": "20 DELETE SOUND",
+      "box": [64.14, 110.22, 25.89, 1.93],
+      "anchor": [64.14, 112.15],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "setup_fn_21",
+      "text": "21 1st SONG STEP",
+      "box": [64.01, 114.76, 25.88, 1.93],
+      "anchor": [64.01, 116.69],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "setup_fn_22",
+      "text": "22 MIDI PARAMETERS",
+      "box": [64.19, 119.32, 30.95, 1.59],
+      "anchor": [64.19, 120.91],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "setup_fn_23",
+      "text": "23 SPECIAL",
+      "box": [63.76, 123.31, 16.04, 2.5],
+      "anchor": [63.76, 125.81],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "cass_fn_1",
+      "text": "1 SAVE SEQUENCES",
+      "box": [173.97, 83.87, 27.77, 1.49],
+      "anchor": [173.97, 85.36],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "cass_fn_2",
+      "text": "2 SAVE SOUNDS",
+      "box": [173.66, 88.35, 22.65, 1.46],
+      "anchor": [173.66, 89.81],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "cass_fn_3",
+      "text": "3 LOAD SEQUENCES",
+      "box": [173.86, 93.03, 28.41, 1.32],
+      "anchor": [173.86, 94.35],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "cass_fn_4",
+      "text": "4 LOAD SEGMENT#",
+      "box": [173.55, 97.25, 26.88, 1.48],
+      "anchor": [173.55, 98.74],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "cass_fn_5",
+      "text": "5 LOAD SOUNDS",
+      "box": [173.55, 101.75, 23.32, 1.58],
+      "anchor": [173.55, 103.33],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "cass_fn_6",
+      "text": "6 LOAD SOUND#",
+      "box": [173.58, 106.25, 23.14, 1.31],
+      "anchor": [173.58, 107.56],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "cass_fn_7",
+      "text": "7 VERIFY SEQUENCES",
+      "box": [174.05, 110.76, 30.63, 1.35],
+      "anchor": [174.05, 112.11],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "cass_fn_8",
+      "text": "8 VERIFY SOUNDS",
+      "box": [173.61, 115.07, 25.55, 1.53],
+      "anchor": [173.61, 116.6],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "cass_fn_9",
+      "text": "9 CATALOG",
+      "box": [173.55, 119.44, 16.04, 1.83],
+      "anchor": [173.55, 121.27],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "cass_fn_0",
+      "text": "0 FORMAT",
+      "box": [173.56, 123.96, 14.46, 1.71],
+      "anchor": [173.56, 125.67],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "cass_sel_1",
+      "text": "1 CASSETTE",
+      "box": [144.47, 101.61, 16.6, 2.13],
+      "anchor": [144.47, 103.74],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "cass_sel_2",
+      "text": "2 DISK",
+      "box": [144.19, 106.04, 8.7, 2.02],
+      "anchor": [144.19, 108.06],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "sync_fn_1",
+      "text": "1 INTERNAL",
+      "box": [226.61, 96.9, 15.15, 1.97],
+      "anchor": [226.61, 98.88],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "sync_fn_2",
+      "text": "2 MIDI",
+      "box": [225.88, 101.37, 8.72, 2.06],
+      "anchor": [225.88, 103.43],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "sync_fn_3",
+      "text": "3 SMPTE",
+      "box": [226.15, 105.68, 11.86, 2.21],
+      "anchor": [226.15, 107.89],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "sync_fn_4",
+      "text": "4 CLICK",
+      "box": [225.86, 110.26, 10.64, 2.23],
+      "anchor": [225.86, 112.49],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "sample_fn_1",
+      "text": "1 VU MODE",
+      "box": [273.23, 105.64, 15.83, 2.1],
+      "anchor": [273.23, 107.74],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "sample_fn_2",
+      "text": "2 ASSIGN VOICE",
+      "box": [273.31, 110.4, 22.56, 1.65],
+      "anchor": [273.31, 112.05],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "sample_fn_3",
+      "text": "3 LEVEL",
+      "box": [273.16, 114.55, 10.45, 2.09],
+      "anchor": [273.16, 116.64],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "sample_fn_4",
+      "text": "4 THRESHOLD SET",
+      "box": [273.15, 119.06, 26.38, 1.8],
+      "anchor": [273.15, 120.86],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "sample_fn_5",
+      "text": "5 SAMPLE LENGTH",
+      "box": [273.17, 123.64, 26.8, 1.76],
+      "anchor": [273.17, 125.4],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "sample_fn_6",
+      "text": "6 RE-SAMPLE",
+      "box": [312.0, 105.52, 19.16, 2.08],
+      "anchor": [312.0, 107.6],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "sample_fn_7",
+      "text": "7 ARM SAMPLING",
+      "box": [312.47, 110.07, 24.53, 1.81],
+      "anchor": [312.47, 111.88],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "sample_fn_9",
+      "text": "9 FORCE SAMPLING",
+      "box": [312.25, 114.46, 27.96, 1.75],
+      "anchor": [312.25, 116.21],
+      "align": "left",
+      "cap_height": 1.93,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "function_list"
+    },
+    {
+      "id": "sample_key_label",
+      "text": "SAMPLE",
+      "box": [274.52, 98.24, 11.42, 2.11],
+      "anchor": [280.23, 100.35],
+      "align": "centre",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "gain_label",
+      "text": "GAIN",
+      "box": [321.46, 98.19, 7.04, 1.96],
+      "anchor": [324.98, 100.15],
+      "align": "centre",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "song_label",
+      "text": "SONG",
+      "box": [69.23, 156.74, 8.22, 2.0],
+      "anchor": [69.23, 158.74],
+      "align": "left",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "segment_label",
+      "text": "SEGMENT",
+      "box": [69.7, 181.34, 13.16, 1.6],
+      "anchor": [69.7, 182.94],
+      "align": "left",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "prog_trigger_above_0",
+      "text": "TRIGGER",
+      "box": [95.9, 159.02, 12.73, 2.27],
+      "anchor": [102.27, 161.29],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_trigger_below_0",
+      "text": "METRONOME",
+      "box": [92.8, 179.16, 18.28, 1.57],
+      "anchor": [101.95, 180.73],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_repeat_above_0",
+      "text": "REPEAT",
+      "box": [128.34, 159.14, 10.97, 2.03],
+      "anchor": [133.83, 161.17],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_repeat_below_0",
+      "text": "SWING",
+      "box": [129.62, 178.82, 9.41, 1.96],
+      "anchor": [134.33, 180.78],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_subsong_above_0",
+      "text": "SUBSONG",
+      "box": [158.82, 159.3, 13.89, 1.99],
+      "anchor": [165.77, 161.29],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_subsong_below_0",
+      "text": "COPY",
+      "box": [162.43, 178.6, 7.77, 2.43],
+      "anchor": [166.32, 181.03],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_end_above_0",
+      "text": "END",
+      "box": [194.22, 159.09, 6.04, 2.2],
+      "anchor": [197.24, 161.29],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_end_below_0",
+      "text": "TIME",
+      "box": [194.94, 178.66, 6.09, 2.18],
+      "anchor": [197.98, 180.84],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_end_below_1",
+      "text": "SIGNATURE",
+      "box": [190.31, 182.58, 15.58, 1.75],
+      "anchor": [198.1, 184.33],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_insert_above_0",
+      "text": "INSERT",
+      "box": [224.03, 159.19, 9.98, 2.1],
+      "anchor": [229.02, 161.29],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_insert_below_0",
+      "text": "SEGMENT",
+      "box": [222.83, 178.85, 13.17, 1.86],
+      "anchor": [229.41, 180.71],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_insert_below_1",
+      "text": "LENGTH",
+      "box": [223.99, 182.26, 11.4, 2.31],
+      "anchor": [229.69, 184.57],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_delete_above_0",
+      "text": "DELETE",
+      "box": [255.26, 158.94, 10.94, 2.35],
+      "anchor": [260.74, 161.29],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_delete_below_0",
+      "text": "ERASE",
+      "box": [256.75, 178.66, 9.11, 2.12],
+      "anchor": [261.31, 180.78],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_tempo_change_above_0",
+      "text": "TEMPO",
+      "box": [287.75, 155.19, 10.01, 2.2],
+      "anchor": [292.76, 157.39],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_tempo_change_above_1",
+      "text": "CHANGE",
+      "box": [286.95, 159.2, 11.15, 1.93],
+      "anchor": [292.53, 161.13],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_tempo_change_below_0",
+      "text": "AUTO",
+      "box": [289.17, 178.59, 8.15, 2.23],
+      "anchor": [293.25, 180.82],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_tempo_change_below_1",
+      "text": "CORRECT",
+      "box": [286.43, 182.17, 13.4, 2.09],
+      "anchor": [293.13, 184.26],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_mix_change_above_0",
+      "text": "MIX",
+      "box": [321.77, 155.39, 5.05, 1.9],
+      "anchor": [324.3, 157.29],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_mix_change_above_1",
+      "text": "CHANGE",
+      "box": [318.33, 159.27, 11.8, 1.87],
+      "anchor": [324.23, 161.14],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_mix_change_below_0",
+      "text": "STEP",
+      "box": [321.28, 178.45, 6.94, 2.23],
+      "anchor": [324.75, 180.68],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "prog_mix_change_below_1",
+      "text": "PROGRAM",
+      "box": [317.47, 182.29, 14.76, 2.01],
+      "anchor": [324.85, 184.3],
+      "align": "centre",
+      "cap_height": 2.09,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "programming_legend"
+    },
+    {
+      "id": "tune_decay_label",
+      "text": "TUNE/DECAY",
+      "box": [69.6, 239.72, 17.84, 1.78],
+      "anchor": [69.6, 241.5],
+      "align": "left",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "mix_label",
+      "text": "MIX",
+      "box": [68.24, 251.39, 5.09, 2.0],
+      "anchor": [68.24, 253.39],
+      "align": "left",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "multi_mode_label",
+      "text": "MULTI MODE",
+      "box": [68.65, 263.95, 17.72, 1.39],
+      "anchor": [68.65, 265.34],
+      "align": "left",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "select_4_label",
+      "text": "4",
+      "box": [68.8, 308.7, 1.15, 1.76],
+      "anchor": [68.8, 310.46],
+      "align": "left",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "select_3_label",
+      "text": "3",
+      "box": [68.63, 317.71, 1.33, 2.23],
+      "anchor": [68.63, 319.94],
+      "align": "left",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "select_2_label",
+      "text": "2",
+      "box": [68.56, 333.86, 1.39, 2.5],
+      "anchor": [68.56, 336.36],
+      "align": "left",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "select_1_label",
+      "text": "1",
+      "box": [66.33, 342.82, 3.39, 2.31],
+      "anchor": [66.33, 345.13],
+      "align": "left",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "select_label",
+      "text": "SELECT",
+      "box": [70.23, 325.84, 8.8, 2.16],
+      "anchor": [70.23, 328.0],
+      "align": "left",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "slider_1_number",
+      "text": "1",
+      "box": [102.15, 294.2, 1.47, 2.87],
+      "anchor": [102.88, 297.08],
+      "align": "centre",
+      "cap_height": 3.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "slider_number"
+    },
+    {
+      "id": "slider_2_number",
+      "text": "2",
+      "box": [133.57, 294.01, 1.96, 3.06],
+      "anchor": [134.55, 297.08],
+      "align": "centre",
+      "cap_height": 3.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "slider_number"
+    },
+    {
+      "id": "slider_3_number",
+      "text": "3",
+      "box": [165.45, 293.79, 1.83, 3.28],
+      "anchor": [166.37, 297.08],
+      "align": "centre",
+      "cap_height": 3.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "slider_number"
+    },
+    {
+      "id": "slider_4_number",
+      "text": "4",
+      "box": [197.01, 294.11, 1.83, 2.85],
+      "anchor": [197.92, 296.97],
+      "align": "centre",
+      "cap_height": 3.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "slider_number"
+    },
+    {
+      "id": "slider_5_number",
+      "text": "5",
+      "box": [228.69, 294.06, 1.86, 3.01],
+      "anchor": [229.62, 297.08],
+      "align": "centre",
+      "cap_height": 3.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "slider_number"
+    },
+    {
+      "id": "slider_6_number",
+      "text": "6",
+      "box": [260.52, 294.26, 1.5, 2.68],
+      "anchor": [261.27, 296.95],
+      "align": "centre",
+      "cap_height": 3.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "slider_number"
+    },
+    {
+      "id": "slider_7_number",
+      "text": "7",
+      "box": [292.21, 293.87, 1.82, 3.2],
+      "anchor": [293.12, 297.08],
+      "align": "centre",
+      "cap_height": 3.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "slider_number"
+    },
+    {
+      "id": "slider_8_number",
+      "text": "8",
+      "box": [323.71, 294.05, 2.33, 2.99],
+      "anchor": [324.88, 297.05],
+      "align": "centre",
+      "cap_height": 3.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "slider_number"
+    },
+    {
+      "id": "play_1_above_0",
+      "text": "USER 1",
+      "box": [98.24, 307.17, 9.87, 2.18],
+      "anchor": [103.18, 309.35],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_1_above_1",
+      "text": "HIHAT 1",
+      "box": [97.47, 310.95, 11.08, 1.76],
+      "anchor": [103.02, 312.71],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_1_below_0",
+      "text": "TOM 1",
+      "box": [97.69, 341.05, 9.06, 2.32],
+      "anchor": [102.23, 343.37],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_1_below_1",
+      "text": "BASS 1",
+      "box": [97.03, 344.89, 9.78, 2.32],
+      "anchor": [101.93, 347.21],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_2_above_0",
+      "text": "USER 2",
+      "box": [129.43, 307.1, 10.47, 2.2],
+      "anchor": [134.67, 309.3],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_2_above_1",
+      "text": "HIHAT 2",
+      "box": [129.32, 310.69, 11.03, 2.2],
+      "anchor": [134.84, 312.89],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_2_below_0",
+      "text": "TOM 2",
+      "box": [129.45, 341.02, 9.06, 2.34],
+      "anchor": [133.98, 343.36],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_2_below_1",
+      "text": "BASS 2",
+      "box": [128.65, 344.91, 10.32, 2.25],
+      "anchor": [133.81, 347.16],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_3_above_0",
+      "text": "USER 3",
+      "box": [161.38, 307.02, 10.63, 2.28],
+      "anchor": [166.7, 309.3],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_3_above_1",
+      "text": "HIHAT 3",
+      "box": [160.97, 310.89, 11.28, 1.83],
+      "anchor": [166.61, 312.72],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_3_below_0",
+      "text": "TOM 3",
+      "box": [161.44, 341.08, 8.94, 2.27],
+      "anchor": [165.91, 343.35],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_3_below_1",
+      "text": "SNARE 1",
+      "box": [159.6, 344.89, 12.09, 2.13],
+      "anchor": [165.65, 347.02],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_4_above_0",
+      "text": "USER 4",
+      "box": [193.46, 307.15, 10.09, 2.09],
+      "anchor": [198.51, 309.24],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_4_above_1",
+      "text": "CLAPS 1",
+      "box": [192.24, 310.72, 11.52, 2.16],
+      "anchor": [198.0, 312.88],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_4_below_0",
+      "text": "TOM 4",
+      "box": [193.45, 341.38, 8.67, 1.83],
+      "anchor": [197.78, 343.21],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_4_below_1",
+      "text": "SNARE 2",
+      "box": [191.4, 344.9, 12.15, 2.29],
+      "anchor": [197.47, 347.19],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_5_above_0",
+      "text": "USER 5",
+      "box": [225.12, 307.11, 10.15, 2.2],
+      "anchor": [230.19, 309.31],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_5_above_1",
+      "text": "CLAPS 2",
+      "box": [225.29, 310.91, 10.68, 1.93],
+      "anchor": [230.63, 312.84],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_5_below_0",
+      "text": "EL TOM 1",
+      "box": [221.93, 341.16, 14.35, 2.22],
+      "anchor": [229.1, 343.38],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_5_below_1",
+      "text": "EL SNARE 1",
+      "box": [220.49, 345.06, 17.09, 2.14],
+      "anchor": [229.03, 347.2],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_6_above_0",
+      "text": "USER 6",
+      "box": [256.81, 307.08, 10.1, 2.37],
+      "anchor": [261.87, 309.45],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_6_above_1",
+      "text": "RIDE 1",
+      "box": [257.34, 310.74, 6.14, 2.0],
+      "anchor": [260.41, 312.74],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_6_below_0",
+      "text": "EL TOM 2",
+      "box": [253.62, 341.16, 14.73, 2.41],
+      "anchor": [260.99, 343.57],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_6_below_1",
+      "text": "EL SNARE 2",
+      "box": [252.22, 345.09, 17.54, 2.05],
+      "anchor": [261.0, 347.14],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_7_above_0",
+      "text": "USER 7",
+      "box": [288.48, 307.23, 9.97, 2.1],
+      "anchor": [293.47, 309.33],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_7_above_1",
+      "text": "RIDE 2",
+      "box": [289.04, 310.86, 8.54, 1.6],
+      "anchor": [293.31, 312.46],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_7_below_0",
+      "text": "EL TOM 3",
+      "box": [285.84, 341.33, 14.18, 2.27],
+      "anchor": [292.93, 343.6],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_7_below_1",
+      "text": "RIM",
+      "box": [290.23, 344.99, 5.33, 2.0],
+      "anchor": [292.9, 346.99],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_8_above_0",
+      "text": "USER 8",
+      "box": [321.49, 307.23, 9.06, 1.95],
+      "anchor": [326.02, 309.18],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_8_above_1",
+      "text": "CRASH",
+      "box": [321.15, 310.97, 9.16, 1.65],
+      "anchor": [325.73, 312.62],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_8_below_0",
+      "text": "EL TOM 4",
+      "box": [317.27, 341.27, 14.95, 2.13],
+      "anchor": [324.75, 343.4],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "play_8_below_1",
+      "text": "COWBELL",
+      "box": [317.88, 345.14, 12.2, 1.91],
+      "anchor": [323.98, 347.05],
+      "align": "centre",
+      "cap_height": 2.15,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "pad_legend"
+    },
+    {
+      "id": "tap_repeat_label",
+      "text": "TAP/REPEAT",
+      "box": [379.78, 344.11, 13.65, 1.65],
+      "anchor": [386.6, 345.76],
+      "align": "centre",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "run_stop_label",
+      "text": "RUN/STOP",
+      "box": [412.94, 343.99, 14.6, 2.02],
+      "anchor": [420.25, 346.01],
+      "align": "centre",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "record_edit_label",
+      "text": "RECORD/EDIT",
+      "box": [442.55, 343.97, 19.7, 1.62],
+      "anchor": [452.4, 345.59],
+      "align": "centre",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "tempo_label",
+      "text": "TEMPO",
+      "box": [373.43, 144.19, 9.6, 2.01],
+      "anchor": [378.24, 146.2],
+      "align": "centre",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "left_label",
+      "text": "←",
+      "box": [398.48, 144.26, 8.59, 1.79],
+      "anchor": [402.78, 146.05],
+      "align": "centre",
+      "cap_height": 1.79,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "arrow",
+      "note": "printed arrow graphic, not a glyph; box = arrow extent"
+    },
+    {
+      "id": "right_label",
+      "text": "→",
+      "box": [422.22, 144.1, 8.73, 1.78],
+      "anchor": [426.58, 145.88],
+      "align": "centre",
+      "cap_height": 1.79,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "arrow",
+      "note": "printed arrow graphic, not a glyph; box = arrow extent"
+    },
+    {
+      "id": "enter_label",
+      "text": "ENTER",
+      "box": [445.97, 143.54, 9.91, 1.41],
+      "anchor": [450.93, 144.95],
+      "align": "centre",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "mix_volume_label_0",
+      "text": "MIX",
+      "box": [390.01, 181.7, 5.42, 2.05],
+      "anchor": [392.72, 183.75],
+      "align": "centre",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "mix_volume_label_1",
+      "text": "VOLUME",
+      "box": [387.29, 185.5, 11.2, 1.96],
+      "anchor": [392.89, 187.46],
+      "align": "centre",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "metronome_volume_label_0",
+      "text": "METRONOME",
+      "box": [426.71, 181.61, 18.89, 1.63],
+      "anchor": [436.16, 183.24],
+      "align": "centre",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "metronome_volume_label_1",
+      "text": "VOLUME",
+      "box": [430.52, 185.24, 11.81, 1.99],
+      "anchor": [436.43, 187.23],
+      "align": "centre",
+      "cap_height": 2.0,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "label"
+    },
+    {
+      "id": "key_1_digit",
+      "text": "1",
+      "box": [392.81, 197.66, 1.37, 2.06],
+      "anchor": [393.49, 199.72],
+      "align": "centre",
+      "cap_height": 1.88,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "keypad"
+    },
+    {
+      "id": "key_2_digit",
+      "text": "2",
+      "box": [413.84, 197.7, 1.81, 2.39],
+      "anchor": [414.75, 200.09],
+      "align": "centre",
+      "cap_height": 1.88,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "keypad"
+    },
+    {
+      "id": "key_3_digit",
+      "text": "3",
+      "box": [435.5, 197.69, 1.76, 2.4],
+      "anchor": [436.38, 200.09],
+      "align": "centre",
+      "cap_height": 1.88,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "keypad"
+    },
+    {
+      "id": "key_4_digit",
+      "text": "4",
+      "box": [392.36, 219.96, 2.08, 1.32],
+      "anchor": [393.4, 221.28],
+      "align": "centre",
+      "cap_height": 1.88,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "keypad"
+    },
+    {
+      "id": "key_5_digit",
+      "text": "5",
+      "box": [413.68, 219.4, 1.8, 1.88],
+      "anchor": [414.59, 221.28],
+      "align": "centre",
+      "cap_height": 1.88,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "keypad"
+    },
+    {
+      "id": "key_6_digit",
+      "text": "6",
+      "box": [435.36, 219.57, 1.65, 1.7],
+      "anchor": [436.19, 221.27],
+      "align": "centre",
+      "cap_height": 1.88,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "keypad"
+    },
+    {
+      "id": "key_7_digit",
+      "text": "7",
+      "box": [392.63, 240.51, 1.41, 2.15],
+      "anchor": [393.33, 242.66],
+      "align": "centre",
+      "cap_height": 1.88,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "keypad"
+    },
+    {
+      "id": "key_8_digit",
+      "text": "8",
+      "box": [413.78, 240.99, 1.78, 1.6],
+      "anchor": [414.68, 242.59],
+      "align": "centre",
+      "cap_height": 1.88,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "keypad"
+    },
+    {
+      "id": "key_9_digit",
+      "text": "9",
+      "box": [435.2, 240.97, 1.95, 1.68],
+      "anchor": [436.18, 242.65],
+      "align": "centre",
+      "cap_height": 1.88,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "keypad"
+    },
+    {
+      "id": "key_0_digit",
+      "text": "0",
+      "box": [413.81, 262.47, 1.87, 1.8],
+      "anchor": [414.75, 264.27],
+      "align": "centre",
+      "cap_height": 1.88,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "keypad"
+    },
+    {
+      "id": "no_label",
+      "text": "NO",
+      "box": [391.22, 262.83, 4.05, 1.81],
+      "anchor": [393.24, 264.64],
+      "align": "centre",
+      "cap_height": 1.88,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "keypad"
+    },
+    {
+      "id": "yes_label",
+      "text": "YES",
+      "box": [434.27, 262.57, 4.44, 2.09],
+      "anchor": [436.49, 264.66],
+      "align": "centre",
+      "cap_height": 1.88,
+      "colour": "legend_white",
+      "font": "sans (Helvetica-like caps)",
+      "group": "keypad"
+    }
+  ],
+  "texts_note": "box = measured ink extent [x, y, w, h]; anchor = [left or centre x, baseline] (baseline = box bottom, all caps); cap_height = median of the group's measured heights.",
+  "rules": [
+    {
+      "id": "setup_rule_11",
+      "from": [60.73, 73.32],
+      "to": [107.24, 73.32],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "setup_rule_12",
+      "from": [60.73, 77.72],
+      "to": [107.24, 77.72],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "setup_rule_13",
+      "from": [60.73, 82.12],
+      "to": [107.24, 82.12],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "setup_rule_14",
+      "from": [60.73, 86.62],
+      "to": [107.24, 86.62],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "setup_rule_15",
+      "from": [60.73, 91.12],
+      "to": [107.24, 91.12],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "setup_rule_16",
+      "from": [60.73, 95.57],
+      "to": [107.24, 95.57],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "setup_rule_17",
+      "from": [60.73, 100.03],
+      "to": [107.24, 100.03],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "setup_rule_18",
+      "from": [60.73, 104.43],
+      "to": [107.24, 104.43],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "setup_rule_19",
+      "from": [60.73, 108.98],
+      "to": [107.24, 108.98],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "setup_rule_20",
+      "from": [60.73, 113.38],
+      "to": [107.24, 113.38],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "setup_rule_21",
+      "from": [60.73, 117.93],
+      "to": [107.24, 117.93],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "setup_rule_22",
+      "from": [60.73, 122.28],
+      "to": [107.24, 122.28],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "cass_rule_1",
+      "from": [169.45, 86.92],
+      "to": [205.76, 86.92],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "cass_rule_2",
+      "from": [169.45, 91.32],
+      "to": [205.76, 91.32],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "cass_rule_3",
+      "from": [169.45, 95.77],
+      "to": [205.76, 95.77],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "cass_rule_4",
+      "from": [169.45, 100.13],
+      "to": [205.76, 100.13],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "cass_rule_5",
+      "from": [169.45, 104.58],
+      "to": [205.76, 104.58],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "cass_rule_6",
+      "from": [169.45, 108.93],
+      "to": [205.76, 108.93],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "cass_rule_7",
+      "from": [169.45, 113.43],
+      "to": [205.76, 113.43],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "cass_rule_8",
+      "from": [169.45, 117.88],
+      "to": [205.76, 117.88],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "cass_rule_9",
+      "from": [169.45, 122.33],
+      "to": [205.76, 122.33],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "cass_sel_rule",
+      "from": [140.75, 104.68],
+      "to": [164.3, 104.68],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "cass_separator",
+      "from": [167.63, 83.32],
+      "to": [168.35, 126.23],
+      "width": 0.5,
+      "colour": "legend_white",
+      "note": "vertical line between '1 CASSETTE / 2 DISK' and the function list (0.7 mm lean as measured)"
+    },
+    {
+      "id": "sync_rule_1",
+      "from": [222.87, 100.13],
+      "to": [249.77, 100.13],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "sync_rule_2",
+      "from": [222.87, 104.53],
+      "to": [249.77, 104.53],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "sync_rule_3",
+      "from": [222.87, 108.93],
+      "to": [249.77, 108.93],
+      "width": 0.35,
+      "colour": "legend_white"
+    },
+    {
+      "id": "sample_rule_1",
+      "from": [269.88, 108.68],
+      "to": [348.0, 108.68],
+      "width": 0.35,
+      "colour": "legend_white",
+      "note": "spans both columns (under 1/6 and 2/7)"
+    },
+    {
+      "id": "sample_rule_2",
+      "from": [269.88, 113.13],
+      "to": [348.0, 113.13],
+      "width": 0.35,
+      "colour": "legend_white",
+      "note": "spans both columns (under 1/6 and 2/7)"
+    },
+    {
+      "id": "sample_rule_3",
+      "from": [269.88, 117.58],
+      "to": [306.39, 117.58],
+      "width": 0.35,
+      "colour": "legend_white",
+      "note": "left column only"
+    },
+    {
+      "id": "sample_rule_4",
+      "from": [269.88, 122.08],
+      "to": [306.39, 122.08],
+      "width": 0.35,
+      "colour": "legend_white",
+      "note": "left column only"
+    }
+  ],
+  "rules_note": "Thin white underline rules under the function-list entries (the last entry of each list has none). Width is at the blur limit (0.3-0.4 mm). Ends +-1 mm.",
+  "rear": {
+    "view": "looking at the rear panel from behind: x from the left edge as seen from the rear (= the unit's right side), y down from the top edge of the rear panel",
+    "width": 495.3,
+    "height": 139.7,
+    "accuracy": "approximate: +-3 mm along x, +-4 mm in y (one near-straight-on 800 px photo, 97955547-4, scaled to the 19.5 in width; the rear case flares slightly toward the bottom)",
+    "label_plate": {
+      "box": [17.8, 101.0, 458.7, 38.7],
+      "colour": "rear_plate_blue",
+      "note": "blue printed plate along the bottom carrying all jacks and their white labels; its top from close-up 94782811-5 (17.7 mm above the jacks' centres)",
+      "border": {"inset_x": 2.1, "top": 103.7, "bottom": 137.2, "radius": 1.5, "width": 0.35, "note": "a thin white rule inside the plate's edge (close-up 94782811-5); over channels 1-8 it is the CHANNEL OUTPUTS bracket, its ends turned down (6.7 mm out from the end jacks at the rule, 10 mm at the foot, 4.3 mm down), the rule broken 5.8 mm beyond each end"}
+    },
+    "connectors": [
+      {
+        "id": "sample_input",
+        "kind": "jack",
+        "x": 41.2,
+        "y": 118.7,
+        "label": ["SAMPLE", "INPUT"],
+        "label_y": 131.6,
+        "nut_diameter": 14.2,
+        "hole_diameter": 8.0
+      },
+      {
+        "id": "mix_out",
+        "kind": "jack",
+        "x": 58.9,
+        "y": 118.7,
+        "label": ["MIX", "OUT"],
+        "label_y": 131.6,
+        "nut_diameter": 14.2,
+        "hole_diameter": 8.0
+      },
+      {
+        "id": "out_1",
+        "kind": "jack",
+        "x": 76.9,
+        "y": 118.7,
+        "label": ["TOM 1, 3", "E.TOM 1, 3"],
+        "label_y": 131.6,
+        "nut_diameter": 14.2,
+        "hole_diameter": 8.0,
+        "channel": 1
+      },
+      {
+        "id": "out_2",
+        "kind": "jack",
+        "x": 94.8,
+        "y": 118.7,
+        "label": ["TOM 2, 4", "E.TOM 2, 4"],
+        "label_y": 131.6,
+        "nut_diameter": 14.2,
+        "hole_diameter": 8.0,
+        "channel": 2
+      },
+      {
+        "id": "out_3",
+        "kind": "jack",
+        "x": 112.7,
+        "y": 118.7,
+        "label": ["BASS"],
+        "label_y": 131.6,
+        "nut_diameter": 14.2,
+        "hole_diameter": 8.0,
+        "channel": 3
+      },
+      {
+        "id": "out_4",
+        "kind": "jack",
+        "x": 130.7,
+        "y": 118.7,
+        "label": ["E. SNARE", "SNARE/RIM"],
+        "label_y": 131.6,
+        "nut_diameter": 14.2,
+        "hole_diameter": 8.0,
+        "channel": 4
+      },
+      {
+        "id": "out_5",
+        "kind": "jack",
+        "x": 148.7,
+        "y": 118.7,
+        "label": ["CLAPS"],
+        "label_y": 131.6,
+        "nut_diameter": 14.2,
+        "hole_diameter": 8.0,
+        "channel": 5
+      },
+      {
+        "id": "out_6",
+        "kind": "jack",
+        "x": 166.5,
+        "y": 118.7,
+        "label": ["COWBELL"],
+        "label_y": 131.6,
+        "nut_diameter": 14.2,
+        "hole_diameter": 8.0,
+        "channel": 6
+      },
+      {
+        "id": "out_7",
+        "kind": "jack",
+        "x": 184.5,
+        "y": 118.7,
+        "label": ["HIHAT"],
+        "label_y": 131.6,
+        "nut_diameter": 14.2,
+        "hole_diameter": 8.0,
+        "channel": 7
+      },
+      {
+        "id": "out_8",
+        "kind": "jack",
+        "x": 202.2,
+        "y": 118.7,
+        "label": ["RIDE", "CRASH"],
+        "label_y": 131.6,
+        "nut_diameter": 14.2,
+        "hole_diameter": 8.0,
+        "channel": 8
+      },
+      {
+        "id": "met_out",
+        "kind": "jack",
+        "x": 276.8,
+        "y": 118.7,
+        "label": ["MET", "OUT"],
+        "label_y": 131.6,
+        "nut_diameter": 14.2,
+        "hole_diameter": 8.0
+      },
+      {
+        "id": "cass_sync_smpte_out",
+        "kind": "jack",
+        "x": 294.5,
+        "y": 118.7,
+        "label": ["OUT"],
+        "label_y": 131.6,
+        "nut_diameter": 14.2,
+        "hole_diameter": 8.0
+      },
+      {
+        "id": "cass_sync_smpte_in",
+        "kind": "jack",
+        "x": 312.4,
+        "y": 118.7,
+        "label": ["IN"],
+        "label_y": 131.6,
+        "nut_diameter": 14.2,
+        "hole_diameter": 8.0
+      },
+      {
+        "id": "foot_run_stop",
+        "kind": "jack",
+        "x": 330.6,
+        "y": 118.7,
+        "label": ["RUN/", "STOP"],
+        "label_y": 131.6,
+        "nut_diameter": 14.2,
+        "hole_diameter": 8.0,
+        "note": "FOOT3 (cpu.md 3.7)"
+      },
+      {
+        "id": "foot_step_end_rep",
+        "kind": "jack",
+        "x": 348.2,
+        "y": 118.7,
+        "label": ["STEP/", "END REP"],
+        "label_y": 131.6,
+        "nut_diameter": 14.2,
+        "hole_diameter": 8.0,
+        "note": "FOOT2 (by elimination)"
+      },
+      {
+        "id": "foot_tap_auto_rep",
+        "kind": "jack",
+        "x": 366.2,
+        "y": 118.7,
+        "label": ["TAP/", "AUTO REP"],
+        "label_y": 131.6,
+        "nut_diameter": 14.2,
+        "hole_diameter": 8.0,
+        "note": "FOOT1"
+      },
+      {
+        "id": "midi_in",
+        "kind": "din5",
+        "x": 387.2,
+        "y": 118.7,
+        "label": ["MIDI IN"],
+        "label_y": 131.6,
+        "diameter": 15.5
+      },
+      {
+        "id": "midi_out",
+        "kind": "din5",
+        "x": 407.2,
+        "y": 118.7,
+        "label": ["MIDI OUT"],
+        "label_y": 131.6,
+        "diameter": 15.5
+      },
+      {
+        "id": "midi_thru",
+        "kind": "din5",
+        "x": 427.2,
+        "y": 118.7,
+        "label": ["MIDI THRU"],
+        "label_y": 131.6,
+        "diameter": 15.5
+      },
+      {
+        "id": "disk",
+        "kind": "din6",
+        "x": 447.2,
+        "y": 118.7,
+        "label": ["DISK"],
+        "label_y": 131.6,
+        "diameter": 15.5,
+        "note": "6-pin DIN for the Commodore 1541 drive"
+      }
+    ],
+    "brackets": [
+      {
+        "text": "CHANNEL OUTPUTS",
+        "over": ["out_1", "out_2", "out_3", "out_4", "out_5", "out_6", "out_7", "out_8"],
+        "y": 103.7,
+        "numbers_y": 108.6,
+        "cap_height": 2.1,
+        "note": "the plate's top rule over channels 1-8, its ends turned down (see label_plate.border), the text centred on it in a break; the numbers 1-8 above each jack (baseline numbers_y)"
+      },
+      {
+        "text": "CASS/SYNC/SMPTE",
+        "under": ["cass_sync_smpte_out", "cass_sync_smpte_in"],
+        "y": 132.0,
+        "reach": 8.3,
+        "note": "a box under OUT and IN, its top at y, its sides reach mm out from the two jacks' centres, down to the plate's bottom rule (close-up 94782811-6); the text centred in it"
+      }
+    ],
+    "upper": [
+      {
+        "id": "fuse",
+        "kind": "fuse_holder",
+        "x": 296.0,
+        "y": 50.2,
+        "label": "FUSE",
+        "size": [22.0, 19.0],
+        "note": "a red square cap with FUSE printed on it (97955547-4, 98569722-2), drawn so; a round black screw-cap holder on a third unit (94782811-6)"
+      },
+      {
+        "id": "power",
+        "kind": "rocker_switch",
+        "x": 319.6,
+        "y": 50.7,
+        "label": "ON / OFF",
+        "label_note": "printed on the rocker itself, ON on the upper half",
+        "size": [15.0, 30.0]
+      },
+      {
+        "id": "voltage",
+        "kind": "slide_switch",
+        "x": 342.7,
+        "y": 50.2,
+        "label": "115",
+        "label_note": "printed under the slider (94782811-6)",
+        "size": [4.5, 11.0]
+      },
+      {
+        "id": "ac_inlet",
+        "kind": "iec_c14",
+        "x": 320.9,
+        "y": 85.8,
+        "label": "",
+        "size": [30.0, 18.0]
+      },
+      {
+        "id": "vents",
+        "kind": "slots",
+        "slot_size": [24.0, 2.3],
+        "rows_y": [33.8, 40.2],
+        "x": [47.6, 85.8, 124.0, 162.7, 201.4, 369.4, 407.6, 446.7]
+      },
+      {
+        "id": "labels",
+        "kind": "stickers",
+        "note": "serial-number and caution stickers (unit-specific), around x 353-459, y 48-88"
+      }
+    ],
+    "feet": {
+      "x": [27.0, 462.0],
+      "size": [23.7, 9.5],
+      "note": "rubber feet below the case, seen at the rear (97955547-4)"
+    },
+    "inner_panel_top": 17.2,
+    "inner_panel_note": "the flat panel set into the case's rear, its edge a lighter line, from the label plate's left to its right edge (97955547-4)",
+    "screws": [[26.7, 23.4, 4.0], [244.2, 22.5, 4.0], [460.7, 23.4, 4.0], [243.3, 58.0, 3.2]],
+    "screws_note": "x, y, head diameter; three along the top, a smaller one below the middle (97955547-4)",
+    "labels": {"baseline": 131.6, "pitch": 4.8, "cap_height": 2.3, "note": "the jacks' labels: the first line's baseline, the line pitch, the cap height (close-up 94782811-5, against the jack pitch)"},
+    "sources": "order and labels: close-ups 94782811-5/-6/-7 and 95180969-3, 96216915-7/-8; positions: 97955547-4"
+  },
+  "notes": [
+    "Programming keys -> matrix (cpu.md 5.2), all eight checked in the v2.6 firmware: TRIGGER/METRONOME = METRO r3 D6; REPEAT/SWING = REP START r3 D5; SUBSONG/COPY = REP END r3 D4; END/TIME SIGNATURE = END r3 D3; INSERT/SEGMENT LENGTH = INSERT r2 D7; DELETE/ERASE = DELETE r2 D6; TEMPO CHANGE/AUTO CORRECT = TEMPO r2 D5; MIX CHANGE/STEP PROGRAM = MIX r2 D4. The panel order left to right follows the matrix bits (D6..D3 of row 3, then D7..D4 of row 2).",
+    "cpu.md U6 (two TEMPO keys) resolved: row 2 D5 is the Programming TEMPO CHANGE key; row 5 D4 is the Master Control TEMPO key. Row 5 also gives < = left arrow (D5) and > = right arrow (D6), checked in firmware.",
+    "LED names: the panel's TUNE/DECAY, MIX, MULTI MODE are the schematic's TUNING (0x8C D0), LEVEL (0x90 D7), DECAY (0x90 D6); SELECT 1-4 are SND SEL D, C, B, A (0x90 D2-D5). TUNE/DECAY, MIX and SELECT 1-4 were checked in firmware; MULTI MODE by elimination and by the service manual's LED-test order (0x90 D0..D7 then 0x8C D0..D6).",
+    "Play pads: the matrix positions are for the Rev 2.A board with the B2 ROM; Rev 1.B boards are mirrored (cpu.md 5.2).",
+    "Pad legends by bank: the SELECT LEDs 4/3/2/1 (top to bottom) line up with the four legend rows (USER / HIHAT-CLAPS-RIDE-CRASH above, TOM / BASS-SNARE below); bank 1 (lit at power-on) = the bottom row. Inferred from order, not from a document.",
+    "Legend wording: read from the close-ups where they are sharp (Set-up list 11-17, Master Control, pads, Programming); the rest is too small at 800 px and was taken from the CC BY-SA illustration and the owner's manual, where the photos agree on line count, length and position. The illustration's typos are not copied: '11 MULTI PATCH' (photo: MULTI PITCH), '14 DYNAMIC FBUTTON' (BUTTONS), '3 SAMPTE' (SMPTE), keypad '5' twice (6)."
+  ]
+}
