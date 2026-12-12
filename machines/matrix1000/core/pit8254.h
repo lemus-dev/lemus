@@ -5,6 +5,7 @@
 // GATE is a level, its rising edges trigger modes 1, 2, 3 and 5.
 #pragma once
 
+#include <cstddef>
 #include <array>
 #include <cstdint>
 

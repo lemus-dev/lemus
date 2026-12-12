@@ -11,6 +11,7 @@
 #include "decimator.h"
 #include "pit8254.h"
 
+#include <cstddef>
 #include <array>
 #include <cmath>
 #include <cstdint>

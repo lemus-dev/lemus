@@ -22,6 +22,7 @@
 #include "blep.h"
 #include "solver_stats.h"
 
+#include <cstddef>
 #include <array>
 #include <cstdint>
 #include <limits>
