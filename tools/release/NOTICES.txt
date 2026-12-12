@@ -103,12 +103,14 @@ text is above):
 Copyright (c) AJR
 
 
-The E-mu Drumulator's Z-80 and its Z80 CTC are ports of MAME's Z80 core
-(src/devices/cpu/z80) and Z80 CTC (src/devices/machine/z80ctc), licensed under
-the BSD 3-Clause licence (its text is above):
+The E-mu Drumulator's Z-80 and its Z80 CTC, and the E-mu SP-12's Z-80, Z80 CTC
+and Z80 SIO, are ports of MAME's Z80 core (src/devices/cpu/z80), Z80 CTC
+(src/devices/machine/z80ctc) and Z80 SIO (src/devices/machine/z80sio), licensed
+under the BSD 3-Clause licence (its text is above):
 
 Copyright (c) Juergen Buchmueller (z80)
 Copyright (c) Wilbert Pol (z80ctc)
+Copyright (c) Joakim Larsson Edstrom, Vas Crabb (z80sio)
 
 
 The Korg M1's V50 is a port of MAME's NEC V20/V30 core (src/devices/cpu/nec),
@@ -176,9 +178,10 @@ Copyright (c) 2012 Red Hat, Inc.
 	with Reserved Font Name Liberation.
 
 
-Panel legends that stand in for Helvetica use URW++'s base 35 fonts (the
-ProCo RAT's: Nimbus Sans Bold; the Oberheim Xpander's: Nimbus Sans Narrow
-Regular and Bold; the Korg MS-20's: Nimbus Sans Narrow Regular), from
+Panel legends that stand in for Helvetica and Palatino use URW++'s base 35
+fonts (the ProCo RAT's: Nimbus Sans Bold; the Oberheim Xpander's: Nimbus Sans
+Narrow Regular and Bold; the Korg MS-20's: Nimbus Sans Narrow Regular; the
+E-mu SP-12's: Nimbus Sans Regular and Bold, and P052 for its section titles), from
 https://github.com/ArtifexSoftware/urw-base35-fonts (tag 20200910),
 unmodified. They are licensed under the AGPLv3, Lemus's own licence (its text
 is in LICENSE.txt), with this exception from their LICENSE file: "As a special

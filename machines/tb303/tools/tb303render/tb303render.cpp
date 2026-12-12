@@ -3,6 +3,9 @@
 //   tb303render SPEC.json [SPEC.json ...] [--out DIR] [--rate 44100] [--only NAME,NAME] [--unit]
 //              [--model N] [--cal vcfRingHz=400 --cal q21Beta=600 --cal q21TailmA=0.45 ...] [--top HZ]
 //   tb303render --fullcutoff [--unit] [--cal ...] [--top HZ]     print how high CUT OFF reaches, Hz
+//   --unitfit N: a unit on the bench as the plugin's UNIT row puts it there (core/units.h, 0 Factory):
+//   the model's unit (--unit), its parts, and its trims (TM3's ring, FULL CUT OFF read at the factory's
+//   TM3, TM4, TM5). Factory is at the service notes' trims, as the plugin ships.
 //
 // The voice starts from the schematic's nominal values (tb303::Calibration's defaults); --unit
 // starts from the plugin's unit instead (tb303::unitCalibration(), as of model version --model, the
@@ -14,6 +17,7 @@
 // same MidiDriver as the plugin (velocity >= 100 accents, overlapping notes slide), with the
 // slid note held until the next one starts, exactly as the Roland harness sends them.
 #include "tb303/core/midi.h"
+#include "tb303/core/units.h"
 #include "tb303/core/voice.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -151,6 +155,7 @@ int main(int argc, char **argv)
 	juce::StringArray only, specs, overrides;
 	double topHz = 0;
 	bool printTop = false, unit = false;
+	int unitFit = -1;
 	int model = tb303::kLatestModel;
 	for (int i = 1; i < argc; ++i) {
 		const juce::String a(argv[i]);
@@ -162,6 +167,8 @@ int main(int argc, char **argv)
 			only.addTokens(argv[++i], ",", "");
 		else if (a == "--unit")
 			unit = true;
+		else if (a == "--unitfit" && i + 1 < argc)
+			unitFit = juce::String(argv[++i]).getIntValue(), unit = true;
 		else if (a == "--model" && i + 1 < argc)
 			model = juce::String(argv[++i]).getIntValue();
 		else if (a == "--cal" && i + 1 < argc)
@@ -175,6 +182,21 @@ int main(int argc, char **argv)
 	}
 	if (unit)
 		g_cal = tb303::unitCalibration(model);
+	if (unitFit >= 0) {
+		const auto u = tb303::Unit(std::clamp(unitFit, 0, tb303::kUnitCount - 1));
+		const auto &d = tb303::unitDef(u);
+		tb303::applyUnitParts(u, model, g_cal);
+		// FULL CUT OFF as the plugin reads it: the pot law that gives it at the factory's TM3 (2.0 ms).
+		g_cal.vcfRingHz = 500;
+		double lo = 0.003, hi = 0.6;
+		for (int it = 0; it < 50; ++it) {
+			g_cal.cutoffTaperMid = std::sqrt(lo * hi);
+			(tb303::fullCutOffHz(g_cal) > d.fullCutOffHz ? lo : hi) = g_cal.cutoffTaperMid;
+		}
+		g_cal.vcfRingHz = 1000 / d.ringMs;
+		g_cal.tuneCents = d.tuneCents;
+		g_cal.vcoScale = std::log2(d.octave);
+	}
 	for (const auto &kv : overrides) {
 		const auto key = kv.upToFirstOccurrenceOf("=", false, false);
 		const double v = kv.fromFirstOccurrenceOf("=", false, false).getDoubleValue();

@@ -96,8 +96,9 @@ void testTb303()
 	check(p.selectMachine("tb303") && p.machine()->id == "tb303", "loads tb303 with its ROM in the folder");
 	check(spy.infoChanges == 1, "tells the host the parameter names changed");
 	const auto &mp = p.machineProcessor()->getParameters();
-	check(p.slot(0).getName(64) == "Tuning" && p.slot(1).getName(64) == "Cut Off Freq" && p.slot(mp.size() - 1).getName(64) == "Full Cut Off",
-	      "slots 1-" + juce::String(mp.size()) + " are the 303's controls, from Tuning to Full Cut Off");
+	check(p.slot(0).getName(64) == "Tuning" && p.slot(1).getName(64) == "Cut Off Freq" && p.slot(mp.size() - 2).getName(64) == "Full Cut Off" &&
+	          p.slot(mp.size() - 1).getName(64) == "Unit",
+	      "slots 1-" + juce::String(mp.size()) + " are the 303's controls, from Tuning to Full Cut Off and Unit");
 	p.removeListener(&spy);
 
 	// A line played from MIDI: notes with an accent and a slide (legato).

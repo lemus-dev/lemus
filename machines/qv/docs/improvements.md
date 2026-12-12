@@ -84,6 +84,11 @@ units found it (`docs/circuit.md`, `docs/firmware.md`, `docs/research.md`), and 
 ## Plan, in order
 
 1. No release blockers left (0.1.0 beta, 2026-11-27).
+2. POWER on reuses the load's warm boot (`plugin/PluginProcessor.cpp` `setPowered` calls
+   `startBoot`, whose thread runs `Unit::powerOn`'s 3.2 s of the firmware ahead, unheard, as fast
+   as it runs), so the unit comes back at once; POWER should reset cold and boot in real time on
+   the audio thread, a load staying warm, as the QuadraVerb 2 now does (RULES.md, Behaviour) (ux).
+   Found 2026-12-12 by reading the code, not yet timed.
 
 Waits on data: the 20 kHz module and the sample-and-hold window (a flat program with its dry
 source); the DSP's number formats (a unit's output at known settings near clipping and at low

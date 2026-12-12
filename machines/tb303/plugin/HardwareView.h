@@ -17,8 +17,9 @@
 // draw them, every part where the board has it; the six trimmers turn on the board or from their
 // controls on the right, where the one picked lights up on the board and the scope, counter and
 // meter hook onto its check point. Under them, PARTS: VR3, CUT OFF's pot, whose law units differ
-// in (how high full CUT OFF reaches), turned from its row there; the dot on SERVICE shows a
-// trimmer or the part off the factory's.
+// in (how high full CUT OFF reaches), turned from its row there. Above them, UNIT: which TB-303 is
+// on the bench, the factory's or a measured one (its trims and parts, core/units.h). The dot on
+// SERVICE shows a measured unit, or a trimmer or the part off the factory's.
 class HardwareView : public juce::Component, private juce::Timer {
 public:
 	// The key list (?) shown or not: the editor's --keys snapshot.
@@ -70,11 +71,12 @@ private:
 		tb303::Machine::Led led;
 	};
 	// TrimRow and TrimSlider: index 0-5 a trimmer's control, kPart the part's (PARTS, under them).
-	enum class HitKind { None, Knob, Switch, Key, Waveform, Trimmer, TrimRow, TrimSlider, BarSync, BarService, BarHelp };
+	// UnitRow: the UNIT row's name (the list of units), UnitStep: its arrows (index -1 and +1).
+	enum class HitKind { None, Knob, Switch, Key, Waveform, Trimmer, TrimRow, TrimSlider, UnitRow, UnitStep, BarSync, BarService, BarHelp };
 	// The bar's items, left to right.
 	enum class BarItem { Sync, Service, Help };
 	juce::Rectangle<float> barRect(BarItem) const;
-	bool offFactory() const; // a trimmer off the factory's trim, or the part off its default: the dot on SERVICE
+	bool offFactory() const; // a unit other than Factory, a trimmer off the factory's trim, or the part off its default: the dot on SERVICE
 	struct Hit {
 		HitKind kind = HitKind::None;
 		int index = -1;
@@ -107,6 +109,9 @@ public:
 	// OFF reaches ("fullcutoff"; units differ in it). With the part picked the instruments stay as
 	// for TM3, on the filter.
 	static constexpr int kPart = 6;
+	// kUnit: the UNIT row above the trimmers, which unit is on the bench (core/units.h): left/right
+	// step through them, a click on its name lists them.
+	static constexpr int kUnit = 7;
 	void setServiceTrim(int trim);
 	int serviceTrim() const { return m_trim; }
 	juce::String scopeReading() const { return m_scopeReading; }
@@ -122,6 +127,11 @@ private:
 	juce::Rectangle<float> trimTrack(int i) const;       // its track (0 at the left, fully clockwise at the right)
 	static const char *pickId(int i);                    // the parameter a row turns: a trimmer's, or "fullcutoff"
 	int scopeTrim() const { return m_trim < kPart ? m_trim : 2; } // the trimmer the instruments are set up for
+	juce::Rectangle<float> unitRow() const;              // the UNIT row
+	juce::Rectangle<float> unitArrow(int dir) const;     // its arrows: -1 the one before, +1 the next
+	void drawUnitRow(juce::Graphics &);
+	void stepUnit(int dir);
+	void showUnitMenu();
 	void drawServiceParts(juce::Graphics &);
 	void drawTrimmer(juce::Graphics &, int index);
 	void drawPicked(juce::Graphics &);
@@ -170,7 +180,7 @@ private:
 
 	// Service
 	bool m_service = false;
-	int m_trim = 3;          // what's picked: TM1-TM6 as 0-5, or kPart
+	int m_trim = 3;          // what's picked: TM1-TM6 as 0-5, kPart or kUnit
 	std::array<std::vector<std::pair<float, float>>, 6> m_specBands; // each trimmer's travel in spec, 0-1
 	std::array<double, 6> m_specBandsFor{};                           // the trims they were worked out for
 	juce::Image m_serviceStatic;

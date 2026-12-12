@@ -45,6 +45,8 @@ the project decides one; a fix's lesson goes in that machine's `docs/improvement
 - A plugin or session load is a warm unit; only the modelled POWER switch boots, with the keys the
   panel holds down from reset for the unit's power-up combinations (ro-drums-909; al-fx-quad2's
   self-test and reinitialization were unreachable).
+- POWER doesn't share the load's warm path: a load that runs the boot ahead makes POWER come back
+  at once. Time a power cycle against the unit's own boot (ob-poly-1000, em-digital-p1).
 - A session reopens as it was saved, the whole board with the CPU's own RAM (the 303's pattern, the
   808's rhythm, the 101's arpeggio).
 - Sleep once settled: exact zeros, instant wake, a measured tail; hiss runs on (ro-mono-303,

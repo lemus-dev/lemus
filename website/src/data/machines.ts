@@ -780,6 +780,23 @@ export const machines: Machine[] = [
       },
     ],
   },
+  {
+    slug: 'se-mono-p1',
+    emulates: 'Sequential Circuits Pro-One',
+    year: 1981,
+    type: 'mono synth',
+    status: 'working',
+    withoutRom: 'not-needed',
+    keywords: 'pro-one pro one sequential circuits sci prophet curtis cem3340 cem3320 analogue analog mono monophonic bass lead arpeggiator sequencer',
+    nav: true,
+    release: { version: '0.1.0', tag: 'se-mono-p1-v0.1.0', stage: 'beta', mac: 'se-mono-p1-0.1.0-mac.pkg', windows: 'se-mono-p1-0.1.0-windows.zip', linux: 'se-mono-p1-0.1.0-linux.tar.gz' },
+    changes: [
+      {
+        version: '0.1.0',
+        notes: ['The first release, a beta.'],
+      },
+    ],
+  },
 ];
 
 // True if version a is newer than b, number by number (0.10.0 is newer than 0.9.1).

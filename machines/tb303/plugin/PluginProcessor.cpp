@@ -130,6 +130,13 @@ juce::AudioProcessorValueTreeState::ParameterLayout TB303Processor::createLayout
 				const double v = s.retainCharacters("0123456789.").getDoubleValue();
 				return float(s.containsIgnoreCase("k") || v < 100 ? v * 1000 : v);
 			})));
+	// The unit on the bench (SERVICE, UNIT): which TB-303's parts. Last, so sessions and hosts that
+	// count the parameters keep theirs; not automatable, as a unit isn't swapped mid-song.
+	StringArray units;
+	for (int u = 0; u < tb303::kUnitCount; ++u)
+		units.add(tb303::unitDef(tb303::Unit(u)).name);
+	p.push_back(std::make_unique<AudioParameterChoice>(ParameterID{"unit", 1}, "Unit", units, 0,
+	                                                   AudioParameterChoiceAttributes().withAutomatable(false)));
 	return {p.begin(), p.end()};
 }
 
@@ -153,6 +160,7 @@ TB303Processor::TB303Processor(const juce::MemoryBlock *rom, lemus::Artwork artw
 	for (size_t i = 0; i < m_trims.size(); ++i)
 		m_trims[i] = get(kTrimIds[i]);
 	m_fullCutOff = get("fullcutoff");
+	m_unit = get("unit");
 	m_lastCal.fill(-1);
 	for (auto &c : m_scope)
 		c.assign(size_t(kScopeFrames), 0.0f);
@@ -272,8 +280,8 @@ void TB303Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 bool TB303Processor::calibrationChanged()
 {
 	bool changed = false;
-	for (size_t i = 0; i < 8; ++i) {
-		const float v = i < 6 ? m_trims[i]->load() : i == 6 ? m_fullCutOff->load() : float(m_modelVersion.load());
+	for (size_t i = 0; i < m_lastCal.size(); ++i) {
+		const float v = i < 6 ? m_trims[i]->load() : i == 6 ? m_fullCutOff->load() : i == 7 ? float(m_modelVersion.load()) : m_unit->load();
 		changed = changed || v != m_lastCal[i];
 		m_lastCal[i] = v;
 	}
@@ -284,6 +292,7 @@ void TB303Processor::applyCalibration()
 {
 	const int model = m_modelVersion.load();
 	tb303::Calibration c = tb303::unitCalibration(model);
+	tb303::applyUnitParts(unit(), model, c);
 	const auto t = trims();
 	if (model >= 2 || t.tm3 != trimDefaults(model).tm3) // model 1: at its default TM3 is the unit's ring exactly
 		c.vcfRingHz = tb303::trims::tm3RingHz(t.tm3);
@@ -294,6 +303,37 @@ void TB303Processor::applyCalibration()
 	c.cutoffTaperMid = model >= 2 && std::abs(top - kUnitTopHz) < 0.5f ? 0.0 : potMidForTop(top, model);
 	m_voice.setCalibration(c);
 	m_machine.setIrqSeconds(tb303::trims::irqSeconds(t.tm2));
+}
+
+std::array<double, 4> TB303Processor::unitTrims(tb303::Unit u, int model)
+{
+	namespace tr = tb303::trims;
+	const auto d = trimDefaults(model);
+	if (u == tb303::Unit::Factory)
+		return {d.tm3, d.tm4, d.tm5, double(kTopDefaultHz)};
+	const auto &def = tb303::unitDef(u);
+	const double tm5 = std::abs(def.octave - 2) < 1e-9 ? d.tm5 : tr::tm5For(def.octave);
+	const double tm4 = def.tuneCents == 0 && tm5 == d.tm5 ? d.tm4 : tr::tm4For(def.tuneCents, tm5);
+	return {tr::tm3For(1000 / def.ringMs), tm4, tm5, def.fullCutOffHz};
+}
+
+void TB303Processor::chooseUnit(tb303::Unit u)
+{
+	const auto t = unitTrims(u, m_modelVersion.load());
+	auto set = [this](const char *id, float v01) {
+		if (auto *p = m_params.getParameter(id)) {
+			p->beginChangeGesture();
+			p->setValueNotifyingHost(v01);
+			p->endChangeGesture();
+		}
+	};
+	auto *top = dynamic_cast<juce::RangedAudioParameter *>(m_params.getParameter("fullcutoff"));
+	auto *un = dynamic_cast<juce::RangedAudioParameter *>(m_params.getParameter("unit"));
+	set("unit", un->convertTo0to1(float(int(u))));
+	set("tm3", float(t[0]));
+	set("tm4", float(t[1]));
+	set("tm5", float(t[2]));
+	set("fullcutoff", top->convertTo0to1(float(t[3])));
 }
 
 tb303::Controls TB303Processor::currentControls() const

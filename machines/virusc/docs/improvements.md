@@ -118,6 +118,12 @@ but 1024 Sounds!"). The panel's layout and colours come from photos (`docs/panel
    about 7 s instead of 2.6 s, 6-9 % more instructions a second of audio, worst first-use block 1.3 ms.
    Knobs only: 2-3 % more, A3's first patch change 7.1 ms. None: as before, EFFECTS TYPE/MIX's first move
    past 87 over the deadline at 128 samples.
+6. POWER on reuses the load's warm boot (`plugin/PluginProcessor.cpp` `setPowered` calls
+   `startBoot`, whose thread runs the firmware from reset as fast as the emulator goes, unheard,
+   until the UART opens, then half a second more and the warm-up chord, `bootBoard`), so the unit
+   comes back as fast as the emulator boots, not in the unit's own time; POWER should reset cold
+   and boot in real time on the audio thread, a load staying warm (RULES.md, Behaviour) (ux). Found
+   2026-12-12 by reading the code, not yet timed.
 
 Waits on data: the op-amp stage and the input converter (sharper board photos), the factory RAM (a dump of a unit never
 stored to), the sound against a real unit (recordings).

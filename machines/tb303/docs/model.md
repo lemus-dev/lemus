@@ -469,7 +469,7 @@ against the plain notes'), with the other knobs at 75 / 100 %: brightness −636
 the unit's −598 / −1572 (model 2 −364 / −1339), lift +4.1 / +5.0 dB against +4.5 / +4.4 (+4.7 /
 +5.5). The cost is at RESONANCE 0: with every knob at 0, ACCENT 75 % lifts the accent +9.7 dB
 against the unit's +10.6 (model 2 +11.9) and leaves it 480 cents brighter than the unit's (model 2
-290); ACCENT 25 % lifts it up to 1.3 dB more than the unit (model 2 0.9). Din Sync's 400 notes score
+290; a spectral centroid over 150 ms, which hiss pulls up on a dark note: in whole periods from the note's start it is 2-9 dB darker at 0.5-4 kHz, docs/improvements.md); ACCENT 25 % lifts it up to 1.3 dB more than the unit (model 2 0.9). Din Sync's 400 notes score
 3.71 → 3.80. The A/B scan's long-term spectrum, dB from the recording (model 3 before → after): Din
 Sync's 175 scenes 4.12 → 3.88, #275000's 34 4.17 → 4.03, the RE-303's 32 2.77 → 2.79 (two of its
 ACCENT 8 scenes 1.0 and 1.6 dB further), acidvoice.com's and ADSR Sounds' unchanged. The same

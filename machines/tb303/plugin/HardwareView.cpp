@@ -207,7 +207,7 @@ HardwareView::HardwareView(TB303Processor &p) : m_proc(p)
 	for (const auto &mark : p.artwork().marks())
 		m_logos["logo_" + mark.id.toStdString()] = mark;
 
-	m_trim = juce::jlimit(0, kPart, int(p.params().state.getProperty("serviceTrim", m_trim)));
+	m_trim = juce::jlimit(0, kUnit, int(p.params().state.getProperty("serviceTrim", m_trim)));
 	setService(bool(p.params().state.getProperty("service", false)));
 	startTimerHz(30);
 }
@@ -819,6 +819,8 @@ juce::Rectangle<float> HardwareView::barRect(BarItem i) const
 
 bool HardwareView::offFactory() const
 {
+	if (m_proc.unit() != tb303::Unit::Factory)
+		return true;
 	for (int i = 0; i < 6; ++i)
 		if (!m_proc.trimAtFactory(i))
 			return true;
@@ -833,7 +835,7 @@ void HardwareView::drawBar(juce::Graphics &g)
 	auto pill = [&](BarItem i, const juce::String &text, bool on, bool hover) { lp::drawPill(g, barRect(i), text, on, hover, kMono); };
 	pill(BarItem::Sync, paramValue("sync") > 0.5f ? "SYNC: HOST" : "SYNC: OFF", paramValue("sync") > 0.5f, m_hover.kind == HitKind::BarSync);
 	pill(BarItem::Service, "SERVICE", m_service, m_hover.kind == HitKind::BarService);
-	if (offFactory()) { // a unit out of its factory trim, or with the part moved: a dot on SERVICE
+	if (offFactory()) { // a measured unit, or one out of its factory trim or with the part moved: a dot on SERVICE
 		const auto r = barRect(BarItem::Service);
 		g.setColour(juce::Colour(0xffff8c1a));
 		g.fillEllipse(r.getRight() - 13, r.getCentreY() - 3, 6, 6);
@@ -866,7 +868,8 @@ juce::String HardwareView::statusText() const
 	if (!held.isEmpty() && !m_service)
 		status = lp::heldStatus(held);
 	if (m_service)
-		status = m_trim == kPart ? juce::String::fromUTF8("PANEL OFF  VR3 CUT OFF: \xe2\x86\x90\xe2\x86\x92 turn, double-click: 2.30 kHz, a typical unit's \xc2\xb7 \xe2\x86\x91\xe2\x86\x93 pick \xc2\xb7 the keys play")
+		status = m_trim == kUnit ? juce::String::fromUTF8("PANEL OFF  UNIT: \xe2\x86\x90\xe2\x86\x92 the TB-303 on the bench, click its name for the list \xc2\xb7 \xe2\x86\x91\xe2\x86\x93 pick \xc2\xb7 the keys play")
+		       : m_trim == kPart ? juce::String::fromUTF8("PANEL OFF  VR3 CUT OFF: \xe2\x86\x90\xe2\x86\x92 turn, double-click: 2.30 kHz, a typical unit's \xc2\xb7 \xe2\x86\x91\xe2\x86\x93 pick \xc2\xb7 the keys play")
 		                         : juce::String::fromUTF8("PANEL OFF  pick a trimmer or part on the right \xc2\xb7 \xe2\x86\x91\xe2\x86\x93 pick, \xe2\x86\x90\xe2\x86\x92 turn \xc2\xb7 the keys play");
 	return status;
 }
@@ -893,6 +896,7 @@ void HardwareView::drawHelp(juce::Graphics &g)
 	                           "SYNC: HOST runs the sequencer from the DAW transport (DIN sync: run + 24 ppqn clock).",
 	                           "SERVICE: the panel off. Pick a trimmer or part on the right (up/down), turn it there or on the board (left/right).",
 	                           "PARTS in SERVICE: VR3, CUT OFF's pot law: how high full CUT OFF reaches, 1.2 to 3 kHz (double-click: 2.3 kHz, as it ships).",
+	                           "UNIT in SERVICE: which TB-303 is on the bench. Factory, or a real one fitted to its owner's recordings, its trims and parts.",
 	                           "Programming follows the original manual: PATTERN WRITE, pick A/B and 1-8, hold the",
 	                           "pattern key + PATTERN CLEAR, PITCH MODE to enter notes, TIME MODE for note/tie/rest.",
 	                       }),
@@ -919,8 +923,8 @@ void HardwareView::drawTooltip(juce::Graphics &g)
 		at = {35.2f * kPxPerMm, 10 * kPxPerMm};
 	} else if (h.kind == HitKind::BarSync || h.kind == HitKind::BarService || h.kind == HitKind::BarHelp) {
 		m_bar.setTip(m_barService, m_service      ? "Put the panel back"
-		                           : offFactory() ? "Take the panel off: the trimmers and CUT OFF's pot (the dot: one is off the factory's)"
-		                                          : "Take the panel off: the trimmers, CUT OFF's pot, and the service notes' adjustments");
+		                           : offFactory() ? "Take the panel off: the unit, its trimmers and CUT OFF's pot (the dot: not the factory's)"
+		                                          : "Take the panel off: the unit, its trimmers, CUT OFF's pot, and the service notes' adjustments");
 		if (!m_showHelp)
 			lemus::panel::drawBarTip(g, m_bar,
 			                         h.kind == HitKind::BarSync      ? m_barSync
@@ -1112,6 +1116,14 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 	case HitKind::TrimRow:
 		setServiceTrim(m_drag.index);
 		break;
+	case HitKind::UnitRow:
+		setServiceTrim(kUnit);
+		showUnitMenu();
+		break;
+	case HitKind::UnitStep:
+		setServiceTrim(kUnit);
+		stepUnit(m_drag.index);
+		break;
 	case HitKind::BarHelp:
 		m_showHelp = !m_showHelp;
 		break;
@@ -1244,10 +1256,14 @@ bool HardwareView::keyPressed(const juce::KeyPress &k)
 		break;
 	}
 	if (m_service) {
-		// Up/down pick a trimmer or the part, left/right turn it (shift: a tenth as far).
+		// Up/down pick the unit, a trimmer or the part, left/right turn it (shift: a tenth as far) or step the unit.
 		const int code = k.getKeyCode();
 		if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey) {
-			setServiceTrim((m_trim + (code == juce::KeyPress::upKey ? kPart : 1)) % (kPart + 1));
+			setServiceTrim((m_trim + (code == juce::KeyPress::upKey ? kUnit : 1)) % (kUnit + 1));
+			return true;
+		}
+		if ((code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey) && m_trim == kUnit) {
+			stepUnit(code == juce::KeyPress::rightKey ? 1 : -1);
 			return true;
 		}
 		if (code == juce::KeyPress::leftKey || code == juce::KeyPress::rightKey) {

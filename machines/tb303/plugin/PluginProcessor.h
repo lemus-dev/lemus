@@ -4,6 +4,7 @@
 #include "tb303/core/midi.h"
 #include "tb303/core/tempoclock.h"
 #include "tb303/core/trims.h"
+#include "tb303/core/units.h"
 #include "tb303/core/voice.h"
 
 #include "host/Artwork.h"
@@ -110,6 +111,14 @@ public:
 		return t;
 	}
 
+	// The unit on the bench (SERVICE's UNIT row, core/units.h): its parts SERVICE doesn't show come from
+	// the "unit" parameter. chooseUnit also turns TM3, TM4, TM5 and FULL CUT OFF to where that unit has
+	// them (the factory's for Factory), as one gesture each; message thread.
+	tb303::Unit unit() const { return tb303::Unit(juce::jlimit(0, tb303::kUnitCount - 1, juce::roundToInt(m_unit->load()))); }
+	void chooseUnit(tb303::Unit u);
+	// The trims and FULL CUT OFF a unit is found with: TM3, TM4, TM5 rotations and the FULL CUT OFF Hz.
+	static std::array<double, 4> unitTrims(tb303::Unit u, int model = kModelVersion);
+
 	// SERVICE view's instruments: the check points' signals, one frame per host sample, kept
 	// while the view shows them (setScopeOn). The voice stays awake meanwhile, as the real
 	// VCO runs on between notes.
@@ -140,7 +149,7 @@ private:
 
 	juce::AudioProcessorValueTreeState m_params;
 	std::atomic<float> *m_tuning, *m_cutoff, *m_resonance, *m_envMod, *m_decay, *m_accent, *m_volume;
-	std::atomic<float> *m_tempo, *m_waveform, *m_mode, *m_track, *m_sync, *m_fullCutOff;
+	std::atomic<float> *m_tempo, *m_waveform, *m_mode, *m_track, *m_sync, *m_fullCutOff, *m_unit;
 	std::array<std::atomic<float> *, 6> m_trims{};
 
 	tb303::Machine m_machine;
@@ -150,7 +159,7 @@ private:
 	lemus::Artwork m_artwork;
 	double m_rate = 44100;
 	std::atomic<int> m_modelVersion{kModelVersion}; // set on load (message thread), read by the audio thread
-	std::array<float, 8> m_lastCal{}; // the trims, FULL CUT OFF and the model version as last applied
+	std::array<float, 9> m_lastCal{}; // the trims, FULL CUT OFF, the model version and the unit as last applied
 	bool calibrationChanged();
 
 	// Clock generation

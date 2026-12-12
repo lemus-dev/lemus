@@ -774,6 +774,25 @@
           "label": "minimoog logotype"
         }
       ]
+    },
+    "se-mono-p1": {
+      "machine": "proone",
+      "roms": [],
+      "artwork": "proone.svg",
+      "places": [
+        {
+          "id": "name",
+          "label": "Pro-One badge"
+        },
+        {
+          "id": "rear_maker",
+          "label": "Sequential Circuits Inc (rear)"
+        },
+        {
+          "id": "rear_name",
+          "label": "Pro-One (rear)"
+        }
+      ]
     }
   }
 }

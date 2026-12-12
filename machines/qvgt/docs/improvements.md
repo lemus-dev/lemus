@@ -100,6 +100,11 @@ above its background at those lags (continuous playing, camera audio, near-mono)
    what's left is the solver's own speed (bit-exact, a big job).
 2. ~~The v1.00 firmware~~: offered since 2026-11-23 (0.1.1), taken when v1.03 isn't there; the
    session's RAM is marked with its firmware (checks in tests/host.cpp).
+3. **POWER on reuses the load's warm boot** (ux): `plugin/PluginProcessor.cpp` `setPowered` calls
+   `startBoot`, whose thread runs `Unit::powerOn`'s 3.2 s of the firmware ahead, unheard, as fast
+   as it runs, so the unit comes back at once. POWER should reset cold and boot in real time on
+   the audio thread, a load staying warm, as the QuadraVerb 2 now does (RULES.md, Behaviour).
+   Found 2026-12-12 by reading the code, not yet timed.
 
 Waits on data: the ring modulator's real shift (a unit at a known SPECTRUM SHIFT); the hiss's level (a unit's output with nothing in); per-event sound comparisons (a DI and the unit's output with a known program, or
 isolated notes through a delay or reverb program with the LCD in view); the de-emphasis window and

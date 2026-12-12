@@ -762,6 +762,36 @@ int main(int argc, char **argv)
 		            top->getText(topDefault, 16).toRawUTF8());
 		check(reaches && steady, "FULL CUT OFF reaches what it is set to (within 3 %) and keeps cutoff centre");
 
+		// UNIT: a measured unit turns TM3, TM4, TM5 and FULL CUT OFF to where it has them; Factory puts
+		// the factory's back.
+		{
+			namespace tr = tb303::trims;
+			auto raw = [&](const char *id) { return double(p.params().getRawParameterValue(id)->load()); };
+			auto atDefault = [&] {
+				bool ok = true;
+				for (const char *id : {"tm3", "tm4", "tm5", "fullcutoff", "unit"}) {
+					auto *q = p.params().getParameter(id);
+					ok = ok && std::abs(q->getValue() - q->getDefaultValue()) < 1e-4f;
+				}
+				return ok;
+			};
+			const bool startsFactory = atDefault() && p.unit() == tb303::Unit::Factory;
+			bool all = true;
+			for (int u = 1; u < tb303::kUnitCount; ++u) {
+				const auto &d = tb303::unitDef(tb303::Unit(u));
+				p.chooseUnit(tb303::Unit(u));
+				tr::Trims t;
+				t.tm3 = raw("tm3"), t.tm4 = raw("tm4"), t.tm5 = raw("tm5");
+				const bool ok = p.unit() == tb303::Unit(u) && std::abs(tr::ringMs(t) - d.ringMs) < 0.01 && std::abs(tr::tuneCents(t) - d.tuneCents) < 0.2 &&
+				                std::abs(tr::octaveRatio(t) - d.octave) < 2e-4 && std::abs(raw("fullcutoff") / d.fullCutOffHz - 1) < 0.002;
+				std::printf("      %-24s TM3 %.2f ms, TM4 %+.1f cents, %.4f : 1, FULL CUT OFF %.0f Hz%s\n", d.name, tr::ringMs(t), tr::tuneCents(t),
+				            tr::octaveRatio(t), raw("fullcutoff"), ok ? "" : "  <- off");
+				all = all && ok;
+			}
+			p.chooseUnit(tb303::Unit::Factory);
+			check(startsFactory && all && atDefault(), "UNIT turns the trimmers and FULL CUT OFF to each unit's, and Factory puts the factory's back");
+		}
+
 		// The unit stays stable over a long run at full cutoff and resonance, at both ends of
 		// TM3's tolerance and the unit's: no slow
 		// (~6 Hz) oscillation building up in the resonance loop's high-passes. Eight loops of

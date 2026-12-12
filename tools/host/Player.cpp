@@ -207,8 +207,17 @@ Player::Player(juce::AudioPluginFormatManager &formats, const Scene &scene, cons
 		if (std::unique_ptr<juce::AudioFormatReader> r{af.createReaderFor(scene.input)}) {
 			m_input.setSize(int(r->numChannels), int(r->lengthInSamples));
 			r->read(&m_input, 0, int(r->lengthInSamples), 0, true, true);
-			if (std::abs(r->sampleRate - scene.rate) > 0.5)
-				m_warnings.add("input is at " + juce::String(r->sampleRate) + " Hz, played as is");
+			if (std::abs(r->sampleRate - scene.rate) > 0.5) {
+				// resampled to the scene's rate, as a recording is: played as is, it would run fast or slow
+				const double ratio = r->sampleRate / scene.rate;
+				juce::AudioBuffer<float> raw(std::move(m_input));
+				m_input.setSize(raw.getNumChannels(), int(raw.getNumSamples() / ratio));
+				for (int c = 0; c < raw.getNumChannels(); ++c) {
+					juce::LagrangeInterpolator li;
+					li.process(ratio, raw.getReadPointer(c), m_input.getWritePointer(c), m_input.getNumSamples());
+				}
+				m_warnings.add("input resampled from " + juce::String(r->sampleRate) + " Hz");
+			}
 		} else
 			m_warnings.add("can't read input " + scene.input.getFullPathName());
 	}

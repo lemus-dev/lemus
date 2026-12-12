@@ -157,12 +157,14 @@ juce::Point<float> cvJackMm()
 
 // ------------------------------------------------------------------ the right-hand side (view px)
 constexpr float kIx = 892, kIw = 1188 - 892;
-const juce::Rectangle<float> kScopeCase(kIx, 8, kIw, 182), kScopeScreen(kIx + 12, 32, kIw - 24, 116);
-const juce::Rectangle<float> kCounterCase(kIx, 198, 144, 56), kMeterCase(kIx + kIw - 144, 198, 144, 56);
-const juce::Rectangle<float> kTrimPanel(kIx, 262, kIw, 298);
-constexpr float kRowH = 35;
+const juce::Rectangle<float> kScopeCase(kIx, 8, kIw, 170), kScopeScreen(kIx + 12, 32, kIw - 24, 104);
+const juce::Rectangle<float> kCounterCase(kIx, 186, 144, 56), kMeterCase(kIx + kIw - 144, 186, 144, 56);
+const juce::Rectangle<float> kTrimPanel(kIx, 250, kIw, 314);
+// UNIT at the top, its row; then TRIMMERS' heading and their rows.
+constexpr float kUnitRowY = 254, kUnitRowH = 24, kTrimHeadY = kUnitRowY + kUnitRowH + 2, kTrimRowsY = kTrimHeadY + 24;
+constexpr float kRowH = 34;
 // PARTS, under the trimmers: a rule, its heading, then the part's row.
-constexpr float kPartsRuleY = 262 + 28 + 6 * kRowH + 4, kPartRowY = kPartsRuleY + 20;
+constexpr float kPartsRuleY = kTrimRowsY + 6 * kRowH + 2, kPartRowY = kPartsRuleY + 20;
 // The printed part's full CUT OFF (VR3 at the A law's printed 15 % of its track at mid rotation, at
 // the factory's TM3): the PARTS row's tick.
 constexpr float kPrintedTopHz = 2400, kMeasuredTopHz = 1848; // full CUT OFF: the printed part's, the measured unit's
@@ -721,12 +723,41 @@ juce::Rectangle<float> HardwareView::serviceKey(int keyIndex) const
 
 juce::Rectangle<float> HardwareView::trimRow(int i) const
 {
-	return {kIx + 4, i == kPart ? kPartRowY : kTrimPanel.getY() + 28 + float(i) * kRowH, kIw - 8, kRowH - 3};
+	return {kIx + 4, i == kPart ? kPartRowY : kTrimRowsY + float(i) * kRowH, kIw - 8, kRowH - 3};
 }
 juce::Rectangle<float> HardwareView::trimTrack(int i) const
 {
 	const auto r = trimRow(i);
-	return {r.getX() + 30, r.getY() + 24, r.getWidth() - 50, 4};
+	return {r.getX() + 30, r.getY() + 23, r.getWidth() - 50, 4};
+}
+juce::Rectangle<float> HardwareView::unitRow() const { return {kIx + 4, kUnitRowY, kIw - 8, kUnitRowH}; }
+juce::Rectangle<float> HardwareView::unitArrow(int dir) const
+{
+	const auto r = unitRow();
+	return {r.getRight() - (dir > 0 ? 26.0f : 50.0f), r.getY() + 2, 22, r.getHeight() - 4};
+}
+
+void HardwareView::stepUnit(int dir)
+{
+	const int n = tb303::kUnitCount;
+	m_proc.chooseUnit(tb303::Unit((int(m_proc.unit()) + dir + n) % n));
+	repaint();
+}
+
+void HardwareView::showUnitMenu()
+{
+	juce::PopupMenu menu;
+	for (int u = 0; u < tb303::kUnitCount; ++u)
+		menu.addItem(u + 1, tb303::unitDef(tb303::Unit(u)).name, true, int(m_proc.unit()) == u);
+	juce::Component::SafePointer<HardwareView> self(this);
+	menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withTargetScreenArea(
+	                       localAreaToGlobal(unitRow().toNearestInt())),
+	                   [self](int r) {
+		                   if (self != nullptr && r > 0) {
+			                   self->m_proc.chooseUnit(tb303::Unit(r - 1));
+			                   self->repaint();
+		                   }
+	                   });
 }
 
 const char *HardwareView::pickId(int i) { return i == kPart ? "fullcutoff" : TB303Processor::kTrimIds[i]; }
@@ -746,7 +777,7 @@ void HardwareView::setService(bool on)
 
 void HardwareView::setServiceTrim(int trim)
 {
-	m_trim = juce::jlimit(0, kPart, trim);
+	m_trim = juce::jlimit(0, kUnit, trim);
 	m_traces.clear();
 	m_scopeReading.clear();
 	m_proc.params().state.setProperty("serviceTrim", m_trim, nullptr);
@@ -814,6 +845,11 @@ juce::String HardwareView::trimmerText(int i) const
 
 HardwareView::Hit HardwareView::hitTestService(juce::Point<float> p) const
 {
+	for (int d : {-1, 1})
+		if (unitArrow(d).contains(p))
+			return {HitKind::UnitStep, d};
+	if (unitRow().contains(p))
+		return {HitKind::UnitRow, 0};
 	for (int i = 0; i <= kPart; ++i) {
 		const auto track = trimTrack(i);
 		if (juce::Rectangle<float>(track.getX() - 12, track.getY() - 8, track.getWidth() + 24, track.getHeight() + 14).contains(p))
@@ -1330,10 +1366,13 @@ void HardwareView::renderServiceStatic(juce::Graphics &g)
 		g.strokePath(p, juce::PathStrokeType(1));
 		g.setColour(juce::Colour(0xffc9cfd8));
 		g.setFont(fonts::mono(11.0f, fonts::Weight::SemiBold));
-		g.drawText("TRIMMERS", kTrimPanel.reduced(12, 0).withHeight(26), juce::Justification::centredLeft);
+		const auto trimHead = juce::Rectangle<float>(kTrimPanel.getX() + 12, kTrimHeadY, kTrimPanel.getWidth() - 24, 22);
+		g.drawText("TRIMMERS", trimHead, juce::Justification::centredLeft);
 		g.setColour(juce::Colour(0xff6f7884));
 		g.setFont(fonts::mono(10.0f));
-		g.drawText(juce::String::fromUTF8("green: in spec  \xc2\xb7  tick: factory"), kTrimPanel.reduced(12, 0).withHeight(26), juce::Justification::centredRight);
+		g.drawText(juce::String::fromUTF8("green: in spec  \xc2\xb7  tick: factory"), trimHead, juce::Justification::centredRight);
+		g.setColour(juce::Colour(0xff2a2f37));
+		g.fillRect(juce::Rectangle<float>(kTrimPanel.getX() + 12, kTrimHeadY - 1, kTrimPanel.getWidth() - 24, 1));
 		// PARTS: where units differ, the part's printed value ticked.
 		g.setColour(juce::Colour(0xff2a2f37));
 		g.fillRect(juce::Rectangle<float>(kTrimPanel.getX() + 12, kPartsRuleY, kTrimPanel.getWidth() - 24, 1));
@@ -1380,6 +1419,8 @@ void HardwareView::drawTrimmer(juce::Graphics &g, int i)
 // The picked trimmer: a ring on it and its name beside it.
 void HardwareView::drawPicked(juce::Graphics &g)
 {
+	if (m_trim == kUnit) // the unit is the whole board: nothing to ring
+		return;
 	const double now = juce::Time::getMillisecondCounterHiRes();
 	auto c = m_trim < kPart ? trimmerPos(m_trim) : juce::Point<float>();
 	float r = L(kTrimmerDia / 2 + 2.2f);
@@ -1874,6 +1915,52 @@ void HardwareView::drawTrimmerList(juce::Graphics &g)
 	}
 }
 
+// UNIT: which TB-303 is on the bench. Its name lists them all, the arrows step through them.
+void HardwareView::drawUnitRow(juce::Graphics &g)
+{
+	const auto row = unitRow();
+	const bool picked = m_trim == kUnit;
+	const bool hover = m_hover.kind == HitKind::UnitRow || m_hover.kind == HitKind::UnitStep;
+	g.setColour(picked ? juce::Colour(0xff2b2620) : hover ? juce::Colour(0xff262a31) : juce::Colour(0xff21252b));
+	g.fillRoundedRectangle(row, 5);
+	if (picked) {
+		g.setColour(kOrange.withAlpha(0.7f));
+		g.drawRoundedRectangle(row.reduced(0.5f), 5, 1);
+		g.setColour(kOrange);
+		g.fillRoundedRectangle(row.withWidth(3).reduced(0, 5), 1.5f);
+	}
+	g.setFont(fonts::mono(11.0f, fonts::Weight::SemiBold));
+	g.setColour(juce::Colour(0xffc9cfd8));
+	g.drawText("UNIT", row.withTrimmedLeft(10).withWidth(44), juce::Justification::centredLeft);
+	const auto u = m_proc.unit();
+	const juce::String name = tb303::unitDef(u).name;
+	const auto nameArea = juce::Rectangle<float>(row.getX() + 60, row.getY(), unitArrow(-1).getX() - row.getX() - 66, row.getHeight());
+	g.setFont(fonts::mono(11.5f, fonts::Weight::SemiBold));
+	g.setColour(u == tb303::Unit::Factory ? juce::Colour(0xffeef1f5) : kOrange.brighter(0.3f));
+	g.drawText(name, nameArea, juce::Justification::centredLeft);
+	// A small caret after the name: it opens the list.
+	const float nameW = juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), name);
+	const float cx = juce::jmin(nameArea.getX() + nameW + 10, nameArea.getRight() - 4), cy = row.getCentreY();
+	juce::Path caret;
+	caret.addTriangle(cx - 3.5f, cy - 2, cx + 3.5f, cy - 2, cx, cy + 2.5f);
+	g.setColour(juce::Colour(m_hover.kind == HitKind::UnitRow ? 0xffeef1f5 : 0xff8f98a5));
+	g.fillPath(caret);
+	for (int d : {-1, 1}) {
+		const auto a = unitArrow(d);
+		const bool hot = m_hover.kind == HitKind::UnitStep && m_hover.index == d;
+		g.setColour(hot ? juce::Colour(0xff353b45) : juce::Colour(0xff2a2f37));
+		g.fillRoundedRectangle(a, 3);
+		juce::Path arrow;
+		const auto c = a.getCentre();
+		if (d < 0)
+			arrow.addTriangle(c.x + 3, c.y - 4.5f, c.x + 3, c.y + 4.5f, c.x - 3.5f, c.y);
+		else
+			arrow.addTriangle(c.x - 3, c.y - 4.5f, c.x - 3, c.y + 4.5f, c.x + 3.5f, c.y);
+		g.setColour(hot || picked ? kOrange : juce::Colour(0xffc9cfd8));
+		g.fillPath(arrow);
+	}
+}
+
 void HardwareView::drawInstruments(juce::Graphics &g)
 {
 	const TrimDef &st = kTrims[scopeTrim()];
@@ -1894,7 +1981,10 @@ void HardwareView::drawInstruments(juce::Graphics &g)
 	drawScope(g, kScopeScreen);
 	g.setFont(sans(10.5f));
 	g.setColour(juce::Colour(0xffaab2bd));
-	if (m_trim == kPart) // the part: what it is and how units differ in it
+	if (m_trim == kUnit) // the unit: what it is and what was recorded
+		g.drawFittedText(tb303::unitDef(m_proc.unit()).about, juce::Rectangle<float>(kIx + 12, kScopeScreen.getBottom() + 2, kIw - 24, 38).toNearestInt(),
+		                 juce::Justification::centredLeft, 3, 0.95f);
+	else if (m_trim == kPart) // the part: what it is and how units differ in it
 		g.drawFittedText("VR3, CUT OFF FREQ's pot: its law sets how high full CUT OFF reaches. 2.30 kHz as it ships, "
 		                 "the printed part 2.4, the measured unit's 1.85. TM3 keeps the centre.",
 		                 juce::Rectangle<float>(kIx + 12, kScopeScreen.getBottom() + 2, kIw - 24, 38).toNearestInt(), juce::Justification::centredLeft, 3, 0.95f);
@@ -1917,6 +2007,7 @@ void HardwareView::drawInstruments(juce::Graphics &g)
 	readout(kCounterCase, juce::Colour(0xff160707), juce::Colour(0xffff3b2f), pr.vcoHz > 0 ? juce::String(pr.vcoHz, 2) : juce::String("----"), "Hz");
 	caption(kMeterCase, kMeterProbe, "METER", "CV OUT");
 	readout(kMeterCase, juce::Colour(0xffb7c0a2), juce::Colour(0xff1d2218), juce::String(pr.cvVolts * m_snap.cvRef, 3), "V");
+	drawUnitRow(g);
 	drawTrimmerList(g);
 }
 
@@ -2012,7 +2103,7 @@ juce::StringArray HardwareView::serviceSelfTest()
 		resetTrim(3);
 	}
 
-	// PARTS: down from TM6 picks the part (and on round to TM1), its row picks it, its track turns
+	// PARTS: down from TM6 picks the part (and on round to UNIT, then TM1), its row picks it, its track turns
 	// it from where it is, a double-click puts it back; the dot on SERVICE follows it.
 	{
 		const char *id = pickId(kPart);
@@ -2021,7 +2112,9 @@ juce::StringArray HardwareView::serviceSelfTest()
 		keyPressed(juce::KeyPress(juce::KeyPress::downKey));
 		const bool byKey = m_trim == kPart;
 		keyPressed(juce::KeyPress(juce::KeyPress::downKey));
-		const bool wraps = m_trim == 0;
+		const bool toUnit = m_trim == kUnit;
+		keyPressed(juce::KeyPress(juce::KeyPress::downKey));
+		const bool wraps = toUnit && m_trim == 0;
 		click(trimRow(kPart).getTopLeft() + juce::Point<float>(60, 8));
 		const bool picked = m_trim == kPart && int(m_proc.params().state.getProperty("serviceTrim")) == kPart;
 		const bool clean = !offFactory();
@@ -2035,6 +2128,25 @@ juce::StringArray HardwareView::serviceSelfTest()
 		check(byKey && wraps && picked && clean && dot && !offFactory() && approx(turned, juce::jmin(1.0f, def(id) + 0.1f), 2e-3f) && approx(value(id), def(id)),
 		      "VR3 under PARTS: down from TM6 picks it, its row picks it, its control turned " + juce::String(def(id), 3) + " -> " +
 		          juce::String(turned, 3) + " (the dot on SERVICE " + (dot ? "on" : "off") + "), a double-click puts it back");
+		setServiceTrim(3);
+	}
+
+	// UNIT: up from TM1 picks it, its right arrow puts the next unit on the bench with its trims, left
+	// goes back to Factory and the factory's trims; the dot on SERVICE follows it.
+	{
+		m_proc.chooseUnit(tb303::Unit::Factory); // not what the standalone app's saved state left
+		const bool clean = !offFactory();
+		setServiceTrim(0);
+		keyPressed(juce::KeyPress(juce::KeyPress::upKey));
+		const bool byKey = m_trim == kUnit;
+		setServiceTrim(3);
+		click(unitArrow(1).getCentre());
+		const auto want = TB303Processor::unitTrims(tb303::Unit(1), m_proc.modelVersion());
+		const bool next = m_trim == kUnit && m_proc.unit() == tb303::Unit(1) && approx(value("tm3"), float(want[0]), 1e-3f) && offFactory();
+		keyPressed(juce::KeyPress(juce::KeyPress::leftKey));
+		const bool back = m_proc.unit() == tb303::Unit::Factory && approx(value("tm3"), def("tm3")) && approx(value("fullcutoff"), def("fullcutoff")) && !offFactory();
+		check(clean && byKey && next && back, juce::String("UNIT: up from TM1 picks it, its right arrow puts ") + tb303::unitDef(tb303::Unit(1)).name +
+		                                          " on the bench with its trims, left brings Factory back (the dot on SERVICE with them)");
 		setServiceTrim(3);
 	}
 

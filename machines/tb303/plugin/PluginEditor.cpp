@@ -19,7 +19,7 @@ TB303Editor::TB303Editor(TB303Processor &p) : AudioProcessorEditor(&p), m_proc(p
 
 TB303Editor::~TB303Editor() = default;
 
-// Standalone self-test: --snapshot out.png [--scale x] [--run] [--keys] [--service [--step TM-1]] [--service-test]
+// Standalone self-test: --snapshot out.png [--scale x] [--run] [--keys] [--service [--step TM-1] [--unit N]] [--service-test]
 // Shows the view (with --service, the boards), waits for the LEDs to settle, writes a 2x PNG
 // and quits.
 void TB303Editor::runSnapshotIfAsked()
@@ -44,6 +44,9 @@ void TB303Editor::runSnapshotIfAsked()
 	}
 	if (args.contains("--service"))
 		m_view.setService(true);
+	const int unit = args.indexOf("--unit");
+	if (unit >= 0 && unit + 1 < args.size())
+		m_proc.chooseUnit(tb303::Unit(juce::jlimit(0, tb303::kUnitCount - 1, args[unit + 1].getIntValue())));
 	const int step = args.indexOf("--step");
 	if (step >= 0 && step + 1 < args.size())
 		m_view.setServiceTrim(args[step + 1].getIntValue());

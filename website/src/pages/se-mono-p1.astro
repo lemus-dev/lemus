@@ -1,0 +1,180 @@
+---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../layouts/Base.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
+import { bySlug } from '../data/machines';
+import panelShot from '../assets/se-mono-p1/panel.webp';
+import rearShot from '../assets/se-mono-p1/rear.webp';
+
+const m = bySlug('se-mono-p1');
+const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
+const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
+// Small copies for the view thumbnails.
+const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
+const thumb = { panelShot: await small(panelShot), rearShot: await small(rearShot) };
+
+// Factory patches from Section 7 of the owner's manual (CM100), each set as its chart shows it and
+// played in one take on the keys and wheels. The manual doesn't number its charts.
+const detail = "Owner's manual, factory patches";
+const clips = [
+  { file: 'phunko-basso', title: 'Phunko Basso' },
+  { file: 'solo-trumpet', title: 'Solo Trumpet' },
+  { file: 'fm-bells', title: 'Frequency Modulation Bells' },
+  { file: 'grunge-guitar', title: 'Grunge Guitar' },
+  { file: 'percussive-organ', title: 'Percussive Organ' },
+  { file: 'string', title: 'String' },
+  { file: 'e-bass', title: 'E-Bass' },
+  { file: 'sync', title: 'Sync' },
+  { file: 'plucked-string', title: 'Plucked String' },
+  { file: 'arpeggiating-fifths', title: 'Arpeggiating Fifths' },
+];
+---
+<Base title="se-mono-p1 · Lemus" description="se-mono-p1 emulates the Sequential Circuits Pro-One, its voice board modelled block by block from the technical manual and its keyboard, arpeggiator and sequencer run by firmware written to the manuals. Free for macOS, Windows and Linux." current="se-mono-p1">
+<PluginTop machine={m}>
+<Fragment slot="data">
+<div><dt class="lbl">Unit</dt><dd>A Rev 1.2 Pro-One, the one with the fuseholder on the back, as the December 1981 technical manual draws it</dd></div>
+<div><dt class="lbl">Firmware</dt><dd>Our own, written to what the technical manual and the owner's manual say the unit does, in place of the program inside its 8021 chip</dd></div>
+<div><dt class="lbl">Audio in</dt><dd>AUDIO IN takes your DAW's side-chain, which replaces the noise in the MIXER and clocks the sequencer and arpeggiator</dd></div>
+<div><dt class="lbl">CPU</dt><dd>About 2 % of one core at 48 kHz holding a note, on an M-series Mac, all on your DAW's audio thread. A resonant bass line takes about 4.5 %, and the heaviest case we test about 5.6 %. Once it has gone quiet it sleeps and costs almost nothing.</dd></div>
+</Fragment>
+</PluginTop>
+
+<Panel src={panel.src} thumb={thumb.panelShot} alt="se-mono-p1: the Pro-One's panel with MODULATION, OSCILLATOR A and B, MIXER, FILTER, GLIDE, LFO/CLOCK, SEQUENCER, ARPEGGIATE, MODE and AMPLIFIER, MASTER TUNE and VOLUME, the PITCH and MOD wheels beside the 37 keys, and the plugin bar with AUDIO IN and REAR" width={2220} height={1498} caption={"The Pro-One as a new instance opens."} views={[
+  { label: 'Back', src: rear.src, thumb: thumb.rearShot, alt: "se-mono-p1 with REAR on: the Pro-One's back with POWER, the fuse and the jacks AUDIO OUT, AUDIO IN, FILTER CV IN, GATE OUT, CV OUT, GATE/CLK IN and CV IN", width: 2220, height: 1498, caption: "REAR on the plugin's bar turns the Pro-One round to POWER and AUDIO IN. Your DAW's side-chain shows as a cable in AUDIO IN once sound comes in." },
+]} />
+
+<section id="hear" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="se-mono-p1" tracks={clips.map((c) => ({ src: `/media/se-mono-p1/${c.file}.m4a`, title: c.title, detail }))} />
+<p class="note">These are ten of the factory patches in the owner's manual, set as its charts show them, playing music of our own. It's se-mono-p1 alone, one take each, with no effects.</p>
+</div>
+</section>
+
+<section id="made" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">There's no Pro-One here, so we checked ours against the technical manual's own tests and against free recordings, mainly of a restored unit taken through every section dry.</p>
+
+<div class="numbers">
+<div class="measure">
+<div class="figure">
+<div class="big">All 26</div>
+<div class="what">of the technical manual's service checks pass</div>
+<div class="dim small">OSC A tunes to 440.01 Hz, three octaves of keys span 3600.0 cents, and the filter tracks the keyboard at 0.98 octave per octave with KEYBOARD AMOUNT at 8.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">All 31</div>
+<div class="what">of the manuals' statements about the keyboard, arpeggiator and sequencer hold</div>
+<div class="dim small">Where the manuals say nothing, like the arpeggiator's gate length or where UP/DOWN turns round, ours does what a restored unit does in a video, step by step.</div>
+</div>
+</div>
+</div>
+
+<ol class="steps">
+<li>
+<div class="step-n">01</div>
+<div class="step">
+<h3 class="h3">The circuit</h3>
+<p class="dim">We copied the voice board block by block from the technical manual's schematics, and the model solves each block from its circuit equations at four times your DAW's rate. Against ngspice running the same circuits, the filter's response comes out within 0.08 dB and its oscillation within 1.1 cents. The Curtis chips (the CEM3340 oscillators, the CEM3320 filter and the CEM3310 envelopes) follow their data sheets.</p>
+</div>
+</li>
+<li>
+<div class="step-n">02</div>
+<div class="step">
+<h3 class="h3">The firmware</h3>
+<p class="dim">The Pro-One's program sits in mask ROM inside its 8021 chip, so we wrote our own to what the technical manual and the owner's manual say the unit does. It works the board through the same ports the real chip does, and it runs the keyboard modes, the arpeggiator and the 40-note sequencer.</p>
+</div>
+</li>
+<li>
+<div class="step-n">03</div>
+<div class="step">
+<h3 class="h3">The technical manual</h3>
+<p class="dim">Then we set the trimmers with the manual's own calibration steps, run on the model, the way a technician would. All 26 of its service checks pass, from the oscillators' tuning and range to the filter's resonance and tracking, the LFO's range and GLIDE.</p>
+</div>
+</li>
+<li>
+<div class="step-n">04</div>
+<div class="step">
+<h3 class="h3">Real units</h3>
+<p class="dim">We compared ours with free recordings, mainly of a restored unit taken through every section dry. Against it, the oscillators' FREQUENCY range (1488 cents on the unit, 1500 on ours), the saw's and the pulse's harmonics, the CUTOFF's span at full RESONANCE, GLIDE and the amplifier's decay all agree, and we set the LFO's range from it.</p>
+</div>
+</li>
+</ol>
+</div>
+</section>
+
+<Fold id="accuracy" heading="Accuracy" summary="We know of 5 places where ours still differs from a real one." open big>
+<dl class="diffs">
+<div><dt>Self-oscillation at full RESONANCE</dt><dd>Our filter's whistle at full RESONANCE comes out cleaner than on the restored unit, whose third harmonic sits 20 dB under the fundamental where ours sits 45 dB under. The drawn circuit can't make that much, though, and two other units are as clean as ours nearer the onset, so we think it's that recording's preamp.</dd></div>
+<div><dt>The whistle's lowest note</dt><dd>With CUTOFF turned right down, our filter's whistle bottoms out at 32 Hz, where the restored unit stops at 45 Hz. That's within the parts' spread, so we kept the printed values.</dd></div>
+<div><dt>The open filter's top end</dt><dd>With the filter open, ours comes out 2-3 dB under the restored unit at 10-16 kHz, though we don't know that recording chain's own top end.</dd></div>
+<div><dt>CUTOFF's middle</dt><dd>The middle of our CUTOFF knob sits 0.4-1 octave higher than the restored unit's, with the ends matching. The video's knobs are hard to read, so we kept the taper as drawn.</dd></div>
+<div><dt>Overdrive</dt><dd>Turn the MIXER's knobs up and the filter overdrives as the CEM3320's data sheet says. We haven't had a recording with all three up to check it against.</dd></div>
+</dl>
+<div class="not">
+<h3 class="h3">Our best guesses</h3>
+<p class="dim">Nothing we have shows the noise's level and colour, the PITCH wheel's range, the triangle's level or AUDIO IN's level, so those are our best guesses. The firmware is our own too, so where the manuals say nothing its timing (how often it scans the keys, for one) may not be the real program's.</p>
+</div>
+<div class="not">
+<h3 class="h3">Not emulated</h3>
+<p class="dim">On the rear, AUDIO OUT is the plugin's output and AUDIO IN its side-chain, but GATE/CLK IN, FILTER CV IN, CV IN, CV OUT and GATE OUT are drawn and not wired. The digital interface in the technical manual's section 5-4 isn't there either. The power rails are ideal, so there's no ripple or hum and no warm-up from cold.</p>
+</div>
+<div id="help" class="help">
+<div class="help-text">
+<h3 class="h3">Own a Pro-One?</h3>
+<p>A dry recording of the filter whistling at full RESONANCE, with the oscillators off, would tell us whether ours is too clean. A video with the knobs in clear view as you sweep CUTOFF and PULSE WIDTH would show us how far each setting moves the sound.</p>
+</div>
+<a href="https://lemus.discourse.group" class="btn red">The forum</a>
+</div>
+</Fold>
+
+<RomArtwork machine={m}>
+<p>se-mono-p1 needs no ROM, since it runs our own firmware in place of the program inside the Pro-One's 8021 chip.</p>
+</RomArtwork>
+
+<Changes machine={m} />
+</Base>
+
+<style>
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
+.small { font-size: 15px; }
+
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
+.measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
+.measure + .measure { border-top: 1px solid var(--rule); }
+.figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.big { font: 700 56px/1 var(--display); font-variant-numeric: tabular-nums; }
+.what { font-weight: 500; }
+
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
+.steps > li + li { border-top: 1px solid var(--rule); }
+.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
+.step p { margin: 0; max-width: 52em; }
+
+.diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
+.diffs > div + div { border-top: 1px solid var(--rule); }
+.diffs > div::before { content: '≠'; grid-row: span 2; font: 700 24px/1.05 var(--mono); color: var(--red); }
+.diffs dt { font-family: var(--display); font-weight: 600; font-size: 23px; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; }
+.diffs dd { margin: 0; color: var(--ink2); font-size: 16px; }
+.not { max-width: 62em; display: flex; flex-direction: column; gap: 8px; }
+.not .h3 { font-size: 26px; letter-spacing: 0.02em; }
+.not p { margin: 0; font-size: 16px; }
+.help { max-width: 62em; box-sizing: border-box; border: 2px dashed var(--red); padding: 24px 26px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
+.help-text { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.help .h3 { font-size: 28px; font-weight: 700; letter-spacing: 0; }
+.help p { margin: 0; font-size: 16px; }
+</style>

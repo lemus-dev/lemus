@@ -59,18 +59,20 @@ void testUpdates()
 
 // The prompt the first time a machine starts without an optional ROM, with the first machine that
 // has one. Its required ROMs (if any) come from the private folder; without them it isn't checked.
+// An extra (a factory tape or bank) has no prompt and doesn't count.
 void testRomPrompt()
 {
 	std::printf("\nFirst start without an optional ROM\n");
+	const auto prompts = [](const lemus::RomSpec &r) { return r.optional && !r.extra; };
 	const lemus::MachineInfo *info = nullptr;
 	for (const auto &m : lemus::machines())
-		if (info == nullptr && std::any_of(m.roms.begin(), m.roms.end(), [](const lemus::RomSpec &r) { return r.optional; }))
+		if (info == nullptr && std::any_of(m.roms.begin(), m.roms.end(), prompts))
 			info = &m;
 	if (info == nullptr) {
 		std::printf("      no machine here runs without an optional ROM: not checked\n");
 		return;
 	}
-	const auto &optional = *std::find_if(info->roms.begin(), info->roms.end(), [](const lemus::RomSpec &r) { return r.optional; });
+	const auto &optional = *std::find_if(info->roms.begin(), info->roms.end(), prompts);
 	RomFolder folder; // the answer is kept in memory, not in the user's settings
 	auto addRequired = [&] {
 		for (const auto &r : info->roms) {

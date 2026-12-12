@@ -1,0 +1,323 @@
+---
+import Base from '../../layouts/Base.astro';
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'first-start', title: 'The first start' },
+    { id: 'artwork', title: 'Panel artwork' },
+  ] },
+  { id: 'panel', title: 'The panel', sub: [
+    { id: 'sections', title: 'Its sections' },
+    { id: 'keys', title: 'The keyboard and the wheels' },
+    { id: 'arp-seq', title: 'The arpeggiator and sequencer' },
+    { id: 'power', title: 'POWER' },
+  ] },
+  { id: 'bars', title: 'The bars', sub: [
+    { id: 'top-bar', title: 'The top bar' },
+    { id: 'state', title: 'State' },
+    { id: 'bottom-bar', title: 'The bottom bar' },
+    { id: 'rear', title: 'REAR' },
+  ] },
+  { id: 'daw', title: 'MIDI and your DAW', sub: [
+    { id: 'midi', title: 'MIDI' },
+    { id: 'audio-in', title: 'AUDIO IN' },
+    { id: 'automation', title: 'Automation and sessions' },
+  ] },
+  { id: 'keyboard', title: 'Keyboard and mouse' },
+];
+---
+<Base title="se-mono-p1 user guide · Lemus" description="How to use se-mono-p1: panel artwork, the panel, the keyboard and wheels, the arpeggiator and sequencer, POWER, the bars and REAR, MIDI, AUDIO IN from your DAW, sessions and the computer keys." current="se-mono-p1">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/se-mono-p1">se-mono-p1</a> / User guide</nav>
+<h1><span class="nowrap">se-mono-p1</span> user guide</h1>
+<p class="lede">se-mono-p1 is the Pro-One, its voice board from the technical manual's schematics, so its controls work as the unit's do and the owner's manual applies. This guide covers what the plugin adds. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+
+<h3 id="first-start">The first start</h3>
+<p>se-mono-p1 needs no ROM, since it runs our own firmware in place of the program inside the Pro-One's 8021 chip. A new instance starts as a unit that's been on a while, with a plain sawtooth patch and the sequences the unit has at power-on.</p>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The Pro-One badge on the deck and the two names on the rear are blank, and each takes an SVG or PNG of your own, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">Artwork</span> in the top bar shows which ones it found.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">se-mono-p1-name.svg or .png</td><td>The Pro-One badge on the deck</td><td>116.5 × 26.1 mm</td></tr>
+<tr><td class="mono">se-mono-p1-rear_maker.svg or .png</td><td>SEQUENTIAL CIRCUITS INC, printed on the rear</td><td>224.0 × 14.2 mm</td></tr>
+<tr><td class="mono">se-mono-p1-rear_name.svg or .png</td><td>Pro-One, printed on the rear</td><td>212.5 × 30.0 mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>The plain names <span class="mono">name.svg</span>, <span class="mono">rear_maker.svg</span> and <span class="mono">rear_name.svg</span> in <span class="path">artwork/proone/</span> work too.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="panel">
+<div class="eyebrow">2</div>
+<h2>The panel</h2>
+<p>The Pro-One's panel and keyboard, measured from photos. Everything on it works as on the unit.</p>
+<img src="/media/se-mono-p1/panel.png" alt="The Pro-One's panel above its 37 keys and the two wheels" width="1200" height="810" style="width: 100%; height: auto;">
+
+<h3 id="sections">Its sections</h3>
+<ul>
+<li><span class="k">MODULATION</span> - the filter envelope, oscillator B and the LFO as sources, each with an AMOUNT and a ROUTE (through the MOD wheel or DIRECT), and five switches that send them to OSC A FREQ, OSC A PW, OSC B FREQ, OSC B PW and FILTER.</li>
+<li><span class="k">OSCILLATOR A and B</span> - FREQUENCY, OCTAVE, the waves and PULSE WIDTH. A has SYNC, and B has LO FREQ and KYBD, which can take it off the keyboard.</li>
+<li><span class="k">MIXER</span> - the levels of the two oscillators and NOISE/EXT, which is AUDIO IN while it has a cable in.</li>
+<li><span class="k">FILTER</span> and <span class="k">AMPLIFIER</span> - the filter with its envelope, and the amplifier's envelope.</li>
+<li><span class="k">GLIDE</span>, <span class="k">LFO/CLOCK</span>, <span class="k">SEQUENCER</span>, <span class="k">ARPEGGIATE</span> and <span class="k">MODE</span> - the LFO is also the arpeggiator's and sequencer's clock, and MODE has RETRIG, REPEAT/EXT, DRONE and the GATE lamp.</li>
+<li><span class="k">MASTER TUNE</span> and <span class="k">VOLUME</span>.</li>
+</ul>
+
+<h3 id="keys">The keyboard and the wheels</h3>
+<p>The 37 keys run from C0 to C3, as the owner's manual names them. With MODE on NORMAL the keyboard plays the lowest key held and triggers only once all keys are up, and on RETRIG it plays the newest key and triggers on every one, as on the unit.</p>
+<p>PITCH springs back to its centre when you let it go, and MOD stays where you leave it.</p>
+
+<h3 id="arp-seq">The arpeggiator and sequencer</h3>
+<p>They work as the owner's manual says, recording included. Where it says nothing, here's what ours does.</p>
+<ul>
+<li><span class="k">The clock</span> - the LFO's square sets the speed, so they don't follow your DAW's tempo. While AUDIO IN has its cable in, the audio's gate clocks them instead.</li>
+<li><span class="k">The first step</span> - plays at once, and the LFO starts again with it.</li>
+<li><span class="k">UP/DOWN</span> - doesn't play the top and bottom notes twice.</li>
+<li><span class="k">The gate</span> - each arpeggio note lasts half a step, with the LFO's square.</li>
+<li><span class="k">Ending a recording</span> - the bank OFF and then PLAY ends it, as the manual says. Leaving the switch at PLAY for half a second ends it too, where a quick flick back to RECORD adds a rest.</li>
+<li><span class="k">Transposing</span> - a key from C0 to C2 transposes the sequence playing by its distance from C1, until the sequence stops.</li>
+</ul>
+
+<h3 id="power">POWER</h3>
+<p>POWER is on the rear, so <a href="#rear">REAR</a> turns the Pro-One round to it, and the bottom bar says POWER OFF while it's off. Switching off loses the sequences, as on the unit, and switching on brings back the power-on ones, a 20-note scale up in SEQ 1 and down in SEQ 2. Opening a session or a new instance isn't a power-on, so se-mono-p1 starts settled, as if it had been on a while.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="bars">
+<div class="eyebrow">3</div>
+<h2>The bars</h2>
+
+<h3 id="top-bar">The top bar</h3>
+<ul>
+<li><span class="k">BETA</span> - this version is a beta, and About shows the version.</li>
+<li><span class="k">Artwork</span> - the ROM folder and the <a href="#artwork">artwork</a> it found, with their full paths, and Show, Change… and Rescan for the folder.</li>
+<li><span class="k">State</span> - see <a href="#state">State</a>.</li>
+<li><span class="k">About</span> - the version, the ROM folder and artwork in use, the <a href="/support#updates">update check</a>, and links to this guide, the site and the forum. A newer version shows as a button in the bar.</li>
+</ul>
+
+<h3 id="state">State</h3>
+<ul>
+<li><span class="k">Save to file…</span> - saves the instance, with every knob and switch, the wheels and the sequences.</li>
+<li><span class="k">Load from file…</span> - loads one.</li>
+<li><span class="k">Reset…</span> - makes it a new instance, as at the <a href="#first-start">first start</a>.</li>
+</ul>
+
+<h3 id="bottom-bar">The bottom bar</h3>
+<dl class="legend">
+<div><dt>AUDIO IN</dt><dd>Lights while your DAW's side-chain has its cable in AUDIO IN (<a href="#audio-in">AUDIO IN</a>).</dd></div>
+<div><dt>REAR</dt><dd>Turns the Pro-One round (<a href="#rear">REAR</a>).</dd></div>
+<div><dt>Status</dt><dd>The computer keys' octave, and IDLE while the circuit sleeps. While keys are latched it shows those instead, and while the unit is off, POWER OFF.</dd></div>
+<div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
+</dl>
+
+<h3 id="rear">REAR</h3>
+<p>The back has POWER, which a click switches, and AUDIO IN, where your DAW's side-chain shows as a cable once sound comes in. AUDIO OUT is the plugin's output, and the other jacks aren't wired.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="daw">
+<div class="eyebrow">4</div>
+<h2>MIDI and your DAW</h2>
+
+<h3 id="midi">MIDI</h3>
+<p>The Pro-One has no MIDI, so the plugin plays its keys from MIDI notes. C2 to C5 are the 37 keys, and notes outside them fold in by octaves. They go through the firmware as the keys do, so NORMAL, RETRIG, the arpeggiator and the sequencer all work from MIDI. Pitch bend turns the PITCH wheel and CC 1 the MOD wheel.</p>
+<p>A note sounds 5-10 ms after it comes in, as a key does on the unit while the firmware scans the keyboard. se-mono-p1 reports the 7.5 ms average as latency, so your DAW puts the notes back on the grid.</p>
+
+<h3 id="audio-in">AUDIO IN</h3>
+<p>AUDIO IN is the plugin's side-chain. Route a track to it in your DAW and the cable goes in once sound comes in, and it comes out when the DAW turns the side-chain off. While it's in, the track takes the noise's place in the MIXER, so turn up NOISE/EXT and hold a key (or turn on DRONE) to hear it through the filter and the amplifier. Its gate clocks the arpeggiator and sequencer, and with REPEAT/EXT on it triggers the envelopes too. 0 dBFS is 1 V at the jack.</p>
+
+<h3 id="automation">Automation and sessions</h3>
+<p>Every knob and switch on the panel can be automated. A session saves the instance as <a href="#state">State</a> does, with the model's version, so if we change the sound later your old projects can still sound as they did.</p>
+<p>When it has gone quiet the circuit sleeps, and it wakes with the next note.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="keyboard">
+<div class="eyebrow">5</div>
+<h2>Keyboard and mouse</h2>
+<ul>
+<li><span class="k">Knobs</span> - drag up or down, with Shift for fine steps, or scroll. Double-click for the start position.</li>
+<li><span class="k">Switches</span> - click above or below the lever to move it a position, or drag it. A two-position switch flips wherever you click it.</li>
+<li><span class="k">OCTAVE</span> - click to step it round, Shift-click or right-click to go back, or drag the pointer to a position.</li>
+<li><span class="k">Keys</span> - click, or slide along them to play legato. A right-click holds a key down until you click it again.</li>
+<li><span class="k">The wheels</span> - drag up or down. PITCH springs back when you let go.</li>
+<li><span class="k">A W S E D F T G Y H U J K O L P ; '</span> - the keys from C4 at the start, which is the Pro-One's C2. <span class="k">Z, X</span> - octave down and up.</li>
+<li><span class="k">?</span> - shows the key list. <span class="k">Escape</span> closes it and lets go of held keys. Click the panel first, and Space goes to your DAW.</li>
+<li><span class="k">Window</span> - drag the bottom-right corner.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.narrow { max-width: 560px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.card { border: 2px solid var(--ink); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

@@ -33,6 +33,7 @@ export const cardClips: Record<string, { src: string; title: string }> = {
   'al-drums-16b': { src: '/media/al-drums-16b/demo-song.m4a', title: 'The demo song' },
   'ro-drums-606': { src: '/media/ro-drums-606/mambo.m4a', title: 'Mambo' },
   'mo-mono-mmd': { src: '/media/mo-mono-mmd/air.m4a', title: 'Bach, Air' },
+  'se-mono-p1': { src: '/media/se-mono-p1/phunko-basso.m4a', title: 'Phunko Basso' },
 };
 
 // Released machines by group, oldest machine first.
