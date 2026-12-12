@@ -109,7 +109,8 @@ void prepare(QV2Processor &x, const juce::MemoryBlock *state = nullptr)
 // the LCD showed the firmware's banner first.
 struct PowerOn {
 	double seconds = -1;
-	float peak = 0; // the output's while it boots
+	float peak = 0;         // the output's while it boots, a tone playing in
+	double firstSound = -1; // when the output first reaches -60 dBFS
 	bool banner = false;
 };
 PowerOn powerOn(QV2Processor &x)
@@ -118,8 +119,15 @@ PowerOn powerOn(QV2Processor &x)
 	x.waitForBoot();
 	PowerOn r;
 	const int step = kBlock * 4;
+	// a tone at the nominal level plays into it all through the boot
+	juce::AudioBuffer<float> in(2, step);
 	for (int n = 0; n < int(kRate * 4); n += step) {
-		const auto out = run(x, silence(step));
+		for (int i = 0; i < step; ++i)
+			for (int ch = 0; ch < 2; ++ch)
+				in.setSample(ch, i, 0.177f * float(std::sin(2 * juce::MathConstants<double>::pi * 440 * (n + i) / kRate)));
+		const auto out = run(x, in);
+		if (r.firstSound < 0 && out.getMagnitude(0, out.getNumSamples()) >= 0.001f)
+			r.firstSound = double(n) / kRate;
 		const auto shown = lcd(x);
 		r.banner = r.banner || shown.contains("ALESIS  QUADRAVERB 2");
 		if ((r.banner && shown.startsWith("PROG:")) || shown.startsWith("TEST")) {
@@ -585,8 +593,12 @@ int main(int argc, char **argv)
 	const auto off = run(b, in);
 	check(off.getMagnitude(0, off.getNumSamples()) == 0.0f, "POWER off: silent");
 	const auto on = powerOn(b);
-	std::printf("    the program on the LCD %.2f s after POWER on; the output meanwhile peaks at %.1f dBFS\n", on.seconds, 20 * std::log10(on.peak + 1e-30f));
-	check(on.banner && on.peak < 0.001f && on.seconds > 1.0 && on.seconds < 1.6, "POWER on boots in real time: the banner, then the program about 1.3 s in, silent meanwhile");
+	std::printf("    the program on the LCD %.2f s after POWER on; with a tone at -15 dBFS playing in, the output meanwhile peaks at %.1f dBFS, first sound at %.2f s\n", on.seconds, 20 * std::log10(on.peak + 1e-30f), on.firstSound);
+	// silent until the firmware loads its first DSP program, 0.16 s in (the output amplifier's
+	// power-up mute, R116 and C49 on sheet 2, opens about 0.07 s after reset, before that), then the
+	// program's sound while the banner shows
+	check(on.banner && on.firstSound >= 0.15 && on.firstSound < 0.3 && on.seconds > 1.0 && on.seconds < 1.6,
+	      "POWER on boots in real time: silent until the firmware loads its first program (0.16 s), the banner, then the program about 1.3 s in");
 	check(b.booted() && lcd(b).contains("Bright Room"), "POWER on: boots from the RAM the battery kept");
 
 	// The service manual's self-test (§7.10): PROGRAM and BLOCK right held through the power-on (the

@@ -36,6 +36,7 @@ export const cardClips: Record<string, { src: string; title: string }> = {
   'mo-mono-mmd': { src: '/media/mo-mono-mmd/air.m4a', title: 'Bach, Air' },
   'se-mono-p1': { src: '/media/se-mono-p1/phunko-basso.m4a', title: 'Phunko Basso' },
   'em-digital-p1': { src: '/media/em-digital-p1/stereo-piano.m4a', title: 'Stereo Piano' },
+  'ob-poly-1000': { src: '/media/ob-poly-1000/pad.m4a', title: 'Patch 380' },
 };
 
 // Released machines by group, oldest machine first.

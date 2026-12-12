@@ -824,6 +824,18 @@ export const machines: Machine[] = [
     release: { version: '0.1.0', tag: 'em-digital-p1-v0.1.0', stage: 'beta', mac: 'em-digital-p1-0.1.0-mac.pkg', windows: 'em-digital-p1-0.1.0-windows.zip', linux: 'em-digital-p1-0.1.0-linux.tar.gz' },
     changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
   },
+  {
+    slug: 'ob-poly-1000',
+    emulates: 'Oberheim Matrix-1000',
+    year: 1988,
+    type: 'poly synth module',
+    status: 'working',
+    withoutRom: 'none',
+    keywords: 'matrix-1000 matrix 1000 oberheim matrix-6 matrix 6 poly polyphonic analog six voice module rack 1u cem3396 dco 1000 patches 6809 1988',
+    nav: true,
+    release: { version: '0.1.0', tag: 'ob-poly-1000-v0.1.0', stage: 'beta', mac: 'ob-poly-1000-0.1.0-mac.pkg', windows: 'ob-poly-1000-0.1.0-windows.zip', linux: 'ob-poly-1000-0.1.0-linux.tar.gz' },
+    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
+  },
 ];
 
 // True if version a is newer than b, number by number (0.10.0 is newer than 0.9.1).

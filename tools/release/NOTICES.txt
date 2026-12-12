@@ -89,6 +89,13 @@ is above):
 Copyright (c) Dan Boris, Mirko Buffoni, Aaron Giles, Couriersud
 
 
+The Lexicon Vortex's ADSP-2105 is a port of MAME's ADSP-21xx core and
+disassembler (src/devices/cpu/adsp2100), licensed under the BSD 3-Clause
+licence (its text is above):
+
+Copyright (c) Aaron Giles
+
+
 The Oberheim Xpander's two 6809s and the Oberheim Matrix-1000's are a port of MAME's Motorola 6809 core
 (src/devices/cpu/m6809), licensed under the BSD 3-Clause licence (its text
 is above):

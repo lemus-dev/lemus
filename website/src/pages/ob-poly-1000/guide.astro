@@ -1,0 +1,372 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shot from '../../components/Shot.astro';
+import Num from '../../components/Num.astro';
+import panel from '../../assets/ob-poly-1000/panel.webp';
+
+// The plugin's view at its default size, 1255 × 153: the panel y 0–113 (2.6 px a millimetre),
+// the bottom bar y 113–153. The top bar is the host's, above it, and isn't in the shots.
+const base = { w: 1255, h: 153 };
+// A box by its top-left corner and size in panel millimetres (machines/matrix1000/docs/panel.json) as view pixels.
+const mm = (x: number, y: number, w: number, h: number) => ({ x: x * 2.6, y: y * 2.6, w: w * 2.6, h: h * 2.6 });
+// A round control by its centre and diameter.
+const round = (cx: number, cy: number, d: number) => mm(cx - d / 2, cy - d / 2, d, d);
+const at = {
+  maker: mm(43.1, 2.2, 84.2, 13.7),
+  name: mm(130.2, 4.8, 78.4, 11.8),
+  volume: round(52.1, 24.4, 13.2),
+  select: mm(72.5, 24.7, 12.8, 9.0),
+  modes: mm(96.5, 26.6, 84.2, 6.0),
+  bank: mm(191.5, 24.8, 12.7, 8.9),
+  display: mm(217.9, 14.0, 39.9, 15.0),
+  enter: mm(271.5, 24.4, 12.3, 9.2),
+  plusMinus: mm(291.5, 9.2, 13.0, 24.2),
+  numbers: mm(311.6, 9.1, 73.3, 23.9),
+  power: mm(428.3, 10.7, 16.2, 20.4),
+};
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'first-start', title: 'The first start' },
+    { id: 'roms', title: 'The ROMs' },
+    { id: 'artwork', title: 'Panel artwork' },
+    { id: 'first-sound', title: 'Your first sound' },
+  ] },
+  { id: 'panel', title: 'The panel', sub: [
+    { id: 'patches', title: 'Patches and memory' },
+    { id: 'modes', title: 'Select and the modes' },
+    { id: 'volume', title: 'VOLUME' },
+    { id: 'power', title: 'POWER' },
+  ] },
+  { id: 'bars', title: 'The bars', sub: [
+    { id: 'top-bar', title: 'The top bar' },
+    { id: 'state', title: 'State' },
+    { id: 'bottom-bar', title: 'The bottom bar' },
+  ] },
+  { id: 'midi', title: 'MIDI and your DAW', sub: [
+    { id: 'midi-in', title: 'MIDI IN' },
+    { id: 'midi-out', title: 'MIDI OUT' },
+    { id: 'automation', title: 'Automation and sessions' },
+  ] },
+  { id: 'keyboard', title: 'Keyboard and mouse', sub: [
+    { id: 'keys', title: 'Computer keys' },
+    { id: 'mouse', title: 'Mouse' },
+  ] },
+];
+---
+<Base title="ob-poly-1000 user guide · Lemus" description="How to use ob-poly-1000: the ROMs and the factory banks, panel artwork, patches and memory, Select and the modes, VOLUME and POWER, MIDI IN and OUT with SysEx, sessions and the computer keys." current="ob-poly-1000">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/ob-poly-1000">ob-poly-1000</a> / User guide</nav>
+<h1><span class="nowrap">ob-poly-1000</span> user guide</h1>
+<p class="lede">ob-poly-1000 runs the Matrix-1000's own firmware, so what you know from a Matrix-1000 applies here, and its owner's manual covers the patches, the modes and MIDI. This guide covers what the plugin adds or leaves out. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+
+<h3 id="first-start">The first start</h3>
+<p>The firmware and the patches belong to Oberheim, so we can't include them, and without its ROMs ob-poly-1000 has nothing to run. The first time it starts without them it asks for them. <span class="k">Locate ROM…</span> takes a file, a zip holding it, or a folder. It checks a file and copies it into the ROM folder, and a folder becomes the ROM folder.</p>
+<p>The first time it runs on a computer, it does what a new Matrix-1000 did: it re-initializes and calibrates every voice, and the bar says CALIBRATING meanwhile. That takes a few seconds, once. After that a new instance opens straight away, as a unit that's been on a while.</p>
+
+<h3 id="roms">The ROMs</h3>
+<p>It finds them by checksum anywhere in the <a href="/support#rom">ROM folder</a>, whatever they're called. The two ROMs are needed, and the factory banks are optional.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">SHA1</th><th scope="col">Holds</th></tr></thead>
+<tbody>
+<tr><td class="mono">m1000_1.11.u804</td><td class="num">32,768 bytes</td><td class="mono">85a880161586c6fcdb52089520acf7667ce48cbb</td><td>The OS, 1.11 (U804)</td></tr>
+<tr><td class="mono">m1000_c2db.u803</td><td class="num">65,536 bytes</td><td class="mono">20f413653f597313766f24d4e369c6b7768b6872</td><td>The patch ROM (U803): patches 200 to 999</td></tr>
+<tr><td class="mono">m1000_banks01.syx</td><td class="num">55,012 bytes</td><td class="mono">c77773fdafaad1809cc4603b28cdffd1d9b5e443</td><td>The factory banks 0 and 1, patches 000 to 199, as SysEx (optional)</td></tr>
+</tbody>
+</table>
+</div>
+<p>With the factory banks in the ROM folder, the first start sends them into the unit's MIDI IN, as the factory loaded them, so patches 000 to 199 are the factory's. Without them those patches start blank, and patch 000 makes no sound.</p>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The two blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={panel} base={base} alt="The panel with the two blank artwork places outlined: maker and name at the top left" crop={{ x: 0, y: 0, w: 640, h: 113 }} marks={[{ ...at.maker, n: 'maker' }, { ...at.name, n: 'name' }]} caption="The two places." />
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">ob-poly-1000-maker.svg or .png</td><td>Oberheim logo</td><td>84.2 × 13.7 mm</td></tr>
+<tr><td class="mono">ob-poly-1000-name.svg or .png</td><td>Matrix-1000 logo</td><td>78.4 × 11.8 mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>The plain names (<span class="mono">maker.svg</span>…) in <span class="path">artwork/matrix1000/</span> or <span class="mono">artwork/matrix1000.zip</span> work too, and win over these.</p>
+
+<h3 id="first-sound">Your first sound</h3>
+<Shot src={panel} base={base} alt="The display, + and - and the number keys outlined" crop={{ x: 540, y: 0, w: 480, h: 113 }} marks={[{ ...at.display, n: 1 }, { ...at.plusMinus, n: 2 }, { ...at.numbers, n: 3 }]} />
+<ul>
+<li>Play MIDI notes on channel 1, and the patch on the display <Num n="1" /> plays.</li>
+<li>+ and - <Num n="2" /> step through the patches, and three number keys <Num n="3" /> pick one. From your DAW, program changes pick patches as the owner's manual describes, with Bank Lock or Oberheim's Set Bank SysEx for the bank.</li>
+</ul>
+</section>
+
+<!-- ===================================================================== -->
+<section id="panel">
+<div class="eyebrow">2</div>
+<h2>The panel</h2>
+<p>It's the unit's, measured from photos. Every key goes through the firmware, and the display and every light show what the firmware sets.</p>
+
+<h3 id="patches">Patches and memory</h3>
+<ul>
+<li>Patches 200 to 999 are in the patch ROM. Patches 000 to 199 live in the unit's battery-backed RAM, with the factory banks in it at first if you have them, and patches sent over MIDI replace them, as the owner's manual describes.</li>
+<li>The session keeps all of it (see <a href="#automation">Automation and sessions</a>).</li>
+<li>State, Reset… in the top bar makes a new instance.</li>
+</ul>
+
+<h3 id="modes">Select and the modes</h3>
+<Shot src={panel} base={base} alt="Select, the six mode lights, Bank Lock and Enter outlined" crop={{ x: 160, y: 0, w: 640, h: 113 }} marks={[{ ...at.select, n: 1 }, { ...at.modes, n: 2 }, { ...at.bank, n: 3 }, { ...at.enter, n: 4 }]} />
+<p>Select <Num n="1" /> steps through the modes the lights <Num n="2" /> show: Patch, Channel, Fine Tune, Units, Data Dump and Ext. Funct. Bank Lock <Num n="3" /> goes back to the patch and locks the bank for program changes, and Enter <Num n="4" /> does what the owner's manual says in each mode.</p>
+
+<h3 id="volume">VOLUME</h3>
+<p>VOLUME is the unit's own knob, on the output after the voices, as on the real one.</p>
+
+<h3 id="power">POWER</h3>
+<Shot src={panel} base={base} alt="POWER outlined" crop={{ x: 940, y: 0, w: 315, h: 113 }} marks={[{ ...at.power, n: 1 }]} />
+<p>POWER <Num n="1" /> turns the unit off and on. Off, it's silent and dark and keeps its memory, and on, the firmware starts from that memory as a real one does: the display shows 111, the OS version, for about a third of a second, then the patch. A new instance or a session load doesn't need it, because the plugin starts on. Hold Enter while you switch it on to re-initialize, as the owner's manual says. The unit comes back on patch 000 and keeps its stored patches.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="bars">
+<div class="eyebrow">3</div>
+<h2>The bars</h2>
+
+<h3 id="top-bar">The top bar</h3>
+<ul>
+<li><span class="k">BETA</span> after the name means this version is a beta. About shows the version.</li>
+<li><span class="k">ROMs</span> shows the ROM folder, the ROMs and the <a href="#artwork">artwork</a>, with their full paths, and Show, Change… and Rescan for the folder.</li>
+<li><span class="k">State</span> is below, in <a href="#state">State</a>.</li>
+<li><span class="k">About</span> shows the version, the ROM folder and artwork in use, the <a href="/support#updates">update check</a>, and links to this guide, the site and the forum. A newer version shows as a button in the bar.</li>
+</ul>
+
+<h3 id="state">State</h3>
+<ul>
+<li><span class="k">Save to file…</span> saves the instance: VOLUME, POWER and the whole unit with its memory.</li>
+<li><span class="k">Load from file…</span> loads one. The standalone app's Options menu saves and loads the same files.</li>
+<li><span class="k">Reset…</span> makes it a new instance, with the factory banks again if you have them.</li>
+</ul>
+
+<h3 id="bottom-bar">The bottom bar</h3>
+<dl class="legend">
+<div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
+</dl>
+</section>
+
+<!-- ===================================================================== -->
+<section id="midi">
+<div class="eyebrow">4</div>
+<h2>MIDI and your DAW</h2>
+
+<h3 id="midi-in">MIDI IN</h3>
+<p>Your DAW's MIDI goes into the Matrix-1000's MIDI IN at the real speed, and the firmware plays it as a real one does: notes, program changes, pitch bend and controllers, on the channel set in Channel mode.</p>
+<p>Of the SysEx, only Oberheim's own reaches MIDI IN, so patch dumps and parameter edits load, and a DAW's tuning messages at Play don't hold up the first notes. The unit had no way to edit a sound on its panel, so an editor that sends Oberheim's SysEx works with ours as it does with the unit, as long as your DAW passes SysEx to plugins.</p>
+
+<h3 id="midi-out">MIDI OUT</h3>
+<p>The Matrix-1000's MIDI OUT is the plugin's MIDI output, so whatever it sends there, such as a patch dump an editor asked for, reaches your DAW.</p>
+
+<h3 id="automation">Automation and sessions</h3>
+<p>VOLUME is the one parameter, and it can be automated. Everything else goes by the panel or MIDI.</p>
+<p>A session saves it and the whole unit with its memory, as <a href="#state">State</a> does. When the session opens, the firmware starts again from that memory, so the unit comes back on its patch in Patch mode, and a mode it was left in isn't kept.</p>
+<p>With nothing playing the voices sleep. The firmware keeps running, so the display and MIDI carry on.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="keyboard">
+<div class="eyebrow">5</div>
+<h2>Keyboard and mouse</h2>
+
+<h3 id="keys">Computer keys</h3>
+<p>Click the panel first.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Keys</th><th scope="col">Panel</th></tr></thead>
+<tbody>
+<tr><td class="mono">0-9</td><td>The number keys (the numeric keypad's too)</td></tr>
+<tr><td class="mono">-, =</td><td>- and +</td></tr>
+<tr><td class="mono">S</td><td>Select</td></tr>
+<tr><td class="mono">B</td><td>Bank Lock</td></tr>
+<tr><td class="mono">Return</td><td>Enter</td></tr>
+<tr><td class="mono">?</td><td>The key list</td></tr>
+<tr><td class="mono">Escape</td><td>Closes the key list, and lets go of held keys</td></tr>
+</tbody>
+</table>
+</div>
+<p>On keyboards with other layouts the letters go by place. Some DAWs keep letter keys for themselves.</p>
+
+<h3 id="mouse">Mouse</h3>
+<ul>
+<li><span class="k">VOLUME:</span> drag up or down, or use the mouse wheel. Shift is finer, and a double-click puts it back to its default.</li>
+<li><span class="k">Keys</span> stay held while the button is. A right-click holds a key until you click it again, which is how you hold Enter at power-on, and Escape lets go of them all.</li>
+<li><span class="k">POWER:</span> click to switch it off or on.</li>
+<li><span class="k">Window:</span> drag the bottom-right corner to resize it.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.card { border: 2px solid var(--ink); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

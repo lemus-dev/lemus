@@ -621,6 +621,47 @@
         }
       ]
     },
+    "ob-poly-1000": {
+      "machine": "matrix1000",
+      "roms": [
+        {
+          "name": "m1000_1.11.u804",
+          "size": 32768,
+          "sha1": "85a880161586c6fcdb52089520acf7667ce48cbb",
+          "crc32": "0b56bf5c",
+          "what": "OS ROM (1.11)",
+          "optional": false
+        },
+        {
+          "name": "m1000_c2db.u803",
+          "size": 65536,
+          "sha1": "20f413653f597313766f24d4e369c6b7768b6872",
+          "crc32": "63cafe10",
+          "what": "Patch ROM",
+          "optional": false
+        },
+        {
+          "name": "m1000_banks01.syx",
+          "size": 55012,
+          "sha1": "c77773fdafaad1809cc4603b28cdffd1d9b5e443",
+          "crc32": "374e8545",
+          "what": "Factory banks 0-1",
+          "optional": true,
+          "without": "patches 000-199 blank"
+        }
+      ],
+      "artwork": "matrix1000.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "Oberheim logo"
+        },
+        {
+          "id": "name",
+          "label": "Matrix-1000 logo"
+        }
+      ]
+    },
     "ob-poly-xp": {
       "machine": "xpander",
       "roms": [

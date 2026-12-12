@@ -5,6 +5,7 @@ import vc from '../assets/ac-digital-vc/panel.webp';
 import quad from '../assets/al-fx-quad/panel.webp';
 import quad2 from '../assets/al-fx-quad2/panel.webp';
 import proteus from '../assets/em-digital-p1/panel.webp';
+import matrix1000 from '../assets/ob-poly-1000/panel.webp';
 import quadgt from '../assets/al-fx-quadgt/panel.webp';
 import rat from '../assets/pr-dist-r/panel.webp';
 import tr808 from '../assets/ro-drums-808/voice-mode.webp';
@@ -32,4 +33,5 @@ export const shareImages: Record<string, ImageMetadata | string> = {
   'mo-mono-mmd': '/media/mo-mono-mmd/panel.png',
   'se-mono-p1': '/media/se-mono-p1/panel.png',
   'em-digital-p1': proteus,
+  'ob-poly-1000': matrix1000,
 };

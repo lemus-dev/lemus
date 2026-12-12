@@ -88,6 +88,12 @@ EPROM dump or factory preset bank, or a 2.x unit recorded on Concert Hall with a
 
 ## Done
 
+- 2026-12-12, POWER on with input playing (the qv and qvgt leaked their dry path for a few ms):
+  not here. The dry signal is in DSP1's program, and the output amplifier's power-up mute (R116
+  470K, C49 1 uF, sheet 2; service manual 2.10) opens about 0.07 s after reset, before the
+  firmware loads its first program at 0.16 s, when the program's sound starts while the banner
+  shows. qv2plugintest now plays a tone through the boot and checks the first sound's time. Not
+  modelled: the reset's own delay before the CPU starts (R12 1M, C3 0.1 uF: about 70 ms).
 - 2026-12-12, the release's check against common_gotchas.md: MIDI out no longer allocates on the
   audio thread (Board::takeMidiOut appends into the processor's reserved buffer; it swapped its
   own out each block, so the next byte reallocated). qv2plugintest now types each knob's readout
