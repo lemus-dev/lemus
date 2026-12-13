@@ -1,0 +1,373 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shot from '../../components/Shot.astro';
+import Num from '../../components/Num.astro';
+import panel from '../../assets/al-comp-3630/panel.webp';
+import rear from '../../assets/al-comp-3630/rear.webp';
+
+// The plugin's view at its default size, 1255 × 156: the panel y 0–116 (2.6 px a millimetre, the
+// 19-inch plate), the bottom bar y 116–156. The top bar is the host's, above it, and isn't in the shot.
+const base = { w: 1255, h: 156 };
+// A box in panel millimetres (machines/a3630/docs/panel.json; the rear's from the plate's left edge)
+// as view pixels.
+const mm = (x0: number, y0: number, x1: number, y1: number) => ({ x: x0 * 2.6, y: y0 * 2.6, w: (x1 - x0) * 2.6, h: (y1 - y0) * 2.6 });
+const at = {
+  logo: mm(46.2, 1.0, 69.9, 5.2),
+  power: mm(29.0, 7.0, 40.5, 34.0),
+  knobs: mm(45.8, 6.4, 165.6, 30.3),
+  switches: mm(166.6, 10.6, 192.4, 37.4),
+  gate: mm(192.8, 6.4, 240.9, 30.3),
+  gr: mm(48.4, 30.9, 104.4, 37.1),
+  io: mm(107.2, 30.9, 163.3, 37.1),
+  gateLeds: mm(196.6, 31.2, 213.9, 36.9),
+  link: mm(241.8, 9.8, 254.5, 26.8),
+  rearLogo: mm(184.7, 12.4, 232.8, 21.2),
+  level: mm(238.5, 10.6, 263.4, 26.0),
+  sideChain: mm(301.5, 7.0, 322.5, 39.5),
+  rearButton: { x: 10, y: 123, w: 64, h: 26 },
+};
+const front = { x: 0, y: 0, w: 670, h: 116 };
+const back = { x: 460, y: 0, w: 440, h: 116 };
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'first-start', title: 'The first start' },
+    { id: 'artwork', title: 'Panel artwork' },
+  ] },
+  { id: 'unit', title: 'The front panel', sub: [
+    { id: 'compressor', title: 'The compressor' },
+    { id: 'switches', title: 'The switches' },
+    { id: 'gate', title: 'The gate' },
+    { id: 'meters', title: 'The LEDs' },
+    { id: 'link', title: 'STEREO LINK' },
+    { id: 'power', title: 'POWER' },
+  ] },
+  { id: 'rear', title: 'The rear', sub: [
+    { id: 'in-out-level', title: 'IN/OUT LEVEL' },
+    { id: 'side-chain', title: 'SIDE CHAIN' },
+  ] },
+  { id: 'bars', title: 'The bars', sub: [
+    { id: 'top-bar', title: 'The top bar' },
+    { id: 'state', title: 'State' },
+    { id: 'bottom-bar', title: 'The bottom bar' },
+  ] },
+  { id: 'daw', title: 'Your DAW', sub: [
+    { id: 'level', title: 'Level' },
+    { id: 'automation', title: 'Automation and sessions' },
+  ] },
+  { id: 'keyboard', title: 'Keyboard and mouse' },
+];
+---
+<Base title="al-comp-3630 user guide · Lemus" description="How to use al-comp-3630: panel artwork, the compressor, the switches, the gate, the LEDs, STEREO LINK and POWER, the rear's IN/OUT LEVEL and SIDE CHAIN, levels, automation and sessions." current="al-comp-3630">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/al-comp-3630">al-comp-3630</a> / User guide</nav>
+<h1><span class="nowrap">al-comp-3630</span> user guide</h1>
+<p class="lede">al-comp-3630 is the Alesis 3630, two channels of compressor and gate with the unit's own knobs, switches and LEDs, and what you know from a 3630 applies. This guide covers what the plugin adds. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+
+<h3 id="first-start">The first start</h3>
+<p>al-comp-3630 is a circuit with no firmware, so it needs no ROM. It's an effect, so insert it on a track or bus. A new instance has THRESHOLD fully clockwise on both channels, so nothing is compressed until you turn it down.</p>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The ALESIS logo's place is blank. It takes an SVG or PNG of your own, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>), and the same file fills the logo on the rear. <span class="k">ROMs</span> in the top bar lists it, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={panel} base={base} alt="The front's left end with the logo's blank place outlined, above the THRESHOLD and RATIO knobs" crop={{ x: 0, y: 0, w: 670, h: 116 }} marks={[{ ...at.logo, n: 'maker' }]} caption="The logo's place on the front." />
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">al-comp-3630-maker.svg or .png</td><td>The ALESIS logo, over the left of the front and on the rear between the channels</td><td>23.7 × 4.2 mm on the front, 48.1 × 8.8 mm on the rear</td></tr>
+</tbody>
+</table>
+</div>
+<p>The plain name (<span class="mono">maker.svg</span>) in <span class="path">artwork/a3630/</span> or <span class="mono">artwork/a3630.zip</span> works too. Without it the place is plain.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="unit">
+<div class="eyebrow">2</div>
+<h2>The front panel</h2>
+<p>The 3630's 1U front, measured from Alesis's photos. Channel A is the left half and channel B the right, each with the same controls, and a stereo track goes A on the left and B on the right. On a mono track the sound goes through A.</p>
+<Shot src={panel} base={base} alt="Channel A's half of the front with its controls outlined: POWER, the five compressor knobs, the four switches, the gate's two knobs, the GAIN REDUCTION, INPUT/OUTPUT DISPLAY and GATE LEDs, and STEREO LINK" crop={front} marks={[{ ...at.power, n: 1 }, { ...at.knobs, n: 2 }, { ...at.switches, n: 3 }, { ...at.gate, n: 4 }, { ...at.gr, n: 5 }, { ...at.io, n: 6 }, { ...at.gateLeds, n: 7 }, { ...at.link, n: 8 }]} caption="Channel A, POWER and STEREO LINK. Channel B's half is the same." />
+
+<h3 id="compressor">The compressor</h3>
+<p><Num n="2" /> Each knob reads the panel's marks in the DAW and on its tooltip.</p>
+<ul>
+<li><span class="k">THRESHOLD</span> - where compression starts, −40 to +20 dB on the marks, which is −40 to +20 dBu at the +4dBu setting.</li>
+<li><span class="k">RATIO</span> - 1:1 to ∞:1, so it goes from no compression to limiting.</li>
+<li><span class="k">ATTACK</span> - 0.1 ms to 200 ms. In RMS the detector's own timing takes over, as on the unit, so the knob does little.</li>
+<li><span class="k">RELEASE</span> - 50 ms to 3 s, and in RMS it does little too.</li>
+<li><span class="k">OUTPUT</span> - the gain after compression, −20 to +20 dB on the marks. The circuit gives about ±24 at the ends (<a href="/al-comp-3630#accuracy">Accuracy</a>).</li>
+</ul>
+<p>A new instance has THRESHOLD fully clockwise, RATIO at 4:1, ATTACK at 50 ms, RELEASE at 500 ms and OUTPUT at 0 dB. The unit passes about 0.8 dB more than it gets with OUTPUT at 0 dB, from its VCA's resistors.</p>
+
+<h3 id="switches">The switches</h3>
+<p><Num n="3" /> A click presses a switch in or lets it out. The legend's mark shows the pressed position.</p>
+<ul>
+<li><span class="k">PEAK/RMS</span> - in, the detector reacts fast enough to catch peaks, and ATTACK and RELEASE set its times. Out, it reads the average (RMS) level.</li>
+<li><span class="k">HARD KNEE/SOFT KNEE</span> - in, compression starts sharply at THRESHOLD. Out, it eases in around it.</li>
+<li><span class="k">INPUT/OUTPUT</span> - what the INPUT/OUTPUT DISPLAY LEDs show, the input when it's in and the output when it's out.</li>
+<li><span class="k">BYPASS/COMP</span> - in, the VCA sits at 0 dB, so compression, OUTPUT and the gate are out but the sound still goes through the unit. The GAIN REDUCTION LEDs go dark.</li>
+</ul>
+<p>A new instance has them all out, which is RMS, SOFT KNEE, OUTPUT and COMP.</p>
+
+<h3 id="gate">The gate</h3>
+<p><Num n="4" /> The gate turns the channel down by about 33 dB when its input falls below THRESHOLD. It opens at once, holds for about 50 ms and then closes at RATE's pace.</p>
+<ul>
+<li><span class="k">THRESHOLD</span> - OFF to −10 dB on the marks. Fully counter-clockwise the gate stays open, and a new instance has it there.</li>
+<li><span class="k">RATE</span> - how quickly it closes, 20 ms to 2 s. A new instance has it at 300 ms.</li>
+</ul>
+
+<h3 id="meters">The LEDs</h3>
+<ul>
+<li><span class="k">GAIN REDUCTION</span> <Num n="5" /> - the reduction, −1 to −30 dB.</li>
+<li><span class="k">INPUT/OUTPUT DISPLAY</span> <Num n="6" /> - the input or output level, −30 to +6 dB, as the INPUT/OUTPUT switch picks.</li>
+<li><span class="k">GATE</span> <Num n="7" /> - OPEN or CLOSE.</li>
+</ul>
+
+<h3 id="link">STEREO LINK</h3>
+<p><Num n="8" /> In, the two detectors and gates are joined, so both channels compress and gate together, and channel A's knobs and switches set both (the legend's CHA MASTER), so B's do nothing. Out, it's DUAL MONO, two separate channels, and a new instance starts that way.</p>
+
+<h3 id="power">POWER</h3>
+<p><Num n="1" /> The rocker. Off, the adapter's supply holds for a moment and then falls, so the sound fades out. On, the rails come up and the unit settles. A new instance starts on, already settled (<a href="#automation">why</a>).</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="rear">
+<div class="eyebrow">3</div>
+<h2>The rear</h2>
+<p><span class="k">REAR</span> on the bottom bar turns the unit round, and <span class="k">REAR</span> again turns it back. Each channel has an IN/OUT LEVEL switch and a SIDE CHAIN jack that take a click, and the rest is drawn as the unit has it.</p>
+<Shot src={rear} base={base} alt="Channel A's half of the rear with the IN/OUT LEVEL switch and the SIDE CHAIN jack outlined, beside its OUTPUT and INPUT jacks" crop={back} marks={[{ ...at.level, n: 1 }, { ...at.sideChain, n: 2 }]} caption="Channel A on the rear. Channel B's are on the left." />
+
+<h3 id="in-out-level">IN/OUT LEVEL</h3>
+<p><Num n="1" /> +4dBu or −10dBV. At −10dBV the input buffer adds 11.6 dB and the output drops to match, so a track mixed about 12 dB lower than usual hits the unit as hard. A new instance has both at +4dBu.</p>
+
+<h3 id="side-chain">SIDE CHAIN</h3>
+<p><Num n="2" /> A click puts a plug in the jack or takes it out. With a plug in, that channel's detector and gate hear the plugin's side-chain input instead of its own input, A its left and B its right, and a mono side-chain feeds both. To duck a track under another, route the other track to al-comp-3630's side-chain in your DAW and plug in A, and B too or STEREO LINK on a stereo track.</p>
+<p>It's a click and not just your DAW's routing because some DAWs turn the side-chain input on with nothing in it, and the unit would then hear silence and never compress. A plug with nothing routed to it does hear silence, as on the unit. What comes in goes straight to the detector, so the −10dBV setting raises the input and not the side-chain. The jack's send has no output, because your DAW's own send does that job.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="bars">
+<div class="eyebrow">4</div>
+<h2>The bars</h2>
+
+<h3 id="top-bar">The top bar</h3>
+<ul>
+<li><span class="k">BETA</span> after the name means this version is a beta. About shows the version.</li>
+<li><span class="k">ROMs</span> - the ROM folder and the <a href="#artwork">artwork</a>, with their full paths, and Show, Change… and Rescan for the folder.</li>
+<li><span class="k">State</span> - see <a href="#state">State</a>.</li>
+<li><span class="k">About</span> - the version, the ROM folder and artwork in use, the <a href="/support#updates">update check</a>, and links to this guide, the site and the forum. A newer version shows as a button in the bar.</li>
+</ul>
+
+<h3 id="state">State</h3>
+<ul>
+<li><span class="k">Save to file…</span> saves the instance, which is every knob and switch on both channels, the rear's switches and plugs, STEREO LINK and POWER.</li>
+<li><span class="k">Load from file…</span> loads one.</li>
+<li><span class="k">Reset…</span> makes it a new instance, with every control at its default.</li>
+</ul>
+
+<h3 id="bottom-bar">The bottom bar</h3>
+<Shot src={panel} base={base} alt="The bottom bar: REAR, the status and ?" crop={{ x: 0, y: 112, w: 1255, h: 44 }} marks={[{ ...at.rearButton, n: 1 }]} />
+<dl class="legend">
+<div><dt>REAR <Num n="1" /></dt><dd>Turns the unit round to <a href="#rear">the rear</a> and back.</dd></div>
+<div><dt>The status</dt><dd>OFF when POWER is off, and STEREO LINK when channel A's controls set both channels.</dd></div>
+<div><dt>?</dt><dd>Shows what each control does, over the panel. Any click, ? or Escape closes it.</dd></div>
+</dl>
+</section>
+
+<!-- ===================================================================== -->
+<section id="daw">
+<div class="eyebrow">5</div>
+<h2>Your DAW</h2>
+<p>An effect, mono or stereo, with a side-chain input. Stereo is the unit's channels A and B, and mono uses A.</p>
+
+<h3 id="level">Level</h3>
+<p>The 3630 is a +4 dBu unit, and 0 dBFS is +22 dBu at its jacks, so a track mixed around −18 dBFS sits at 0 VU, where the unit expects it. THRESHOLD reaches down to −40 dBu, which is −62 dBFS, so quiet tracks need no gain in front. Level matters at the top, where the unit runs out of room near 0 dBFS (about +21 dBu). In most DAWs the fader comes after the plugin, so it doesn't change how hard you hit the unit, but clip gain or a gain plugin before it does.</p>
+
+<h3 id="automation">Automation and sessions</h3>
+<p>28 parameters can be automated, channel A's 13 first, then channel B's in the same order, then Stereo Link and Power. Each channel's are Threshold, Ratio, Attack, Release, Output, Gate Threshold, Gate Rate, Peak/RMS, Hard/Soft Knee, Input/Output, Bypass/Comp, In/Out Level (rear) and Side Chain (rear), with A or B in front.</p>
+<p>A session saves them, as <a href="#state">State</a> does. Loading a plugin isn't switching a unit on, so a new instance or a session starts already settled, and only POWER plays the power-on.</p>
+<p>On silent input the circuit sleeps and costs almost nothing, though its hiss plays on, and any sound or control move wakes it. al-comp-3630 reports a 1 s tail.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="keyboard">
+<div class="eyebrow">6</div>
+<h2>Keyboard and mouse</h2>
+<ul>
+<li><span class="k">Knobs</span> - drag up or down, or scroll. Shift is finer, and double-click goes back to the default. Hovering shows the value.</li>
+<li><span class="k">Switches, POWER and the rear's switches and jacks</span> - click.</li>
+<li><span class="k">?</span> shows the list, and <span class="k">Escape</span> closes it. Click the panel first.</li>
+<li><span class="k">Window</span> - drag the bottom-right corner to resize it.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.narrow { max-width: 560px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.card { border: 2px solid var(--ink); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

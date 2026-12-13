@@ -9,7 +9,7 @@ export type Group = 'synth' | 'drums' | 'fx';
 export const groups: [Group, string][] = [['synth', 'Synths'], ['drums', 'Drum machines'], ['fx', 'Effects']];
 
 export const groupOf = (m: Machine): Group =>
-  /drum/.test(m.type) ? 'drums' : /effect|pedal|preamp|reverb|delay|compressor|distortion/.test(m.type) ? 'fx' : 'synth';
+  /drum/.test(m.type) ? 'drums' : /effect|pedal|preamp|reverb|delay|compressor|distortion|exciter/.test(m.type) ? 'fx' : 'synth';
 
 // The panel each card shows: the picture at the top of the machine's page.
 export const cardImages: Record<string, ImageMetadata | string> = { ...shareImages, 'em-drums-d': drumulator };
@@ -20,16 +20,17 @@ export const cardClips: Record<string, { src: string; title: string }> = {
   'ro-drums-909': { src: '/media/ro-drums-909/factory-song.m4a', title: 'Factory song' },
   'ro-drums-808': { src: '/media/ro-drums-808/rock.m4a', title: 'Rock' },
   'ac-digital-vc': { src: '/media/ac-digital-vc/pad-e73.m4a', title: 'PowerStrnJ' },
-  'al-fx-quadgt': { src: '/media/al-fx-quadgt/dry.m4a', title: 'The guitar, dry' },
+  'al-fx-quadgt': { src: '/media/al-fx-quadgt/p00.m4a', title: 'GUITARBYALESIS' },
   'ro-mono-101': { src: '/media/ro-mono-101/env-saw.m4a', title: 'ENV sweep' },
   'pr-dist-r': { src: '/media/pr-dist-r/guitar-crunch.m4a', title: 'Guitar, crunch' },
   'ob-poly-xp': { src: '/media/ob-poly-xp/strings.m4a', title: 'STRINGS1' },
   'no-mono-bsr': { src: '/media/no-mono-bsr/demo.m4a', title: 'The built-in demo' },
   'ko-mono-20': { src: '/media/ko-mono-20/bass.m4a', title: 'Bass' },
-  'al-fx-quad': { src: '/media/al-fx-quad/dry.m4a', title: 'The line, dry' },
-  'al-fx-quad2': { src: '/media/al-fx-quad2/dry.m4a', title: 'The line, dry' },
-  'lx-fx-v': { src: '/media/lx-fx-v/dry.m4a', title: 'The line, dry' },
-  'bb-exciter-362': { src: '/media/bb-exciter-362/noon.m4a', title: 'Both at noon' },
+  'al-fx-quad': { src: '/media/al-fx-quad/p00.m4a', title: 'EQ+CRS+DLY+RVB' },
+  'al-fx-quad2': { src: '/media/al-fx-quad2/p00.m4a', title: 'Concert Hall' },
+  'lx-fx-v': { src: '/media/lx-fx-v/p01.m4a', title: 'Reflexion A' },
+  'bb-exciter-362': { src: '/media/bb-exciter-362/both-7.m4a', title: 'Both at 7' },
+  'al-comp-3630': { src: '/media/al-comp-3630/drums-bus.m4a', title: 'Drum bus' },
   'em-drums-d': { src: '/media/em-drums-d/seg45.m4a', title: 'Segment 45' },
   'ko-digital-1': { src: '/media/ko-digital-1/piano.m4a', title: "Piano 8'" },
   'al-drums-16': { src: '/media/al-drums-16/demo-song.m4a', title: 'The demo song' },

@@ -30,6 +30,9 @@ The values it moves, each held within its part's tolerance or its trimmer's trav
 
 - **TM3 and VR3** - the ring at cutoff centre, how high full CUT OFF reaches, and where CUT OFF's
   track starts and ends under the knob.
+- **VR4** - where RESONANCE's track starts and ends under the knob, and VR4-B, its second gang in
+  the accent sweep (50k, ±25 %).
+- **R72** - the accent sweep's way into the cutoff.
 - **IC15** - where the BA662's output saturates, which sets how soon loud accents flatten.
 - **R119 and R120** - the accent's current into the VCA (with C36 and D27).
 - **VR7 and VR2 on the turn** - where ACCENT's and ENV MOD's tracks start and end under the knob.
@@ -55,17 +58,19 @@ Factory and with the unit on the bench:
 |---|---|---|---|---|---|
 | Unit | Recordings | Scenes | Factory | Unit | Closer / further | What moved most |
 |---|---|---|---|---|---|---|
-| Din Sync's | every knob at 0, 25, 50, 75 and 100 %, note by note, saw and square | 168 | 4.00 | 1.84 | 141 / 5 | TM3 2.88 ms, CUT OFF's track 22-96 % of the turn, ACCENT's 11-90 % |
+| Din Sync's | every knob at 0, 25, 50, 75 and 100 %, note by note, saw and square | 168 | 4.00 | 1.75 | 142 / 6 | TM3 2.88 ms, CUT OFF's track 22-96 % of the turn, RESONANCE's 20-86 % |
 | Adolf's (#275000) | the record set: bass lines, sweeps and accents at stated knobs | 34 | 3.81 | 1.75 | 26 / 1 | TM3 2.72 ms, its accent sweep slower, the MEG's peak higher |
 | acidvoice.com's | three clips: CUT OFF 0, 60 and 100 %, RESONANCE and ACCENT full | 3 | 3.70 | 2.63 | 3 / 0 | its loud accents flatten sooner, its accent sweep slower |
-| A user's | every RESONANCE and ACCENT position 0-10 (its CUT OFF range modded) | 23 | 4.30 | 0.70 | 23 / 0 | loud accents flatten later, 9 % less accent current |
-| acidvoice.com's RE-303 | one pattern at 16 knob settings, saw and square | 32 | 2.68 | 1.29 | 21 / 0 | CUT OFF's track 14-96 %, ACCENT's and ENV MOD's end sooner, DECAY's pot short |
+| A user's | every RESONANCE and ACCENT position 0-10 (its CUT OFF range modded) | 23 | 4.30 | 0.46 | 23 / 0 | loud accents flatten later, RESONANCE's track 9-87 % |
+| acidvoice.com's RE-303 | one pattern at 16 knob settings, saw and square | 32 | 2.68 | 1.11 | 30 / 0 | CUT OFF's and RESONANCE's tracks 12-96 and 12-86 %, VR4-B 21 % under |
 
 (Closer or further: by more than 0.5 dB.) Din Sync's worst is every knob 75 % with ENV MOD 100 %
-(+1.5 dB: its whistle at 2.5-6 kHz under the recording's), the rest within 0.7 dB; #275000's is A3
-at 120 BPM (+0.7). On the A/B sets (scenes 1072-1111) the anomaly cells, where ours stands 10 dB
-over the recording, drop from 3942 to 252 on Din Sync's and from 4349 to 1586 on #275000's. The
-rest sit at note starts, the same with and without a unit.
+(+1.4 dB: its whistle at 2.5-6 kHz under the recording's), the rest within 0.9 dB; #275000's is A3
+at 120 BPM (+0.7). A user's unit, fitted on half its clips, brings the other half from 0.77 to
+0.54 dB (all of them: 0.48), so the parts it moves are the unit's, not the recordings'. On the A/B
+sets (scenes 1072-1111) the anomaly cells, where ours stands 10 dB over the recording, drop from
+3942 to 235 on Din Sync's and from 4349 to 1586 on #275000's. The rest sit at note starts, the
+same with and without a unit.
 
 ### What the score can't see
 
@@ -78,6 +83,12 @@ to chase it: that was most of Din Sync's further scenes before the penalty. Leav
 first 25 ms out of the long-term spectrum hides the click and the accent's sweep with it (a fit
 that way took Din Sync's accents at ACCENT 50-75 % 6-15 dB too bright at 1-4 kHz in their first
 moments), so the score keeps them and the penalty holds the scenes the click dominates.
+
+The same chance sets a two-note scene's score: the plugin and `tb303render` start their VCOs at
+different points, and on Din Sync's accented scenes their long-term distances differ by up to
+1.6 dB, while without the notes' first 25 ms they agree within 0.15 dB. A scene's figure there is
+good to about ±1.5 dB; the mean over 168 scenes is much steadier. Rendering each scene at several
+VCO phases and scoring the mean would take the chance out of the fit.
 
 Adolf's loud accents flatten at 0.7 V, measured on them. Left free, the fit took that to 0.5 V with
 20 % less accent current, 0.13 dB closer, which goes past both parts' tolerance.

@@ -1,0 +1,186 @@
+---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../layouts/Base.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
+import { bySlug } from '../data/machines';
+import panelShot from '../assets/al-comp-3630/panel.webp';
+import rearShot from '../assets/al-comp-3630/rear.webp';
+
+const m = bySlug('al-comp-3630');
+const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
+const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
+// Small copies for the view thumbnails.
+const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
+const thumb = { panelShot: await small(panelShot), rearShot: await small(rearShot) };
+
+const clips = [
+  { file: 'drums-bus', title: 'Drum bus', detail: 'RMS, SOFT KNEE, 4:1, ATTACK 20 ms, RELEASE 150 ms, about 5 dB' },
+  { file: 'drums-pump', title: 'Drums pumping', detail: 'PEAK, HARD KNEE, 10:1, ATTACK 0.1 ms, RELEASE 200 ms, about 10 dB' },
+  { file: 'guitar', title: 'Guitar', detail: 'RMS, SOFT KNEE, 3:1, ATTACK 30 ms, RELEASE 300 ms, about 5 dB' },
+  { file: 'mix-bus', title: 'Mix bus', detail: 'RMS, SOFT KNEE, 2:1, ATTACK 50 ms, RELEASE 500 ms, about 3 dB' },
+  { file: 'drums-dry', title: 'The beat, dry', detail: 'ro-drums-909, what goes in' },
+  { file: 'guitar-dry', title: 'The guitar, dry', detail: 'a direct-recorded guitar, what goes in' },
+  { file: 'mix-dry', title: 'The mix, dry', detail: 'the beat over a ro-mono-303 line, what goes in' },
+];
+---
+<Base title="al-comp-3630 · Lemus" description="al-comp-3630 emulates the Alesis 3630 compressor/limiter with gate, part by part from the schematics in its service manual, checked against ngspice, the manual's own tests and a recording of a real 3630. Free for macOS, Windows and Linux." current="al-comp-3630">
+<PluginTop machine={m}>
+<Fragment slot="data">
+<div><dt class="lbl">Unit</dt><dd>The 3630, main board rev C with Alesis's factory changes, as the 2002 service manual draws it</dd></div>
+<div><dt class="lbl">Controls</dt><dd>Both channels' seven knobs and four switches, STEREO LINK, POWER and the LEDs, and on the rear each channel's IN/OUT LEVEL and SIDE CHAIN</dd></div>
+<div><dt class="lbl">Channels</dt><dd>Mono or stereo, the unit's channels A and B, and a side-chain input for the SIDE CHAIN jacks</dd></div>
+<div><dt class="lbl">Level</dt><dd>0 dBFS is a sine of +22 dBu, so at the rear's +4dBu setting 0 VU (+4 dBu) is −18 dBFS.</dd></div>
+<div><dt class="lbl">CPU</dt><dd>2.5 % of one core at most for a stereo pair at 48 kHz. Apple M5 Max. On silent input it sleeps, and its hiss plays on.</dd></div>
+</Fragment>
+</PluginTop>
+
+<Panel src={panel.src} thumb={thumb.panelShot} alt="al-comp-3630: the 3630's 1U front with POWER, then for each channel THRESHOLD, RATIO, ATTACK, RELEASE and OUTPUT, the PEAK/RMS, HARD/SOFT KNEE, INPUT/OUTPUT and BYPASS/COMP switches, the gate's THRESHOLD and RATE, and the GAIN REDUCTION, INPUT/OUTPUT DISPLAY and GATE LEDs, STEREO LINK between the channels, the logo's place left blank, and the bar with REAR" width={1255} height={156} caption={"The 3630's front, both channels compressing a test signal."} views={[
+  { label: 'Back', src: rear.src, thumb: thumb.rearShot, alt: 'al-comp-3630 with REAR on: the 3630\'s back panel with each channel\'s IN/OUT LEVEL switch and OUTPUT, SIDE CHAIN and INPUT jacks, and the 9 V AC POWER socket', width: 2510, height: 312, caption: "REAR on the plugin's bar turns the 3630 round. Each channel's IN/OUT LEVEL switch and SIDE CHAIN jack take a click." },
+]} />
+
+<section id="hear" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="al-comp-3630" tracks={clips.map((c) => ({ src: `/media/al-comp-3630/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
+<p class="note">The clips are our own TR-909 beat, the same beat over a TB-303 line (ro-drums-909 and ro-mono-303) and a direct-recorded guitar (Freepats' Electric Guitar FSBS, CC0), through al-comp-3630 with STEREO LINK on, and then each one dry. We set THRESHOLD for the gain reduction given, and each clip's gain alone is set so it peaks at −1 dBFS.</p>
+</div>
+</section>
+
+<section id="made" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">We built it part by part from the schematics in Alesis's 2002 service manual. Then we checked each stage against ngspice running the same circuit, ran the manual's own tests on it, and compared it with a recording of a real 3630 compressing a kick drum.</p>
+
+<div class="numbers">
+<div class="measure">
+<div class="figure">
+<div class="big">0.77 %</div>
+<div class="what">the most any stage of the control path differs from ngspice</div>
+<div class="dim small">Over 19 runs, from the knee to the gate and the LED ladders, with every node compared as a share of its range.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">20 of 24</div>
+<div class="what">checks from the service manual and the specifications pass</div>
+<div class="dim small">The four that miss are LED readings, and none of them changes the sound.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">1.0 dB</div>
+<div class="what">the most our gain reduction differs from a real 3630's on the first kick hit</div>
+<div class="dim small">Every 10 ms over the hit's first 110 ms. We read the knobs off the video and set the input level, the one thing it doesn't show, by this hit's depth.</div>
+</div>
+</div>
+</div>
+
+<ol class="steps">
+<li>
+<div class="step-n">01</div>
+<div class="step">
+<h3 class="h3">The circuit</h3>
+<p class="dim">We took the circuit from Service Manual 1.00, main board rev C with the factory changes it lists. Each channel is the input buffer, the THAT 2252 RMS detector, the THRESHOLD, RATIO and knee network, the ATTACK and RELEASE capacitors and the comparators that charge them, the THAT 2150A VCA, the gate and the LED ladders, and it runs at twice the host's rate. STEREO LINK joins the two detectors and gates, as on the unit. The 9 V adapter's supply is in too, so POWER brings the rails up and lets them fall, and the VCA's hiss is always on.</p>
+</div>
+</li>
+<li>
+<div class="step-n">02</div>
+<div class="step">
+<h3 class="h3">Against SPICE</h3>
+<p class="dim">We have no 3630 to measure, so we checked each stage of the control path against ngspice running the same part of the schematic. The two get the same steps, from the knee's static curve to the gate opening and closing on a burst, and we compare every node.</p>
+</div>
+</li>
+<li>
+<div class="step-n">03</div>
+<div class="step">
+<h3 class="h3">The service manual</h3>
+<p class="dim">We run the service manual's distortion adjustments and its level, function and stereo tests on the model, and the reference manual's specifications for the threshold, ratio, output and gate ranges, the frequency response and the distortion.</p>
+</div>
+</li>
+<li>
+<div class="step-n">04</div>
+<div class="step">
+<h3 class="h3">Against a real 3630</h3>
+<p class="dim">No free recording we know of puts a whole track through a real 3630 with its knobs in view. The closest is a video where one compresses the kick in a drum loop, so we played the loop's bypassed pass through ours at the settings read off the video and compared the gain reduction hit by hit, below 200 Hz.</p>
+</div>
+</li>
+<li>
+<div class="step-n">05</div>
+<div class="step">
+<h3 class="h3">The panel</h3>
+<p class="dim">We measured the front and rear from Alesis's own straight-on photos, with the camera's slight angle taken out. It's good to about half a millimetre.</p>
+</div>
+</li>
+</ol>
+</div>
+</section>
+
+<Fold id="accuracy" heading="Accuracy" summary="We know of 6 places where ours still differs from a real one." open big>
+<dl class="diffs">
+<div><dt>The later kick hits</dt><dd>In the recording, ours matches the first hit within 1 dB but holds 1 to 2 dB more on the later ones and lets go slower (8.3 against 6.3 dB, and 6.6 against 3.9). The other tracks' low end is in the recording too, so we can't tell how much of that is the kick.</dd></div>
+<div><dt>OUTPUT's range</dt><dd>Ours gives −24.2 to +24.2 dB, which is what the schematic's resistors give, and the manual says −20 to +20. We kept the circuit's figure, so the knob's ends read ±20 on the panel's marks and give about ±24.</dd></div>
+<div><dt>The gate's range</dt><dd>With its THRESHOLD fully clockwise, our gate opens at −7.8 dBu, and the manual says −10 dBu. That's what every part at its printed value gives, and ngspice agrees.</dd></div>
+<div><dt>The last GAIN REDUCTION LED</dt><dd>With THRESHOLD fully counter-clockwise the service manual has all twelve LEDs on, which takes about 32.7 dB of reduction. Ours reaches 30.3 dB, so the −30 LED stays off.</dd></div>
+<div><dt>The green INPUT/OUTPUT LEDs</dt><dd>In the manual's level test, 0.3 V and 0.1 V should light five and three green LEDs, and ours needs 1.28 and 0.29 dB more.</dd></div>
+<div><dt>POWER</dt><dd>How fast the adapter's supply rises and falls when you switch it is our estimate.</dd></div>
+</dl>
+<div class="not">
+<h3 class="h3">Not emulated</h3>
+<p class="dim">The SIDE CHAIN jacks' send (your DAW's own send does that job), hum, the comparators' and op-amps' speed limits, and parts that only act above 100 kHz.</p>
+</div>
+<div id="help" class="help">
+<div class="help-text">
+<h3 class="h3">Own a 3630?</h3>
+<p>A whole track through a real unit and the same track dry, with the knobs in view, would show us how it lets go after a hit, and a kick on its own would do that too. A static curve with THRESHOLD fully counter-clockwise would settle the last GAIN REDUCTION LED, and a recording of the unit idling would check our hiss.</p>
+</div>
+<a href="https://lemus.discourse.group" class="btn red">The forum</a>
+</div>
+</Fold>
+
+<RomArtwork machine={m}>
+<p>al-comp-3630 is a circuit with no firmware, so it needs no ROM.</p>
+</RomArtwork>
+
+<Changes machine={m} />
+</Base>
+
+<style>
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
+.small { font-size: 15px; }
+
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
+.measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
+.measure + .measure { border-top: 1px solid var(--rule); }
+.figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.big { font: 700 56px/1 var(--display); font-variant-numeric: tabular-nums; }
+.what { font-weight: 500; }
+
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
+.steps > li + li { border-top: 1px solid var(--rule); }
+.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
+.step p { margin: 0; max-width: 52em; }
+
+.diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
+.diffs > div + div { border-top: 1px solid var(--rule); }
+.diffs > div::before { content: '≠'; grid-row: span 2; font: 700 24px/1.05 var(--mono); color: var(--red); }
+.diffs dt { font-family: var(--display); font-weight: 600; font-size: 23px; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; }
+.diffs dd { margin: 0; color: var(--ink2); font-size: 16px; }
+.not { max-width: 62em; display: flex; flex-direction: column; gap: 8px; }
+.not .h3 { font-size: 26px; letter-spacing: 0.02em; }
+.not p { margin: 0; font-size: 16px; }
+.help { max-width: 62em; box-sizing: border-box; border: 2px dashed var(--red); padding: 24px 26px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
+.help-text { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.help .h3 { font-size: 28px; font-weight: 700; letter-spacing: 0; }
+.help p { margin: 0; font-size: 16px; }
+</style>

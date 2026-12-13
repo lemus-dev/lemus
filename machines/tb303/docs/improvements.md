@@ -484,6 +484,16 @@ Waits on data:
 
 ## Done
 
+- 2026-12-13, accuracy, **more parts in the units' fit.** Nine candidates screened one step either way
+  on four units (private/tb303/reference/units/tools/screen.py): RESONANCE's track ends (VR4), VR4-B,
+  R72 and C62 helped; ENV MOD's and DECAY's laws, Q21's gain and the top-of-range loss
+  (`resLossI`, no known mechanism, not used) didn't. Refitted with the four: Din Sync's 1.84 → 1.75
+  dB (142 / 6), a user's 0.70 → 0.46 (23 / 0; fitted on half its clips, the other half 0.77 → 0.54,
+  so not the recordings' quirks), the RE-303's 1.29 → 1.11 (30 / 0, was 21 / 0); #275000's gained
+  nothing (unchanged). Factory and models 1-3 bit-exact; plugintest, the host test and auval pass. A/B
+  1072-1111 re-rendered. On Din Sync's two-note scenes the plugin's and tb303render's scores differ by
+  up to 1.6 dB with where each VCO starts (0.15 dB without the notes' first 25 ms): a scene's figure
+  is good to ~±1.5 dB there (docs/units.md).
 - 2026-12-13, accuracy, **the units refitted: no scene bought with others.** The units' fit now adds
   3 × the mean of how far any scene stands further from its recording than at Factory, and CUT OFF's
   track ends on the turn are fitted parts (VR3, as ACCENT's and ENV MOD's). Long-term distance,

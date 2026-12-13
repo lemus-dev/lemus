@@ -14,11 +14,11 @@ const m = bySlug('bb-exciter-362');
 const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
 
 const clips = [
-  { file: 'dry', title: 'The loop, dry', detail: 'No 362' },
+  { file: 'both-7', title: 'Both at 7', detail: 'LO CONTOUR 7, PROCESS 7' },
   { file: 'noon', title: 'Both at noon', detail: 'LO CONTOUR 5, PROCESS 5' },
   { file: 'process-max', title: 'PROCESS up', detail: 'LO CONTOUR 1, PROCESS 9' },
   { file: 'lo-max', title: 'LO CONTOUR up', detail: 'LO CONTOUR 9, PROCESS 1' },
-  { file: 'both-7', title: 'Both at 7', detail: 'LO CONTOUR 7, PROCESS 7' },
+  { file: 'dry', title: 'The loop, dry', detail: 'No 362' },
 ];
 ---
 <Base title="bb-exciter-362 · Lemus" description="bb-exciter-362 emulates the BBE 362 Sonic Maximizer from its 1993 schematic and the XR-1071 chip's data sheet, checked against the unit's calibration procedure and recordings of a real 362. Free for macOS, Windows and Linux." current="bb-exciter-362">
@@ -38,7 +38,7 @@ const clips = [
 <div class="col sec">
 <h2 class="h2 tap">Hear it</h2>
 <Player plugin="bb-exciter-362" tracks={clips.map((c) => ({ src: `/media/bb-exciter-362/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
-<p class="note">The clips are our own TR-909 beat and TB-303 line (ro-drums-909 and ro-mono-303), dry and then through bb-exciter-362 at the knob settings given, with INPUT at 0 dB. The knobs read in the panel's nine dots, MIN 1 to MAX 9. Each clip peaks at the same level, so the louder settings don't win on loudness.</p>
+<p class="note">The clips are our own TR-909 beat and TB-303 line (ro-drums-909 and ro-mono-303) through bb-exciter-362 at the knob settings given, with INPUT at 0 dB, and the same loop dry. The knobs read in the panel's nine dots, MIN 1 to MAX 9. Each clip peaks at the same level, so the louder settings don't win on loudness.</p>
 </div>
 </section>
 

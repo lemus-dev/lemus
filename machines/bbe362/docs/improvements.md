@@ -72,6 +72,11 @@ Nothing open that the data can settle; see "Known inaccuracies" for what waits o
 
 ## Done
 
+- 2026-12-13, release 0.1.0 beta. The first tag didn't build from a clean tree: HardwareView.h
+  included an uncommitted shared header (host/Rack.h) that another change in progress had added to
+  the working copy, and a path commit of machines/bbe362 took it in. The view's size went back to
+  literals (the same values) and the tag moved. Lesson: build from `git archive` of the commit
+  before tagging, not from the working tree.
 - 2026-12-13, ship gate: listened to (A/B 474-480) and played. Checked against every
   common_gotchas.md entry: the plugin test gains NaN and infinity in (0.3 s mid-tone; finite, and
   the tone back as after silence, 0.000 dB); each file includes the headers it uses (the Linux

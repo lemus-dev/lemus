@@ -33,7 +33,7 @@ inline const UnitDef &unitDef(Unit u)
 		{"Factory", "A TB-303 as Roland trimmed it: the service notes' 2.0 ms ring and 110 Hz, every part as printed or typical.",
 		 2.0, 2300, 0, 2},
 		{"Din Sync's", "Din Sync's TB-303, recorded note by note at every knob 0, 25, 50, 75 and 100 %, saw and square (400 notes).",
-		 2.875, 2144, 0, 2},
+		 2.875, 2088, 0, 2},
 		{"Adolf's", "TB-303 #275000, played through the record set: bass lines, knob sweeps and accents at stated knobs.",
 		 2.721, 2218, -3.1, 2.00146},
 		{"acidvoice.com's", "acidvoice.com's TB-303, from its test clips: plain and accented notes at CUT OFF 0, 60 and 100 %.",
@@ -41,7 +41,7 @@ inline const UnitDef &unitDef(Unit u)
 		{"Kai's", "A user's TB-303 (its CUT OFF range modded lower), recorded at every RESONANCE and ACCENT position 0-10.",
 		 2.388, 2329, 0, 2},
 		{"acidvoice.com's RE-303", "acidvoice.com's RE-303, a replica of the TB-303's boards: one pattern at 16 knob settings, saw and square.",
-		 2.205, 2243, 3.1, 2},
+		 2.205, 2299, 3.1, 2},
 	};
 	return defs[std::clamp(int(u), 0, kUnitCount - 1)];
 }
@@ -56,23 +56,28 @@ inline void applyUnitParts(Unit u, int model, Calibration &c)
 	case Unit::Count:
 		break;
 	case Unit::DinSync:
-		// 168 scenes (every knob at 0-100 %, saw and square): 4.00 -> 1.84 dB at Factory, 141 closer, 5 further
-		// (the worst +1.5). CUT OFF's track 22-96 % of the turn, ACCENT's 11-90 % and ENV MOD's 13-89 %, its
-		// loud accents flattening a little sooner with 14 % less accent current, the VCA quicker to open.
+		// 168 scenes (every knob at 0-100 %, saw and square): 4.00 -> 1.75 dB at Factory, 142 closer, 6 further
+		// (the worst +1.4). CUT OFF's track 22-96 % of the turn, RESONANCE's 20-86 %, ACCENT's 11-89 % and ENV
+		// MOD's 13-89 %, its loud accents flattening a little sooner with 14 % less accent current, the accent
+		// sweep's VR4-B and R72 within their tolerance, the VCA quicker to open.
 		// RESONANCE's stop held at model 3's (its full-RESONANCE ring measured; docs/units.md).
 		c.vcaSatV = 0.9083;
 		c.r119Ohms = 54408;
 		c.r120Ohms = 25468;
 		c.accentDialLow = 0.11;
-		c.accentDialHigh = 0.905;
-		c.c13UF = 1.257;
+		c.accentDialHigh = 0.89;
+		c.c13UF = 1.197;
 		c.megPeakV = 9.607;
 		c.decayPotOhms = 866.4e3;
 		c.envModDialLow = 0.13;
 		c.envModDialHigh = 0.8925;
-		c.pin1ShiftV = -0.12;
+		c.pin1ShiftV = -0.13;
 		c.cutoffDialLow = 0.225;
 		c.cutoffDialHigh = 0.955;
+		c.resDialLow = 0.195;
+		c.resDialHigh = 0.855;
+		c.vr4bOhms = 42.87e3;
+		c.r72Ohms = 91.16e3;
 		break;
 	case Unit::Adolf:
 		// 34 scenes (the record set's bass lines, sweeps and accents): 3.81 -> 1.75 dB at Factory, 26 closer, 1
@@ -99,23 +104,27 @@ inline void applyUnitParts(Unit u, int model, Calibration &c)
 		c.resTrackMax = 0.9775;
 		break;
 	case Unit::Kai:
-		// 23 clips (every RESONANCE and ACCENT position 0-10): 4.30 -> 0.70 dB at Factory, all closer. Its loud
-		// accents flatten much later, with 9 % less accent current into the VCA (R119 / R120 together with
-		// C36 / D27), ACCENT's track from 8 % of the turn, the MEG's peak lower, the VCA quicker to open.
-		c.r119Ohms = 51817;
-		c.r120Ohms = 24255;
+		// 23 clips (every RESONANCE and ACCENT position 0-10): 4.30 -> 0.46 dB at Factory, all closer (fitted on
+		// half the clips, the other half 0.77 -> 0.54). Its loud accents flatten later, RESONANCE's track 9-87 %
+		// of the turn and ACCENT's from 11 %, VR4-B 11 % under its 50k, the MEG's peak lower, the VCA quicker.
+		c.r119Ohms = 46972;
+		c.r120Ohms = 21987;
 		c.c13UF = 1.196;
-		c.vcaSatV = 2.072;
-		c.accentDialLow = 0.08;
+		c.vcaSatV = 1.57;
+		c.accentDialLow = 0.11;
 		c.accentDialHigh = 0.9463;
 		c.resTrackMax = 0.9775;
 		c.megPeakV = 9.209;
 		c.pin1ShiftV = -0.11;
+		c.resDialLow = 0.09;
+		c.resDialHigh = 0.87;
+		c.vr4bOhms = 44.52e3;
+		c.r72Ohms = 88.58e3;
 		break;
 	case Unit::AcidvoiceRe303:
-		// 32 clips (one pattern at 16 knob settings, saw and square): 2.68 -> 1.29 dB at Factory, 21 closer, none
-		// further. A replica's own pots: CUT OFF's track 14-96 % of the turn, ACCENT's and ENV MOD's end sooner,
-		// DECAY's runs short; 12 % less accent current.
+		// 32 clips (one pattern at 16 knob settings, saw and square): 2.68 -> 1.11 dB at Factory, 30 closer, none
+		// further. A replica's own pots: CUT OFF's track 12-96 % of the turn, RESONANCE's 12-86 %, ACCENT's and
+		// ENV MOD's end sooner, DECAY's runs short; 12 % less accent current, VR4-B 21 % under its 50k.
 		c.vcaSatV = 0.7633;
 		c.r119Ohms = 53113;
 		c.r120Ohms = 24861;
@@ -124,11 +133,15 @@ inline void applyUnitParts(Unit u, int model, Calibration &c)
 		c.resTrackMax = 0.9944;
 		c.megPeakV = 9.489;
 		c.decayPotOhms = 811.3e3;
-		c.envModDialLow = 0.065;
+		c.envModDialLow = 0.14;
 		c.envModDialHigh = 0.8925;
 		c.pin1ShiftV = -0.13;
-		c.cutoffDialLow = 0.135;
+		c.cutoffDialLow = 0.12;
 		c.cutoffDialHigh = 0.955;
+		c.resDialLow = 0.12;
+		c.resDialHigh = 0.855;
+		c.vr4bOhms = 39.69e3;
+		c.r72Ohms = 91.16e3;
 		break;
 	}
 }

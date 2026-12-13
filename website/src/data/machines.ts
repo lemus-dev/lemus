@@ -699,6 +699,21 @@ export const machines: Machine[] = [
     ],
   },
   {
+    slug: 'al-comp-3630',
+    emulates: 'Alesis 3630',
+    year: 1991,
+    type: 'compressor/limiter with gate',
+    status: 'working',
+    withoutRom: 'not-needed',
+    standalone: false,
+    keywords: 'alesis 3630 compressor limiter gate expander rms peak side chain sidechain dynamics rack effect',
+    nav: true,
+    release: { version: '0.1.0', tag: 'al-comp-3630-v0.1.0', stage: 'beta', mac: 'al-comp-3630-0.1.0-mac.pkg', windows: 'al-comp-3630-0.1.0-windows.zip', linux: 'al-comp-3630-0.1.0-linux.tar.gz' },
+    changes: [
+      { version: '0.1.0', notes: ['The first release, a beta.'] },
+    ],
+  },
+  {
     slug: 'em-drums-d',
     emulates: 'E-mu Drumulator',
     year: 1983,
@@ -851,8 +866,8 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'proteus proteus/1 proteus 1 xr emu e-mu rompler sample pcm multi-timbral 68000 rack 1u stereo piano pop rock 1989',
     nav: true,
-    release: { version: '0.1.0', tag: 'em-digital-p1-v0.1.0', stage: 'beta', mac: 'em-digital-p1-0.1.0-mac.pkg', windows: 'em-digital-p1-0.1.0-windows.zip', linux: 'em-digital-p1-0.1.0-linux.tar.gz' },
-    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
+    release: { version: '0.1.1', tag: 'em-digital-p1-v0.1.1', stage: 'beta', mac: 'em-digital-p1-0.1.1-mac.pkg', windows: 'em-digital-p1-0.1.1-windows.zip', linux: 'em-digital-p1-0.1.1-linux.tar.gz' },
+    changes: [{ version: '0.1.1', notes: ['The About box thanks EPREP for their Proteus research.'] }, { version: '0.1.0', notes: ['The first release, a beta.'] }],
   },
   {
     slug: 'ob-poly-1000',

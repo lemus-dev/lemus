@@ -1129,6 +1129,17 @@
           "label": "Logo (right cap)"
         }
       ]
+    },
+    "al-comp-3630": {
+      "machine": "a3630",
+      "roms": [],
+      "artwork": "a3630.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "ALESIS logo"
+        }
+      ]
     }
   }
 }

@@ -116,3 +116,19 @@ Entry: **the bug.** What to do, and the plugins it hit. Check: how to find it in
   break only there (ko-mono-20's vco.h, em-drums-d's analog.h, GitHub #9 and #10).
   Check: none automatic (the Linux release build uses clang, where it passes): a gcc build, or each
   file includes the headers for what it uses.
+- **A tagged source that doesn't build.** Several sessions share one working tree, so a path commit
+  (`git commit -- machines/<id>`) takes in whatever else is uncommitted in those files, such as
+  another session's include of a header that isn't in git yet (bb-exciter-362 and ap-exciter-104
+  took in `#include "host/Rack.h"`, and bb-exciter-362's first tag failed its Mac build).
+  Check: before tagging, build the machine from `git archive` of the commit, not from the working
+  tree.
+
+## The website
+
+- **An effect's card plays the dry source.** The home page's card plays the first clip on the
+  plugin's page (`cardClips` in website/src/data/cards.ts), so an effect whose page lists the dry
+  source first plays nothing of the effect there. The dry takes always go last (al-fx-quad,
+  al-fx-quad2, al-fx-quadgt, lx-fx-v, al-comp-3630 and bb-exciter-362 all opened on the dry source
+  until 2026-12-13).
+  Check: on each effect's page the clips with the effect come first and the dry ones last, and its
+  `cardClips` entry is the first clip.
