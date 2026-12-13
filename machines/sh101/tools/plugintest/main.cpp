@@ -893,8 +893,8 @@ void testStability()
 		{"noise LFO at max depth", {{Id::lfoWave, 3}, {Id::vcoMod, 1}, {Id::vcfMod, 1}, {Id::pwmSource, 0}, {Id::pulseWidth, 1}, {Id::vcfRes, 1}, {Id::lfoRate, 1}}},
 		{"low cutoff, max res, fast env", {{Id::vcfFreq, 0}, {Id::vcfRes, 1}, {Id::vcfEnv, 1}, {Id::decay, 0}, {Id::attack, 0}, {Id::sustain, 0}}},
 	};
-	const char *calNames[] = {"service notes", "real unit", "Roland"};
-	for (int cal = 0; cal < 3; ++cal)
+	const char *calNames[] = {"service notes", "real unit"};
+	for (int cal = 0; cal < 2; ++cal)
 	for (const auto &c : cases) {
 		SH101Processor p(&sh101Rom());
 		for (const auto &[id, v] : c.params)

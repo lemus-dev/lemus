@@ -1,7 +1,7 @@
 // sh101voiceblocks: the whole voice (core/voice.h) on its own, for tools/spice/voice/compare_voice.py.
 // It drives the CPU lines directly (no firmware), so a note starts exactly when it is told to.
 //
-//   sh101voiceblocks [--rate HZ] [--calibration service|real|roland] [--cal NAME=VALUE ...]
+//   sh101voiceblocks [--rate HZ] [--calibration service|real] [--cal NAME=VALUE ...]
 //                    PREROLL SECONDS [key=value ...] [@t:kcv,range,gate ...]
 //
 // key=value sets a Controls field (enums as their index: lfoWave, pwmSource, subMode, vcaMode,
@@ -76,7 +76,7 @@ int main(int argc, char **argv)
 			rate = std::atof(argv[++i]);
 		else if (a == "--calibration" && i + 1 < argc) {
 			const std::string c = argv[++i];
-			cal = c == "service" ? Calibration::serviceNotes() : c == "roland" ? Calibration::roland() : Calibration::realUnit();
+			cal = c == "service" ? Calibration::serviceNotes() : Calibration::realUnit();
 		} else if (a == "--cal" && i + 1 < argc) {
 			const std::string kv = argv[++i];
 			const auto eq = kv.find('=');

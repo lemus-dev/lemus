@@ -181,10 +181,8 @@ one parameter moved at a time):
   1.4-39.5 samples (0.05-1.3 ms), a flanger's range. The interpreter keeps 256 and its behavioural
   LFO (an exact raised cosine or triangle for every table read, b10 coefficients 0 in the block),
   which gives T the same interpolated value, and clamps a modulated read to its half of the memory.
-- **The scale, against KORG Collection M1 (2026-11-25):** 256 samples per unit of MOD matches its
-  Chorus 1 (six programs: the smearing of a held note's harmonics within 0.5 Hz up to the 12th);
-  32 smears 3-4 times too little. Symphonic Ensemble smears 5-30 times more than KORG's at
-  either scale, so its modulation path is still wrong (improvements.md).
+- **The scale:** 256 samples per unit of MOD. Symphonic Ensemble's modulation path is still wrong
+  (improvements.md).
 - **The line's start (2026-11-25):** in the chorus and flanger layout each channel's line sits at
   the start of a 16 K block: cells 0-5 hold the EQ's state, the line's input is written to cell 6
   after the modulated reads, so the newest sample is cell 7, and the base AR is 8 + the delay. Across
@@ -314,12 +312,10 @@ Both programs want the same input gain.
 
 **The level inside.** Through the whole interpreter, at our bus level (set from Korg's demo songs,
 improvements.md "Level"), both effects come out about 27 dB underdriven. Raising the input 22 times
-fits the harmonics but puts the wet/dry level 25-26 dB high. Lowering the slot's limit 22 times
-(up to the level word, with CR loading 64 / the limit x ACC) fits both: harmonics within 0.58 /
-0.53 dB rms (the fitted curves: 2.63 / 1.06) and the wet/dry level within -0.30 / -1.40 dB, with no
-output level fitted. A 4-bit shift in the H 4 and H 8 words (input x 16 at the clipper, output / 16
-at the level word) would do the same at 16, which would need our bus 2.8 dB higher. The
-interpreter keeps 22, fitted (`kDriveScale`). Open: what sets it.
+puts the wet/dry level 25-26 dB high; the interpreter lowers the slot's limit 22 times instead
+(up to the level word, with CR loading 64 / the limit x ACC; `kDriveScale`). A 4-bit shift in the
+H 4 and H 8 words (input x 16 at the clipper, output / 16 at the level word) would do the same at
+16, which would need our bus 2.8 dB higher. Open: what sets it.
 
 **The 03R/W's Distortion** still gives no sound, but it fails earlier, so it says nothing about the
 sign step yet. Its signal dies in the resonant filter in front of the clipper: two first-order

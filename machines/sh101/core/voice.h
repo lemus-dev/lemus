@@ -13,17 +13,15 @@ namespace sh101 {
 
 // Unit-to-unit and calibration constants, per section. serviceNotes() is a unit trimmed by the
 // service-notes procedure with nominal parts; realUnit() is fitted to what recordings of a real
-// SH-101 measure; roland() is fitted to Roland's SH-101 plug-in (private/tools/compare/fit_roland.py, retired).
-// docs/model.md documents all three.
+// SH-101 measure. docs/model.md documents both.
 struct Calibration {
 	OscCalibration osc;
 	FilterCalibration filter;
 
 	static Calibration serviceNotes() { return {OscCalibration::serviceNotes(), FilterCalibration::serviceNotes()}; }
 	static Calibration realUnit() { return {OscCalibration::realUnit(), FilterCalibration::realUnit()}; }
-	static Calibration roland() { return {OscCalibration::roland(), FilterCalibration::roland()}; }
-	// The plugin's CAL choices, in order: 0 service notes, 1 real unit, 2 Roland.
-	static Calibration byIndex(int i) { return i == 0 ? serviceNotes() : i == 2 ? roland() : realUnit(); }
+	// For tools: 0 service notes, 1 real unit.
+	static Calibration byIndex(int i) { return i == 0 ? serviceNotes() : realUnit(); }
 	// For tools: sets a field by name ("vcoTuneHz=441"); false if there is no such field.
 	bool set(const std::string &name, double value) { return osc.set(name, value) || filter.set(name, value); }
 };

@@ -73,17 +73,14 @@ const thumb = {rearShot: await small(rearShot), serviceShot: await small(service
 <div class="figure">
 <div class="big">±28 ¢</div>
 <div class="what">tom tuning error</div>
-<div class="dim small">At the settings Roland's TR-909 software was measured at; its low tom is 79–120 ¢ flat, its high tom 150–210 ¢ sharp. Over 121 settings, ro-drums-909's median is −4, −6 and −10 ¢ (low, mid, high tom).</div>
+<div class="dim small">Over 121 settings, ro-drums-909's median is −4, −6 and −10 ¢ (low, mid, high tom).</div>
 </div>
 <div class="chart range" aria-hidden="true">
-<span class="zero" style={`left: ${at(0, -150, 250)}`}></span>
-<span class="label ours" style={`left: ${at(-28, -150, 250)}; top: 0`}>ro-drums-909 −28 to +28 ¢</span>
-<span class="span ours" style={`left: ${at(-28, -150, 250)}; width: ${width(-28, 28, -150, 250)}; top: 18px`}></span>
-<span class="label" style={`left: ${at(-120, -150, 250)}; top: 32px`}>Roland's software: low tom, high tom</span>
-<span class="span" style={`left: ${at(-120, -150, 250)}; width: ${width(-120, -79, -150, 250)}; top: 50px`}></span>
-<span class="span" style={`left: ${at(150, -150, 250)}; width: ${width(150, 210, -150, 250)}; top: 50px`}></span>
+<span class="zero" style={`left: ${at(0, -50, 50)}`}></span>
+<span class="label ours" style={`left: ${at(-28, -50, 50)}; top: 0`}>ro-drums-909 −28 to +28 ¢</span>
+<span class="span ours" style={`left: ${at(-28, -50, 50)}; width: ${width(-28, 28, -50, 50)}; top: 18px`}></span>
 <div class="axis"></div>
-{ticks(-150, 250, 50, cents).map((t) => <><span class="tick" style={`left: ${t.left}`}></span><span class="tick-label" style={`left: ${t.left}`}>{t.label}</span></>)}
+{ticks(-50, 50, 25, cents).map((t) => <><span class="tick" style={`left: ${t.left}`}></span><span class="tick-label" style={`left: ${t.left}`}>{t.label}</span></>)}
 </div>
 </div>
 
@@ -91,16 +88,13 @@ const thumb = {rearShot: await small(rearShot), serviceShot: await small(service
 <div class="figure">
 <div class="big">±21 ¢</div>
 <div class="what">crash and ride clock error over TUNE</div>
-<div class="dim small">Roland's TR-909 software: 29 to 118 ¢ under the real unit's.</div>
 </div>
 <div class="chart range" aria-hidden="true">
-<span class="zero" style={`left: ${at(0, -150, 50)}`}></span>
-<span class="label ours to-end" style={`left: ${at(21, -150, 50)}; top: 0`}>ro-drums-909 −21 to +21 ¢</span>
-<span class="span ours" style={`left: ${at(-21, -150, 50)}; width: ${width(-21, 21, -150, 50)}; top: 18px`}></span>
-<span class="label" style={`left: ${at(-118, -150, 50)}; top: 32px`}>Roland's software −118 to −29 ¢</span>
-<span class="span" style={`left: ${at(-118, -150, 50)}; width: ${width(-118, -29, -150, 50)}; top: 50px`}></span>
+<span class="zero" style={`left: ${at(0, -50, 50)}`}></span>
+<span class="label ours to-end" style={`left: ${at(21, -50, 50)}; top: 0`}>ro-drums-909 −21 to +21 ¢</span>
+<span class="span ours" style={`left: ${at(-21, -50, 50)}; width: ${width(-21, 21, -50, 50)}; top: 18px`}></span>
 <div class="axis"></div>
-{ticks(-150, 50, 50, cents).map((t) => <><span class="tick" style={`left: ${t.left}`}></span><span class="tick-label" style={`left: ${t.left}`}>{t.label}</span></>)}
+{ticks(-50, 50, 25, cents).map((t) => <><span class="tick" style={`left: ${t.left}`}></span><span class="tick-label" style={`left: ${t.left}`}>{t.label}</span></>)}
 </div>
 </div>
 
@@ -108,7 +102,7 @@ const thumb = {rearShot: await small(rearShot), serviceShot: await small(service
 <div class="figure">
 <div class="big">14.5 ms</div>
 <div class="what">the bass drum's pitch sweep at TUNE 75 %</div>
-<div class="dim small">The real unit: 14.4 ms. Roland's TR-909 software: 20.9 ms, 45 % long.</div>
+<div class="dim small">The real unit: 14.4 ms.</div>
 </div>
 <div class="chart" aria-hidden="true">
 <div class="axis"></div>
@@ -118,8 +112,6 @@ const thumb = {rearShot: await small(rearShot), serviceShot: await small(service
 <span class="dot ours" style={`left: ${at(14.5, 0, 30)}`}></span>
 <span class="label ours above" style={`left: ${at(14.5, 0, 30)}`}>ro-drums-909 14.5 ms</span>
 <span class="label below to" style={`left: ${at(14.4, 0, 30)}`}>real 14.4 ms</span>
-<span class="dot" style={`left: ${at(20.9, 0, 30)}`}></span>
-<span class="label below from" style={`left: ${at(20.9, 0, 30)}`}>Roland's software 20.9 ms</span>
 </div>
 </div>
 
@@ -217,21 +209,6 @@ const thumb = {rearShot: await small(rearShot), serviceShot: await small(service
 </div>
 </Fold>
 
-<Fold id="roland" heading="Roland's TR-909 software" summary={'Its renders measured against the same real unit, at the same knob settings.'}>
-<div class="table-box">
-<table class="table versus">
-<caption>Against the real unit. ¢ = cents.</caption>
-<thead><tr><th scope="col"><span class="sr">Source</span></th><th scope="col">Toms' tuning</th><th scope="col">Crash and ride clocks</th><th scope="col">Bass drum sweep, TUNE 75 %</th><th scope="col">Open hat at DECAY 0, to −20 dB</th></tr></thead>
-<tbody>
-<tr class="dim"><th scope="row">Real unit</th><td class="num">—</td><td class="num">—</td><td class="num">14.4 ms</td><td class="num">136–137 ms</td></tr>
-<tr class="ours"><th scope="row" class="mono">ro-drums-909</th><td class="num">within ±28 ¢</td><td class="num">within ±21 ¢</td><td class="num">14.5 ms</td><td class="num">136–137 ms</td></tr>
-<tr><th scope="row">Roland's software</th><td class="num">low 79–120 ¢ flat, high 150–210 ¢ sharp</td><td class="num">29–118 ¢ under</td><td class="num">20.9 ms</td><td class="num">31 ms</td></tr>
-</tbody>
-</table>
-</div>
-<p class="dim">Roland's software also places the clap's fourth burst 3–5 ms late, and its rim shot's tail is half as long. ro-drums-909 was calibrated on this unit; Roland's software wasn't.</p>
-<p class="dim small">Measured with Roland's TR-909 software 1.1.3: single-knob sweeps around its default kit, at 48 kHz, MIDI velocity 127.</p>
-</Fold>
 
 <RomArtwork machine={m} heading="ROM images and voice mode">
 <p>The sequencer program and the hi-hat's, crash's and ride's samples are in ROMs, Roland's copyrighted work, so they aren't included. With the images from MAME's tr909 set, ro-drums-909 runs the program, <span class="mono">tr909_v4.ic609</span>, on an emulated CPU, and plays the samples from their ROMs. Without the program ROM, it runs in voice mode: the same voices over MIDI, with no sequencer. Without a sample ROM, that voice is silent. The version 1.0 program ROM gives a new instance the factory patterns. <a href="/ro-drums-909/guide#roms">The ROMs and voice mode</a></p>
@@ -269,9 +246,9 @@ const thumb = {rearShot: await small(rearShot), serviceShot: await small(service
 .label.below { top: 72px; }
 .label.above.from, .label.below.from { transform: translateX(-12px); }
 .label.below.to { transform: translateX(calc(-100% + 12px)); }
-.range { height: 104px; margin-top: 4px; }
-.range .axis, .range .tick { top: 74px; }
-.range .tick-label { top: 84px; }
+.range { height: 72px; margin-top: 4px; }
+.range .axis, .range .tick { top: 42px; }
+.range .tick-label { top: 52px; }
 .zero { top: 0; height: 74px; border-left: 1px dashed var(--rule); }
 .span { height: 10px; box-sizing: border-box; border: 1.5px solid var(--ink); background-image: repeating-linear-gradient(-45deg, var(--hatch) 0 1px, transparent 1px 5px); }
 .span.ours { border: 0; background: var(--wire); }
@@ -297,11 +274,7 @@ const thumb = {rearShot: await small(rearShot), serviceShot: await small(service
 .step p { margin: 0; max-width: 52em; }
 .fitted { min-width: 600px; }
 .fitted .fit { color: var(--red); font-weight: 700; }
-.versus { min-width: 860px; }
 .revisions { min-width: 860px; }
 .revisions td.num { white-space: nowrap; }
-.versus tbody th { font-weight: 400; }
-.versus .ours { background: var(--tint); color: var(--wire-text); font-weight: 700; }
-.versus .ours th { font-weight: 700; font-size: 15px; color: var(--wire-text); }
 #revisions .sec > p { margin: 0; max-width: 52em; }
 </style>

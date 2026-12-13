@@ -67,14 +67,12 @@ const thumb = {rearShot: await small(rearShot), serviceShot: await small(service
 <div class="figure">
 <div class="big">±12 ¢</div>
 <div class="what">every tom and conga, at every knob mark</div>
-<div class="dim small">Roland's TR-808 software: the low tom's median is 67 ¢ sharp, the high tom's 44 ¢ flat.</div>
 </div>
 </div>
 <div class="measure">
 <div class="figure">
 <div class="big">0.77 dB</div>
 <div class="what">the bass drum's median log-spectral distance from the real unit</div>
-<div class="dim small">Roland's TR-808 software: 6.93 dB.</div>
 </div>
 </div>
 <div class="measure">
@@ -167,26 +165,6 @@ const thumb = {rearShot: await small(rearShot), serviceShot: await small(service
 </div>
 </Fold>
 
-<Fold id="roland" heading="Roland's TR-808 software" summary="Its renders measured against the same real unit, at the same knob marks.">
-<div class="text">
-<p class="dim">ro-drums-808 is the closer of the two on 95 of the 99 recordings both can play, on the marks it wasn't fitted to as well. Roland's accents swell its hits 3–6 dB more than the real unit's.</p>
-</div>
-<div class="table-box">
-<table class="table versus">
-<caption>Medians against the real unit. ¢ = cents; LSD = log-spectral distance.</caption>
-<thead><tr><th scope="col"><span class="sr">Voice</span></th><th scope="col">Pitch, Roland's</th><th scope="col">Pitch, ro-drums-808</th><th scope="col">LSD, Roland's</th><th scope="col">LSD, ro-drums-808</th></tr></thead>
-<tbody>
-<tr><th scope="row">Bass drum</th><td class="num">−102 ¢</td><td class="num">−11 ¢</td><td class="num">6.93 dB</td><td class="num">0.77 dB</td></tr>
-<tr><th scope="row">Snare</th><td class="num">−38 ¢</td><td class="num">+10 ¢</td><td class="num">5.32 dB</td><td class="num">1.52 dB</td></tr>
-<tr><th scope="row">Low tom</th><td class="num">+67 ¢</td><td class="num">−7 ¢</td><td class="num">5.75 dB</td><td class="num">2.99 dB</td></tr>
-<tr><th scope="row">High tom</th><td class="num">−44 ¢</td><td class="num">0 ¢</td><td class="num">5.36 dB</td><td class="num">3.06 dB</td></tr>
-<tr><th scope="row">Cowbell</th><td class="num">−23 ¢</td><td class="num">−4 ¢</td><td class="num">3.28 dB</td><td class="num">2.53 dB</td></tr>
-<tr><th scope="row">Cymbal</th><td class="num">—</td><td class="num">—</td><td class="num">2.89 dB</td><td class="num">1.57 dB</td></tr>
-</tbody>
-</table>
-</div>
-<p class="dim">ro-drums-808 was calibrated on this unit; Roland's software wasn't.</p>
-</Fold>
 
 <RomArtwork machine={m} heading="ROM image and voice mode">
 <p>The sequencer program is in the CPU's mask ROM, Roland's copyrighted work, so it isn't included. With the image from MAME's tr808 set, <span class="mono">d650c-085.ic4</span>, ro-drums-808 runs it on an emulated CPU. Without it, it runs in voice mode: the same voices over MIDI, with no sequencer. <a href="/ro-drums-808/guide#roms">The ROM and voice mode</a></p>
@@ -233,8 +211,5 @@ const thumb = {rearShot: await small(rearShot), serviceShot: await small(service
 .not .h3 { font-size: 26px; letter-spacing: 0.02em; }
 .not p { margin: 0; font-size: 16px; }
 
-/* Roland's software, in its fold: the paragraphs that sat straight in the section. */
 :global(.fold-body) > p { margin: 0; max-width: 52em; }
-.versus { min-width: 860px; }
-.versus tbody th { font-weight: 400; }
 </style>

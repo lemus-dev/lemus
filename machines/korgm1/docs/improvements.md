@@ -57,7 +57,7 @@ M1 keyboard, OS Rev 19, the stock 2 M-word PCM, main board KLM-1266 with DAC boa
 2. **MDE LFO unit**: the program interpolates a coarse table itself ((1-f) T[i] + f T[i+1], the
    coefficient register carrying f), and the speed (A = byte + 1, f = A x 31250 / 2^20) and depth
    match the OS's parameters. Open: H bits 3 and 4, word 71's value in the flanger, and the
-   modulation scale: 256 samples per unit, confirmed for Chorus 1 against KORG Collection M1. The
+   modulation scale: 256 samples per unit. The
    sweep is stopped at a line's start, where the behavioural LFO overshoots on the zero-delay
    flangers. Symphonic Ensemble: its slow (0.12 Hz) and fast (2.56 Hz, word A 0x56 H 0x1F) LFOs
    are right (KORG's M1 wobbles at twice each, as its taps' sums do); the open part is the exact
@@ -80,7 +80,7 @@ M1 keyboard, OS Rev 19, the stock 2 M-word PCM, main board KLM-1266 with DAC boa
    (docs/mde.md, "The sign step"). The program's plain words build a polynomial soft clipper, and
    the special words make it symmetric: an H 4 word latches its operand's sign, an H 8 word
    multiplies its operand by it (H C does both), so the clipper works on |x| and the level word
-   puts the sign back. One constant is fitted to KORG Collection M1: up to the level word the
+   puts the sign back. One constant, 22: up to the level word the
    slot runs with its limit 22 times under the data path's (CR's scale follows it). Raising the
    input instead puts the wet/dry level 26 dB off. A 4-bit shift in the H 4/H 8 words would be the
    same thing at 16, which would need our bus 2.8 dB higher to drive it as hard (gap 6). Against KORG (Voices through
@@ -133,9 +133,7 @@ similar sounds). `private/tools/compare/kc.py`, renders in the private folder (`
   for two (Nimbus 5.3 / 10.3, Drop 4.7 / 6.0, Digital 5 2.5 / 2.9 dB), and KORG's M1 probably
   leaves out the TG II's kernel (-1.5 dB at 6 kHz), which would account for much of its extra top.
 - Effects' modulation depth (how far a held C4's harmonics are smeared, Hz, at harmonics 2/4/8/12/16):
-  Chorus 1 confirms 256 samples per unit of MOD (Voice Wave: KORG 1.7/3.9/6.8/12.2/16.0, ours at
-  256 1.8/3.4/7.3/12.6/15.6, at 32 0.7/1.1/2.1/3.8/4.3; Organ 2, Soft Horns, Pan Wave, Lore,
-  Symphonic agree likewise). Symphonic Ensemble does not: ours is far wider at either scale (Pipe
+  Symphonic Ensemble's is far wider in ours (Pipe
   Organ: KORG 1.0/2.4/3.8/7.4/15.8, ours 5-60), a gap of its own (Gaps, 2).
 - Level: KORG's M1 clamps its own output at 0 dBFS, after its mixer and master volume (with the
   master at half, a chord that clamps at full no longer does), so it says nothing about where the
@@ -268,7 +266,7 @@ machines with a sequencer got the endless tail then): either with the cost, or o
 - 2026-11-28, accuracy: Overdrive and Distortion decoded, in place of the fitted curves. The sign
   step (H 4 latches the operand's sign, H 8 multiplies the operand by it) makes the program's
   own soft clipper symmetric. Up to the level word the slot's limit sits 22 times under the data
-  path's, the one constant fitted to KORG. src 3 there is the held table value (1), and the b10
+  path's. src 3 there is the held table value (1), and the b10
   words that add a product's low part are 0. Against KORG (15 notes each): harmonics, Overdrive
   2.63 -> 0.58 dB rms and Distortion 1.06 -> 0.53; wet/dry level -0.02 -> -0.30 and -0.01 ->
   -1.40 dB, now with no level fitted; the slot alone, waveform residual -22.2 -> -36.8 and
@@ -296,8 +294,8 @@ machines with a sequencer got the endless tail then): either with the cost, or o
   plugintest, host tests.
 
 - 2026-11-25, accuracy against KORG Collection M1 (Reference units): the VDF at two steps a sample
-  kept (KORG agrees it runs faster than once; the recordings prefer two to three); Chorus 1's
-  modulation scale (256) confirmed; Symphonic Ensemble found too wide (Plan); KORG's M1 has no
+  kept (KORG agrees it runs faster than once; the recordings prefer two to three); Symphonic
+  Ensemble found too wide (Plan); KORG's M1 has no
   converter clip to calibrate against (the level stays). Tools: `private/tools/kchost` (one live KORG M1
   instance rendering jobs), `korgm1run --dry`, `private/tools/compare/kc.py`. Golden renders exact.
 

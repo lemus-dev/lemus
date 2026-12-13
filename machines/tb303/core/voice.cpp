@@ -35,8 +35,7 @@ constexpr double kVt = 0.025693; // thermal voltage at 25 C
 constexpr double kV12 = 11.85;   // "+12 V" rail: 5.333 V x (1 + 2.2k/1.8k)
 constexpr double kVref = 5.333;  // reference rail
 constexpr double kPi = 3.14159265358979323846;
-// Digital full scale at the OUTPUT jack: 2.72 V peak puts the unit at the same loudness as
-// Roland's own TB-303 software for the same knob settings (mean level over the comparison suite).
+// Digital full scale at the OUTPUT jack: 2.72 V peak.
 constexpr double kFullScaleVolts = 2.72;
 
 // Pot laws. Japanese A (audio) taper: `mid` of the track at mid rotation (15 % nominal), as an

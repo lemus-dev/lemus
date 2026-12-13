@@ -8,7 +8,7 @@ rendered fresh on every run (sh101render, about 1,550 short specs; Real unit cal
 
 Usage (from anywhere, with the repo's venv):
     .venv/bin/python machines/sh101/tools/compare/units.py [--only GROUP,...] [--out DIR]
-                     [--calibration real|service|roland] [--jobs N] [--render PATH]
+                     [--calibration real|service] [--jobs N] [--render PATH]
 Renders go to DIR/<calibration>/ (default build/sh101/work/units/renders). Exit status 0 when no
 row is OVER, 1 otherwise. sh101render must be built (build/sh101); if it is missing the tool
 waits up to 10 minutes for it (another session may be relinking it).
@@ -1401,7 +1401,7 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__.split("\n")[0])
     ap.add_argument("--out", default=os.path.join(REPO, "build/sh101/work/units/renders"))
     ap.add_argument("--only", default=",".join(GROUPS))
-    ap.add_argument("--calibration", default="real", choices=["real", "service", "roland"])
+    ap.add_argument("--calibration", default="real", choices=["real", "service"])
     ap.add_argument("--jobs", type=int, default=max(1, min(8, (os.cpu_count() or 4) - 2)))
     ap.add_argument("--render", default=os.environ.get("SH101_RENDER", RENDER))
     a = ap.parse_args()

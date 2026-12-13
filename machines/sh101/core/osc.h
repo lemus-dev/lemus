@@ -26,7 +26,6 @@ struct OscCalibration {
 
 	static OscCalibration serviceNotes();
 	static OscCalibration realUnit();
-	static OscCalibration roland();
 	bool set(const std::string &name, double value);
 };
 

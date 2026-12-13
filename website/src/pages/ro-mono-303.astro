@@ -76,16 +76,13 @@ const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + 
 <div class="figure">
 <div class="big">5.5 %</div>
 <div class="what">median error in the resonant peak</div>
-<div class="dim small">Roland's TB-303 software, measured the same way: 21 %.</div>
 </div>
 <div class="chart" aria-hidden="true">
 <div class="axis"></div>
-{ticks(0, 25, 5, (v) => `${v} %`).map((t) => <><span class="tick" style={`left: ${t.left}`}></span><span class="tick-label" style={`left: ${t.left}`}>{t.label}</span></>)}
-<span class="bar" style={`width: ${at(5.5, 0, 25)}`}></span>
-<span class="dot ours" style={`left: ${at(5.5, 0, 25)}`}></span>
-<span class="label ours above from" style={`left: ${at(5.5, 0, 25)}`}>ro-mono-303 5.5 %</span>
-<span class="dot" style={`left: ${at(21, 0, 25)}`}></span>
-<span class="label below to" style={`left: ${at(21, 0, 25)}`}>Roland's software 21 %</span>
+{ticks(0, 10, 2, (v) => `${v} %`).map((t) => <><span class="tick" style={`left: ${t.left}`}></span><span class="tick-label" style={`left: ${t.left}`}>{t.label}</span></>)}
+<span class="bar" style={`width: ${at(5.5, 0, 10)}`}></span>
+<span class="dot ours" style={`left: ${at(5.5, 0, 10)}`}></span>
+<span class="label ours above from" style={`left: ${at(5.5, 0, 10)}`}>ro-mono-303 5.5 %</span>
 </div>
 </div>
 
@@ -93,16 +90,14 @@ const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + 
 <div class="figure">
 <div class="big">±1 ¢</div>
 <div class="what">pitch error over five octaves</div>
-<div class="dim small">C1 to C5, factory trim. Roland's TB-303 software: −7 to +8 ¢.</div>
+<div class="dim small">C1 to C5, factory trim.</div>
 </div>
 <div class="chart range" aria-hidden="true">
 <span class="zero"></span>
-<span class="label ours" style={`left: ${at(-1, -10, 10)}; top: 0`}>ro-mono-303 −1 to +1 ¢</span>
-<span class="span ours" style={`left: ${at(-1, -10, 10)}; width: 10%; top: 18px`}></span>
-<span class="label" style={`left: ${at(-7, -10, 10)}; top: 32px`}>Roland's software −7 to +8 ¢</span>
-<span class="span" style={`left: ${at(-7, -10, 10)}; width: 75%; top: 50px`}></span>
+<span class="label ours" style={`left: ${at(-1, -2, 2)}; top: 0`}>ro-mono-303 −1 to +1 ¢</span>
+<span class="span ours" style={`left: ${at(-1, -2, 2)}; width: 50%; top: 18px`}></span>
 <div class="axis"></div>
-{ticks(-10, 10, 5, cents).map((t) => <><span class="tick" style={`left: ${t.left}`}></span><span class="tick-label" style={`left: ${t.left}`}>{t.label}</span></>)}
+{ticks(-2, 2, 1, cents).map((t) => <><span class="tick" style={`left: ${t.left}`}></span><span class="tick-label" style={`left: ${t.left}`}>{t.label}</span></>)}
 </div>
 </div>
 </div>
@@ -161,21 +156,6 @@ const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + 
 </div>
 </Fold>
 
-<Fold id="roland" heading="Roland's TB-303 software" summary={'Measured against the same 400 real notes, with the same MIDI and knob positions, using its "Simple Saw" patch with no drive or delay.'}>
-<div class="table-box">
-<table class="table versus">
-<caption>Mean difference from the real unit, saw / square. Lower is closer. ¢ = cents.</caption>
-<thead><tr><th scope="col"><span class="sr">Source</span></th><th scope="col">Spectrum</th><th scope="col">Brightness, first 0.1 s</th><th scope="col">Brightness, later</th><th scope="col">Resonant peak</th><th scope="col">Level</th></tr></thead>
-<tbody>
-<tr class="dim"><th scope="row">Real unit, retaken</th><td class="num">2.5 / 2.2 dB</td><td class="num">41 / 60 ¢</td><td class="num">33 / 30 ¢</td><td class="num">95 / 43 ¢</td><td class="num">0.1 dB</td></tr>
-<tr class="ours"><th scope="row" class="mono">ro-mono-303</th><td class="num">2.5 / 2.5 dB</td><td class="num">160 / 202 ¢</td><td class="num">98 / 98 ¢</td><td class="num">166 / 105 ¢</td><td class="num">0.4 dB</td></tr>
-<tr><th scope="row">Roland's software</th><td class="num">3.3 / 3.3 dB</td><td class="num">718 / 812 ¢</td><td class="num">374 / 326 ¢</td><td class="num">385 / 333 ¢</td><td class="num">1.8 / 1.6 dB</td></tr>
-</tbody>
-</table>
-</div>
-<p class="dim">ro-mono-303 was calibrated on these recordings, and is measured here with TM3 and VR3 CUT OFF set to that unit (2.65 ms, 1.37 kHz). Roland's software wasn't calibrated on them.</p>
-<p class="dim small">Measured with Roland's TB-303 software 1.0.9, KEYBOARD on, POSITION LOCK off.</p>
-</Fold>
 
 <RomArtwork machine={m} heading="ROM image and voice mode">
 <p>The sequencer is a program in the CPU's 2 KB mask ROM, Roland's copyrighted work, so it isn't included. With the ROM image, <span class="mono">d650c-133.ic8</span> from MAME's tb303 set, ro-mono-303 runs it on an emulated CPU. Without it, ro-mono-303 runs in voice mode: the same voice over MIDI, with no sequencer. <a href="/ro-mono-303/guide#first-start">The ROM and voice mode</a></p>
@@ -212,9 +192,9 @@ const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + 
 .label.below { top: 72px; }
 .label.above.from, .label.below.from { transform: translateX(-12px); }
 .label.below.to { transform: translateX(calc(-100% + 12px)); }
-.range { height: 104px; margin-top: 4px; }
-.range .axis, .range .tick { top: 74px; }
-.range .tick-label { top: 84px; }
+.range { height: 72px; margin-top: 4px; }
+.range .axis, .range .tick { top: 42px; }
+.range .tick-label { top: 52px; }
 .zero { left: 50%; top: 0; height: 74px; border-left: 1px dashed var(--rule); }
 .span { height: 10px; box-sizing: border-box; border: 1.5px solid var(--ink); background-image: repeating-linear-gradient(-45deg, var(--hatch) 0 1px, transparent 1px 5px); }
 .span.ours { border: 0; background: var(--wire); }
@@ -243,8 +223,4 @@ const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + 
 .fitted .fit { color: var(--red); font-weight: 700; }
 .fitted .total td { background: var(--paper2); border-top: 2px solid var(--ink); font-weight: 600; }
 .fitted .total .num { font-size: 16px; font-weight: 700; }
-.versus { min-width: 860px; }
-.versus tbody th { font-weight: 400; }
-.versus .ours { background: var(--tint); color: var(--wire-text); font-weight: 700; }
-.versus .ours th { font-weight: 700; font-size: 15px; color: var(--wire-text); }
 </style>

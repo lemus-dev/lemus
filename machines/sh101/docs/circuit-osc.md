@@ -517,5 +517,5 @@ How it works (COMPUTED, SPICE within 1 %):
    and sub by 0.1-0.2 dB.
 4. IC2a's collector-to-input assignment (the grip vibrato's polarity against VCO MOD).
 5. The noise level: junction noise of a selected 2SC945. The model takes the two recorded units
-   that agree (Real unit calibration: 0.98 V at IC12a) or Roland's (Roland calibration).
+   that agree (Real unit calibration: 0.98 V at IC12a).
 6. The lever's travel on its pot and pin 33's normalling: the model takes a real unit's bend.

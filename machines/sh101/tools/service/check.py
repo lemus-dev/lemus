@@ -4,7 +4,7 @@ SPECIFICATIONS" and every specification on p.2 that the emulation can show, pass
 
 Usage (from the machine folder, after building sh101seq, sh101render, sh101oscblocks and
 sh101filterblocks into the same build folder):
-    ../../.venv/bin/python tools/service/check.py [--build DIR] [--calibration service|real|roland]
+    ../../.venv/bin/python tools/service/check.py [--build DIR] [--calibration service|real]
 
 It runs, in order:
   1. the firmware's test mode (sh101seq --selftest): the D/A adjustment's three voltages;

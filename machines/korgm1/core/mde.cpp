@@ -6,10 +6,10 @@
 namespace korgm1 {
 
 namespace {
-constexpr float kModScale = 256.0f;   // samples per unit of MOD (Chorus 1 against KORG Collection M1, docs/mde.md)
+constexpr float kModScale = 256.0f;   // samples per unit of MOD (docs/mde.md)
 constexpr float kTwoPi = 6.28318530717958647692f;
-// Overdrive and Distortion run up to their level word with the limit this far under the data path's,
-// fitted to KORG Collection M1: the one constant those two effects keep (docs/mde.md, "The sign step")
+// Overdrive and Distortion run up to their level word with the limit this far under the data path's:
+// the one constant those two effects keep (docs/mde.md, "The sign step")
 constexpr float kDriveScale = 22.0f, kRail = 4.0f, kDriveRail = kRail / kDriveScale;
 }
 

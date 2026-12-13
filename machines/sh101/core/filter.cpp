@@ -70,22 +70,6 @@ FilterCalibration FilterCalibration::realUnit()
 	return c;
 }
 
-// Fitted to Roland's SH-101 plug-in (private/tools/compare/fit_roland.py, retired; docs/model.md): its FREQ law
-// spans 12.2 octaves where the circuit with the measured rails spans 13.1 at the real unit's
-// 20.8 mV/oct, so the expo takes 22.1 mV/oct and the reference current that centres the law on
-// Roland's (3.9 uA); the ENV's weight keeps ENV 10 at 7.4 octaves (Roland 7.65; the depth at
-// lower ENV settings follows a different law) and the ENV pots follow its decay and release
-// curves (best on average at 0.8; its longest times follow a steeper law).
-FilterCalibration FilterCalibration::roland()
-{
-	FilterCalibration c = realUnit();
-	c.vcfMvPerOct = 22.1;
-	c.vcfI0uA = 3.9;
-	c.envCvScale = 0.89;
-	c.envPotScale = 0.8;
-	return c;
-}
-
 bool FilterCalibration::set(const std::string &name, double v)
 {
 	if (name == "vcfMvPerOct") vcfMvPerOct = v;

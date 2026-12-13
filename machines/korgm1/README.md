@@ -32,8 +32,8 @@ match KORG's own software M1. The gaps we know about are under "Known difference
   rate, fit the recordings. It would take dry recordings across the cutoff range to settle it.
 - **The output level** comes from Korg's demo songs, which we set to play just under the point
   where the converter clips, because there's no real M1 here to measure. It could be a few dB off.
-- **Overdrive and Distortion** run the effects chip's own program, but we matched how hard it
-  drives them (one number) to KORG's software M1.
+- **Overdrive and Distortion** run the effects chip's own program, but how hard it drives them
+  is one number we haven't traced to the hardware yet.
 - **The effects' LFO** runs at the OS's speed and depth, but its exact shape is ours.
   Symphonic Ensemble's strongest wobble comes out at 3.5 Hz, where KORG's software M1 has 5.1 Hz.
 

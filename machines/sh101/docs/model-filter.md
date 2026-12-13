@@ -279,23 +279,22 @@ IC18b's output is held 2 V inside its rails (0 and +14 V). The pin-9 divider inc
 
 ## 6. Calibration (`FilterCalibration`)
 
-| Field | Service notes | Real unit | Roland | Meaning |
-|---|---|---|---|---|
-| `vcfMvPerOct` | 19.0 | 22.8 | 22.1 | expo slope at pin 9 (AS3109 data sheet 17.5–20.5; the decode 17.9 at 27 °C, 20.2 at 65 °C; measured on an original chip 20.8). With VR8's trim it sets FREQ's span. Real unit: FREQ 10 where two real units' tops are (13.9, 15.2 kHz); Roland's: its plug-in's 12.2-octave span |
-| `vcfI0uA` | 2.4 | 3.30 | 3.9 | expo current at pin 9 = bus (AS3109 2.4; the decode 2.96) |
-| `vcfKneeUA`, `vcfKneeOrder` | 408, 3 | 408, 3 | 408, 3 | the expo's compression at the top, as a Juno-106's chip measures (§2); a lower knee as the cause of the SH-101's top was tried and dropped (`improvements.md`) |
-| `th1Ohms` | 1000 | 1000 | 1000 | TH1 at 25 °C |
-| `vr8Ohms` | 0 | 0 | 0 | VR8 VCF WIDTH; 0 = trimmed by the service procedure for the other values (below) |
-| `v15Rail` | 14.87 | 14.87 | 14.87 | the +15 V rail (IC1b) at FREQ's top and R187, as measured |
-| `envCvScale` | 1.0 | 0.90 | 0.89 | the ENV's weight at the cutoff summer against the schematic (`docs/model.md`, "Calibrations") |
-| `envPotScale` | 1.0 | 0.9 | 0.8 | the 1M A ENV pots against nominal (±20 %) |
-| `envPotMid` | 0.15 | 0.15 | 0.15 | the ENV pots' A law at mid-travel (Japanese A: 10–20 %; Roland's curves fit best at 0.15) |
-| `vcaOffsetMv` | 0.1 | 0.1 | 0.1 | the BA662A's input offset |
-| `vcaKneeShiftVolts` | 0 | 0 | 0 | TR28's turn-on moved down from where it is drawn; 0 since R196 sits on S6's side of R197 as the board has it, kept for tools (`docs/model.md`, "Calibrations") |
-| `loadOhms` | 47 000 | 47 000 | 47 000 | the load on the OUTPUT jack |
+| Field | Service notes | Real unit | Meaning |
+|---|---|---|---|
+| `vcfMvPerOct` | 19.0 | 22.8 | expo slope at pin 9 (AS3109 data sheet 17.5–20.5; the decode 17.9 at 27 °C, 20.2 at 65 °C; measured on an original chip 20.8). With VR8's trim it sets FREQ's span. Real unit: FREQ 10 where two real units' tops are (13.9, 15.2 kHz) |
+| `vcfI0uA` | 2.4 | 3.30 | expo current at pin 9 = bus (AS3109 2.4; the decode 2.96) |
+| `vcfKneeUA`, `vcfKneeOrder` | 408, 3 | 408, 3 | the expo's compression at the top, as a Juno-106's chip measures (§2); a lower knee as the cause of the SH-101's top was tried and dropped (`improvements.md`) |
+| `th1Ohms` | 1000 | 1000 | TH1 at 25 °C |
+| `vr8Ohms` | 0 | 0 | VR8 VCF WIDTH; 0 = trimmed by the service procedure for the other values (below) |
+| `v15Rail` | 14.87 | 14.87 | the +15 V rail (IC1b) at FREQ's top and R187, as measured |
+| `envCvScale` | 1.0 | 0.90 | the ENV's weight at the cutoff summer against the schematic (`docs/model.md`, "Calibrations") |
+| `envPotScale` | 1.0 | 0.9 | the 1M A ENV pots against nominal (±20 %) |
+| `envPotMid` | 0.15 | 0.15 | the ENV pots' A law at mid-travel (Japanese A: 10–20 %) |
+| `vcaOffsetMv` | 0.1 | 0.1 | the BA662A's input offset |
+| `vcaKneeShiftVolts` | 0 | 0 | TR28's turn-on moved down from where it is drawn; 0 since R196 sits on S6's side of R197 as the board has it, kept for tools (`docs/model.md`, "Calibrations") |
+| `loadOhms` | 47 000 | 47 000 | the load on the OUTPUT jack |
 
-`realUnit()` is fitted to recordings of a real SH-101, `roland()` to Roland's plug-in
-(`private/tools/compare/fit_roland.py`, retired); `docs/model.md` gives the evidence for each value. The Real unit's
+`realUnit()` is fitted to recordings of a real SH-101; `docs/model.md` gives the evidence for each value. The Real unit's
 reference current is 1.7× the decode's: that is what puts FREQ 0 where the real unit's sits, with
 the measured slope.
 

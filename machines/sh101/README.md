@@ -137,13 +137,11 @@ projects as they were.
   - its ENV sweep (7.2 octaves at ENV 10, which a second unit confirms) and ENV times;
   - its portamento.
 
-  Two more are kept for the tools (`sh101render --calibration`), not the plugin: *Service notes*,
+  One more is kept for the tools (`sh101render --calibration`), not the plugin: *Service notes*,
   the unit trimmed as the service notes specify with nominal parts (VCO at 442 Hz for A4, VCF WIDTH
-  for 1 oct/oct, the data sheets' values for the IR3109's expo), for the service checks; and
-  *Roland*, Real unit with the ENV's depth and times and the noise level set to Roland's SH-101
-  plug-in, for A/B against it.
+  for 1 oct/oct, the data sheets' values for the IR3109's expo), for the service checks.
 
-  VR8 is re-trimmed by the service procedure in each, and all three pass the long-run stability
+  VR8 is re-trimmed by the service procedure in each, and both pass the long-run stability
   checks.
 - **MIDI** plays the keyboard, so the firmware does note priority, the arpeggio and step entry
   itself.
@@ -277,12 +275,10 @@ with the plan, in `docs/improvements.md`.
 ### Compared with Roland's SH-101 software
 
 Not a reference, but the obvious comparison (`tools/compare/`, `private/docs/roland-plugin/roland-measurements.md`):
-mean log-spectral distance 5.5 dB over 205 tests with the Roland calibration, 6.1 with the Real
-unit's, which follows the real units' brighter filter top where Roland's plug-in is darker (8.7 dB
-with the service notes', most of it their 442 Hz tuning). With the Roland calibration the VCF is
-at 2.7 dB, the mixer 4.0, the ENV 3.5. The parts-spread study (`docs/spread.md`) shows where Roland's plug-in goes beyond what
+mean log-spectral distance 6.1 dB over 205 tests with the Real unit calibration, which follows the real units' brighter filter top where Roland's plug-in is darker (8.7 dB
+with the service notes', most of it their 442 Hz tuning). The parts-spread study (`docs/spread.md`) shows where Roland's plug-in goes beyond what
 any real unit does: its portamento is twice as slow, its FREQ law is straight where every unit's
-bends, and its KYBD pivots elsewhere. The Roland calibration (the tools') is fitted to it.
+bends, and its KYBD pivots elsewhere.
 
 ### Known differences
 
@@ -291,8 +287,8 @@ bends, and its KYBD pivots elsewhere. The Roland calibration (the tools') is fit
   unit at 1.7 times the decode's value. Its buffers' gain (0.89–0.96) is uncertain by a few
   percent.
 - As transcribed, the schematic can't sweep less than 7.7 octaves at ENV 10 while KYBD tracks, yet
-  two real units sweep about 7.2 and Roland's plug-in 7.65. The Real unit and Roland calibrations
-  scale the ENV's weight to match, and the cause is an open question (`docs/model.md`). The
+  two real units sweep about 7.2 and Roland's plug-in 7.65. The Real unit calibration
+  scales the ENV's weight to match, and the cause is an open question (`docs/model.md`). The
   measurement, the tracking, the chip's law, the parts on that path and the VCA switch are ruled
   out.
 - The portamento switch's contact order is inferred. R162, missing from the schematic, is

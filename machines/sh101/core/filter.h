@@ -42,7 +42,6 @@ struct FilterCalibration {
 
 	static FilterCalibration serviceNotes();
 	static FilterCalibration realUnit();
-	static FilterCalibration roland();
 	bool set(const std::string &name, double value);
 };
 

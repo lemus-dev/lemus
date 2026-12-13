@@ -132,8 +132,8 @@ public:
 		static constexpr const char *sync = "sync", *clockDiv = "clockDiv";
 	};
 
-	// The plugin plays the Real unit calibration. For tools: another one (the service notes',
-	// Roland's, or fields changed), applied at the next block.
+	// The plugin plays the Real unit calibration. For tools: another one (the service notes'
+	// or fields changed), applied at the next block.
 	void setCalibrationOverride(const sh101::Calibration &c)
 	{
 		m_calOverride = c;

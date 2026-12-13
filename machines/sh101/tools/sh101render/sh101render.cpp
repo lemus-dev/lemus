@@ -3,7 +3,7 @@
 // the CPU's lines into the synth board.
 //
 //   sh101render SPEC.json [SPEC.json ...] [--out DIR] [--rate 44100] [--only NAME,NAME]
-//               [--cal NAME=VALUE ...] [--calibration service|real|roland]
+//               [--cal NAME=VALUE ...] [--calibration service|real]
 //
 // Spec format (shared with private/tools/compare/roland_render.py):
 //   {"name": "saw-sweep", "bpm": 120, "lpb": 4, "lines": 32, "tail": 2.0,
@@ -220,7 +220,7 @@ int main(int argc, char **argv)
 			only.addTokens(argv[++i], ",", "");
 		else if (a == "--calibration" && i + 1 < argc) {
 			const juce::String c(argv[++i]);
-			g_calibration = c == "service" ? 0 : c == "roland" ? 2 : 1;
+			g_calibration = c == "service" ? 0 : 1;
 		}
 		else if (a == "--cal" && i + 1 < argc) {
 			const juce::String kv(argv[++i]);
@@ -238,7 +238,7 @@ int main(int argc, char **argv)
 	}
 	if (specs.isEmpty()) {
 		std::fprintf(stderr, "usage: sh101render SPEC.json [...] [--out DIR] [--rate HZ] [--only NAME,...] "
-		                     "[--calibration service|real|roland] [--cal NAME=VALUE ...]\n");
+		                     "[--calibration service|real] [--cal NAME=VALUE ...]\n");
 		return 2;
 	}
 	outDir.createDirectory();

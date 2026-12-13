@@ -190,7 +190,6 @@ internal rate. The output idles on the bus (R87, R88 and C31 return there).
 
 `OscCalibration::serviceNotes()` is a unit trimmed as the service notes say, with the parts'
 nominal values. `realUnit()` trims the VCO to 440 Hz and takes a real unit's portamento τ (0.78 s);
-`roland()` trims the VCO to Roland's 440 Hz and keeps the rest (`docs/model.md`).
 
 | Field | Service notes | What it is |
 |---|---|---|
@@ -201,7 +200,7 @@ nominal values. `realUnit()` trims the VCO to 440 Hz and takes a real unit's por
 | `pwFullVolts` | 5.0 | CEM3340 pin 5 at 100 % chip width (data sheet typical; 4.6–5.4) |
 | `portaTauSec` | 0.66 | 2 MΩ × 0.33 µF. A real unit measures 0.78 s, Roland's plug-in 1.55 s |
 | `leverVolts` | 1.48 | Full lever at IC3b, from a real unit's +14.7 semitones at VCO 9 |
-| `noiseRms` | 1.05 | IC12a's noise. Not on the schematic. The Real unit calibration uses 0.98, the middle of the two units that agree (below, "Real units"); the Roland calibration 1.30, its plug-in's +2.9 dB (set with the 900 Hz corner; 1150 Hz takes 0.1-0.2 dB off it through the voice) |
+| `noiseRms` | 1.05 | IC12a's noise. Not on the schematic. The Real unit calibration uses 0.98, the middle of the two units that agree (below, "Real units") (set with the 900 Hz corner; 1150 Hz takes 0.1-0.2 dB off it through the voice) |
 | `noiseCornerHz` | 1150 | C31's pole, fitted to three units (1130–1200 Hz; below). SPICE gives it for a junction resistance of about 1.5 kΩ (R83/R84 on +14 V) |
 
 ## Validation
@@ -326,8 +325,7 @@ against 145 cents at 2.5.
   - the TUNE pot's direction (assumed clockwise = sharp).
 - **The MOD switch** is a threshold on `modPush` (≥ 0.5), as the hardware is a switch.
 - **The noise level** has no schematic value: the Real unit calibration follows the two recorded
-  units that agree (0.98 V at IC12a, +0.5 dB re the saw), the Roland calibration Roland's level
-  (1.30 V). The service notes keep 1.05 V. The 4013 and R92 are on +14 V, taken as 14.3 V (U-Labor).
+  units that agree (0.98 V at IC12a, +0.5 dB re the saw). The service notes keep 1.05 V. The 4013 and R92 are on +14 V, taken as 14.3 V (U-Labor).
 
 ## In the processor
 

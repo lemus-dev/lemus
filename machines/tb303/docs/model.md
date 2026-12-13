@@ -166,8 +166,7 @@ knees (`tools/spice/ba662.lib`, from the reverse-engineered chip and its clones'
 is not quite a virtual ground (~3.4 k at its few µA), so the mixer gains 1.98, not 2.13. Its
 output idles at ~4.1 V on the 11.8 V rail and clips asymmetrically, ~6.9 V above and ~4.25 V
 below (hard-knee limiters).
-2.72 V peak at the OUTPUT jack is digital full scale, which matches Roland's software's level
-at the same VOLUME (mean over the comparison suite).
+2.72 V peak at the OUTPUT jack is digital full scale.
 
 ## Validation
 

@@ -35,21 +35,21 @@ also the CPU's clock.
 
 ## Calibrations
 
-Three named calibrations. The plugin plays Real unit; the other two are the tools' (`sh101render
---calibration`): the service checks use Service notes, the A/B against Roland's plug-in Roland.
+Two named calibrations. The plugin plays Real unit; Service notes is the tools' (`sh101render
+--calibration`), for the service checks.
 
-| Field | Service notes | Real unit | Roland | |
-|---|---|---|---|---|
-| `vcoTuneHz` | 442 | 440 | 440 | VR7: A4 at 8' M (the service notes tune to 442 Hz) |
-| `portaTauSec` | 0.66 | 0.78 | 0.66 | portamento τ at full: 2 MΩ × 0.33 µF; a real unit measures 0.78 s |
-| `noiseRms` | 1.05 | 1.05 | 1.30 | IC12a's noise, V RMS: not on the schematic; real units' +0.6 dB re the saw, Roland's +2.9 |
-| `vcfMvPerOct` | 19.0 | 22.8 | 22.1 | the IR3109's expo slope at pin 9 (AS3109 data sheet 17.5–20.5; measured on an original chip, 20.8). With VR8 trimming KYBD it sets FREQ's span: the Real unit's puts FREQ 10 where two real units' tops are, Roland's gives its plug-in's span |
-| `vcfI0uA` | 2.4 | 3.30 | 3.9 | its expo current with pin 9 at the bus (AS3109 2.4; the decode 2.96) |
-| `envCvScale` | 1.0 | 0.90 | 0.89 | the ENV's weight at the cutoff summer against the schematic (below) |
-| `envPotScale` | 1.0 | 0.9 | 0.8 | the ENV's 1M pots against nominal (±20 %) |
-| VR8 | 27.9 k | 16.9 k | 10.1 k | trimmed by the service procedure for the values above, in each, making up TR42's own gain (about 0.995) as a technician trimming by ear would (16.9 k is near mid-travel of its 47 k, where a designer would put it) |
+| Field | Service notes | Real unit | |
+|---|---|---|---|
+| `vcoTuneHz` | 442 | 440 | VR7: A4 at 8' M (the service notes tune to 442 Hz) |
+| `portaTauSec` | 0.66 | 0.78 | portamento τ at full: 2 MΩ × 0.33 µF; a real unit measures 0.78 s |
+| `noiseRms` | 1.05 | 1.05 | IC12a's noise, V RMS: not on the schematic; real units' +0.6 dB re the saw |
+| `vcfMvPerOct` | 19.0 | 22.8 | the IR3109's expo slope at pin 9 (AS3109 data sheet 17.5–20.5; measured on an original chip, 20.8). With VR8 trimming KYBD it sets FREQ's span: the Real unit's puts FREQ 10 where two real units' tops are |
+| `vcfI0uA` | 2.4 | 3.30 | its expo current with pin 9 at the bus (AS3109 2.4; the decode 2.96) |
+| `envCvScale` | 1.0 | 0.90 | the ENV's weight at the cutoff summer against the schematic (below) |
+| `envPotScale` | 1.0 | 0.9 | the ENV's 1M pots against nominal (±20 %) |
+| VR8 | 27.9 k | 16.9 k | trimmed by the service procedure for the values above, in each, making up TR42's own gain (about 0.995) as a technician trimming by ear would (16.9 k is near mid-travel of its 47 k, where a designer would put it) |
 
-Everything else is the same in all three: trims done as the service notes say (D/A, VCO WIDTH,
+Everything else is the same in both: trims done as the service notes say (D/A, VCO WIDTH,
 RANGE WIDTH, PW, VCF WIDTH), with the parts' nominal values. The full lists are in `model-osc.md`
 and `model-filter.md` ("Calibration").
 
@@ -75,15 +75,7 @@ and `model-filter.md` ("Calibration").
   - Portamento τ at full: 0.78 s (another unit).
   - The same unit tracks KYBD at 1.024 ± 0.021 oct/oct; ours is trimmed to 1.000.
   - A second unit (loopop's) needs the same ENV weight (below).
-- **Roland** is fitted to Roland's SH-101 plug-in (`private/tools/compare/fit_roland.py`, retired). Its FREQ law spans 12.2
-  octaves, where the circuit with the measured rails spans 13.1 at 20.8 mV/oct: the expo takes
-  22.1 mV/oct and 3.9 µA, which lays our law on Roland's as closely as before the rails were
-  corrected (261 cents RMS over FREQ 1–10, 257 before; `fit_roland.py`'s score 13.94 against
-  13.97). The ENV's weight keeps ENV 10 at 7.4 octaves in its renders, as before (Roland 7.65; its depth at
-  lower ENV settings follows a different law), the pots Roland's decay and release curves (0.8 is
-  best on average; Roland's longest times follow a steeper law than an A pot, τ 4.94 s at 10
-  against our 3.8). It is for A/B against that plug-in.
-- All three pass the stability runs (`specs/stability.json`, and 120 s each in `sh101plugintest`): a
+- Both pass the stability runs (`specs/stability.json`, and 120 s each in `sh101plugintest`): a
   resonant bass line, LFO and ENV sweeping a self-oscillating filter, noise into maximum resonance,
   and everything at maximum. None grows or bubbles.
 
@@ -375,8 +367,8 @@ for the sweep's range (`model-filter.md` 2); what is left is under "Calibrations
   is taken entirely on the expo's current. The decode's own compression is its input pair losing
   transconductance with current, not phase (its OTAs add under 6 ns); a real chip's law shows none
   of that below 10 kHz, so the model leaves it out (`model-filter.md` 2).
-- **The ENV's weight at the cutoff:** the Real unit and Roland calibrations scale it by 0.82 and
-  0.89 to match what they measure, because the schematic as transcribed can't sweep less than
+- **The ENV's weight at the cutoff:** the Real unit calibration scales it by 0.82 to match what
+  it measures, because the schematic as transcribed can't sweep less than
   7.7 octaves at ENV 10 while KYBD tracks (above, "Calibrations"; 8.1 and 0.77 / 0.80 while the
   ENV was read as being on +15 V). Two real units need it. The
   measurement, the tracking, the chip's law, parts in tolerance and the VCA switch are ruled out;

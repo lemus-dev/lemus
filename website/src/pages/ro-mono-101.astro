@@ -53,7 +53,7 @@ const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 <div class="figure">
 <div class="big">7.28</div>
 <div class="what">octaves swept by ENV 10; the real unit's, 7.27</div>
-<div class="dim small">Friendly Noise's unit, which ro-mono-101 is calibrated to. Against a second unit, in two takes: each within 0.11 octave. Roland's SH-101 software sweeps 7.65; the schematic as transcribed, 7.7 or more (<a href="#accuracy">Accuracy</a>).</div>
+<div class="dim small">Friendly Noise's unit, which ro-mono-101 is calibrated to. Against a second unit, in two takes: each within 0.11 octave. The schematic as transcribed sweeps 7.7 or more (<a href="#accuracy">Accuracy</a>).</div>
 </div>
 <div class="chart dots" aria-hidden="true">
 <span class="drop" style={`left: ${oct(7.28)}; top: ${row(0) + 8}px`}></span>
@@ -62,12 +62,9 @@ const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 <span class="drop" style={`left: ${oct(7.27)}; top: ${row(1) + 8}px`}></span>
 <span class="dot" style={`left: ${oct(7.27)}; top: ${row(1) + 8}px`}></span>
 <span class="label right" style={`left: ${oct(7.27)}; top: ${row(1)}px`}>real unit 7.27</span>
-<span class="drop" style={`left: ${oct(7.65)}; top: ${row(2) + 8}px`}></span>
-<span class="dot" style={`left: ${oct(7.65)}; top: ${row(2) + 8}px`}></span>
-<span class="label left" style={`left: ${oct(7.65)}; top: ${row(2)}px`}>Roland's software 7.65</span>
-<span class="drop" style={`left: ${oct(7.7)}; top: ${row(3) + 8}px`}></span>
-<span class="span" style={`left: ${oct(7.7)}; width: calc(100% - ${oct(7.7)}); top: ${row(3) + 3}px`}></span>
-<span class="label left" style={`left: ${oct(7.7)}; top: ${row(3)}px`}>schematic: 7.7 or more</span>
+<span class="drop" style={`left: ${oct(7.7)}; top: ${row(2) + 8}px`}></span>
+<span class="span" style={`left: ${oct(7.7)}; width: calc(100% - ${oct(7.7)}); top: ${row(2) + 3}px`}></span>
+<span class="label left" style={`left: ${oct(7.7)}; top: ${row(2)}px`}>schematic: 7.7 or more</span>
 <div class="axis"></div>
 {ticks(7, 8, 0.2, (v) => v.toFixed(1)).map((t) => <><span class="tick" style={`left: ${t.left}`}></span><span class="tick-label" style={`left: ${t.left}`}>{t.label}</span></>)}
 </div>
@@ -140,7 +137,7 @@ const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 
 <Fold id="accuracy" heading="Accuracy" summary="We know of 5 places where ours still differs from a real one." open big>
 <dl class="diffs">
-<div><dt>The ENV's depth</dt><dd>As transcribed, the schematic can't sweep less than 7.7 octaves at ENV 10 while KYBD tracks. Two real units sweep about 7.2, Roland's software 7.65. ro-mono-101 scales the ENV's weight at the cutoff to 0.82 of the schematic's to match. The measurement, the tracking, the chip's law, the parts on that path and the VCA switch are ruled out; the cause isn't known.</dd></div>
+<div><dt>The ENV's depth</dt><dd>As transcribed, the schematic can't sweep less than 7.7 octaves at ENV 10 while KYBD tracks. Two real units sweep about 7.2. ro-mono-101 scales the ENV's weight at the cutoff to 0.82 of the schematic's to match. The measurement, the tracking, the chip's law, the parts on that path and the VCA switch are ruled out; the cause isn't known.</dd></div>
 <div><dt>Units differ</dt><dd>In FREQ and RES. The service notes trim the filter's keyboard tracking, not where its cutoff sits. Once Upon a Synth's unit is about 1.2 octaves brighter than ro-mono-101 at the same settings, loopop's lower and more resonant. AutomaticGainsay's FREQ reads 5–8 % steeper per division, and its top RES reading sits 0.4 division past ours.</dd></div>
 <div><dt>The filter chip</dt><dd>The IR3109 has no maker's data. It is modelled from Open Music Labs' decode and the AS3109 data sheet, with its law end to end from one Juno-106 voice. Its expo current is fitted to a real unit, at 1.7 times the decode's; its buffers' gain, 0.89–0.96, is uncertain by a few percent.</dd></div>
 <div><dt>Noise</dt><dd>The schematic gives neither its level nor its colour. Both are set from real units, whose levels spread 2.7 dB.</dd></div>
@@ -159,34 +156,6 @@ const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 </div>
 </Fold>
 
-<Fold id="roland" heading="Roland's SH-101 software" summary="Not a reference, but the obvious comparison: 205 tests, each rendered through Roland's SH-101 plug-in and through ro-mono-101 at the same settings, compared by log-spectral distance.">
-<div class="text">
-<p class="dim">ro-mono-101 plays the Real unit calibration above. A second calibration, fitted to Roland's plug-in, is kept for this comparison; it isn't in the plugin.</p>
-</div>
-<div class="table-box">
-<table class="table versus">
-<caption>Mean log-spectral distance from Roland's plug-in in dB, by group (tests). Lower is closer.</caption>
-<thead><tr><th scope="col">Calibration</th><th scope="col">VCF (34)</th><th scope="col">VCA (2)</th><th scope="col">Mixer (11)</th><th scope="col">ENV (35)</th><th scope="col">Self-osc. (40)</th><th scope="col">Oscillator (24)</th><th scope="col">LFO (24)</th><th scope="col">Portamento (10)</th><th scope="col">All (205)</th></tr></thead>
-<tbody>
-<tr class="dim"><th scope="row">Fitted to Roland's</th><td class="num">2.7</td><td class="num">3.5</td><td class="num">4.0</td><td class="num">3.5</td><td class="num">5.1</td><td class="num">5.2</td><td class="num">10.9</td><td class="num">10.3</td><td class="num">5.5</td></tr>
-<tr class="ours"><th scope="row">Real unit, <span class="mono">ro-mono-101</span></th><td class="num">4.0</td><td class="num">3.8</td><td class="num">4.2</td><td class="num">4.0</td><td class="num">5.5</td><td class="num">5.6</td><td class="num">12.1</td><td class="num">10.7</td><td class="num">6.1</td></tr>
-<tr><th scope="row">Service notes</th><td class="num">4.4</td><td class="num">4.3</td><td class="num">9.0</td><td class="num">11.4</td><td class="num">5.7</td><td class="num">9.3</td><td class="num">11.0</td><td class="num">14.6</td><td class="num">8.7</td></tr>
-</tbody>
-</table>
-</div>
-<p class="dim">The Real unit calibration follows the real units' brighter filter top, where Roland's plug-in is darker. Most of the service notes' distance is their 442 Hz tuning. A parts-spread study, 20,000 simulated units with every part within its tolerance and every trim redone, shows where Roland's plug-in goes beyond what a unit does (real units: the middle 90 %):</p>
-<div class="table-box">
-<table class="table beyond">
-<thead><tr><th scope="col"><span class="sr">Measure</span></th><th scope="col">Roland's plug-in</th><th scope="col"><span class="mono">ro-mono-101</span></th><th scope="col">Real units</th></tr></thead>
-<tbody>
-<tr><th scope="row">Portamento τ at 10</th><td class="num">1.55 s</td><td class="num">0.78 s</td><td>0.53–0.80 s; one recorded unit 0.78 s</td></tr>
-<tr><th scope="row">FREQ, octaves per division</th><td>1.23, straight</td><td>1.1–1.7, bending upward</td><td>Bending on every unit: the FREQ pot is a linear 100k loaded by R186, 200k</td></tr>
-<tr><th scope="row">KYBD's pivot</th><td>Near MIDI note 12</td><td>The key CV: 0 V at C2, TRANSPOSE M</td><td>The key CV: one recorded unit's rest fits it</td></tr>
-</tbody>
-</table>
-</div>
-<p class="dim small">Measured with Roland's SH-101 plug-in 1.2.0.</p>
-</Fold>
 
 <RomArtwork machine={m} heading="ROM image and voice mode">
 <p>The sequencer, arpeggio and keyboard program is in the CPU's 2 KB mask ROM, Roland's copyrighted work, so it isn't included. MAME has no SH-101 set; the image ro-mono-101 takes, <span class="mono">tmp80c49p-6-7301.ic6</span>, is the dump published with the SH101_Disassembled project on GitHub. With it, ro-mono-101 runs the program on an emulated CPU. Without it, ro-mono-101 runs in voice mode: the same synth board over MIDI, with no sequencer or arpeggio. <a href="/ro-mono-101/guide#first-start">The ROM and voice mode</a></p>
@@ -220,9 +189,9 @@ const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 .label.ours { font-weight: 700; color: var(--wire-text); }
 .span { height: 10px; box-sizing: border-box; border: 1.5px solid var(--ink); background-image: repeating-linear-gradient(-45deg, var(--hatch) 0 1px, transparent 1px 5px); }
 /* A row per source, each a dot (or a span) with its label beside it, and a line down to the axis. */
-.dots { height: 152px; }
-.dots .axis, .dots .tick { top: 120px; }
-.dots .tick-label { top: 130px; }
+.dots { height: 124px; }
+.dots .axis, .dots .tick { top: 92px; }
+.dots .tick-label { top: 102px; }
 .dots .dot { transform: translate(-50%, -50%); }
 .dots .label.right { transform: translateX(12px); }
 .dots .label.left { transform: translateX(calc(-100% - 12px)); }
@@ -254,13 +223,5 @@ const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 .help .h3 { font-size: 28px; font-weight: 700; letter-spacing: 0; }
 .help p { margin: 0; font-size: 16px; }
 
-/* Roland's software, in its fold: the paragraphs that sat straight in the section. */
 :global(.fold-body) > p { margin: 0; max-width: 52em; }
-.versus { min-width: 980px; }
-.versus tbody th { font-weight: 400; }
-.versus .ours { background: var(--tint); color: var(--wire-text); font-weight: 700; }
-.versus .ours th { font-weight: 700; font-size: 15px; color: var(--wire-text); }
-.beyond { min-width: 760px; }
-.beyond tbody th { font-weight: 600; }
-.beyond thead .mono { font-family: var(--mono); font-size: 14px; letter-spacing: 0; text-transform: none; }
 </style>
