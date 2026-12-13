@@ -317,7 +317,7 @@ COMPUTED, with all four sliders at 10, levels re the saw as currents into the mi
 
 With R92 and the 4013 on +15 V, as read before 2026-11-13, they were +2.0 / −0.2 / −1.3 dB. Three
 real units give +1.1 to +1.5 / −0.5 to −0.85 / −1.75 to −2.1 (`docs/model-osc.md`, "Real units"),
-Roland's plug-in +1.9, −1.6 and −2.4 dB (docs/roland-measurements.md). The 14 V-swing estimate in
+Roland's plug-in +1.9, −1.6 and −2.4 dB (private/docs/roland-plugin/roland-measurements.md). The 14 V-swing estimate in
 research.md gave +4.5 and +2.8 dB; the loaded levels above (R92 against VR13, the 47k resistors
 against VR15) account for the difference.
 

@@ -295,7 +295,7 @@ IC18b's output is held 2 V inside its rails (0 and +14 V). The pin-9 divider inc
 | `loadOhms` | 47 000 | 47 000 | 47 000 | the load on the OUTPUT jack |
 
 `realUnit()` is fitted to recordings of a real SH-101, `roland()` to Roland's plug-in
-(`tools/compare/fit_roland.py`); `docs/model.md` gives the evidence for each value. The Real unit's
+(`private/tools/compare/fit_roland.py`, retired); `docs/model.md` gives the evidence for each value. The Real unit's
 reference current is 1.7× the decode's: that is what puts FREQ 0 where the real unit's sits, with
 the measured slope.
 
@@ -425,7 +425,7 @@ ran the netlist at 27 °C, which put TR42's V_EB 4 mV above the model's.) The ex
 | Release 2 ms–10 s | τ 2.3 ms – 4.69 s; 90 % in 10.8 s |
 | Audio out 0 dBm max | full saw at VOLUME 10, VCF open: −1.1 dBu RMS (pulse +1.1, sub −1.2, noise +1.8 dBu) |
 
-### 7.3 Against the reference measurements (`roland-measurements.md`)
+### 7.3 Against the reference measurements (`private/docs/roland-plugin/roland-measurements.md`)
 
 These are cross-checks only. The model follows the schematic.
 

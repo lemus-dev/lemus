@@ -37,7 +37,7 @@ The clips are private/reference/shootout/wav/roland_sh-101_real__*.wav (lossy Yo
 docs/improvements.md, "Reference data", lists what each unit shows); no full download is needed.
 Every constant a check needs (clip windows, slider readings, notes) is in this file, with where it
 was read. AutomaticGainsay's mixer sliders were read from its 720p video (2026-11-13, with
-build/sh101/work/mixer/dl/readag.py); the rest are as docs/roland-measurements.md ("Real
+build/sh101/work/mixer/dl/readag.py); the rest are as private/docs/roland-plugin/roland-measurements.md ("Real
 recordings"), docs/online-references.md and private/reference/scenes/shootout-real/make_scenes.py
 give them. The 2026-10-24/26 hand checks this replaces are in build/sh101/work/{env,mixer}.
 """

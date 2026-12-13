@@ -34,7 +34,7 @@ inline const UnitDef &unitDef(Unit u)
 		 2.0, 2300, 0, 2},
 		{"Din Sync's", "Din Sync's TB-303, recorded note by note at every knob 0, 25, 50, 75 and 100 %, saw and square (400 notes).",
 		 2.875, 2088, 0, 2},
-		{"Adolf's", "TB-303 #275000, played through the record set: bass lines, knob sweeps and accents at stated knobs.",
+		{"Adolf's", "Adolf's TB-303, played through the record set: bass lines, knob sweeps and accents at stated knobs.",
 		 2.721, 2218, -3.1, 2.00146},
 		{"acidvoice.com's", "acidvoice.com's TB-303, from its test clips: plain and accented notes at CUT OFF 0, 60 and 100 %.",
 		 2.493, 2410, -3.9, 2},

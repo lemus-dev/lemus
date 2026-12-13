@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes the test specs that both Roland's SH-101 plug-in (roland_render.py) and ours (sh101render)
+"""Writes the test specs that both Roland's SH-101 plug-in (private/tools/compare/roland_render.py) and ours (sh101render)
 render, and that compare.py and measure.py read:
 
   specs/suite.json        the main suite: each test isolates one block of the voice
@@ -14,7 +14,7 @@ Lines are 1/16 notes at 120 BPM (0.125 s) unless a spec says otherwise.
 
 "ours_only": Roland's plug-in can't play it (bender VCF, LFO MOD push, sequencer, arpeggio, long
 stability runs). "roland_only": raw Roland values ("roland": {NAME: raw}) with no counterpart on
-our panel; sh101render skips them. docs/roland-measurements.md says what each group measures.
+our panel; sh101render skips them. private/docs/roland-plugin/roland-measurements.md says what each group measures.
 """
 import json, os
 
@@ -237,7 +237,7 @@ def calibration():
 def stability():
     """Long runs for the fit (ours only): loops of a resonant bass line, self-oscillation under
     LFO and ENV, and noise into maximum resonance. Each must stay bounded and free of slow
-    build-ups (fit_roland.py checks the energy under 12 Hz after the first loop). The cutoffs sit
+    build-ups (private/tools/compare/fit_roland.py checks the energy under 12 Hz after the first loop). The cutoffs sit
     well above 12 Hz on the schematic's FREQ law (FREQ 0.3 is about 16 Hz there), so a
     self-oscillating filter isn't mistaken for a build-up. Two are checked for boundedness and
     growth only ("check_low": false): stab-noise-r100, because the noise's own low end (about

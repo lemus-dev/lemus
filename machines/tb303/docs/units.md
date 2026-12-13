@@ -45,7 +45,7 @@ Two things are held rather than fitted:
 - **The hiss** stays at model 3's 16 nV/sqrt(Hz). Every fit pushed it to the top of its range,
   which is the recordings' own noise floor, not the unit's.
 - **RESONANCE's stop** stays at 97 % of its track on the units whose full-RESONANCE ring was
-  measured cycle by cycle (Din Sync's, #275000). Left free, Din Sync's fit took it to the end of
+  measured cycle by cycle (Din Sync's, Adolf's). Left free, Din Sync's fit took it to the end of
   the track for the whistle at the top of the range, which made its plain notes ring 7 % longer
   than the recording's (model 3: within 1 %).
 
@@ -57,7 +57,7 @@ Factory and with the unit on the bench:
 | Unit | Recordings | Scenes | Factory | Unit | Closer / further | What moved most |
 |---|---|---|---|---|---|---|
 | Din Sync's | every knob at 0, 25, 50, 75 and 100 %, note by note, saw and square | 168 | 3.75 | 1.63 | 135 / 6 | TM3 2.88 ms, CUT OFF's track 22-96 % of the turn, RESONANCE's 20-86 % |
-| Adolf's (#275000) | the record set: bass lines, sweeps and accents at stated knobs | 34 | 3.84 | 1.61 | 30 / 0 | TM3 2.72 ms, its accent sweep slower, the MEG's peak higher |
+| Adolf's | the record set: bass lines, sweeps and accents at stated knobs | 34 | 3.84 | 1.61 | 30 / 0 | TM3 2.72 ms, its accent sweep slower, the MEG's peak higher |
 | acidvoice.com's | three clips: CUT OFF 0, 60 and 100 %, RESONANCE and ACCENT full | 3 | 3.70 | 2.63 | 3 / 0 | its loud accents flatten sooner, its accent sweep slower |
 | A user's | every RESONANCE and ACCENT position 0-10 (its CUT OFF range modded) | 23 | 4.20 | 0.43 | 23 / 0 | loud accents flatten later, RESONANCE's track from 8 %, its stop at 96 % |
 | acidvoice.com's RE-303 | one pattern at 16 knob settings, saw and square | 32 | 2.72 | 1.11 | 28 / 0 | CUT OFF's and RESONANCE's tracks 12-96 and 9-84 %, VR4-B 21 % under |
@@ -69,7 +69,7 @@ with ENV MOD 100 % (+1.4 dB: its whistle at 2.5-6 kHz under the recording's), th
 0.9 dB. A user's unit, fitted on half its clips (before the phases), brought the other half from
 0.77 to 0.54 dB, so the parts it moves are the unit's, not the recordings'. On the A/B sets (scenes
 1072-1111, through the plugin) the anomaly cells, where ours stands 10 dB over the recording, drop
-from 3942 to 235 on Din Sync's and from 4349 to 1609 on #275000's. The rest sit at note starts,
+from 3942 to 235 on Din Sync's and from 4349 to 1609 on Adolf's. The rest sit at note starts,
 the same with and without a unit.
 
 ### What the score can't see
@@ -110,7 +110,7 @@ drops on the RE-303's (7.2 → 5.6). Two faults show that a random phase had hid
   land on louder clicks.
 - **Accents start early.** Accented notes open the VCA early (improvements.md).
 
-Refitted with the phases, #275000's, a user's and the RE-303's units come closer both at the
+Refitted with the phases, Adolf's, a user's and the RE-303's units come closer both at the
 recordings' phases and at the render's own. Din Sync's moved its accent parts to stand in for the
 two faults: 0.05 dB closer at the recordings' phases, but 0.17 dB further at the render's own, 30
 accented scenes by over 0.5 dB. It was not kept. Pin 1 is held where it was: the fits pushed it

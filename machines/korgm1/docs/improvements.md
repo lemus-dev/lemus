@@ -121,11 +121,11 @@ one oscillator of a double program with vibrato). An independent fit (picofacem1
 recordings of Pan Wave and RockGuitar) also found the VDF at twice the output rate.
 
 **KORG Collection M1** (2026-11-25, KORG's software M1, demo; a reference, not the hardware: its VDF
-uses its own cutoff law, not the chips' tables). `tools/kchost` keeps one instance open (the demo
+uses its own cutoff law, not the chips' tables). `private/tools/kchost` keeps one instance open (the demo
 restores no saved state, so Program mode is clicked once in its window; a session lasts about 20
 minutes) and renders jobs from it; the IFX switch, set after each program change, takes the
 effects out. Its program order is the factory one (88 of 100 match ours by sound; the rest are
-similar sounds). `tools/compare/kc.py`, renders in the private folder (`kc/`):
+similar sounds). `private/tools/compare/kc.py`, renders in the private folder (`kc/`):
 - VDF, 256 dry notes (88 programs at C2, C4, C6) against ours with the VDF stepped once / twice /
   three times a sample: rms difference of harmonics 2-24, median 7.1 / 2.4 / 2.8 dB; ours minus
   KORG at 0.8-1.6 kHz -5.1 / -1.2 / -0.2 dB, at 3.2-6.4 kHz -11.8 / -3.2 / -1.3 dB. KORG agrees the
@@ -298,8 +298,8 @@ machines with a sequencer got the endless tail then): either with the cost, or o
 - 2026-11-25, accuracy against KORG Collection M1 (Reference units): the VDF at two steps a sample
   kept (KORG agrees it runs faster than once; the recordings prefer two to three); Chorus 1's
   modulation scale (256) confirmed; Symphonic Ensemble found too wide (Plan); KORG's M1 has no
-  converter clip to calibrate against (the level stays). Tools: `tools/kchost` (one live KORG M1
-  instance rendering jobs), `korgm1run --dry`, `tools/compare/kc.py`. Golden renders exact.
+  converter clip to calibrate against (the level stays). Tools: `private/tools/kchost` (one live KORG M1
+  instance rendering jobs), `korgm1run --dry`, `private/tools/compare/kc.py`. Golden renders exact.
 
 - 2026-11-25, accuracy (decided: the level from the demos): 10.5 dB lower (the TG II's 1226/2048,
   the buses at an eighth of a voice) and the converter clipping at full scale. Korg's demos peak at

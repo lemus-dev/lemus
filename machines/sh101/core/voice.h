@@ -13,7 +13,7 @@ namespace sh101 {
 
 // Unit-to-unit and calibration constants, per section. serviceNotes() is a unit trimmed by the
 // service-notes procedure with nominal parts; realUnit() is fitted to what recordings of a real
-// SH-101 measure; roland() is fitted to Roland's SH-101 plug-in (tools/compare/fit_roland.py).
+// SH-101 measure; roland() is fitted to Roland's SH-101 plug-in (private/tools/compare/fit_roland.py, retired).
 // docs/model.md documents all three.
 struct Calibration {
 	OscCalibration osc;

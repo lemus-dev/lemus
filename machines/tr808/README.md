@@ -253,7 +253,7 @@ Checked four ways; the numbers are in `docs/model.md`, "Validation".
 
 ### Compared with Roland's TR-808 software
 
-Not a reference, but the obvious comparison (`tools/compare/roland.py`, 2026-10-12, the same knobs
+Not a reference, but the obvious comparison (`private/tools/compare/roland.py`, 2026-10-12, the same knobs
 against the measured unit): Lemus is the closer of the two on 95 of its 99 recordings both can play
 (the clap, the open hat at DECAY 0, and the first milliseconds of BD and SD at one short setting
 each the exceptions), on the knob marks it wasn't fitted to too; Roland's accents swell its hits

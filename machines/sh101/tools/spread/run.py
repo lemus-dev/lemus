@@ -18,7 +18,7 @@ import measures  # noqa: E402
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 OUT = os.path.join(ROOT, "private", "reference", "spread")
 
-# Observations of real units, Roland's plug-in and the spec (docs/model.md, roland-measurements.md):
+# Observations of real units, Roland's plug-in and the spec (docs/model.md, private/docs/roland-plugin/roland-measurements.md):
 # (measure, value, source).
 OBS = [
     ("ENV depth at ENV 10 (oct)", 6.6, "the clip as real.py measured it (51 Hz -> 4.86 kHz; tracker window 30 Hz-5 kHz)"),

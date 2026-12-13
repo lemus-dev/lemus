@@ -115,6 +115,6 @@ Page Up and Page Down are PAGE + and -. Press ? to see them all.
   the end keys, pitch bend, the joystick and VALUE at both ends, fast program changes).
 - `korgm1run`: the M1 headless from the command line, for renders and the OS's own state.
 - `korgm1mdegain WORDS`: an effects program's gain from each bus to each output.
-- `tools/compare/notes.py` and `kc.py`: ours against the real recordings and against KORG
-  Collection M1, note by note.
+- `tools/compare/notes.py`: ours against the real recordings, note by note (against KORG
+  Collection M1: `private/tools/compare/kc.py`).
 - `tools/mde`: the effects chip's instruction set, decoded from the OS's programs (`docs/mde.md`).

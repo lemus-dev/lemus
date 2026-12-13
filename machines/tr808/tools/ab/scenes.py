@@ -6,7 +6,7 @@ lemus-render): factory rhythms from core/factory.cpp, a beat, every voice in tur
 
 Both plugins are played by MIDI notes with the transport reported stopped ("playing": false), or
 Roland's own sequencer plays along. A plain hit is velocity 64 and an accented one 127: Roland's
-notes set the trigger level continuously (64 is its plain level, as in tools/compare/roland.py;
+notes set the trigger level continuously (64 is its plain level, as in private/tools/compare/roland.py;
 its AC LEVEL acts only on its own sequencer), and Lemus accents from 100 up, by AC LEVEL, which
 is at max here. Only the voices both play the same are used: Roland's conga, claves and maracas
 notes play the toms, rim shot and clap (its voice switches aren't host parameters), so the latin

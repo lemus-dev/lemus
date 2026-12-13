@@ -27,7 +27,7 @@ The same scene renders bit-identically every run. Checked against the earlier pi
 TB-303 through it matches `tb303render --unit` exactly, and Roland's TB-303 through it matches
 the Onyx Tracker renders of the comparison suite to 0.1 dB of log-spectral distance on average
 (up to 1.2 dB on three pattern tests: Roland's plugin reacts slightly to how a host splits its
-processing). `machines/tb303/tools/compare/roland_render.py` renders through it by default.
+processing). `machines/tb303/private/tools/compare/roland_render.py` renders through it by default.
 
 ## Lemus AB
 

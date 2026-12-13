@@ -11,7 +11,7 @@
 // starts from the plugin's unit instead (tb303::unitCalibration(), as of model version --model, the
 // latest unless given). --cal then overrides.
 //
-// The spec format is the one tools/compare/roland_render.py plays through Roland's plugin:
+// The spec format is the one private/tools/compare/roland_render.py plays through Roland's plugin:
 // lines at "bpm" and "lpb", notes with "line", "note" ("C-3", "D#2"), "len" in lines,
 // "accent", "slide", optional "vel"; "params" are pot positions 0-1. Notes go through the
 // same MidiDriver as the plugin (velocity >= 100 accents, overlapping notes slide), with the

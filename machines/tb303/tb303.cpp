@@ -32,7 +32,7 @@ const MachineInfo &tb303()
 		[](const RomSet &roms) {
 			return std::make_unique<TB303Processor>(roms.find("d650c-133.ic8"), Artwork::load(roms, tb303().artwork));
 		}};
-		m.credits = "Recordings of real units: Din Sync's reference set (2010); contributed by Adolf (TB-303 #275000) "
+		m.credits = "Recordings of real units: Din Sync's reference set (2010); contributed by Adolf "
 		            "and acidvoice.com (a TB-303 and an RE-303).";
 		return m;
 	}();

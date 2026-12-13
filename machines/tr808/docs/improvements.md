@@ -86,7 +86,7 @@ commit.
   state, POWER, SERVICE; `--panel`, `--service`), `lemustest_instrument` (`tests/host.cpp`), `tr808bench golden|check|time`
   (CPU %, Mins/s; peak, envelope and spectrum against golden renders), `tools/spice/suite.py`,
   `tools/service/check.py` (45 of 56 pass, 46 with the nominal parts; `docs/model.md`, "Service
-  notes"), `tools/compare/` (`fischer.py`, `units.py`, `accent.py`, `marks.py`, `roland.py`, `levels.py`), the
+  notes"), `tools/compare/` (`fischer.py`, `units.py`, `accent.py`, `marks.py`, `levels.py`), the
   A/B scenes (`host/scenes/`; real loops in `private/tr808/reference/scenes/synthmania-real/`).
   Missing: the bench's worst block and time asleep. Golden renders: `build/tr808-golden-3` (2026-11-04, after P15; the 2026-11-05 CPU
   round renders them to the bit).

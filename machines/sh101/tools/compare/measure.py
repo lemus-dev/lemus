@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Measures the SH-101's control laws and block behaviour from a set of renders of the specs
-(docs/roland-measurements.md, "What needs measuring"), for Roland's plug-in or ours.
+(private/docs/roland-plugin/roland-measurements.md, "What needs measuring"), for Roland's plug-in or ours.
 
 Usage: measure.py DIR [DIR2] [--json OUT] [--only GROUP,...]
   DIR    renders (<spec name>.wav), e.g. private/reference/roland-vst/renders

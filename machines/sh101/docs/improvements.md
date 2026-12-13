@@ -3,7 +3,7 @@
 What the model gets wrong or hasn't checked, as the transcriptions (`docs/circuit-osc.md`,
 `docs/circuit-filter.md`), the SPICE checks and the comparisons with real units found it
 (`docs/model.md`, `docs/model-osc.md`, `docs/model-filter.md`, `docs/spread.md`,
-`docs/online-references.md`, `docs/roland-measurements.md`), and what is planned. "Real" is the
+`docs/online-references.md`, `private/docs/roland-plugin/roland-measurements.md`), and what is planned. "Real" is the
 Friendly Noise unit (the one the Real unit calibration is fitted to, settings read at 1080p) unless
 it says otherwise. "Roland" is Roland's SH-101 plug-in v1.2.0: a cross-check, not a real unit.
 
@@ -195,7 +195,7 @@ sliders read off video.
 | Sound On Sound's unit (2001; `research.md` S28) | text | maximum attack about 3 s | A 10 |
 | Real boards: Din Sync's RE-101 BOM (a dismantled unit), Driessen's control board, five synth boards, the service notes' board diagram | `private/sh101/docs/papers/opensource/dinsync_re101/`, `private/sh101/docs/photos/` | part values (`online-references.md` §5) | - |
 | A Juno-106 voice's IR3109 (KR-106's data; OML's bench on one chip) | `private/sh101/docs/papers/opensource/kr106_ultramaster` (data only; its GPL code isn't used) | self-oscillation at 93 DAC codes, 5.7 Hz-52 kHz | - |
-| Roland's plug-in v1.2.0 (not a unit) | `private/sh101/reference/roland-vst/renders` (263), `measurements.json` | the 205-spec A/B suite and the probes | its own parameters (`roland-measurements.md`, "Rendering") |
+| Roland's plug-in v1.2.0 (not a unit) | `private/sh101/reference/roland-vst/renders` (263), `measurements.json` | the 205-spec A/B suite and the probes | its own parameters (`private/docs/roland-plugin/roland-measurements.md`, "Rendering") |
 | The transcribed schematic in ngspice | `tools/spice/{osc,filter,jack,voice}` | every block; the whole voice (43 cases) | service-notes values |
 
 Twelve of the clips are A/B scenes against Lemus at the settings read off each video

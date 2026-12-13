@@ -5,7 +5,7 @@
 //   sh101render SPEC.json [SPEC.json ...] [--out DIR] [--rate 44100] [--only NAME,NAME]
 //               [--cal NAME=VALUE ...] [--calibration service|real|roland]
 //
-// Spec format (shared with tools/compare/roland_render.py):
+// Spec format (shared with private/tools/compare/roland_render.py):
 //   {"name": "saw-sweep", "bpm": 120, "lpb": 4, "lines": 32, "tail": 2.0,
 //    "params": {"sawLevel": 1, "vcfFreq": 0.4, "lfoWave": 1, ...},
 //    "notes": [{"line": 0, "note": "C-3", "len": 2, "vel": 100}, ...],

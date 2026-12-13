@@ -153,7 +153,7 @@ the 303 can't run its own sequencer.
 | `core/midi.h`, `patterns.h` | MIDI-to-CV/gate logic; pattern text format and the tools' test pattern |
 | `plugin/` | JUCE processor, editor, `HardwareView` (the panel) and `HardwareService.cpp` (SERVICE), generated `PanelData.h` and `BoardData.h` |
 | `tools/tb303render`, `tb303seq`, `plugintest` | See above |
-| `tools/compare/` | Test suite, Roland plugin renderer (through `tools/host`'s lemus-render, or Onyx Tracker's `otk`), comparison and analysis scripts |
+| `tools/compare/` | Test suite, comparison and analysis scripts (the Roland plugin renderer is `private/tools/compare/roland_render.py`) |
 | `tools/panel/` | `gen_panel.py` (panel.json to PanelData.h), `gen_boards.py` (boards.json to BoardData.h) |
 | `tools/service/check.py` | The service notes' checks, pass or fail |
 | `tools/dis650.py` | Disassembler |
@@ -190,7 +190,7 @@ Checked four ways; the numbers are in `docs/model.md`, "Validation".
   distance 2.6 dB (the unit against its own retakes: 2.4 dB; Roland's software: 3.3 dB),
   resonant peak within 125 cents on average (Roland's: 360), level within 0.4 dB (Roland's:
   1.7).
-- **A second real TB-303** (#275000, an owner's recordings of the takes on
+- **A second real TB-303** (Adolf's, his recordings of the takes on
   lemusdev.org/ro-mono-303/record): CUT OFF's five ticks within 44 cents RMS with TM3 and FULL CUT
   OFF set to it, the accent within ~2 dB at every ACCENT tick. Both units' knobs act later in
   their turn than their scales say, the accent and resonance more steeply: the model's knobs do

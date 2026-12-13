@@ -25,7 +25,7 @@ OscCalibration OscCalibration::realUnit()
 	return c;
 }
 
-// Fitted to Roland's SH-101 plug-in (tools/compare/fit_roland.py, docs/model.md): its MASTER
+// Fitted to Roland's SH-101 plug-in (private/tools/compare/fit_roland.py, retired; docs/model.md): its MASTER
 // TUNE of 440 Hz instead of the service notes' 442, and its noise at +2.9 dB re the saw, louder
 // than any real unit measured. Everything else is the service notes'.
 OscCalibration OscCalibration::roland()

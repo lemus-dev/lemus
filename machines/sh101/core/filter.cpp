@@ -70,7 +70,7 @@ FilterCalibration FilterCalibration::realUnit()
 	return c;
 }
 
-// Fitted to Roland's SH-101 plug-in (tools/compare/fit_roland.py, docs/model.md): its FREQ law
+// Fitted to Roland's SH-101 plug-in (private/tools/compare/fit_roland.py, retired; docs/model.md): its FREQ law
 // spans 12.2 octaves where the circuit with the measured rails spans 13.1 at the real unit's
 // 20.8 mV/oct, so the expo takes 22.1 mV/oct and the reference current that centres the law on
 // Roland's (3.9 uA); the ENV's weight keeps ENV 10 at 7.4 octaves (Roland 7.65; the depth at

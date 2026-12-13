@@ -535,7 +535,7 @@ knob and a jack: -3.05 dB in Fischer's unit, -0.79 Raum 45's, +4.65 Reverb's, +1
 inside; the notes' 6 Vpp at TP5 falls about at 0.35 (0.37 reads 6.9). On this measure Fischer's own
 trim would be about 0.29.
 
-### Roland's TR-808 software (`tools/compare/roland.py`)
+### Roland's TR-808 software (`private/tools/compare/roland.py`)
 
 Roland's plugin (Roland Cloud, an emulation itself, not a reference) played at the same knob marks
 as each of Fischer's recordings, through lemus-render with the transport stopped (its own

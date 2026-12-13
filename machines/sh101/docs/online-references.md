@@ -32,7 +32,7 @@ so with RANGE 16' (1 V) the KCV is ≈ 3.0 V. That would be the top C at TRANSPO
 **The take.** The resonant peak, which self-oscillates over the saw, sweeps up with the attack,
 holds, and falls with the release. The video's own edit cuts the release at about 113.5 s, where
 it switches to the Model 82. So the 51 Hz at the end of the shootout clip is the falling release
-when the edit cuts it, **not the ENV's rest point**. `roland-measurements.md` reads it as
+when the edit cuts it, **not the ENV's rest point**. `private/docs/roland-plugin/roland-measurements.md` reads it as
 "51 Hz → 4.86 kHz, 6.6 octaves", and that's wrong.
 
 **Release fit (solid).** We tracked the peak at 25 ms steps from note-off (video ≈ 103.6 s) to the

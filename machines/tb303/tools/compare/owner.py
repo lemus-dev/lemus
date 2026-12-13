@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """The voice against owners' recordings of lemusdev.org/ro-mono-303/record: the same three patterns
 (L long notes, A accents, S bass line) at the page's 17 knob settings, each at 120 and 40 BPM from
-a DAW over DIN sync. The first set: TB-303 #275000, sent 2026-11-30
+a DAW over DIN sync. The first set: Adolf's TB-303, sent 2026-11-30
 (private/reference/owner-275000, <take>-<bpm>.wav, 32-bit float, 44.1 kHz). The patterns and the
 takes' knobs are the page's (website/src/pages/ro-mono-303/record.astro).
 

@@ -287,7 +287,7 @@ junction resistance of 1.5–1.6 kΩ within 0.3 dB to 10 kHz (`compare.py noise`
 | NOISE slider "about 50 %" | −6.0 dB (linear, as marked) | −8.7 dB re full |
 | Levels at 10 re the saw: square / sub 1 OCT / sub 2 OCT / 25 % sub / noise | +1.6 / −0.8 / −0.8 / −2.0 / +0.5 dB (Real unit, `units.py`; +2.0 / −0.25 / −0.3 / −1.4 / +1.1 before R92 and the 4013 went to +14 V and the noise was refitted) | three units (Perfect Circuit, gstormelectro, AutomaticGainsay; sliders read from frames; `units.py`): +1.1 to +1.5 / −0.5 to −0.7 / −0.55 to −0.85 / −1.75 to −2.1. Noise on the band above: Perfect Circuit 1.00 V and gstormelectro 0.96 V at IC12a, AutomaticGainsay 0.72 V (+0.7 / +0.3 / −2.1 dB re the saw). The schematic's estimate (+4.5 square, +2.8 sub) is about 3 dB high |
 
-### Roland's plug-in (cross-check only; `docs/roland-measurements.md`)
+### Roland's plug-in (cross-check only; `private/docs/roland-plugin/roland-measurements.md`)
 
 `sh101render` with the service-notes calibration against Roland's renders (`measure.py`):
 

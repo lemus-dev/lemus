@@ -75,7 +75,7 @@ and `model-filter.md` ("Calibration").
   - Portamento τ at full: 0.78 s (another unit).
   - The same unit tracks KYBD at 1.024 ± 0.021 oct/oct; ours is trimmed to 1.000.
   - A second unit (loopop's) needs the same ENV weight (below).
-- **Roland** is fitted to Roland's SH-101 plug-in (`fit_roland.py`). Its FREQ law spans 12.2
+- **Roland** is fitted to Roland's SH-101 plug-in (`private/tools/compare/fit_roland.py`, retired). Its FREQ law spans 12.2
   octaves, where the circuit with the measured rails spans 13.1 at 20.8 mV/oct: the expo takes
   22.1 mV/oct and 3.9 µA, which lays our law on Roland's as closely as before the rails were
   corrected (261 cents RMS over FREQ 1–10, 257 before; `fit_roland.py`'s score 13.94 against
@@ -311,7 +311,7 @@ Where the two differ, `spread.md` says whether a real unit could do what Roland'
 
 ### Real units
 
-From recordings of real SH-101s (`online-references.md` and `roland-measurements.md`, "Real
+From recordings of real SH-101s (`online-references.md` and `private/docs/roland-plugin/roland-measurements.md`, "Real
 recordings"; lossy, with slider positions read off video frames):
 - **The Friendly Noise unit** (settings verified at 1080p): rest, ENV depth, attack and release as
   under "Calibrations", all matched by the Real unit calibration. KYBD tracks 1.024 ± 0.021 oct/oct;

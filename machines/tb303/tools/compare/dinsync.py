@@ -61,7 +61,7 @@ FIRST, SECOND, GATE, LINES = 4, 52, 21, 100
 RENDERS = {
     "service": [],
     "unit": ["--unit"],
-    "roland": None,  # Roland's plugin via roland_render.py
+    "roland": None,  # Roland's plugin via private/tools/compare/roland_render.py
 }
 
 
@@ -171,7 +171,7 @@ def cmd_render(roland, force):
             print(f"{out}: up to date (--force renders again)")
             continue
         if extra is None:
-            subprocess.run([sys.executable, os.path.join(HERE, "roland_render.py"), SPECS, "--out", out], check=True)
+            subprocess.run([sys.executable, os.path.join(HERE, "../../private/tools/compare/roland_render.py"), SPECS, "--out", out], check=True)
         else:
             subprocess.run([TB303RENDER, SPECS, "--out", out, *extra], check=True, stdout=subprocess.DEVNULL)
         print(f"{out}: done", flush=True)

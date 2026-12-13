@@ -130,6 +130,13 @@ the filter's scale is in question.
   in every one, no band worse by > 3 dB. Warm-up cache r2 -> r3 (the calibration tables move a few
   counts at 2x). The SPICE suite's DAC deck still had R732 at 2.4k (since a8d42c9c): now 2.49k, 6/6.
   A/B (4x vs 2x, same MIDI): private/matrix1000/reference/scenes/cpu-2x, approved. Golden-9.
+  The release build's own calibration (r3, the same bytes at every fresh start) lands elsewhere
+  than the A/B's 2x trial in the filter and resonance tables (64 bytes, six voices: the firmware
+  trims the filter within 30 cycles, so a small change in the model moves where it stops); the
+  release on the trial's cache matches the trial's clips to -63 dB and better. Tuning is the same on
+  either (within 0.00 cents of 0.1.0, worst 0.14). On r3, patch 420's long-term spectrum moves up to
+  1.8 dB at 31-157 Hz (30 dB under the peak), within 0.5 dB elsewhere; abscan against the recording:
+  420 3.7 -> 3.5 dB, the rest unchanged. Calibrating again does the same on a real unit.
 
 - 2026-12-12, release checks (`common_gotchas.md`): MIDI IN's queue and the tune pulse's edges were
   `std::deque`s, which allocate on the audio thread every 4 KB passing through (the Xpander's board,

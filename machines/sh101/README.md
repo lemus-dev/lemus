@@ -75,9 +75,8 @@ The machine builds into Lemus from the repo root (see the top-level README). Its
   emulation and says pass or fail for each: `../../.venv/bin/python tools/service/check.py`.
 - **`tools/compare/`** holds the comparison with Roland's SH-101 plug-in:
   - `make_suite.py` writes the specs;
-  - `roland_render.py` renders them through Roland's plug-in hosted in Onyx Tracker;
+  - `private/tools/compare/roland_render.py` renders them through Roland's plug-in hosted in Onyx Tracker;
   - `compare.py` and `measure.py` compare and measure;
-  - `fit_roland.py` fits the Roland calibration;
   - `real.py` measures recordings of real units;
   - `units.py` compares the model with them per unit and per event, with a limit for each row
     (`../../.venv/bin/python tools/compare/units.py`, about 20 s).
@@ -202,7 +201,7 @@ contact 0.27 V above the ENV), which is part of the sound. The tail is 36 s: REL
 | `core/voice.*`, `core/oversampler.*` | The two sections joined, oversampled and decimated |
 | `plugin/` | JUCE processor, editor, `HardwareView`, generated `PanelData.h` |
 | `tools/` | See above; also `panel/gen_panel.py` and `dis49.py`, an MCS-48 disassembler |
-| `docs/` | `research.md`, `firmware.md`, `sequencer.md`, `circuit-osc.md`, `circuit-filter.md`, `model.md`, `model-osc.md`, `model-filter.md`, `panel.md`/`panel.json`, `roland-plugin.md`, `roland-measurements.md` |
+| `docs/` | `research.md`, `firmware.md`, `sequencer.md`, `circuit-osc.md`, `circuit-filter.md`, `model.md`, `model-osc.md`, `model-filter.md`, `panel.md`/`panel.json` (notes on Roland's plug-in: `private/docs/roland-plugin/`) |
 | `private/` | Not in the repo; see below |
 
 ## Private material
@@ -277,7 +276,7 @@ with the plan, in `docs/improvements.md`.
 
 ### Compared with Roland's SH-101 software
 
-Not a reference, but the obvious comparison (`tools/compare/`, `docs/roland-measurements.md`):
+Not a reference, but the obvious comparison (`tools/compare/`, `private/docs/roland-plugin/roland-measurements.md`):
 mean log-spectral distance 5.5 dB over 205 tests with the Roland calibration, 6.1 with the Real
 unit's, which follows the real units' brighter filter top where Roland's plug-in is darker (8.7 dB
 with the service notes', most of it their 442 Hz tuning). With the Roland calibration the VCF is

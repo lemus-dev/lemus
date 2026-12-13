@@ -75,7 +75,7 @@ rheostat it is (see "Service trimmers"). The ladder current is soft-limited at 0
 | | TM3 ring | Q21 β | Q21 tail | What it is |
 |---|---|---|---|---|
 | Service notes | 2.0 ms | 300 | 0.52 mA | the service-notes trim, and the schematic's own operating point (SPICE: typical β, the bias network's tail current) |
-| Roland | 2.47 ms | 435 | 0.52 mA | fitted to Roland's TB-303 software (`tools/compare/fit_roland.py`) |
+| Roland | 2.47 ms | 435 | 0.52 mA | fitted to Roland's TB-303 software (`private/tools/compare/fit_roland.py`, retired) |
 
 Roland's unit rings slower at every cutoff (its trim is at the slow end of the tolerance) and
 fits best with Q21 at the top of its 2SC1583 F rank (h_FE 250-500 at 1 mA, 220-435 at its
@@ -349,8 +349,8 @@ within its part's tolerance. The real unit against its own retakes scores 2.39.
 That is model 1 (to 0.2.8). **Model 2 (2026-12): the knobs against their dials.** On both measured
 units the knobs act later in their turn than their scales say, and the accent and resonance more
 steeply: Din Sync's ACCENT at 25 % gives no accent at all and at 75 % ~3 dB more than model 1's
-(at 50 and 100 % the same), #275000's at 30 % and 80 % the same way (`tools/compare/owner.py
-accent`, each position matched to the model's ACCENT that gives its lift over 5-150 ms); #275000's
+(at 50 and 100 % the same), Adolf's at 30 % and 80 % the same way (`tools/compare/owner.py
+accent`, each position matched to the model's ACCENT that gives its lift over 5-150 ms); Adolf's
 CUT OFF ticks fit model 1's own law once its track starts later (`owner.py cutoff`: 79 → 44 cents
 RMS). Each pot's track now runs between two points of the knob's turn (`Calibration::
 cutoffDialLow` ..., before the pot's own law), fitted with the unit refitted around them
@@ -365,8 +365,8 @@ cutoffDialLow` ..., before the pot's own law), fitted with the unit refitted aro
 | ACCENT's | 0-100 % | 16-84 % (both units' accents; Din Sync's notes alone: 18-82 %). Model 3: 5-95 % (below, "ACCENT's law") |
 | CUT OFF, ENV MOD (50k A): share at mid | 21.5 % | CUT OFF 24.2 %, ENV MOD 15 % (the A law's printed share; 24.2 % to 2026-12-05) |
 | DECAY (1M A): share at mid | 14 % | 17.8 % |
-| TM3: ring at the knob's centre | 2.5 ms | 2.65 ms fitted (#275000: 2.80 ms); ships 2.0 ms |
-| Full CUT OFF | 1.35 kHz | 1.37 kHz fitted (#275000: 1.42 kHz); ships 2.3 kHz |
+| TM3: ring at the knob's centre | 2.5 ms | 2.65 ms fitted (Adolf's: 2.80 ms); ships 2.0 ms |
+| Full CUT OFF | 1.35 kHz | 1.37 kHz fitted (Adolf's: 1.42 kHz); ships 2.3 kHz |
 | The resonance loop's loss at the top of the range | none | over 1 + (I_ladder / 1.1 mA)^2 |
 | R72 (the accent sweep into the cutoff) | 100k | 86k |
 | MEG peak | 9.3 V | 9.58 V |
@@ -385,7 +385,7 @@ set it. The plugin ships TM3 at the notes' own 2.0 ms, a unit calibrated as Rola
 unit's. The measured units are older and trimmed past the limit; a well-kept unit sits brighter.
 Full CUT OFF ships at 2.3 kHz (decided 2026-12-07; a 16.3 % share at mid): each recorded unit's own
 pot, with TM3 and FULL CUT OFF dialled in to it and then set to the notes' 2.0 ms, would reach 2.03
-(Din Sync's), 2.06 (#275000's), 2.16 (ADSR Sounds'), 2.4 and 2.7 kHz, mean 2.28.
+(Din Sync's), 2.06 (Adolf's), 2.16 (ADSR Sounds'), 2.4 and 2.7 kHz, mean 2.28.
 `tb303render --unit` is the unit as fitted. Whether the dials are the pots' travel past their tracks or the knobs' scales against the
 pots isn't known; a knob's travel measured against its scale would tell.
 
@@ -453,7 +453,7 @@ Sync's unit, VOLUME 6). The units differ in where they flatten, ~0.6 V to not at
 for it (one was tried and taken out before release: Declined, 2026-12-12).
 
 **ACCENT's law (model 3, 2026-12).** Model 2's 16-84 % was fitted to the accents' level with
-RESONANCE at 0 (Din Sync's every-knob-0 set, #275000's A1-A5) and every unit at the shipped VCA. A
+RESONANCE at 0 (Din Sync's every-knob-0 set, Adolf's A1-A5) and every unit at the shipped VCA. A
 user's unit, recorded at every ACCENT position with RESONANCE at 10 (the knobs read off a photo of
 its panel), keeps rising to 10: its accent's sweep peaks at 434 / 477 / 570 / 663 Hz at ACCENT 7 /
 8 / 9 / 10, model 2's at 471 / 609 / 696 / 696 (+4.2 semitones at 8, +3.5 at 9). Din Sync's unit
@@ -471,7 +471,7 @@ the unit's −598 / −1572 (model 2 −364 / −1339), lift +4.1 / +5.0 dB agai
 against the unit's +10.6 (model 2 +11.9) and leaves it 480 cents brighter than the unit's (model 2
 290; a spectral centroid over 150 ms, which hiss pulls up on a dark note: in whole periods from the note's start it is 2-9 dB darker at 0.5-4 kHz, docs/improvements.md); ACCENT 25 % lifts it up to 1.3 dB more than the unit (model 2 0.9). Din Sync's 400 notes score
 3.71 → 3.80. The A/B scan's long-term spectrum, dB from the recording (model 3 before → after): Din
-Sync's 175 scenes 4.12 → 3.88, #275000's 34 4.17 → 4.03, the RE-303's 32 2.77 → 2.79 (two of its
+Sync's 175 scenes 4.12 → 3.88, Adolf's 34 4.17 → 4.03, the RE-303's 32 2.77 → 2.79 (two of its
 ACCENT 8 scenes 1.0 and 1.6 dB further), acidvoice.com's and ADSR Sounds' unchanged. The same
 user's RESONANCE at every position sits within 0.06 of model 2's track at 6-10 (it hardly rings
 below), its top as flat (Q 5.03 → 5.17 from 9 to 10), so RESONANCE's law stays.
@@ -481,19 +481,19 @@ the plain notes rang longer than on all three measured units. Measured as each n
 f × the decay's time constant, cycle by cycle over its first 46 ms, 92 ms for C1), with ours
 rendered at four TM3 rings and read at the unit's ring frequency (at low cutoffs ours' Q climbs ~12 %
 a semitone of ring, so an unmatched ring misleads): a user's unit (its RESONANCE 10, its own pattern,
-the other knobs fitted) +5 %, Din Sync's (every other knob 0) +8 %, #275000's L3-L6 (CUT OFF 0, 3, 5, 8)
+the other knobs fitted) +5 %, Din Sync's (every other knob 0) +8 %, Adolf's L3-L6 (CUT OFF 0, 3, 5, 8)
 +9 to +41 %; RMS 22 %. Model 3 stops RESONANCE's wipers at 97 % of their track at the end of the turn:
 -3 %, -1 % and -12 to +13 %, RMS 7 %, the user's RESONANCE 7-9 unchanged or closer (-3 / -1 / -1 %,
 were -3 / -1 / +7) and both gangs together (VR4-B's accent sweep too). Which part does it isn't known:
 the end of a 50k pot's track at 1.5k would. Tried and dropped: Q21's β down (300 / 250, in its parts'
 range) keeps the top of the range but takes the lower positions' ring down 33-51 % at 7; a flat cut
-in the loop's gain, or Q21's tail current, the same at 7 with #275000's still 10 % over; a stop at
+in the loop's gain, or Q21's tail current, the same at 7 with Adolf's still 10 % over; a stop at
 94 %, 12 % under. What it changes elsewhere: the accent check (the three units' accents, "ACCENT's
-law") 0.69 → 0.61, the user's sweep at RESONANCE 10 0.57 → 0.45 semitones RMS and #275000's A6-A7
+law") 0.69 → 0.61, the user's sweep at RESONANCE 10 0.57 → 0.45 semitones RMS and Adolf's A6-A7
 1.34 → 0.93; Din Sync's 400 notes 3.795 → 3.806 (the resonant peak 131 → 119 cents, level 0.45 →
-0.53 dB); #275000's resonant peak on L3-L7 77 → 76 cents RMS (CUT OFF 3-8 closer, at 10 now
+0.53 dB); Adolf's resonant peak on L3-L7 77 → 76 cents RMS (CUT OFF 3-8 closer, at 10 now
 0.2-0.8 semitones under, inside what TM3 trims). The A/B scan's long-term spectrum, dB from the
-recording: Din Sync's 168 scenes 3.89 → 3.80 (23 closer, 5 further), #275000's 13 + 21 3.56 → 3.42
+recording: Din Sync's 168 scenes 3.89 → 3.80 (23 closer, 5 further), Adolf's 13 + 21 3.56 → 3.42
 and 4.32 → 4.05 (none further), acidvoice.com's 3.79 → 3.55, the RE-303's 2.79 → 2.69, ADSR Sounds'
 5.94 → 5.86. The cost is the whistle at the top of the range: with every knob at 100 %, 4-16 kHz
 stands 3-5 dB under Din Sync's (model 2 within 0-2; whistle-check 2.54 → 3.08, its all-100 % square
@@ -529,7 +529,7 @@ kHz at its 2.5 ms. In model 2 at the factory's 2.0 ms: the fitted law (24.2 %) 1
 software's ~1.8; the A law's printed 15 % 2.4 kHz (the PARTS row's tick); Whittle's typical ~2.5 kHz
 takes 13.8 %, 3 kHz 8.8 %. Model 1 shipped at 2.3 kHz, a
 typical unit's; model 2 ships 2.3 kHz too, at TM3 2.0 ms (the fitted unit's own law gives 1.85 there;
-as fitted it reaches 1.37, #275000 1.42). `tb303render --unit` starts from the fitted unit.
+as fitted it reaches 1.37, Adolf's 1.42). `tb303render --unit` starts from the fitted unit.
 
 A lower share at mid steepens the whole upper half of the pot, not only its end: at 2.5 kHz,
 CUT OFF 60 % rings ~1040 Hz on acidvoice.com's "303_60" settings, where that unit's resonance

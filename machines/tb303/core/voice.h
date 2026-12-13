@@ -101,7 +101,7 @@ inline Calibration unitCalibration(int model = kLatestModel)
 		// against their dials"): CUT OFF's, RESONANCE's and ACCENT's tracks start ~16-18 % into the
 		// knob's turn, DECAY's at once (ENV MOD's: below); RESONANCE's and ACCENT's end at 90 and 84 %.
 		// Refitted with them (Din Sync's 400 notes, score 4.89 -> 3.75): CUT OFF's law (and ENV MOD's
-		// until its own, below), DECAY's, and TM3 at a 2.65 ms ring at the knob's centre (#275000: 2.7 ms).
+		// until its own, below), DECAY's, and TM3 at a 2.65 ms ring at the knob's centre (Adolf's: 2.7 ms).
 		c.vcfRingHz = 376.7;
 		c.taperAMid = 0.2424;
 		c.decayTaperMid = 0.178;
@@ -121,12 +121,12 @@ inline Calibration unitCalibration(int model = kLatestModel)
 		c.r72Ohms = 86e3;
 		c.megPeakV = 9.583;
 		// The hiss a note carries: both units' notes hiss white, 14 dB over the recordings' floor between
-		// notes (#275000; the VCA lets it through with the note), at the same level against the note on
+		// notes (Adolf's; the VCA lets it through with the note), at the same level against the note on
 		// both (within 1 dB at 2-16 kHz) with 16 nV/sqrt(Hz) at the BA662's input.
 		c.vcaNoiseNv = 16;
 		// ENV MOD against its dial, apart from CUT OFF's (Din Sync's plain notes at full RESONANCE rang 3-4.5
 		// semitones high at ENV MOD 25-50 % and every knob near half was 4-8 dB too bright at 0.6-3.2 kHz on
-		// Din Sync's and ADSR Sounds' units): fitted to the A/B scan's measures on Din Sync's and #275000's
+		// Din Sync's and ADSR Sounds' units): fitted to the A/B scan's measures on Din Sync's and Adolf's
 		// scenes, its track starts 16 % into the knob's turn and ends at 90 %, as CUT OFF's, RESONANCE's and
 		// ACCENT's do, with the A law's printed 15 % at mid.
 		c.envModTaperMid = 0.15;
@@ -135,7 +135,7 @@ inline Calibration unitCalibration(int model = kLatestModel)
 		// The accent sweep at high RESONANCE, too high on both measured units with model 1's VR4-B
 		// (Din Sync's accents at RESONANCE 100 % 5.5-7.5 semitones over the recording in their first
 		// 50 ms): VR4-B back at its printed 50k and C13 20 % over its 1 uF (an electrolytic's
-		// tolerance) bring them to 2.2-4 semitones, and #275000's from 4-6.5 to 1.5-4.
+		// tolerance) bring them to 2.2-4 semitones, and Adolf's from 4-6.5 to 1.5-4.
 		c.vr4bOhms = 50e3;
 		c.c13UF = 1.2;
 	}
@@ -157,7 +157,7 @@ inline Calibration unitCalibration(int model = kLatestModel)
 		c.accentDialHigh = 0.95;
 		// RESONANCE's wipers stop at 97 % of their track at the end of the turn. Model 2 went to the end:
 		// full RESONANCE rang longer than on all three measured units (the plain notes' Q, cycle by cycle,
-		// with the ring matched: a user's unit +5 %, Din Sync's +8 %, #275000's +9 to +41 % from CUT OFF 0
+		// with the ring matched: a user's unit +5 %, Din Sync's +8 %, Adolf's +9 to +41 % from CUT OFF 0
 		// to 8). With the stop: -3 %, -1 %, -12 to +13 %. Which part does it isn't known (a 50k pot's end
 		// at 1.5k would; docs/model.md, "Full RESONANCE (model 3)"). It costs the whistle at the top of
 		// the range: with every knob at 100 %, 4-16 kHz stands 3-5 dB under Din Sync's (was within 0-2).
