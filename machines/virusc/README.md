@@ -16,8 +16,12 @@ outputs (off until the host turns them on; parts and the SECOND OUTPUT reach the
 routes them), and the two inputs as a stereo side-chain, for the vocoder, the INPUT modes and the
 input follower. The inputs work in hosts that feed an instrument's side-chain (Logic, Live, Cubase,
 Reaper, Bitwig, FL Studio as VST3, Onyx), not in GarageBand. REAR in the bar under the panel turns the
-unit round: the jacks, with cables in the ones in use, and the ON/OFF switch, which works (off, the unit
-is silent and dark; on, it boots with its memory as it was).
+unit round: the jacks, with cables in the ones in use, and the ON/OFF switch, which works. Off, the unit
+is silent and dark. On, it boots with its memory as it was and in its own time, about 7 s: the display
+shows OS 6.6, then VIRUS C, then the program, and it plays once the program is up. Keys you hold on the
+panel when you switch it on are held from the start, so the unit's power-up combination (ARP EDIT,
+DELAY EDIT and EFFECTS SELECT) clears the RAM as it does on the unit. Loading the plugin or a session
+isn't a power-on, so it comes up ready to play.
 
 ## ROMs
 
@@ -101,8 +105,6 @@ Checked four ways; the numbers are in `docs/improvements.md` and `docs/firmware.
 
 ### Not emulated
 
-- The power-on keys: the plugin starts with no key held, so the RAM-clearing combination can't be
-  used (State, Reset in the bar under the panel starts a fresh memory instead).
 - MIDI THRU: the plugin's MIDI output is the unit's MIDI OUT.
 
 ## Tools

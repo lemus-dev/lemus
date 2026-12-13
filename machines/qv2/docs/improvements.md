@@ -57,8 +57,8 @@ firmware 2.01 unless it says otherwise.
 | Unit | Where | What it has | Known settings |
 |---|---|---|---|
 | Line 47's unit (YouTube 4X1cvoZA0ts) | `private/qv2/reference/recordings/youtube/` | per preset: an RD-8 take dry, then the same phrase through the unit; its RIGHT output only | firmware 1.0x (8 presets renamed, the rest may differ); presets read from the LCD and the captions (`private/qv2/reference/tools/`); knobs unknown; A/B scenes 276-362 |
-| Nikolai Petrov's (uV1mB8_09xY) | `private/qv2/reference/recordings/youtube/` | Andromeda pads through presets, no dry reference | unknown |
-| Gearfacts (fbT1UR9fpTY) | to download | a short demo | unknown |
+| Nikolai Petrov's (uV1mB8_09xY) | `private/qv2/reference/recordings/youtube/` | Andromeda pads, all on preset 93 (its LCD, checked 2026-12-12), no dry reference | unknown |
+| Gearfacts (fbT1UR9fpTY) | `private/qv2/reference/recordings/youtube/` | a 2.x unit (preset 65 is "Wack Stack") on Warm Med Hall and two others, over continuous guitar: no clean tail | unknown |
 
 ## Budget
 

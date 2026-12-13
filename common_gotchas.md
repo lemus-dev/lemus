@@ -17,6 +17,13 @@ Entry: **the bug.** What to do, and the plugins it hit. Check: how to find it in
   a test that every readout types back (a typed 5 sent knobs to their top on the SP-12,
   Drumulator, Bass Station Rack, SH-101, 808, 606).
   Check: the machine's own test types each readout's text back into it and gets the same value.
+- **A new kind of bar control, unasked.** Ask before introducing a new type of button in the bar
+  (RULES.md). te-comp-2a's LEVEL (what 0 dBFS is in dBu) went into bb-exciter-362 and ap-exciter-104
+  too, for the job the RAT's INPUT already did; bb-exciter-362 has the RAT's INPUT since 2026-12-12.
+  ap-exciter-104 too since 2026-12-13; te-comp-2a still has LEVEL, to go to the RAT's INPUT
+  (decided 2026-12-13).
+  Check: each control in the machine's bar is one a released plugin's bar already has, by the same
+  name, or was asked about.
 - **POWER comes back at once.** POWER doesn't share the load's warm path: a load that runs the boot
   ahead makes POWER come back at once. Time a power cycle against the unit's own boot
   (ob-poly-1000, em-digital-p1; al-fx-quad2; on 2026-12-12 eight more: al-fx-quad, al-fx-quadgt,

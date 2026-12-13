@@ -112,18 +112,13 @@ but 1024 Sounds!"). The panel's layout and colours come from photos (`docs/panel
    the board 7 % (cpu).
 4. CPU: the boot. 2.2 s of each boot's 2.4 s is the DSP's loader polling the host port for the 80C515's
    words at $30032, 200 million instructions a second of the unit's time; skipped as exactly as the idle
-   loop is, an instance's first boot (two boots and the rehearsal, about 7 s) would come near 2.5 s
-   (cpu).
+   loop is, an instance's first boot (two boots and the rehearsal, about 7 s) would come near 2.5 s, and
+   POWER's boot would stop taking about 70 % of a core for 4 s on its worker (47 M instructions every 128
+   samples, too much for the audio thread) (cpu).
 5. Decided 2026-11-29: the first boot rehearses every knob and four programs a bank, as committed. First boot
    about 7 s instead of 2.6 s, 6-9 % more instructions a second of audio, worst first-use block 1.3 ms.
    Knobs only: 2-3 % more, A3's first patch change 7.1 ms. None: as before, EFFECTS TYPE/MIX's first move
    past 87 over the deadline at 128 samples.
-6. POWER on reuses the load's warm boot (`plugin/PluginProcessor.cpp` `setPowered` calls
-   `startBoot`, whose thread runs the firmware from reset as fast as the emulator goes, unheard,
-   until the UART opens, then half a second more and the warm-up chord, `bootBoard`), so the unit
-   comes back as fast as the emulator boots, not in the unit's own time; POWER should reset cold
-   and boot in real time on the audio thread, a load staying warm (RULES.md, Behaviour) (ux). Found
-   2026-12-12 by reading the code, not yet timed.
 
 Waits on data: the op-amp stage and the input converter (sharper board photos), the factory RAM (a dump of a unit never
 stored to), the sound against a real unit (recordings).
@@ -150,6 +145,30 @@ stored to), the sound against a real unit (recordings).
 None yet.
 
 ## Done
+
+- 2026-12-12, POWER boots in real time (ux): POWER on reused the load's path, which runs the boot ahead
+  on a thread as fast as the emulator goes (about 2.4 s), then half a second and the warm-up chord. Now
+  a worker runs a new board from reset (the battery's RAM, the last board's DSP engine with its compiled
+  code), never past the frames the audio thread has played since POWER: the LCD blank, OS 6.6 at 3.46 s,
+  VIRUS C at 5.0 s, and at 7.22 s, when the firmware opens its UART, the worker makes the kept-code
+  calls and hands the board over. Until then the output is exact zeros and MIDI is lost (a note sent at
+  6.5 s never sounds); then the DACs' floor (-95.4 dBFS), and a note sent at once sounds. No warm-up
+  chord. Keys held when POWER is switched on are down from reset: ARP EDIT, DELAY EDIT and EFFECTS
+  SELECT clear the RAM ("Illegal RAM", a restart, banks A and B from the flash, playable at 14.5 s if
+  let go when "Illegal RAM" shows; held on, the firmware's RAM and key tests, `docs/firmware.md`). The
+  audio thread's most CPU in a block during the boot 0.004-0.005 ms (it clears the buffer), in the first
+  second after it 0.58 ms in 128 samples. The worker takes 69-71 % of a core through the loader's
+  polling (its CPU time over the unit's time, on a shared machine), which is why it isn't on the audio
+  thread: there it was 47 M instructions every 128-sample block for 4 s, then blocks of 87 M and 130 M
+  (plan item 4). The board settles at the UART's opening, not 0.5 s later as a load does: the same
+  output either way (board alone, 14 s of notes, knob sweeps and program changes). Offline the processor
+  waits for the worker each block: the same boot to the block. A boot cut short ends the keeping first
+  (`Machine::finishKeptCode`, `Jit::abortKeepCode`). A plugin load and a session reload still boot
+  ahead, warm (2.9-5.4 s on a loaded machine, before any block); so does an instance's first rehearsal
+  if POWER is switched on again during it, the board's boot starting after it. The deadline test can't
+  drive POWER, so `viruscplugintest` checks the times, the silence, the worker never ahead, the audio
+  thread's cost, the bounce, a load still warm and the RAM reset. Lesson: time a power cycle against the
+  firmware's own boot.
 
 - 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel draws nothing
   at rest** (the LFO RATE LEDs redraw alone while an LFO runs). Its timer repainted the whole

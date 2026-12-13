@@ -632,6 +632,46 @@ namespace dsp56k
 		}
 	}
 
+	void Jit::abortKeepCode()
+	{
+		if (m_keptP.empty())
+			return;
+
+		auto& mem = m_dsp.memory();
+		auto* p = mem.getMemAreaPtr(MemArea_P);
+		const TWord size = std::min(mem.sizeP(), static_cast<TWord>(m_keptP.size()));
+
+		for (TWord a = 0; a < size; ++a)
+		{
+			if (m_keptP[a] == kNotKept)
+				continue;
+
+			if (p[a] & kKeptMark)
+			{
+				// never written since keepCode: the word its blocks were compiled from, as before the reset
+				p[a] = m_keptP[a];
+				m_dsp.notifyProgramMemWrite(a);
+			}
+			else if (p[a] != m_keptP[a])
+			{
+				// a write that wasn't seen as one to P memory (X or Y above the bridge) changed it
+				notifyProgramMemWrite(a);
+				m_dsp.notifyProgramMemWrite(a);
+			}
+		}
+
+		// what was thrown away meanwhile compiles when it is met again
+		m_recordLost = false;
+		m_keptLost.clear();
+		m_keptP.clear();
+		m_keptP.shrink_to_fit();
+		m_keptWords.clear();
+		m_keptWords.shrink_to_fit();
+		m_keptFresh.clear();
+
+		volatileAgain();
+	}
+
 	void Jit::makeSpareChains(const size_t _count)
 	{
 		// code is only where P memory has been written

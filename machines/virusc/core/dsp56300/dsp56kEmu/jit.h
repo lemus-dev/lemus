@@ -125,6 +125,9 @@ namespace dsp56k
 			are those the boot wrote other code to than a kept block had (a word the firmware patches when a knob first
 			moves: with no block across it, the patch replaces one instruction instead of compiling the routine around
 			it again); the blocks that go are compiled again.
+			abortKeepCode(), instead of endKeepCode() when the boot stopped before the program was loaded (the board
+			switched off or replaced): the words never written go back to those the blocks were compiled from, so the
+			code the boot didn't write over is kept as it was for the next reset, then as volatileAgain().
 		*/
 		static constexpr TWord kKeptMark = 0x01000000;
 		void keepCode(const std::vector<std::pair<TWord, TWord>>& _fresh = {});
@@ -134,6 +137,7 @@ namespace dsp56k
 		}
 		void endKeepCode();
 		void volatileAgain();
+		void abortKeepCode();
 		/*	Lemus: chains for DSP modes not met yet, made ahead with their tables grown, so that meeting one on the
 			audio thread doesn't allocate and fill them there (about 1 ms, a third of a 128-sample block). Up to _count;
 			used in the order met.

@@ -185,14 +185,18 @@ int main(int argc, char **argv)
 	if (unitFit >= 0) {
 		const auto u = tb303::Unit(std::clamp(unitFit, 0, tb303::kUnitCount - 1));
 		const auto &d = tb303::unitDef(u);
-		tb303::applyUnitParts(u, model, g_cal);
-		// FULL CUT OFF as the plugin reads it: the pot law that gives it at the factory's TM3 (2.0 ms).
-		g_cal.vcfRingHz = 500;
+		// FULL CUT OFF as the plugin reads it: the pot law that gives it at the factory's TM3 (2.0 ms), on
+		// the model's unit without this unit's parts (the plugin's potMidForTop: its CUT OFF track ends move
+		// the reading, and a unit's are its own).
+		auto law = g_cal;
+		law.vcfRingHz = 500;
 		double lo = 0.003, hi = 0.6;
 		for (int it = 0; it < 50; ++it) {
-			g_cal.cutoffTaperMid = std::sqrt(lo * hi);
-			(tb303::fullCutOffHz(g_cal) > d.fullCutOffHz ? lo : hi) = g_cal.cutoffTaperMid;
+			law.cutoffTaperMid = std::sqrt(lo * hi);
+			(tb303::fullCutOffHz(law) > d.fullCutOffHz ? lo : hi) = law.cutoffTaperMid;
 		}
+		tb303::applyUnitParts(u, model, g_cal);
+		g_cal.cutoffTaperMid = law.cutoffTaperMid;
 		g_cal.vcfRingHz = 1000 / d.ringMs;
 		g_cal.tuneCents = d.tuneCents;
 		g_cal.vcoScale = std::log2(d.octave);

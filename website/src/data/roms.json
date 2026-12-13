@@ -445,6 +445,104 @@
         }
       ]
     },
+    "em-drums-12": {
+      "machine": "sp12",
+      "roms": [
+        {
+          "name": "sp12_a_v26.ic114",
+          "size": 16384,
+          "sha1": "3824b5b2f557bc57147b688731341c12ca5c3726",
+          "crc32": "2613c928",
+          "what": "Program ROM A",
+          "optional": true,
+          "without": "voices only, played from MIDI, no sequencer"
+        },
+        {
+          "name": "sp12_b2_v26.ic115",
+          "size": 8192,
+          "sha1": "6bb648b9eddf63778ea7eb7adbb218dbbea4fc13",
+          "crc32": "c63bef0e",
+          "what": "Program ROM B",
+          "optional": true,
+          "without": "voices only, played from MIDI, no sequencer"
+        },
+        {
+          "name": "sp12_ms1.ic9",
+          "size": 32768,
+          "sha1": "9e57aca435d472bb97f48494bcb3c6d8cd9f8e1c",
+          "crc32": "0e7684ad",
+          "what": "Sound ROM MS1",
+          "optional": false
+        },
+        {
+          "name": "sp12_ms2.ic27",
+          "size": 32768,
+          "sha1": "99859040a30cae197ee80ac292588daf1525b449",
+          "crc32": "028ff94a",
+          "what": "Sound ROM MS2",
+          "optional": false
+        },
+        {
+          "name": "sp12_ms3.ic10",
+          "size": 32768,
+          "sha1": "21e4465681bcd4e3ab817b18b94889828a7b0d61",
+          "crc32": "ae57940e",
+          "what": "Sound ROM MS3",
+          "optional": false
+        },
+        {
+          "name": "sp12_ms4.ic28",
+          "size": 32768,
+          "sha1": "281b1a659a3e9d339fcb7d51fbdf2ad3c72d8843",
+          "crc32": "ca8dc3bd",
+          "what": "Sound ROM MS4",
+          "optional": false
+        },
+        {
+          "name": "sp12_ls12.ic58",
+          "size": 32768,
+          "sha1": "ed75f46969ea60e6eb1d70b6fe83aaa0412dfbb3",
+          "crc32": "5adf93ef",
+          "what": "Sound ROM LS12",
+          "optional": false
+        },
+        {
+          "name": "sp12_ls34.ic59",
+          "size": 32768,
+          "sha1": "b9751364a2040cbbe6bee0ea4cf057b5e7f46c08",
+          "crc32": "2e672fe6",
+          "what": "Sound ROM LS34",
+          "optional": false
+        },
+        {
+          "name": "sp12_d2log.ic88",
+          "size": 32,
+          "sha1": "584c81b5351e37fbfc797be56ad07f5a3cc270c2",
+          "crc32": "d7ff7d93",
+          "what": "Level PROM",
+          "optional": false
+        },
+        {
+          "name": "hd44780_a00.bin",
+          "size": 4096,
+          "sha1": "65cf075a988cdcbb316b9afdd0529b374a1a65ec",
+          "crc32": "e459877c",
+          "what": "LCD font ROM",
+          "optional": false
+        }
+      ],
+      "artwork": "sp12.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "E-mu logo"
+        },
+        {
+          "id": "model",
+          "label": "SP-12 sampling percussion"
+        }
+      ]
+    },
     "ko-digital-1": {
       "machine": "korgm1",
       "roms": [
@@ -586,6 +684,34 @@
         {
           "id": "maker",
           "label": "KORG logo"
+        }
+      ]
+    },
+    "lx-fx-v": {
+      "machine": "vortex",
+      "roms": [
+        {
+          "name": "vortex_u5_v1.1.bin",
+          "size": 65536,
+          "sha1": "c50543fbb67fc8406072f448a7a6b601ea63aa01",
+          "crc32": "ec595f22",
+          "what": "Firmware ROM",
+          "optional": false
+        }
+      ],
+      "artwork": "vortex.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "Lexicon logo"
+        },
+        {
+          "id": "name",
+          "label": "VORTEX logo, AUDIO MORPHING PROCESSOR"
+        },
+        {
+          "id": "rear_maker",
+          "label": "Lexicon logo (rear)"
         }
       ]
     },

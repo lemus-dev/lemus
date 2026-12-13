@@ -1,0 +1,175 @@
+---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../layouts/Base.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
+import { bySlug } from '../data/machines';
+import panelShot from '../assets/em-drums-12/panel.webp';
+import rearShot from '../assets/em-drums-12/rear.webp';
+
+const m = bySlug('em-drums-12');
+const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
+const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
+// Small copies for the view thumbnails.
+const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
+const thumb = { panelShot: await small(panelShot), rearShot: await small(rearShot) };
+
+// Each played on the panel into the SP-12's own sequencer, in real time with AUTO CORRECT at 1/16,
+// then swung with its SWING. One take on one instance, no effects.
+const clips = [
+  { file: 'boom-bap-92', title: 'Boom bap, 92 BPM', detail: 'kick, snare with ghost notes, 16th and open hats, swing 63 %' },
+  { file: 'funk-104', title: 'Funk, 104 BPM', detail: 'kick, snare, rim, cowbell, claps and 16th hats, a tom fill every second bar, swing 58 %' },
+  { file: 'sounds', title: 'The factory sounds', detail: 'all 24 in turn, banks 1 to 3' },
+];
+---
+<Base title="em-drums-12 · Lemus" description="em-drums-12 emulates the E-mu SP-12 Turbo: its own operating system, OS 2.6, on an emulated Z-80, E-mu's playback microcontroller and the analog board from the service manual's schematics, with sampling from your DAW. Free for macOS, Windows and Linux." current="em-drums-12">
+<PluginTop machine={m}>
+<Fragment slot="data">
+<div><dt class="lbl">ROM images</dt><dd>the six sound ROMs, the level PROM and the LCD's character ROM, and the two OS ROMs for the whole unit, not included</dd></div>
+<div><dt class="lbl">Outputs</dt><dd>MIX OUT, the eight channel outputs and MET OUT</dd></div>
+<div><dt class="lbl">Sampling</dt><dd>SAMPLE INPUT takes the plugin's side-chain, "Sample In", if your DAW can send audio to an instrument's side-chain</dd></div>
+<div><dt class="lbl">CPU</dt><dd>About 1.2 % of one core at 48 kHz with 16ths on all eight pads, and 1.4 % with all nine outputs on. Apple M5 Max, one thread. Sitting idle it takes 0.6 %, and the hiss always runs.</dd></div>
+</Fragment>
+</PluginTop>
+
+<Panel src={panel.src} thumb={thumb.panelShot} alt="em-drums-12: the SP-12's top panel with Set-up, Cassette/Disk, Sync and Sample with GAIN, Master Control with the LCD, MIX VOLUME, METRONOME VOLUME and the keypad, Programming, and Performance with the eight sliders and pads, its brand marks' places left blank, and the bar with SYNC and REAR" width={1205} height={994} caption={"The SP-12's top panel, with its LCD, the eight sliders and the pads."} views={[
+  { label: 'Back', src: rear.src, thumb: thumb.rearShot, alt: "em-drums-12 with REAR on: the SP-12's back with SAMPLE INPUT, MIX OUT with a cable in, the eight channel outputs, MET OUT, the cassette, sync and footswitch jacks, the MIDI sockets, DISK and POWER", width: 1205, height: 994, caption: "REAR on the plugin's bar turns the SP-12 round, to SAMPLE INPUT, the outputs and POWER. Click a channel output to plug a cable in, and that channel leaves the mix for its own output, as on the unit." },
+]} />
+
+<section id="hear" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="em-drums-12" tracks={clips.map((c) => ({ src: `/media/em-drums-12/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
+<p class="note">We played these on the panel into the SP-12's own sequencer, in real time with AUTO CORRECT at 1/16, and the beats take their swing from its SWING. Each is one take on one instance, with no effects.</p>
+</div>
+</section>
+
+<section id="made" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">There's no SP-12 here, so we checked ours with E-mu's own debug tests and ngspice, and against free recordings of real units.</p>
+
+<div class="numbers">
+<div class="measure">
+<div class="figure">
+<div class="big">24 / 24</div>
+<div class="what">of E-mu's debug tests pass</div>
+<div class="dim small">E-mu's debug EPROM runs on our board and passes all 24 of its tests, along with the service manual's trim for the tom filters.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">1 dB</div>
+<div class="what">per band, against a real unit</div>
+<div class="dim small">On the one recording we have with clean single hits, the channels with fixed filters match within 1 dB per band, and the toms within 0.7 dB for the first 30 ms of each hit.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">0.08 dB</div>
+<div class="what">the fixed filters against ngspice</div>
+<div class="dim small">We ran the four fixed filters' circuits in ngspice, and ours stay within 0.08 dB of them up to 20 kHz.</div>
+</div>
+</div>
+</div>
+
+<ol class="steps">
+<li>
+<div class="step-n">01</div>
+<div class="step">
+<h3 class="h3">The firmware</h3>
+<p class="dim">E-mu's OS 2.6 runs on an emulated Z-80 (MAME's core) and drives our model of the board, which we built from the service manual's 21 schematic sheets. The LCD draws its characters from the display controller's own character ROM, as on the unit.</p>
+</div>
+</li>
+<li>
+<div class="step-n">02</div>
+<div class="step">
+<h3 class="h3">The playback microcontroller</h3>
+<p class="dim">E-mu built it as a sequencer out of TTL chips. It plays eight channels from the factory sound ROMs and the sample RAM at 26,041.67 Hz each, through one 12-bit DAC and eight sample/holds. Thirty hits from real units put that rate within 0.4 %, which rules out the owner's manual's 27.5 kHz.</p>
+</div>
+</li>
+<li>
+<div class="step-n">03</div>
+<div class="step">
+<h3 class="h3">The analog board</h3>
+<p class="dim">The two tom channels each go through an SSM2044 that the firmware sweeps on every hit, and four more go through five-pole low-pass filters, which match ngspice within 0.08 dB up to 20 kHz. We trimmed the tom filters with the service manual's own procedure, run on the model. Sampling goes through the operating system as on the unit, and a 440 Hz sine fed into SAMPLE INPUT comes back at 440.00 Hz.</p>
+</div>
+</li>
+<li>
+<div class="step-n">04</div>
+<div class="step">
+<h3 class="h3">The real units</h3>
+<p class="dim">Six free recordings of real units gave us hits to line up against ours, matched in level and compared band by band. Only one of them has clean single hits, and that's where the 1 dB above comes from.</p>
+</div>
+</li>
+</ol>
+</div>
+</section>
+
+<Fold id="accuracy" heading="Accuracy" summary="We know of 4 places where ours still differs from a real one." open big>
+<dl class="diffs">
+<div><dt>The tom filters</dt><dd>They match at the start of a hit, but 50-150 ms in, ours are still 4-5 dB darker from 4.8 kHz up than the one recording we can measure. Parts of our SSM2044 are our choice, because no data we have pins them down.</dd></div>
+<div><dt>The step order</dt><dd>We worked out the playback microcontroller's step order from the schematics, so a loop point or a sound's first sample could be one step off.</dd></div>
+<div><dt>The hi-hats</dt><dd>They may be a little quiet. Against the other sounds they're 2 and 5.5 dB louder in two recordings than in ours, but those two owners' mixes differ from each other as much, so we can't tell yet.</dd></div>
+<div><dt>Hiss</dt><dd>It comes from the parts' data sheets, because the recordings we have either gate their silences or carry hum.</dd></div>
+</dl>
+<div class="not">
+<h3 class="h3">Not emulated</h3>
+<p class="dim">The cassette, SMPTE and sync jacks, the Commodore 1541 disk drive, hum, the DAC's glitches and the footswitches' bounce. Only the Turbo is modelled, not the standard SP-12.</p>
+</div>
+<div id="help" class="help">
+<div class="help-text">
+<h3 class="h3">Own an SP-12?</h3>
+<p>Dry recordings of the toms, one hit at a time and ideally from the channel outputs, would show us how bright they should stay after the first 30 ms. A recording of the factory sounds just after SET-UP 23 has cleared the memory would tell us whether our hi-hats are too quiet.</p>
+</div>
+<a href="https://lemus.discourse.group" class="btn red">The forum</a>
+</div>
+</Fold>
+
+<RomArtwork machine={m} heading="ROM images">
+<p>The operating system and the sounds belong to E-mu, so we can't include them. em-drums-12 needs the six sound ROMs (<span class="mono">sp12_ms1.ic9</span> to <span class="mono">sp12_ls34.ic59</span>), the level PROM (<span class="mono">sp12_d2log.ic88</span>) and the LCD's character ROM (<span class="mono">hd44780_a00.bin</span>). With the two OS ROMs as well (<span class="mono">sp12_a_v26.ic114</span> and <span class="mono">sp12_b2_v26.ic115</span>) the whole unit runs, and without them it plays its 24 sounds from MIDI, with no sequencer or sampling. <a href="/em-drums-12/guide#roms">The ROMs</a></p>
+</RomArtwork>
+
+<Changes machine={m} />
+</Base>
+
+<style>
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
+.small { font-size: 15px; }
+.mono { font-size: 0.9em; color: var(--ink); }
+
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
+.measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
+.measure + .measure { border-top: 1px solid var(--rule); }
+.figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.big { font: 700 56px/1 var(--display); font-variant-numeric: tabular-nums; }
+.what { font-weight: 500; }
+
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
+.steps > li + li { border-top: 1px solid var(--rule); }
+.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
+.step p { margin: 0; max-width: 52em; }
+
+.diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
+.diffs > div + div { border-top: 1px solid var(--rule); }
+.diffs > div::before { content: '≠'; grid-row: span 2; font: 700 24px/1.05 var(--mono); color: var(--red); }
+.diffs dt { font-family: var(--display); font-weight: 600; font-size: 23px; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; }
+.diffs dd { margin: 0; color: var(--ink2); font-size: 16px; }
+.not { max-width: 62em; display: flex; flex-direction: column; gap: 8px; }
+.not .h3 { font-size: 26px; letter-spacing: 0.02em; }
+.not p { margin: 0; font-size: 16px; }
+.help { max-width: 62em; box-sizing: border-box; border: 2px dashed var(--red); padding: 24px 26px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
+.help-text { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.help .h3 { font-size: 28px; font-weight: 700; letter-spacing: 0; }
+.help p { margin: 0; font-size: 16px; }
+</style>

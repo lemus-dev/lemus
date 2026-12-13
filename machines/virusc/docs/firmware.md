@@ -108,8 +108,14 @@ the bank and keeps the number.
 EDIT and EFFECTS SELECT held together (row 0 reads $0A in bits 0-4) fill the four battery RAM banks
 with $FF, then the firmware reports "Illegal RAM !!! / Low Battery ???", starts again and refills
 banks A and B from the flash: a reset of the RAM. Nothing else reads the keys before 5.5 s, so this
-OS has none of the test modes MAME lists (those keys belong to the Virus A and B panel). The plugin
-can't hold keys at power-on.
+OS has none of the test modes MAME lists at power-on (those keys belong to the Virus A and B panel).
+Held on through the restart, the same three keys start a RAM test and a key test (board alone, keys
+down from reset, 2026-12-12): "Illegal RAM" at 5.2 s, the restart at 8.8 s, "Now: RAM-TEST ... wait"
+at 13.4 s with a bar to 22.4 s, then "Now: KEY-TEST", "Press a KEY !", and for the keys held "Release
+the KEY! / ArpEdit 00" and "!!! 2 KEYS !!!!", over and over. Let go when "Illegal RAM" shows, the unit
+boots on to the program at 14.6 s. In the plugin the keys the panel holds (latched) when POWER is
+switched on are down from reset, so the combination works (`viruscplugintest`); a plugin or session
+load holds none.
 
 ## LEDs and key scan
 
@@ -280,8 +286,24 @@ compiles (43 blocks, 3 ms). A 128-sample block at 48 kHz is 2.67 ms.
   that plays boots with that board's DSP engine (`Machine::powerOn(Machine &)`): the DSP is put back to
   a new one's registers, peripherals (constructed again in place) and memory, and the recompiler keeps
   its code. The rehearsing board is thrown away, with everything it played. Later boots (a session or a
-  state loaded, POWER switched on) take the engine of the board before, rehearse nothing and take as
-  long as they always did.
+  state loaded, POWER switched on) take the engine of the board before and rehearse nothing.
+- **POWER's boot is the unit's, in real time** (`VirusCProcessor::powerOnBoot`). A load boots ahead, as
+  fast as it runs; POWER switched on runs the board from reset on a worker, never past the frames the
+  audio thread has played since: the LCD blank, OS 6.6 at 3.46 s, VIRUS C at 5.0 s, the program at 7.22 s,
+  when the firmware opens its UART. Then the worker makes both kept-code calls and hands the board to the
+  audio thread, which until then put out exact zeros and dropped MIDI (the unit's UART isn't listening).
+  Its first note on the unit sounds at once, so the board settles there, not 0.5 s later as a load does:
+  on the board alone, the same output either way through 14 s of notes, every knob swept and program
+  changes from the UART's opening, and no block over 10.6 M instructions. Most of the boot, 0.75-4.75 s,
+  is the DSP's loader polling the host port, 47 M instructions every 128 samples: on the audio thread it
+  missed blocks, on the worker it costs most of a core for 4 s. Offline the processor waits for the worker
+  each block, so a bounce hears the same boot.
+- **A boot cut short** (POWER switched off, a session loaded meanwhile) ends the keeping before another
+  board takes the engine (`Machine::finishKeptCode`). Before the program was loaded, the words never
+  written go back to what the blocks were compiled from (`Jit::abortKeepCode`), so the code the boot
+  didn't write over stays kept; after it, the board settles. Kept twice over, the recompiler would throw
+  away every block the next boot writes over and forget the addresses it had set apart (read from the
+  code, not seen).
 - **Keeping code across a reset** is a change to the engine (`Jit::keepCode`). P memory is set to a new
   DSP's; where a kept block covers a word that differs, the word is marked so that the first write to it
   is seen: writing the word the block was compiled from keeps the block, any other throws it away, as

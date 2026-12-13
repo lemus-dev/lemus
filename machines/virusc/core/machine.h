@@ -47,6 +47,13 @@ public:
 	// board has run exactly as with a new engine; from here it can end a frame at another instruction (the
 	// output is the same, docs/firmware.md).
 	void keptCodeSettled();
+	// A board whose boot stopped before those calls (POWER switched off, a session loaded meanwhile) ends the
+	// keeping before another board takes its engine (powerOn(Machine &) does it): before keptCodeChecked() the code
+	// goes back to what was kept (Jit::abortKeepCode), after it the board settles. Kept twice over, the recompiler
+	// would throw away every block the next boot writes over and forget the addresses it had set apart. Nothing to
+	// do after a whole boot.
+	bool keptCodePending() const { return m_keptPending != 0; }
+	void finishKeptCode();
 	bool hasDsp() const { return m_dsp != nullptr; }
 	// Unheard, before a board that plays takes this one's DSP engine: every knob through its range while notes
 	// play, then the first four programs of each bank with a chord, so the recompiler has met the code they run.
@@ -201,6 +208,7 @@ private:
 	C515 m_mcu;
 	Hd44780 m_lcd;
 	std::unique_ptr<Dsp> m_dsp;
+	int m_keptPending = 0; // after powerOn(Machine &): 2 until keptCodeChecked, 1 until keptCodeSettled
 
 	int m_romBank = 0, m_ramBank = 0, m_scan = 0, m_anSelect = 0;
 	uint8_t m_p4Latch = 0xff;

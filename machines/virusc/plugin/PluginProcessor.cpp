@@ -54,19 +54,22 @@ void VirusCProcessor::setPowered(bool on)
 	if (!on) {
 		stopBoot();
 		const juce::SpinLock::ScopedLockType lock(m_audioLock);
-		if (m_machine != nullptr && m_ready.load(std::memory_order_acquire)) {
+		// on, or switched on and booting (the board is the unit): what the battery and the flash hold now
+		if (m_machine != nullptr && (m_ready.load(std::memory_order_acquire) || m_live.load(std::memory_order_acquire))) {
 			m_offRam = m_machine->ram();
 			m_offFlash = m_machine->flashChanges();
-		} else { // still booting: what it was booting with
+		} else { // a load still booting: what it was booting with
 			m_offRam = m_bootRam;
 			m_offFlash = m_bootFlash;
 		}
 		m_ready = false;
+		m_live = false;
+		m_liveShown = false;
 		m_powered = false;
 		return;
 	}
 	m_powered = true;
-	startBoot(m_offRam, m_offFlash);
+	startPowerOn();
 }
 
 void VirusCProcessor::stopBoot()
@@ -75,6 +78,7 @@ void VirusCProcessor::stopBoot()
 	if (m_boot.joinable())
 		m_boot.join();
 	m_cancelBoot = false;
+	m_livePacing = false;
 }
 
 // The firmware from reset, as fast as it runs, until it listens to MIDI, has shown its first patch and played the
@@ -109,11 +113,29 @@ std::unique_ptr<virusc::Machine> VirusCProcessor::newBoard(const std::vector<uin
 	return machine;
 }
 
-// The firmware from reset, as fast as it runs, until it listens to MIDI. The DSP engine is the last board's, with
-// the code its recompiler has compiled; an instance's first boot rehearses first, unheard, on a board that is then
-// thrown away (Machine::rehearse): so knob moves and notes compile nothing on the audio thread. The board plays
-// sample for sample what one with a new engine would (docs/firmware.md, "The recompiler at run time").
-// VIRUSC_COLD_BOOT=1: a new engine every boot and no rehearsal, as before (for comparisons).
+// The DSP engine a board boots with: `engine`, the last board's, with the code its recompiler has compiled, once it
+// has rehearsed. An instance's first boot rehearses first, unheard, on a board that is then thrown away
+// (Machine::rehearse): so knob moves and notes compile nothing on the audio thread.
+virusc::Machine *VirusCProcessor::rehearsedEngine(virusc::Machine *engine, std::unique_ptr<virusc::Machine> &rehearsal,
+                                                  const std::vector<uint8_t> &ram, const std::vector<uint8_t> &flash)
+{
+	if (engine != nullptr && engine->rehearsed())
+		return engine;
+	rehearsal = newBoard(ram, flash);
+	const bool kept = engine != nullptr && engine->hasDsp();
+	if (kept)
+		rehearsal->powerOn(*engine);
+	else
+		rehearsal->powerOn();
+	if (bootBoard(*rehearsal, kept))
+		rehearsal->rehearse(&m_cancelBoot);
+	return rehearsal.get();
+}
+
+// A load: the firmware from reset, as fast as it runs, until it listens to MIDI, with the last board's DSP engine
+// (rehearsedEngine). The board plays sample for sample what one with a new engine would (docs/firmware.md, "The
+// recompiler at run time"). VIRUSC_COLD_BOOT=1: a new engine every boot and no rehearsal, as before (for
+// comparisons).
 void VirusCProcessor::startBoot(const std::vector<uint8_t> &ram, const std::vector<uint8_t> &flash)
 {
 	stopBoot();
@@ -122,6 +144,8 @@ void VirusCProcessor::startBoot(const std::vector<uint8_t> &ram, const std::vect
 	{
 		const juce::SpinLock::ScopedLockType lock(m_audioLock);
 		m_ready = false;
+		m_live = false;
+		m_liveShown = false;
 	}
 	auto machine = newBoard(ram, flash);
 	if (machine == nullptr)
@@ -136,19 +160,7 @@ void VirusCProcessor::startBoot(const std::vector<uint8_t> &ram, const std::vect
 			m.powerOn();
 		else {
 			std::unique_ptr<virusc::Machine> rehearsal;
-			virusc::Machine *engine = previous.get();
-			if (engine == nullptr || !engine->rehearsed()) {
-				rehearsal = newBoard(ram, flash);
-				const bool kept = engine != nullptr && engine->hasDsp();
-				if (kept)
-					rehearsal->powerOn(*engine);
-				else
-					rehearsal->powerOn();
-				if (bootBoard(*rehearsal, kept))
-					rehearsal->rehearse(&m_cancelBoot);
-				engine = rehearsal.get();
-			}
-			m.powerOn(*engine);
+			m.powerOn(*rehearsedEngine(previous.get(), rehearsal, ram, flash));
 			keptCode = true;
 		}
 		if (bootBoard(m, keptCode))
@@ -157,8 +169,143 @@ void VirusCProcessor::startBoot(const std::vector<uint8_t> &ram, const std::vect
 	});
 }
 
+// POWER on: a new board with the battery's RAM, the flash's sectors and the last board's DSP engine, its keys and
+// knobs as the panel has them, booted by a worker in real time (powerOnBoot).
+void VirusCProcessor::startPowerOn()
+{
+	stopBoot();
+	m_bootRam = m_offRam;
+	m_bootFlash = m_offFlash;
+	auto board = newBoard(m_bootRam, m_bootFlash);
+	if (board == nullptr)
+		return;
+	{
+		// the keys held through the power-on are down from reset; what was pressed and let go while it was off
+		// is gone (m_keysDown has it)
+		const juce::SpinLock::ScopedLockType lock(m_keysLock);
+		for (int row = 0; row < 8; ++row)
+			for (int bit = 0; bit < 8; ++bit)
+				if (m_keysDown[size_t(row)] & (1 << bit))
+					board->setKey(row, bit, true);
+		m_keys.clear();
+	}
+	// the knobs where they are (the audio thread doesn't touch m_knobSent until the board is ready)
+	for (int i = 0; i < virusc::kKnobs; ++i) {
+		m_knobSent[size_t(i)] = juce::roundToInt(m_knobParams[size_t(i)]->load());
+		board->setKnob(i, m_knobSent[size_t(i)]);
+	}
+	const juce::SpinLock::ScopedLockType lock(m_audioLock);
+	m_ready = false;
+	resetOutput();
+	auto previous = std::move(m_machine);
+	m_machine = std::move(board);
+	m_liveShown = false;
+	m_liveAt = 0;
+	m_liveClock = 0;
+	m_liveLead = std::numeric_limits<int64_t>::min();
+	m_live.store(true, std::memory_order_release);
+	m_booting.store(true, std::memory_order_release);
+	m_boot = std::thread([this, previous = std::move(previous)]() mutable { powerOnBoot(std::move(previous)); });
+}
+
+// POWER's boot, on the worker: the board from reset no further than the audio thread has played since, so never
+// ahead of the unit, with the keys and knobs as they move and the display as it goes: blank, OS 6.6 at 3.5 s, VIRUS
+// C at 5.0 s, the program at 7.2 s. The DSP loader's polling of the host port, 0.75-4.75 s, costs it most of a core.
+// When the firmware opens its UART the worker makes the kept-code checks and hands the board to the audio thread:
+// MIDI from then on plays (on the unit a note then sounds at once). No warm-up chord: a power-on has none.
+// keptCodeSettled comes with keptCodeChecked here, not 0.5 s later as in a load: the same output either way,
+// measured through 14 s of notes, knob sweeps and program changes from the UART's opening, and no compiling.
+void VirusCProcessor::powerOnBoot(std::unique_ptr<virusc::Machine> previous)
+{
+	auto &m = *m_machine;
+	bool keptCode = false;
+	if (std::getenv("VIRUSC_COLD_BOOT") != nullptr)
+		m.powerOn();
+	else {
+		// the engine before has rehearsed, unless POWER was switched on again during an instance's first boot
+		std::unique_ptr<virusc::Machine> rehearsal;
+		m.powerOn(*rehearsedEngine(previous.get(), rehearsal, m_bootRam, m_bootFlash));
+		keptCode = true;
+	}
+	previous.reset();
+	m_liveClock.store(0, std::memory_order_release);
+	m_livePacing.store(true, std::memory_order_release);
+	bool open = false;
+	constexpr uint64_t kChunk = 1000; // frames between looks at the inputs and the display (21 ms)
+	while (!m_cancelBoot) {
+		const uint64_t clock = m_liveClock.load(std::memory_order_acquire);
+		bootInputs(m);
+		const uint64_t until = std::min(clock, m.frames() + kChunk);
+		while (m.frames() < until && !open) {
+			m.runFrame();
+			open = (m.mcu().scon() & 0x10) != 0;
+		}
+		m_liveLead.store(std::max(m_liveLead.load(std::memory_order_relaxed), int64_t(m.frames()) - int64_t(clock)), std::memory_order_release);
+		m_liveAt.store(m.frames(), std::memory_order_release);
+		publishDisplay(m);
+		m_liveShown.store(true, std::memory_order_release);
+		if (open)
+			break;
+		if (m.frames() >= clock)
+			std::this_thread::sleep_for(std::chrono::microseconds(500));
+	}
+	if (open && !m_cancelBoot) {
+		if (keptCode) {
+			m.keptCodeChecked();
+			m.keptCodeSettled();
+		}
+		m_livePacing.store(false, std::memory_order_release);
+		m_ready.store(true, std::memory_order_release); // the audio thread's from here
+		m_live.store(false, std::memory_order_release);
+	}
+	m_livePacing.store(false, std::memory_order_release);
+	m_booting.store(false, std::memory_order_release);
+}
+
+// On the worker during POWER's boot: the keys and knobs as they move, and the RAM for a session saved meanwhile.
+// MIDI isn't taken: until the firmware listens, it is lost, as on the unit.
+void VirusCProcessor::bootInputs(virusc::Machine &m)
+{
+	{
+		const juce::SpinLock::ScopedLockType lock(m_keysLock);
+		for (const auto &k : m_keys)
+			m.setKey(k.row, k.bit, k.down);
+		m_keys.clear();
+	}
+	for (int i = 0; i < virusc::kKnobs; ++i) {
+		const int v = juce::roundToInt(m_knobParams[size_t(i)]->load());
+		if (v != m_knobSent[size_t(i)]) {
+			m_knobSent[size_t(i)] = v;
+			m.setKnob(i, v);
+		}
+	}
+	if (m_ramAsk.load(std::memory_order_acquire) == 1) {
+		m_ramCopy = m.ram();
+		m_flashCopy = m.flashChanges();
+		m_ramAsk.store(2, std::memory_order_release);
+	}
+}
+
+// The audio thread's state from the last board, gone at a power-on: the resamplers' and the DACs' (a note's tail
+// cut by the switch), sleep, the input.
+void VirusCProcessor::resetOutput()
+{
+	for (auto &r : m_outRes)
+		r.reset();
+	for (size_t p = 0; p < m_dac.size(); ++p)
+		m_dac[p].reset(0x9e3779b97f4a7c15ull * (p + 1));
+	m_dacQuiet = m_dacOn ? 0 : kDacFlush;
+	m_asleep = false;
+	m_silentFrames = 0;
+	m_notesHeld = 0;
+	m_heldDebt = 0;
+	resetInput();
+}
+
 void VirusCProcessor::waitForBoot()
 {
+	if (m_live.load(std::memory_order_acquire))
+		return;
 	if (m_boot.joinable())
 		m_boot.join();
 }
@@ -248,22 +395,24 @@ void VirusCProcessor::setKey(int row, int bit, bool down)
 {
 	const juce::SpinLock::ScopedLockType lock(m_keysLock);
 	m_keys.push_back({row, bit, down});
+	auto &held = m_keysDown[size_t(row & 7)];
+	held = uint8_t(down ? held | (1 << bit) : held & ~(1 << bit));
 }
 
-void VirusCProcessor::publishDisplay()
+void VirusCProcessor::publishDisplay(virusc::Machine &m)
 {
 	const juce::SpinLock::ScopedTryLockType lock(m_displayLock);
 	if (!lock.isLocked())
 		return;
-	m_machine->lcd().text(0, m_lcd[0]);
-	m_machine->lcd().text(1, m_lcd[1]);
+	m.lcd().text(0, m_lcd[0]);
+	m.lcd().text(1, m_lcd[1]);
 	virusc::Hd44780::State st;
-	m_machine->lcd().save(st);
+	m.lcd().save(st);
 	std::memcpy(m_cgram, st.cgram, sizeof(m_cgram));
 	m_lcdOn = st.displayOn != 0;
-	m_machine->ledDuty(m_leds);
-	m_lfoLeds[0] = m_machine->lfoLed(0);
-	m_lfoLeds[1] = m_machine->lfoLed(1);
+	m.ledDuty(m_leds);
+	m_lfoLeds[0] = m.lfoLed(0);
+	m_lfoLeds[1] = m.lfoLed(1);
 }
 
 void VirusCProcessor::lcdText(char out[2][17]) const
@@ -293,13 +442,31 @@ void VirusCProcessor::ledState(float out[virusc::Machine::kLedColumns][virusc::M
 void VirusCProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
 {
 	juce::ScopedNoDenormals noDenormals;
+	const int n = buffer.getNumSamples();
 	// rendering offline, the host can wait: the firmware's boot first (up to 20 s), so a render of a
 	// just-loaded instance doesn't begin in silence (as the SP-12's and the QuadraVerbs')
 	if (isNonRealtime())
-		for (int i = 0; i < 20000 && m_booting.load(std::memory_order_acquire) && !m_ready.load(std::memory_order_acquire); ++i)
+		for (int i = 0; i < 20000 && m_booting.load(std::memory_order_acquire) && !m_live.load(std::memory_order_acquire) &&
+		                !m_ready.load(std::memory_order_acquire);
+		     ++i)
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
+	// POWER's boot: the frames played go to the worker's clock (it runs the board no further). Offline, the worker
+	// catches up first (and finishes a rehearsal it had to make), so a render hears the boot a live run does.
+	if (m_live.load(std::memory_order_acquire)) {
+		if (isNonRealtime())
+			for (int i = 0; i < 20000 && m_live.load(std::memory_order_acquire) && !m_livePacing.load(std::memory_order_acquire); ++i)
+				std::this_thread::sleep_for(std::chrono::milliseconds(1));
+		if (m_livePacing.load(std::memory_order_acquire)) {
+			m_liveDebt += n * virusc::kSampleRate / m_rate;
+			const auto frames = uint64_t(m_liveDebt);
+			m_liveDebt -= double(frames);
+			const uint64_t clock = m_liveClock.fetch_add(frames, std::memory_order_acq_rel) + frames;
+			if (isNonRealtime())
+				for (int i = 0; i < 40000 && m_livePacing.load(std::memory_order_acquire) && m_liveAt.load(std::memory_order_acquire) < clock; ++i)
+					std::this_thread::sleep_for(std::chrono::microseconds(500));
+		}
+	}
 	const juce::SpinLock::ScopedTryLockType audio(m_audioLock);
-	const int n = buffer.getNumSamples();
 	if (!audio.isLocked() || !m_ready.load(std::memory_order_acquire)) {
 		buffer.clear();
 		midi.clear();
@@ -490,7 +657,7 @@ void VirusCProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 				++at;
 		}
 	}
-	publishDisplay();
+	publishDisplay(m);
 }
 
 juce::AudioProcessorEditor *VirusCProcessor::createEditor() { return new VirusCEditor(*this); }
@@ -500,13 +667,17 @@ void VirusCProcessor::getStateInformation(juce::MemoryBlock &destData)
 	auto state = m_params.copyState();
 	state.setProperty("model", kModelVersion, nullptr);
 	std::vector<uint8_t> ram, flash;
-	if (m_ready.load(std::memory_order_acquire)) {
+	const bool live = m_live.load(std::memory_order_acquire); // switched on and booting: the worker answers
+	if (m_ready.load(std::memory_order_acquire) || live) {
 		m_ramAsk.store(1, std::memory_order_release);
 		for (int i = 0; i < 400 && m_ramAsk.load(std::memory_order_acquire) != 2; ++i)
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		if (m_ramAsk.load(std::memory_order_acquire) == 2) {
 			ram = m_ramCopy;
 			flash = m_flashCopy;
+		} else if (live && !m_ready.load(std::memory_order_acquire)) { // still rehearsing: what it boots with
+			ram = m_bootRam;
+			flash = m_bootFlash;
 		} else {
 			// no audio running: the machine is ours
 			const juce::SpinLock::ScopedLockType lock(m_audioLock);

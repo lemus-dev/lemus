@@ -7,7 +7,12 @@
 #include <cmath>
 #include <thread>
 #include <cstdio>
+#include <functional>
 #include <map>
+#if !defined(_WIN32)
+#include <sys/resource.h>
+#include <time.h>
+#endif
 
 namespace {
 int g_failures = 0;
@@ -154,6 +159,108 @@ juce::String programName(VirusCProcessor &p)
 	p.lcdText(lcd);
 	return juce::String(lcd[0] + 2, 14).trimEnd();
 }
+
+// The LCD's two lines as the panel shows them (the firmware's own symbols as #), blank while it is off.
+juce::String screen(VirusCProcessor &p)
+{
+	const auto lcd = p.lcd();
+	if (!lcd.on || !p.displayShown())
+		return {};
+	juce::String s;
+	for (int line = 0; line < 2; ++line) {
+		for (int c = 0; c < 16; ++c)
+			s << juce::String::charToString(uint8_t(lcd.text[line][c]) < 16 ? '#' : juce::juce_wchar(uint8_t(lcd.text[line][c])));
+		s << (line == 0 ? " / " : "");
+	}
+	return s.trim() == "/" ? juce::String() : s;
+}
+
+// CPU seconds: this thread's, and the whole process's (-1 where not measured).
+#if defined(_WIN32)
+double threadCpu() { return -1; }
+double processCpu() { return -1; }
+#else
+double threadCpu()
+{
+	timespec t{};
+	clock_gettime(CLOCK_THREAD_CPUTIME_ID, &t);
+	return double(t.tv_sec) + double(t.tv_nsec) * 1e-9;
+}
+double processCpu()
+{
+	rusage r{};
+	getrusage(RUSAGE_SELF, &r);
+	return double(r.ru_utime.tv_sec + r.ru_stime.tv_sec) + double(r.ru_utime.tv_usec + r.ru_stime.tv_usec) * 1e-6;
+}
+#endif
+
+// POWER on, then the boot as a host plays it, in blocks of 480 at 48 kHz, until the audio thread has the board
+// (at most 25 s). `paced`: after each block the worker is given the time to catch up (a live host has a core to
+// spare for it and waits for the next block anyway); offline the processor waits for it itself. `lost`: a note
+// sent this many seconds in. Times are seconds from POWER on, the end of the block that saw it.
+struct PowerOn {
+	double firstText = -1, ready = -1;
+	float peak = 0;              // the output's until ready
+	double worstBlockCpu = 0;    // the audio thread's most CPU in a block (ms) until ready
+	bool neverAhead = true;      // after every block the worker's board no further than the frames played
+	double workerShare = -1;     // the worker's CPU from 1.0 s to 4.5 s of the board's time, a share of a core
+	juce::StringArray screens;   // each thing the LCD showed
+};
+PowerOn powerOn(VirusCProcessor &p, bool paced, double lost = -1, std::function<void(const juce::String &)> shownNow = {})
+{
+	PowerOn r;
+	p.setPowered(true);
+	if (paced) // the first block counts from the board's reset
+		for (int i = 0; i < 100000 && p.poweringOn() && !p.powerPacing(); ++i)
+			std::this_thread::sleep_for(std::chrono::microseconds(200));
+	juce::AudioBuffer<float> buffer(2, 480);
+	juce::String shown;
+	double cpu0 = -1, worker0 = 0;
+	const auto marked = [&](uint64_t frames, double s) { return frames >= uint64_t(s * virusc::kSampleRate); };
+	for (int b = 0; b < int(25 * 100); ++b) {
+		buffer.clear();
+		juce::MidiBuffer m;
+		if (lost >= 0 && b == int(lost * 100))
+			m.addEvent(juce::MidiMessage::noteOn(1, 60, uint8_t(100)), 0);
+		const double c0 = threadCpu();
+		p.processBlock(buffer, m);
+		r.worstBlockCpu = std::max(r.worstBlockCpu, (threadCpu() - c0) * 1000);
+		if (!p.booted()) // offline the block that hands the board over plays it from there
+			r.peak = std::max(r.peak, buffer.getMagnitude(0, 480));
+		// (the worker's clock starts once it has the engine: 20-60 ms, or a rehearsal's seconds)
+		for (int i = 0; paced && i < 100000 && p.poweringOn() && (!p.powerPacing() || p.powerFrames() < p.powerClock()); ++i)
+			std::this_thread::sleep_for(std::chrono::microseconds(200));
+		const double t = (b + 1) * 480 / 48000.0;
+		if (p.poweringOn()) {
+			r.neverAhead = r.neverAhead && p.powerFrames() <= p.powerClock() && p.powerLead() <= 0;
+			// the worker's CPU: the process's less this thread's
+			const auto frames = p.powerFrames();
+			if (cpu0 < 0 && marked(frames, 1.0)) {
+				cpu0 = processCpu() - threadCpu();
+				worker0 = double(frames);
+			} else if (cpu0 >= 0 && r.workerShare < 0 && marked(frames, 4.5))
+				r.workerShare = (processCpu() - threadCpu() - cpu0) / ((double(frames) - worker0) / virusc::kSampleRate);
+		}
+		const auto now = screen(p);
+		if (now != shown) {
+			shown = now;
+			if (now.isNotEmpty()) {
+				r.screens.add(now);
+				if (r.firstText < 0)
+					r.firstText = t;
+				if (shownNow)
+					shownNow(now);
+			}
+		}
+		if (p.booted()) {
+			r.ready = t;
+			break;
+		}
+	}
+	if (cpu0 < 0 || processCpu() < 0)
+		r.workerShare = -1;
+	return r;
+}
 } // namespace
 
 int main()
@@ -166,6 +273,7 @@ int main()
 	}
 
 
+	juce::String freshA5; // A5 in a new instance's memory
 	{
 		// VC_ARTWORK: an artwork pack for the VC_SNAPSHOT picture.
 		juce::MemoryBlock pack;
@@ -278,6 +386,8 @@ int main()
 		}
 
 		// STORE, VALUE+ five times, STORE: A0 into A5 (MAME's matrix: STORE row 2 bit 4, VALUE+ row 3 bit 6)
+		render(p, 50, program(0, 5));
+		freshA5 = programName(p);
 		render(p, 100, program(0, 0));
 		press(p, 2, 4);
 		if (std::getenv("VC_DEBUG")) std::printf("      after STORE: %s\n", programName(p).toRawUTF8());
@@ -323,19 +433,114 @@ int main()
 			      "a state saved during a boot holds the RAM: " + juce::String(int(during.getSize() / 1024)) + " KB, " + programName(s));
 		}
 
-		// The rear panel's ON/OFF: off is silent and dark; on is a power-on, the battery's banks as they were
+		// The rear panel's ON/OFF: off is silent and dark; on is a power-on, the firmware from reset in real time
+		// with the battery's banks as they were: blank, OS 6.6 at 3.46 s, VIRUS C at 5.0 s, the program at 7.22 s,
+		// when the firmware opens its UART (tools: the board alone). A worker runs the board, never past the frames
+		// played; the audio thread does nothing meanwhile and the output is silent; a note before the UART is lost.
 		q.setPowered(false);
 		const float off = render(q, 20, noteOn(60));
-		q.setPowered(true);
+		check(off == 0.0f && !q.displayShown(), "switched off it is silent and dark (" + juce::String(off) + ")");
 		juce::MemoryBlock poweringOn;
-		q.getStateInformation(poweringOn);
-		const bool booting = !q.booted();
-		q.waitForBoot();
+		const auto on = [&] {
+			q.setPowered(true);
+			q.getStateInformation(poweringOn);
+			q.setPowered(false);
+			return powerOn(q, true, 6.5);
+		}();
+		check(poweringOn.getSize() > 160000, "a state saved while it boots after switching on holds the RAM");
+		std::printf("      POWER on: the LCD from %.2f s (%s), the audio thread has the board at %.2f s; until then the output peaks at %s,\n"
+		            "      the audio thread's most CPU in a block %.3f ms, the worker %.0f %% of a core through the DSP loader's polling\n",
+		            on.firstText, on.screens.joinIntoString(" | ").toRawUTF8(), on.ready, db(on.peak).toRawUTF8(), on.worstBlockCpu,
+		            on.workerShare * 100);
+		check(on.firstText > 3.40 && on.firstText < 3.55 && on.screens[0].contains("OS 6.6") && on.screens.joinIntoString("|").contains("V I R U S   C"),
+		      "POWER on boots in real time: the LCD blank, then OS 6.6 at " + juce::String(on.firstText, 2) + " s, then VIRUS C");
+		check(on.ready > 7.15 && on.ready < 7.30 && on.peak == 0.0f,
+		      "the audio thread has the board at " + juce::String(on.ready, 2) + " s, when the firmware listens; exact zeros until then");
+		check(on.neverAhead, "the worker's board is never past the frames the audio thread has played");
+		check(on.worstBlockCpu < 0.2 || on.worstBlockCpu < 0, "the audio thread does no boot work: its most CPU in a block " + juce::String(on.worstBlockCpu, 3) + " ms");
+		{
+			// then 0.1 s without notes (the note sent at 6.5 s doesn't come), and a second in 128-sample blocks from a
+			// note: the first patch and the first note on the audio thread
+			std::vector<float> after;
+			render(q, 10, {}, &after);
+			float floor = 0;
+			for (float v : after)
+				floor = std::max(floor, std::abs(v));
+			float note = 0;
+			double worst = 0;
+			juce::AudioBuffer<float> small(2, 128);
+			for (int b = 0; b < 375; ++b) {
+				small.clear();
+				juce::MidiBuffer m = b == 0 ? noteOn(64) : (b == 120 ? noteOff(64) : juce::MidiBuffer());
+				const double b0 = threadCpu();
+				q.processBlock(small, m);
+				worst = std::max(worst, (threadCpu() - b0) * 1000);
+				if (b < 40)
+					note = std::max(note, small.getMagnitude(0, 128));
+			}
+			std::printf("      then the output peaks at %s for 0.1 s (the DACs' floor), a note then peaks at %s within 0.1 s;\n"
+			            "      the audio thread's most CPU in a 128-sample block (2.67 ms) in that second %.2f ms\n",
+			            db(floor).toRawUTF8(), db(note).toRawUTF8(), worst);
+			check(floor < 0.001f && note > 0.01f, "MIDI before the firmware listens is lost (the note at 6.5 s: " + db(floor) +
+			                                          "); a note sent once it has the board sounds (" + db(note) + ")");
+		}
 		render(q, 100);
 		render(q, 50, program(0, 5));
-		check(off == 0.0f && q.booted() && programName(q) == "A5  AutoBendBC",
-		      "switched off it is silent (" + juce::String(off) + "); switched on it boots with bank A as stored: " + programName(q));
-		check(booting && poweringOn.getSize() > 160000, "a state saved while it boots after switching on holds the RAM");
+		check(q.booted() && programName(q) == "A5  AutoBendBC", "switched on it boots with bank A as stored: " + programName(q));
+		{
+			// Offline (a bounce) the processor waits for the worker itself: the same boot, block for block.
+			q.setPowered(false);
+			q.setNonRealtime(true);
+			const auto bounced = powerOn(q, false);
+			q.setNonRealtime(false);
+			if (std::getenv("VC_DEBUG"))
+				std::printf("      offline: %.3f s, %.3f s, peak %s\n", bounced.firstText, bounced.ready, db(bounced.peak).toRawUTF8());
+			check(std::abs(bounced.firstText - on.firstText) < 0.011 && std::abs(bounced.ready - on.ready) < 0.011 && bounced.peak == 0.0f,
+			      "offline the same boot: the LCD from " + juce::String(bounced.firstText, 2) + " s, the board the audio thread's at " +
+			          juce::String(bounced.ready, 2) + " s");
+		}
+		{
+			// A plugin load is still warm: booted ahead, unheard, before any block is played.
+			juce::MemoryBlock saved;
+			q.getStateInformation(saved);
+			VirusCProcessor w(&rom);
+			w.prepareToPlay(48000.0, 480);
+			w.waitForBoot();
+			const auto t0 = juce::Time::getMillisecondCounterHiRes();
+			w.setStateInformation(saved.getData(), int(saved.getSize()));
+			w.waitForBoot();
+			const double ms = juce::Time::getMillisecondCounterHiRes() - t0;
+			const bool warm = w.booted() && !w.poweringOn();
+			render(w, 50, program(0, 5));
+			check(warm && programName(w) == "A5  AutoBendBC", "a session load is still warm: booted ahead in " + juce::String(ms / 1000, 1) +
+			                                                      " s before any block was played, " + programName(w));
+		}
+		{
+			// The power-up combination (docs/firmware.md, "Panel keys"): ARP EDIT, DELAY EDIT and EFFECTS SELECT held
+			// through the power-on clear the battery RAM, and banks A and B come back from the flash: A5 as new. Let
+			// go when the LCD says so (held on through the restart, they start a RAM test and a key test).
+			q.setPowered(false);
+			for (const int bit : {0, 2, 4})
+				q.setKey(0, bit, true);
+			bool held = true;
+			const auto reset = powerOn(q, true, -1, [&](const juce::String &shown) {
+				if (held && shown.contains("Illegal RAM")) {
+					for (const int bit : {0, 2, 4})
+						q.setKey(0, bit, false);
+					held = false;
+				}
+			});
+			for (const int bit : {0, 2, 4})
+				q.setKey(0, bit, false);
+			render(q, 100);
+			render(q, 50, program(0, 5));
+			if (std::getenv("VC_DEBUG"))
+				std::printf("      %s; DSP reboots %d, rehearsed %d\n", reset.screens.joinIntoString(" | ").toRawUTF8(),
+				            q.machineForTests().dspReboots(), int(q.machineForTests().rehearsed()));
+			check(reset.ready > 0 && reset.screens.joinIntoString("|").contains("Illegal RAM") && programName(q) == freshA5,
+			      "POWER on holding ARP EDIT, DELAY EDIT and EFFECTS SELECT resets the RAM: \"Illegal RAM\", then A5 as new (" + programName(q) +
+			          ") at " + juce::String(reset.ready, 2) + " s");
+		}
 	}
 
 	{

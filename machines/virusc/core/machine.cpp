@@ -152,7 +152,11 @@ bool Machine::setRom(const uint8_t *rom, size_t size)
 	return true;
 }
 
-void Machine::powerOn() { powerOn(std::make_unique<Dsp>()); }
+void Machine::powerOn()
+{
+	powerOn(std::make_unique<Dsp>());
+	m_keptPending = 0;
+}
 
 void Machine::powerOn(Machine &engineFrom)
 {
@@ -160,13 +164,16 @@ void Machine::powerOn(Machine &engineFrom)
 		powerOn();
 		return;
 	}
+	engineFrom.finishKeptCode();
 	auto dsp = std::move(engineFrom.m_dsp);
 	dsp->resetKeepingCode();
 	powerOn(std::move(dsp));
+	m_keptPending = 2;
 }
 
 void Machine::keptCodeChecked()
 {
+	m_keptPending = std::min(m_keptPending, 1);
 	if (m_dsp == nullptr)
 		return;
 	auto &jit = m_dsp->dsp->getJit();
@@ -177,8 +184,18 @@ void Machine::keptCodeChecked()
 
 void Machine::keptCodeSettled()
 {
+	m_keptPending = 0;
 	if (m_dsp != nullptr)
 		m_dsp->dsp->getJit().volatileAgain();
+}
+
+void Machine::finishKeptCode()
+{
+	if (m_keptPending == 2 && m_dsp != nullptr)
+		m_dsp->dsp->getJit().abortKeepCode(); // the program never loaded: the code kept as it was
+	else if (m_keptPending == 1)
+		keptCodeSettled();
+	m_keptPending = 0;
 }
 
 bool Machine::rehearsed() const { return m_dsp != nullptr && m_dsp->rehearsed; }
@@ -522,6 +539,7 @@ void Machine::hostReset()
 void Machine::dspToBootRom()
 {
 	m_dsp = std::make_unique<Dsp>();
+	m_keptPending = 0;
 	hostReset();
 	auto &in = m_dsp->esai().getAudioInputs();
 	for (int i = 0; i < kInputAhead; ++i)

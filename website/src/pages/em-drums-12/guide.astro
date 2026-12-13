@@ -1,0 +1,433 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shot from '../../components/Shot.astro';
+import Num from '../../components/Num.astro';
+import panel from '../../assets/em-drums-12/panel.webp';
+import rear from '../../assets/em-drums-12/rear.webp';
+
+// The plugin's view at its default size, 1205 × 994 (120 %): the panel y 0–946 (2.4 px a
+// millimetre), the bottom bar y 946–994. The top bar is the host's, above it, and isn't in the shots.
+const base = { w: 1205, h: 994 };
+// A box by its top-left corner and size in panel millimetres (machines/sp12/docs/panel.json) as view pixels.
+const mm = (x: number, y: number, w: number, h: number) => ({ x: x * 2.4, y: y * 2.4, w: w * 2.4, h: h * 2.4 });
+// A control by its centre and size.
+const box = (cx: number, cy: number, w: number, h: number) => mm(cx - w / 2, cy - h / 2, w, h);
+const at = {
+  model: mm(36.27, 26.53, 133.03, 16.88),
+  maker: mm(355.85, 361.69, 102.4, 13.8),
+  pads: mm(91.3, 314.6, 246.6, 23.9),
+  select: mm(42.66, 319.67, 14.37, 14.37),
+  runstop: mm(409.27, 316.02, 20.56, 20.56),
+  record: mm(444.59, 319.1, 14.37, 14.37),
+  mix: box(392.91, 169.04, 19, 19),
+  sample: mm(273.59, 77.83, 14.37, 14.37),
+  gain: box(325.09, 85.32, 19, 19),
+};
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'first-start', title: 'The first start' },
+    { id: 'roms', title: 'The ROMs' },
+    { id: 'artwork', title: 'Panel artwork' },
+    { id: 'first-sound', title: 'Your first sound' },
+  ] },
+  { id: 'panel', title: 'The panel', sub: [
+    { id: 'memory', title: 'Sequences, samples and memory' },
+    { id: 'pads', title: 'The pads' },
+    { id: 'sampling', title: 'Sampling' },
+    { id: 'voice-mode', title: 'Voice mode' },
+  ] },
+  { id: 'rear', title: 'The rear', sub: [
+    { id: 'outputs', title: 'The outputs' },
+    { id: 'footswitches', title: 'The footswitch jacks' },
+    { id: 'power', title: 'POWER' },
+  ] },
+  { id: 'bars', title: 'The bars', sub: [
+    { id: 'top-bar', title: 'The top bar' },
+    { id: 'state', title: 'State' },
+    { id: 'bottom-bar', title: 'The bottom bar' },
+  ] },
+  { id: 'midi', title: 'MIDI and your DAW', sub: [
+    { id: 'midi-notes', title: 'MIDI notes' },
+    { id: 'sync', title: 'SYNC' },
+    { id: 'automation', title: 'Automation and sessions' },
+  ] },
+  { id: 'keyboard', title: 'Keyboard and mouse', sub: [
+    { id: 'keys', title: 'Computer keys' },
+    { id: 'mouse', title: 'Mouse' },
+  ] },
+];
+---
+<Base title="em-drums-12 user guide · Lemus" description="How to use em-drums-12: the ROMs, panel artwork, sequences and memory, the pads, sampling from your DAW, voice mode, the outputs, the footswitch jacks and POWER, MIDI, SYNC and your DAW." current="em-drums-12">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/em-drums-12">em-drums-12</a> / User guide</nav>
+<h1><span class="nowrap">em-drums-12</span> user guide</h1>
+<p class="lede">em-drums-12 runs the SP-12 Turbo's own operating system, OS 2.6, so what you know from an SP-12 applies here, and its owner's manual covers the sequencer, sampling and the sounds. This guide covers what the plugin adds or leaves out. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+
+<h3 id="first-start">The first start</h3>
+<p>The operating system and the sounds belong to E-mu, so we can't include them, and without the sound ROMs, the level PROM and the LCD's character ROM em-drums-12 can't run. The first time it starts without its ROMs it asks for them. <span class="k">Locate ROM…</span> takes a file, a zip holding it, or a folder. It checks a file and copies it into the ROM folder, and a folder becomes the ROM folder.</p>
+<p>A new instance is a unit that's just had its memory cleared with SET-UP 23.</p>
+
+<h3 id="roms">The ROMs</h3>
+<p>It finds them by checksum anywhere in the <a href="/support#rom">ROM folder</a>, whatever they're called. The two OS ROMs are optional, and the rest are needed.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">SHA1</th><th scope="col">Holds</th></tr></thead>
+<tbody>
+<tr><td class="mono">sp12_ms1.ic9</td><td class="num">32,768 bytes</td><td class="mono">9e57aca435d472bb97f48494bcb3c6d8cd9f8e1c</td><td>Factory sounds</td></tr>
+<tr><td class="mono">sp12_ms2.ic27</td><td class="num">32,768 bytes</td><td class="mono">99859040a30cae197ee80ac292588daf1525b449</td><td>Factory sounds</td></tr>
+<tr><td class="mono">sp12_ms3.ic10</td><td class="num">32,768 bytes</td><td class="mono">21e4465681bcd4e3ab817b18b94889828a7b0d61</td><td>Factory sounds</td></tr>
+<tr><td class="mono">sp12_ms4.ic28</td><td class="num">32,768 bytes</td><td class="mono">281b1a659a3e9d339fcb7d51fbdf2ad3c72d8843</td><td>Factory sounds</td></tr>
+<tr><td class="mono">sp12_ls12.ic58</td><td class="num">32,768 bytes</td><td class="mono">ed75f46969ea60e6eb1d70b6fe83aaa0412dfbb3</td><td>Factory sounds</td></tr>
+<tr><td class="mono">sp12_ls34.ic59</td><td class="num">32,768 bytes</td><td class="mono">b9751364a2040cbbe6bee0ea4cf057b5e7f46c08</td><td>Factory sounds</td></tr>
+<tr><td class="mono">sp12_d2log.ic88</td><td class="num">32 bytes</td><td class="mono">584c81b5351e37fbfc797be56ad07f5a3cc270c2</td><td>The level curve (D2LOG)</td></tr>
+<tr><td class="mono">hd44780_a00.bin</td><td class="num">4,096 bytes</td><td class="mono">65cf075a988cdcbb316b9afdd0529b374a1a65ec</td><td>The LCD's character ROM. The LCD is drawn from it</td></tr>
+<tr><td class="mono">sp12_a_v26.ic114</td><td class="num">16,384 bytes</td><td class="mono">3824b5b2f557bc57147b688731341c12ca5c3726</td><td>The operating system, 2.6, lower half ("SP12 A"). Optional, but it needs the upper half, and without both it's in <a href="#voice-mode">voice mode</a></td></tr>
+<tr><td class="mono">sp12_b2_v26.ic115</td><td class="num">8,192 bytes</td><td class="mono">6bb648b9eddf63778ea7eb7adbb218dbbea4fc13</td><td>The operating system, 2.6, upper half ("SP12 B2"). Optional, with the lower half</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The two blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={panel} base={base} alt="The panel with the two blank artwork places outlined: model at the top left and maker at the bottom right" marks={[{ ...at.model, n: 'model' }, { ...at.maker, n: 'maker' }]} caption="The two places." />
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">em-drums-12-model.svg or .png</td><td>The "SP-12 sampling percussion" title</td><td>133.0 × 16.9 mm</td></tr>
+<tr><td class="mono">em-drums-12-maker.svg or .png</td><td>E-mu Systems, Inc.</td><td>102.4 × 13.8 mm</td></tr>
+</tbody>
+</table>
+</div>
+<p><span class="mono">model.png</span> and <span class="mono">maker.png</span> in <span class="path">artwork/sp12/</span> work too.</p>
+
+<h3 id="first-sound">Your first sound</h3>
+<Shot src={panel} base={base} alt="The pads PLAY 1-8, SELECT, RUN/STOP, RECORD/EDIT and MIX VOLUME outlined" marks={[{ ...at.pads, n: 1 }, { ...at.select, n: 2 }, { ...at.runstop, n: 3 }, { ...at.record, n: 4 }, { ...at.mix, n: 5 }]} />
+<ul>
+<li>Play MIDI notes 36-59, and the 24 factory sounds play (<a href="#midi-notes">MIDI notes</a>).</li>
+<li>The pads <Num n="1" /> play the bank that SELECT <Num n="2" /> has lit. A click is a full hit and a Shift-click a soft one.</li>
+<li>RUN/STOP <Num n="3" /> starts and stops the sequencer, and RECORD/EDIT <Num n="4" /> records into it, as the owner's manual describes. A new instance's memory is cleared, so there's no sequence to play until you record one.</li>
+<li>MIX VOLUME <Num n="5" /> sets the level, as on the unit.</li>
+</ul>
+</section>
+
+<!-- ===================================================================== -->
+<section id="panel">
+<div class="eyebrow">2</div>
+<h2>The panel</h2>
+<p>It's the unit's, measured from photos. Every key goes through the operating system's own key scan, and the LCD and LEDs show what it puts up.</p>
+
+<h3 id="memory">Sequences, samples and memory</h3>
+<ul>
+<li>A session keeps the whole unit as you left it, with its sequences, settings and samples (see <a href="#automation">Automation and sessions</a>).</li>
+<li>The saves and loads under Cassette/Disk don't reach anything, because the cassette and the disk drive aren't emulated. The session, or State, Save to file…, is how you keep your work.</li>
+<li>SET-UP 23 clears the memory, as on the unit, and State, Reset… in the top bar makes a new instance.</li>
+</ul>
+
+<h3 id="pads">The pads</h3>
+<p>The pads sense how hard they're hit, so a click on one is a full hit and a Shift-click a soft one. Z X C V B N M and comma play PLAY 1-8 from the computer, with Shift for a soft hit too.</p>
+
+<h3 id="sampling">Sampling</h3>
+<Shot src={panel} base={base} alt="SAMPLE and GAIN outlined in the Sample section" crop={{ x: 590, y: 95, w: 300, h: 240 }} marks={[{ ...at.sample, n: 1 }, { ...at.gain, n: 2 }]} />
+<p>SAMPLE INPUT on the rear is the plugin's side-chain input, "Sample In". Route a track to it in your DAW, and SAMPLE <Num n="1" /> works as the owner's manual says, with GAIN <Num n="2" /> setting the level going in. Whether you can send audio to an instrument's side-chain is up to your DAW.</p>
+<p>A stereo track goes in as one, its two sides mixed.</p>
+
+<h3 id="voice-mode">Voice mode</h3>
+<p>Without the two OS ROMs the SP-12 loads in voice mode. MIDI notes 36-59 play its 24 factory sounds the way OS 2.6 plays them by default, with no sequencer or sampling, and the panel's keys do nothing. The bottom bar says so.</p>
+<p>It plays the OS's defaults, not the settings in a session's memory, and a session opened in voice mode keeps that memory as it was.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="rear">
+<div class="eyebrow">3</div>
+<h2>The rear</h2>
+<p><span class="k">REAR</span> in the bottom bar turns the unit round.</p>
+<Shot src={rear} base={base} alt="The rear panel with SAMPLE INPUT, MIX OUT with a cable in, the eight channel outputs, MET OUT, the cassette, sync and footswitch jacks, the MIDI sockets, DISK and POWER" />
+
+<h3 id="outputs">The outputs</h3>
+<ul>
+<li><span class="k">MIX OUT</span> - the plugin's main output, mono on both sides.</li>
+<li><span class="k">The eight channel outputs</span> - "Out 1" to "Out 8" in your DAW, after the main output.</li>
+<li><span class="k">MET OUT</span> - "Metronome" in your DAW, with the metronome's click, which goes nowhere without a cable in it.</li>
+</ul>
+<p>Click one of those jacks to plug a cable in, and click it again to pull it out. As on the unit, a channel with a cable in leaves the mix and plays on its own output, if your DAW has that output on. If it hasn't, the channel goes nowhere. The session keeps the cables.</p>
+<p>SAMPLE INPUT is the side-chain (<a href="#sampling">Sampling</a>), and the MIDI sockets are your DAW's MIDI. The cassette, sync and SMPTE jacks and DISK aren't connected.</p>
+
+<h3 id="footswitches">The footswitch jacks</h3>
+<p>RUN/STOP, STEP/END REP and TAP/AUTO REP take footswitches on the unit. Hold the mouse button down on one and it's closed until you let go, as if you'd stepped on a footswitch. The bottom bar says which one is closed.</p>
+
+<h3 id="power">POWER</h3>
+<p>The POWER switch turns the unit off and on. Off, it's silent and keeps its memory and samples, as the battery does on the unit. On, the firmware starts again from reset and takes its own two seconds to boot, and the bottom bar says STARTING until it's done. A new instance or a session load doesn't need it, because the plugin starts on.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="bars">
+<div class="eyebrow">4</div>
+<h2>The bars</h2>
+
+<h3 id="top-bar">The top bar</h3>
+<ul>
+<li><span class="k">BETA</span> - this version is a beta, and About shows the version.</li>
+<li><span class="k">ROMs</span> - the ROM folder, the ROMs and the <a href="#artwork">artwork</a>, with their full paths, and Show, Change… and Rescan for the folder.</li>
+<li><span class="k">State</span> - see <a href="#state">State</a>.</li>
+<li><span class="k">About</span> - the version, the ROM folder and artwork in use, the <a href="/support#updates">update check</a>, and links to this guide, the site and the forum. A newer version shows as a button in the bar.</li>
+</ul>
+
+<h3 id="state">State</h3>
+<ul>
+<li><span class="k">Save to file…</span> - saves the instance, with the sliders, the knobs, the cables and the whole unit, its memory and samples included.</li>
+<li><span class="k">Load from file…</span> - loads one.</li>
+<li><span class="k">Reset…</span> - makes it a new instance, as at the <a href="#first-start">first start</a>.</li>
+</ul>
+
+<h3 id="bottom-bar">The bottom bar</h3>
+<dl class="legend">
+<div><dt>SYNC</dt><dd>OFF runs the SP-12 on its own clock, and HOST runs it from your DAW (<a href="#sync">SYNC</a>).</dd></div>
+<div><dt>REAR</dt><dd>The rear panel (<a href="#rear">The rear</a>).</dd></div>
+<div><dt>Status</dt><dd>NO ROMS, voice mode, OFF while POWER is off, or STARTING while the firmware boots. It also shows a footswitch held closed, keys held by a right-click, and what SYNC: HOST is doing.</dd></div>
+<div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
+</dl>
+</section>
+
+<!-- ===================================================================== -->
+<section id="midi">
+<div class="eyebrow">5</div>
+<h2>MIDI and your DAW</h2>
+
+<h3 id="midi-notes">MIDI notes</h3>
+<p>MIDI notes 36-59 play the 24 factory sounds as OS 2.6 maps them by default, which is how a new instance starts, and the velocity sets the level. They go into the SP-12's MIDI IN, so the operating system plays them as it would on the unit.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Note</th><th scope="col">Sound</th><th scope="col">Note</th><th scope="col">Sound</th></tr></thead>
+<tbody>
+<tr><td class="mono">36</td><td>BASS 1</td><td class="mono">48</td><td>TOM 2</td></tr>
+<tr><td class="mono">37</td><td>COWBELL</td><td class="mono">49</td><td>CLAPS 1</td></tr>
+<tr><td class="mono">38</td><td>BASS 2</td><td class="mono">50</td><td>TOM 3</td></tr>
+<tr><td class="mono">39</td><td>RIM</td><td class="mono">51</td><td>CLAPS 2</td></tr>
+<tr><td class="mono">40</td><td>SNARE 1</td><td class="mono">52</td><td>TOM 4</td></tr>
+<tr><td class="mono">41</td><td>SNARE 2</td><td class="mono">53</td><td>EL TOM 1</td></tr>
+<tr><td class="mono">42</td><td>HIHAT 1</td><td class="mono">54</td><td>RIDE 1</td></tr>
+<tr><td class="mono">43</td><td>EL SNARE 1</td><td class="mono">55</td><td>EL TOM 2</td></tr>
+<tr><td class="mono">44</td><td>HIHAT 2</td><td class="mono">56</td><td>RIDE 2</td></tr>
+<tr><td class="mono">45</td><td>EL SNARE 2</td><td class="mono">57</td><td>EL TOM 3</td></tr>
+<tr><td class="mono">46</td><td>HIHAT 3</td><td class="mono">58</td><td>CRASH</td></tr>
+<tr><td class="mono">47</td><td>TOM 1</td><td class="mono">59</td><td>EL TOM 4</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="sync">SYNC</h3>
+<p>SYNC: HOST (off by default) puts the SP-12 in its MIDI sync, SYNC 2, and runs it from your DAW's transport. If the sequencer is running when you turn it on, the SP-12 switches once it stops. SYNC: OFF puts it back on its own clock, SYNC 1.</p>
+<p>OS 2.6 can't start mid-song, so the SP-12 always starts from its top on a bar line. If the DAW starts on one (or just past one, as a DAW does when it compensates latency), it starts there, and otherwise at the next. A loop that starts on a bar line restarts it each time round.</p>
+<p>The plugin reports the firmware's 2.2 ms lag as latency, so the steps land on the grid, though the very first one after you press play comes about 5 ms late.</p>
+
+<h3 id="automation">Automation and sessions</h3>
+<p>Twelve parameters can be automated: the eight sliders, Mix Volume, Metronome Volume, Sample Gain and Sync to Host. Everything else goes by the panel or MIDI.</p>
+<p>A session saves them and the whole unit, its sequences, settings and samples included, as <a href="#state">State</a> does, and the unit carries on from there when the session opens.</p>
+<p>The hiss always runs, even with nothing playing.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="keyboard">
+<div class="eyebrow">6</div>
+<h2>Keyboard and mouse</h2>
+
+<h3 id="keys">Computer keys</h3>
+<p>Click the panel first.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Keys</th><th scope="col">Panel</th></tr></thead>
+<tbody>
+<tr><td class="mono">Z X C V B N M ,</td><td>PLAY 1-8 (Shift for a soft hit)</td></tr>
+<tr><td class="mono">0-9</td><td>The keypad (7 is NO and 9 is YES)</td></tr>
+<tr><td class="mono">Left, Right</td><td>The arrows</td></tr>
+<tr><td class="mono">Return</td><td>ENTER</td></tr>
+<tr><td class="mono">R</td><td>RECORD/EDIT</td></tr>
+<tr><td class="mono">T</td><td>TAP/REPEAT</td></tr>
+<tr><td class="mono">Space</td><td>RUN/STOP, in the standalone app only</td></tr>
+<tr><td class="mono">?</td><td>The key list</td></tr>
+<tr><td class="mono">Escape</td><td>Closes the key list and lets go of held keys</td></tr>
+</tbody>
+</table>
+</div>
+<p>Some DAWs keep letter keys for themselves.</p>
+
+<h3 id="mouse">Mouse</h3>
+<ul>
+<li><span class="k">Sliders and knobs</span> - drag up or down, or use the mouse wheel, with Shift for fine steps. A click on a slider's slot moves it there, and a double-click puts one back to its default, which for a slider is the bottom.</li>
+<li><span class="k">Pads</span> - a click is a full hit and a Shift-click a soft one.</li>
+<li><span class="k">Keys and pads</span> - stay held while the button is. A right-click holds a key until you click it again, and Escape lets go of them all.</li>
+<li><span class="k">Window</span> - drag the bottom-right corner to resize it.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.card { border: 2px solid var(--ink); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

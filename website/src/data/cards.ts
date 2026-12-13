@@ -28,6 +28,7 @@ export const cardClips: Record<string, { src: string; title: string }> = {
   'ko-mono-20': { src: '/media/ko-mono-20/bass.m4a', title: 'Bass' },
   'al-fx-quad': { src: '/media/al-fx-quad/dry.m4a', title: 'The line, dry' },
   'al-fx-quad2': { src: '/media/al-fx-quad2/dry.m4a', title: 'The line, dry' },
+  'lx-fx-v': { src: '/media/lx-fx-v/dry.m4a', title: 'The line, dry' },
   'em-drums-d': { src: '/media/em-drums-d/seg45.m4a', title: 'Segment 45' },
   'ko-digital-1': { src: '/media/ko-digital-1/piano.m4a', title: "Piano 8'" },
   'al-drums-16': { src: '/media/al-drums-16/demo-song.m4a', title: 'The demo song' },
@@ -37,6 +38,7 @@ export const cardClips: Record<string, { src: string; title: string }> = {
   'se-mono-p1': { src: '/media/se-mono-p1/phunko-basso.m4a', title: 'Phunko Basso' },
   'em-digital-p1': { src: '/media/em-digital-p1/stereo-piano.m4a', title: 'Stereo Piano' },
   'ob-poly-1000': { src: '/media/ob-poly-1000/pad.m4a', title: 'Patch 380' },
+  'em-drums-12': { src: '/media/em-drums-12/boom-bap-92.m4a', title: 'Boom bap, 92 BPM' },
 };
 
 // Released machines by group, oldest machine first.

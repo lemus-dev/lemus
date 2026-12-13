@@ -325,14 +325,14 @@ void HardwareView::timerCallback()
 {
 	// Repaint only what changed, so an open window at rest draws nothing but the LFO RATE LEDs (it
 	// drew the whole panel 30 times a second: GitHub #9). The LCD and an LED (past 1/32 of full, or
-	// its glow) on their own; the whole panel when POWER, the boot, the ROM, a jack or a parameter
-	// (a session load, the host's automation) changes.
+	// its glow) on their own; the whole panel when POWER, the boot (or the display coming on while
+	// POWER's boot runs), the ROM, a jack or a parameter (a session load, the host's automation) changes.
 	const auto lcd = m_proc.lcd();
 	float leds[Machine::kLedColumns][Machine::kLedLines]{}, lfo[2]{};
 	m_proc.ledState(leds, lfo);
-	const bool power = m_proc.powered(), booted = m_proc.booted(), rom = m_proc.romLoaded();
+	const bool power = m_proc.powered(), booted = m_proc.booted(), shown = m_proc.displayShown(), rom = m_proc.romLoaded();
 	const bool jacks = m_proc.jackOn(1) != m_shownJacks[0] || m_proc.jackOn(2) != m_shownJacks[1] || m_proc.inputOn() != m_shownJacks[2];
-	bool all = !m_shownAny || power != m_shownPower || booted != m_shownBooted || rom != m_shownRom || jacks;
+	bool all = !m_shownAny || power != m_shownPower || booted != m_shownBooted || shown != m_shownDisplay || rom != m_shownRom || jacks;
 	const auto &ps = m_proc.getParameters();
 	m_shownParams.resize(size_t(ps.size()), -1.0f);
 	for (int i = 0; i < ps.size(); ++i) {
@@ -358,6 +358,7 @@ void HardwareView::timerCallback()
 	m_shownAny = true;
 	m_shownPower = power;
 	m_shownBooted = booted;
+	m_shownDisplay = shown;
 	m_shownRom = rom;
 	m_shownJacks = {m_proc.jackOn(1), m_proc.jackOn(2), m_proc.inputOn()};
 	if (all) {
@@ -562,7 +563,7 @@ void HardwareView::drawLcd(juce::Graphics &g, const Element &e)
 	const float px = float(v["dot_pitch"][0]), py = float(v["dot_pitch"][1]);
 	const float dw = float(v["dot"][0]), dh = float(v["dot"][1]);
 	const auto offCol = colour("lcd_off"), onCol = colour("lcd_on");
-	const bool booted = m_proc.booted();
+	const bool booted = m_proc.displayShown(); // booted, or POWER's boot showing what the firmware writes
 	// The dots are whole screen pixels, so that none comes out wider or greyer than the rest at a
 	// fractional scale (125 %, 150 %, a resized window): drawn into an image at the screen's
 	// resolution and put down 1:1 (g is in millimetres here). Where same-sized dots fit with a pixel
@@ -807,7 +808,7 @@ void HardwareView::paint(juce::Graphics &g)
 		}
 		for (size_t i = 0; i < m_keys.size(); ++i)
 			drawKey(g, els[size_t(m_keys[i].element)], m_held.down(int(i)), int(i) == m_hoverKey);
-		const bool booted = m_proc.booted();
+		const bool booted = m_proc.displayShown();
 		for (const auto &l : m_leds) {
 			const float level = l.column < 0 ? m_lfoLevels[l.line] : m_ledLevels[l.column][l.line];
 			drawLed(g, els[size_t(l.element)], booted ? juce::jlimit(0.0f, 1.0f, level) : 0.0f);

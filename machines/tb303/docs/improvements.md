@@ -371,6 +371,14 @@ Waits on data:
 
 ## Tried and dropped
 
+- 2026-12-13, four ways to bring the units' further scenes back (docs/units.md), scored on each unit's
+  own scenes: the recording's own noise floor added to ours before comparing (abscan's 70 dB floor
+  already sits above it: no change); the BA662's input offset (30-250 µV, docs/model.md) as a part
+  (±200 µV moved Din Sync's 0.01-0.02 dB: its step is far smaller than the click a note starts
+  with); Q8's gain (hFE 120-500) and C10 (±10 %) in the square shaper (the RE-303's squares within
+  0.02 dB); and each note's first 25 ms left out of the long-term spectrum (hides the click and the
+  accent's sweep alike: Din Sync's fit that way took its accents at ACCENT 50-75 % 6-15 dB too
+  bright at 1-4 kHz in their first moments). None kept.
 - 2026-12-12, the accent at CUT OFF 0, ACCENT 7.5-8 (plan 17). Scored on Din Sync's ACCENT sweeps
   (A5; B5-E5, D2 and E2 as a guard), #275000's A3-A7 at his trims and VCA side, the earlier
   three-unit accent score and the A/B scan of ten scenes (private/tb303/reference/scenes/
@@ -476,6 +484,21 @@ Waits on data:
 
 ## Done
 
+- 2026-12-13, accuracy, **the units refitted: no scene bought with others.** The units' fit now adds
+  3 × the mean of how far any scene stands further from its recording than at Factory, and CUT OFF's
+  track ends on the turn are fitted parts (VR3, as ACCENT's and ENV MOD's). Long-term distance,
+  Factory → unit (closer / further by 0.5 dB): Din Sync's 4.00 → 1.84 (141 / 5; was 1.97, 133 / 10),
+  #275000's 3.81 → 1.75 (26 / 1; was 1.76), a user's 4.30 → 0.70 (23 / 0; was 0.77), the RE-303's
+  2.68 → 1.29 (21 / 0; was 1.53, 20 / 2); acidvoice.com's unchanged. Din Sync's further scenes were
+  mostly one frame: the click a note starts with, which swings 10-20 dB from note to note with where
+  the free-running VCO's cycle falls when the VCA opens, and decides a two-note scene's upper bands at
+  a low CUT OFF (docs/units.md, "What the score can't see"); its worst left is every knob 75 % with
+  ENV MOD 100 % (+1.5 dB, the whistle). `tb303render --unitfit` read FULL CUT OFF with the unit's own
+  CUT OFF track ends, which move the reading; the plugin reads it on the model's unit (potMidForTop),
+  so the tool does too now. Factory and models 1-3 bit-exact (golden-2, golden-14, golden-17);
+  plugintest, the host test and auval pass. A/B 1072-1111 re-rendered. Lesson: a measure that drops
+  what can't be matched (the onset click) can drop what must be (the accent's sweep) with it; a
+  penalty against Factory per scene kept both.
 - 2026-12-12, accuracy + ux, **SERVICE's UNIT row: five measured units on the bench.** Each unit's
   trims (TM3, TM4, TM5, FULL CUT OFF) and up to twelve hidden parts within tolerance (IC15's limit,
   R119/R120, ACCENT's and ENV MOD's tracks on the turn, C13, the MEG's peak, DECAY's pot, pin 1)

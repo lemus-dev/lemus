@@ -17,12 +17,23 @@ const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
 const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
 const thumb = { panelShot: await small(panelShot) };
 
-// E-mu's factory presets playing parts of our own (private/proteus/site/make_clips.py).
+// E-mu's factory presets playing music of our own, written by Codex
+// (private/proteus/site/codex/make_demos.py, encode_p1d.py): a new instance, one preset and one take each, no effects;
+// each normalised to a -1 dBFS peak.
 const clips = [
-  { file: 'stereo-piano', title: 'Stereo Piano', detail: 'preset 000, a ballad, our own' },
-  { file: 'hall-strings', title: 'Hall Strings', detail: 'preset 001, slow chords, our own' },
-  { file: 'rock-drums', title: 'Rock Drums 1', detail: 'preset 014, a rock beat, our own' },
-  { file: 'slap-bass', title: 'Slap/PopBass', detail: 'preset 023, a funk line, our own' },
+  { file: 'stereo-piano', title: 'Stereo Piano', detail: 'preset 000, Italian house' },
+  { file: 'hall-strings', title: 'Hall Strings', detail: 'preset 001, a sweeping ensemble' },
+  { file: 'choir', title: 'InChoirIrie', detail: 'preset 002, a slow choir' },
+  { file: 'big-city-brass', title: 'BigCityBrass', detail: 'preset 003, TV-theme horns' },
+  { file: 'acoustic-guitar', title: 'Acoustic Gtr', detail: 'preset 005, picked guitar' },
+  { file: 'modern-guitar', title: 'Modern Gtr', detail: 'preset 006, jangle pop' },
+  { file: 'minimoog-bass', title: 'MiniMoogBass', detail: 'preset 008, bleep and bass' },
+  { file: 'phantazia', title: 'Phantazia', detail: 'preset 010, bells over a pad' },
+  { file: 'rock-drums', title: 'Rock Drums 1', detail: 'preset 014, a new jack swing break' },
+  { file: 'heaven', title: 'Heaven', detail: 'preset 016, a ballad' },
+  { file: 'slap-bass', title: 'Slap/PopBass', detail: 'preset 023, early-90s funk' },
+  { file: 'string-orch', title: 'String Orch.', detail: 'preset 033, a film waltz' },
+  { file: 'expressive-guitar', title: 'XprsivEl.Gtr', detail: 'preset 054, acid jazz' },
 ];
 ---
 <Base title="em-digital-p1 · Lemus" description="em-digital-p1 emulates the E-mu Proteus/1 XR: its own v2.30 firmware on an emulated 68000, the sample player from MAME's model of the chip, and the DACs and output filters from the schematic. Free for macOS, Windows and Linux." current="em-digital-p1">
@@ -41,7 +52,7 @@ const clips = [
 <div class="col sec">
 <h2 class="h2 tap">Hear it</h2>
 <Player plugin="em-digital-p1" tracks={clips.map((c) => ({ src: `/media/em-digital-p1/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
-<p class="note">These are E-mu's factory presets playing parts we wrote. It's em-digital-p1 alone, a new instance and one take each, with no effects.</p>
+<p class="note">These are 13 of E-mu's factory presets playing music of our own. It's em-digital-p1 alone, a new instance and one take each, with no effects.</p>
 </div>
 </section>
 

@@ -14,6 +14,8 @@ hit two or more machines is in `common_gotchas.md`, with how to check for it.
   pr-dist-r).
 - The bar, keys, key list, tooltips and status wording come from `host/PanelFrame.h`, never a
   machine's own copy; the README's "Machine panels" describes them (the 303, 808 and 909 drifted).
+- Always ask before introducing a new type of button on the machine in the bar (bb-exciter-362's
+  LEVEL, 2026-12-12).
 - No button for what the unit can't do: no memory clear, factory trim or pattern reload. The way
   back is the State pop-up's Reset (the 303, 808, 909).
 - Space is the run key in the standalone app only; in a DAW it is the DAW's transport (ro-mono-303).
