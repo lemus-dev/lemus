@@ -70,11 +70,12 @@ Matrix-1000 of mBGFXwXAOKQ unless it says otherwise.
 
 ## Budget
 
-- **CPU:** `matrix1000bench`'s chord6 under 18 % of a core at 48 kHz. Last measured: 15.3 %
-  (2026-12-12, after the sleep fix; idle 6.1 %, busy 16.6 %, on a machine busy with other builds).
-- **Check set baseline:** 2026-12-12, golden renders `build/matrix1000-golden-8` (the warm-up cache r2, calibrated on today's model; golden-7 R732 on the old cache); service checks 3/3
-  (calibration passes, DAC zero, tuning C2-C7 within 0.3 cents); SPICE suite 6/6; corners 38/38 (no
-  retried solve); host test and plugintest pass; auval passes.
+- **CPU:** `matrix1000bench`'s chord6 under 10 % of a core at 48 kHz. Last measured: 9.0 %
+  (2026-12-13, the analog side at 2x; idle 2.5 %, busy 7.3 %, resonant 11.5 %).
+- **Check set baseline:** 2026-12-13, golden renders `build/matrix1000-golden-9` (the analog side at 2x,
+  calibrated by the firmware at 2x, warm-up cache r3); service checks 3/3 (calibration passes, DAC
+  zero, tuning C2-C7 within 0.12 cents); SPICE suite 6/6; corners 38/38 (no retried solve); host test
+  and plugintest pass; paced deadline at 128 and 1024 none over (worst 17.9 % and 37.7 %); auval passes.
 
 ## Plan, in order
 
@@ -111,6 +112,24 @@ the filter's scale is in question.
 ## Declined
 
 ## Done
+
+- 2026-12-13, CPU (0.1.1): the analog side at 2x the host rate instead of 4x. Asked after a crackle
+  report on a 2014 i7 (chords, buffer 256): the cost was steady, not spiky (six CEM3396 solves at
+  4x), so the lever was the rate. Instructions over the bench set -38 % (66.2 -> 40.8 G); chord6 15.3
+  -> 9.0 % of a core at 48 kHz. Plain 2x (-46 %) failed three ways, each fixed: the firmware's wave
+  calibration failed on every voice (BAD WAVE: it trims to 8 cycles, 4 us, against comparator edges
+  timed to the sample, 10.4 us; now the LM311's edge falls at the crossing's instant inside the
+  sample, linear between samples, handed on one sample late); a filter self-oscillating near the top
+  whistled 2.4 semitones flat and 3-6 dB loud (16.0 vs 18.4 kHz at 8x: the cells' saturation near
+  Nyquist, out of the tan prewarp's reach; now the filter steps in halves above 8 kHz cutoff, its
+  input interpolated: within 1 cent of 4x); the B-spline edges' sinc^4 droop at 96 kHz (-1.4 dB at
+  15 kHz, -2.5 at 20; now [-a, 1+2a, -a], a = 0.225, on each converter's sum, osc B's noise left
+  alone: within 0.25 dB of an 8x render to 18 kHz). Against an 8x render: note, chord6, automation
+  within 0.25 dB per band to 18 kHz (-0.4 at 20-24 kHz; 4x -0.3); dark patches' top two octaves, 66-92
+  dB under the total, up to 4 dB lower (4x 1.3). abscan over the ten ROM scenes: within 0.5 dB of 4x
+  in every one, no band worse by > 3 dB. Warm-up cache r2 -> r3 (the calibration tables move a few
+  counts at 2x). The SPICE suite's DAC deck still had R732 at 2.4k (since a8d42c9c): now 2.49k, 6/6.
+  A/B (4x vs 2x, same MIDI): private/matrix1000/reference/scenes/cpu-2x, approved. Golden-9.
 
 - 2026-12-12, release checks (`common_gotchas.md`): MIDI IN's queue and the tune pulse's edges were
   `std::deque`s, which allocate on the audio thread every 4 KB passing through (the Xpander's board,

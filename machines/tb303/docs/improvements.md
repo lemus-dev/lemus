@@ -351,9 +351,28 @@ No paid sets, and no real unit here to measure.
     ~0.6, ~0.7, ~0.95 V and not at all (Known inaccuracies); the plugin ships at the fitted 1.09 V.
     Which unit the default follows is open. (A SERVICE row reaching each was declined, 2026-12-12;
     SERVICE's UNIT row brings each measured unit's limit with the rest of it, docs/units.md.)
+22. **Accented notes open the VCA early** (accuracy): ACCENT and GATE come from the CPU together
+    (the firmware strobes the accent latch and raises GATE within 40 µs, tools/tb303seq); the MEG
+    fires on the gate edge at once, so the accent current reaches I_ABC ~5 ms before GATE_INT opens
+    the VEG. Ours lets most of it through: before GATE_INT, Din Sync's accented notes at ACCENT 50,
+    75 and 100 % stand -12, -9 and -7 dB under the note's body, and start 4.6 ms before its plain
+    ones. SPICE with data-sheet parts lets 10-20 µA through at half ACCENT (`env.cir`), so the
+    schematic as read does it too. Din Sync's unit doesn't (-61 to -66 dB, its floor; accented and
+    plain notes start together), nor do acidvoice.com's or the RE-303's; #275000's starts its
+    accented notes 2.3 ms early and a user's 1.3 ms (2026-12-13, the recordings' onsets against
+    each note's place). How much of the accent current Q31's base-collector junction takes into
+    C42 (Q32 holding it near 0.05 V then) rests very steeply on pin 1's voltage against C42's;
+    the shift that gives plain notes the real attack (pin 1 80 mV low) lets the accent through.
+    The mechanism that holds it back on most units while plain notes open fast isn't found: the
+    real unit's pin 1, Q31's reverse gain, C42 at the gate.
+23. **The note-start click is weak** (accuracy): each note played at its recording's VCO phase
+    (docs/units.md), Din Sync's plain notes at CUT OFF 0-25 % come out 2-8 dB weak at 0.5-1 kHz
+    (c025, every other knob 0: the long-term spectrum 0.4 dB from the recording at the render's
+    own phases, 2.9 at the recording's). Ours opens the VCA more softly than the unit. Pin 1 lower
+    speeds it (the units' fits went 20 mV lower) but lets more accent through early (22): the two
+    want one mechanism.
 
-Release blocker: one unit on SERVICE's UNIT row is named after its owner, for testing; rename it
-before release (decided 2026-12-12). Sleep, the model version, artwork places and the plugin name
+The UNIT row's unit named after its owner for testing is renamed (KT's, ab0327ef). Sleep, the model version, artwork places and the plugin name
 are in, and the ship gate's checks (`tools/service/check.py`, `tb303bench time`) exist. Any item above that changes
 the sound bumps `kModelVersion` first.
 
@@ -484,6 +503,22 @@ Waits on data:
 
 ## Done
 
+- 2026-12-13, tooling and accuracy, **each note at its recording's VCO phase.** `tb303render` takes a
+  note's `phase` (where the free-running VCO's cycle stands shortly before it, through
+  `Voice::setVcoPhase`, a tools-only hook) and `shift` (ms); `phases.py` (private/tb303/reference/
+  units/tools) reads both off each recorded note (docs/units.md), and unitscan plays them. The
+  phase is plain to see (best match 0.86-0.99, worst -0.6). Factory → unit with the phases: Din
+  Sync's 3.75 → 1.63 (unchanged parts), #275000's 3.84 → 1.61 (30 closer, none further; refitted:
+  ACCENT's track from 1 %, ENV MOD's from 6.5 %, 9 % less accent current), a user's 4.20 → 0.43
+  (refitted: RESONANCE's track from 8 %, its stop 96 %, 10 % more accent current, C62 4 % over),
+  the RE-303's 2.72 → 1.11 (28 closer; refitted: RESONANCE's track 9-84 %, ENV MOD's from 17 %).
+  The three are closer at the render's own phases too, and on the A/B sets through the plugin
+  (1.85 → 1.79, 0.75 → 0.70, 1.07 → 1.06 dB). Din Sync's refit was not kept (closer only at the
+  recordings' phases). Two faults showed: the note-start click is weak (23), and accented notes open
+  the VCA ~5 ms early on ours, not on three of the five units (22). Factory and models 1-3
+  bit-exact; plugintest, the host test and auval pass. Lesson: left free, a note's timing bends to
+  fit its waveform (6 ms on accented notes): take the timing from the onsets, the phase from the
+  waveform.
 - 2026-12-13, accuracy, **more parts in the units' fit.** Nine candidates screened one step either way
   on four units (private/tb303/reference/units/tools/screen.py): RESONANCE's track ends (VR4), VR4-B,
   R72 and C62 helped; ENV MOD's and DECAY's laws, Q21's gain and the top-of-range loss

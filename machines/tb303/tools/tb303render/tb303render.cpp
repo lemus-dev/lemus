@@ -16,6 +16,14 @@
 // "accent", "slide", optional "vel"; "params" are pot positions 0-1. Notes go through the
 // same MidiDriver as the plugin (velocity >= 100 accents, overlapping notes slide), with the
 // slid note held until the next one starts, exactly as the Roland harness sends them.
+//
+// A note's "phase" (0-1, or --phase for every note without one) sets where the free-running VCO's
+// cycle stands shortly before the note starts (Voice::setVcoPhase), so a render can meet a recording's
+// note at the same point of the cycle: the click a note starts with depends on it, and on the unit it
+// is chance. It is set up to 20 ms before the note, halfway into the gap after the note before, so
+// the filter has settled by the time the VCA opens; a note slid into, or one touching the note before
+// it (a gap under 2 ms), is left as it comes. A note's "shift" (ms) moves it, and its phase, by that much:
+// a recorded note's own timing.
 #include "tb303/core/midi.h"
 #include "tb303/core/units.h"
 #include "tb303/core/voice.h"
@@ -53,7 +61,10 @@ struct Event {
 	int order; // at equal times: note-ons of later notes before note-offs (as Onyx sends them)
 	bool on;
 	int note, velocity;
+	double phase = -1; // >= 0: not a note but the VCO's phase set here (Voice::setVcoPhase)
 };
+
+double g_phase = -1; // --phase: every note's, where the spec gives none
 
 tb303::Calibration g_cal; // --cal NAME=VALUE overrides
 
@@ -94,8 +105,25 @@ bool render(const juce::var &spec, const juce::File &outDir, double rate)
 			end = std::max(end, double(notes[i + 1]["line"]));
 		const int vel = n.hasProperty("vel") ? int(n["vel"]) : bool(n.getProperty("accent", false)) ? 127 : 64;
 		const int note = parseNote(n["note"].toString());
-		events.push_back({start * lineSec, -int(i), true, note, vel});
-		events.push_back({end * lineSec, 1 << 20, false, note, 0});
+		const double shift = double(n.getProperty("shift", 0.0)) / 1000;
+		events.push_back({start * lineSec + shift, -int(i), true, note, vel});
+		events.push_back({end * lineSec + shift, 1 << 20, false, note, 0});
+		const double phase = n.hasProperty("phase") ? double(n["phase"]) : g_phase;
+		if (phase >= 0) {
+			bool legato = false;
+			double gap = 1e9;
+			if (i > 0) {
+				const auto &p = notes[i - 1];
+				const double pEnd = double(p["line"]) + double(p.getProperty("len", 1.0));
+				legato = bool(p.getProperty("slide", false)) || pEnd > start;
+				gap = (start - pEnd) * lineSec;
+			}
+			if (!legato && gap >= 0.002) {
+				Event e{start * lineSec + shift - std::min(0.02, gap / 2), -(1 << 20), false, -1, 0};
+				e.phase = phase;
+				events.push_back(e);
+			}
+		}
 		lastLine = std::max(lastLine, end);
 	}
 	std::stable_sort(events.begin(), events.end(), [](const Event &a, const Event &b) {
@@ -117,6 +145,10 @@ bool render(const juce::var &spec, const juce::File &outDir, double rate)
 	while (pos < total) {
 		while (next < events.size() && int(events[next].time * rate) <= pos) {
 			const auto &e = events[next++];
+			if (e.phase >= 0) {
+				voice.setVcoPhase(e.phase);
+				continue;
+			}
 			if (e.on)
 				midi.noteOn(e.note, e.velocity);
 			else
@@ -175,6 +207,8 @@ int main(int argc, char **argv)
 			overrides.add(argv[++i]); // e.g. --cal q21Beta=600 --cal vcfRingHz=400
 		else if (a == "--top" && i + 1 < argc)
 			topHz = juce::String(argv[++i]).getDoubleValue(); // the plugin's FULL CUT OFF: sets cutoffTaperMid
+		else if (a == "--phase" && i + 1 < argc)
+			g_phase = juce::String(argv[++i]).getDoubleValue();
 		else if (a == "--fullcutoff")
 			printTop = true;
 		else

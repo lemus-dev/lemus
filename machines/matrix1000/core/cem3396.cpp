@@ -21,6 +21,16 @@ double warp(double w, double T)
 
 double frac(double x) { return std::clamp(x, 1e-9, 1.0); }
 
+// Above this cutoff the filter steps in two halves a sample: at 2x a self-oscillating filter near the
+// top otherwise whistles flat and loud (18.4 kHz at 8x came out at 16.0 kHz, 3-6 dB up: the cells'
+// saturation near Nyquist, which the prewarp can't reach); in halves it's within 1 cent of 4x.
+constexpr double kSplitW = 2 * kPi * 8000.0;
+
+// The converters' edges are B-spline steps (blep.h), whose sinc^4 droop at 96 kHz is -1.4 dB at
+// 15 kHz and -2.5 dB at 20 kHz; [-a, 1 + 2a, -a] on each converter's sum lifts it back (within
+// 0.25 dB of an 8x render up to 18 kHz). One sample late, as the B-splines already are.
+constexpr double kEmphasis = 0.225;
+
 } // namespace
 
 // ---------------------------------------------------------------------------------------------
@@ -132,6 +142,9 @@ void Cem3396::reset()
     m_out = 0;
     m_cap = 0;
     m_coasting = false;
+    m_uPrev = 0;
+    m_ea = {};
+    m_eb = {};
 }
 
 double Cem3396::mixer(const Pins& pins, const double* resetsA, int nA, double holdA, const double* resetsB, int nB, double holdB,
@@ -161,8 +174,19 @@ double Cem3396::mixer(const Pins& pins, const double* resetsA, int nA, double ho
         onA = true, onB = false;
     // Each converter's sum: the sloped wave and the pulse, which sits high (one unit at GAIN SET) while
     // the comparator is low: 2.6 V of DC at 0 % width, 0 V at 100 % (DS p. 10).
-    const double a = (onA ? 1.0 : kLeak) * sA + (1.0 - pA);
-    const double b = (onB ? 1.0 : kLeak) * sB + (1.0 - pB);
+    double a = (onA ? 1.0 : kLeak) * sA + (1.0 - pA);
+    double b = (onB ? 1.0 : kLeak) * sB + (1.0 - pB);
+    // Each sum lifted against the edges' droop (kEmphasis); osc B held at the noise isn't made of edges.
+    auto emphasise = [](std::array<double, 2>& h, double x) {
+        const double y = (1 + 2 * kEmphasis) * h[0] - kEmphasis * (x + h[1]);
+        h[1] = h[0];
+        h[0] = x;
+        return y;
+    };
+    a = emphasise(m_ea, a);
+    const double bLifted = emphasise(m_eb, b);
+    if (std::isnan(noiseB))
+        b = bLifted;
     // The mixer pair.
     const double gA = 1.0 / (1.0 + std::exp(-(pins.balance - p.balOffset) / p.balScale));
     return gA * a + (1.0 - gA) * b;
@@ -177,6 +201,7 @@ void Cem3396::coast(const Pins& pins, const double* resetsA, int nA, double hold
     // GAIN SET's DC: the filter's loop has unity gain at DC (y4 = u), its noise averages out.
     const double dc = p.unitVolts * mix + p.freqFeed * pins.freq + p.resFeed * pins.res;
     m_cap += (dc - m_cap) * m_capK;
+    m_uPrev = p.cellScale * dc;
     m_coasting = true;
 }
 
@@ -237,6 +262,12 @@ double Cem3396::vcaGain(const Pins& pins) const
 
 void Cem3396::filter(double u, double freq, double res)
 {
+    solve(u, freq, res);
+    m_uPrev = u; // the halves' input runs from here to the next sample's (kSplitW)
+}
+
+void Cem3396::solve(double u, double freq, double res)
+{
     const auto& p = params;
     const double T = 1.0 / m_rate;
     // Resonance: the loop's gain k from the CV, oscillation at k = 4 (four equal poles).
@@ -249,11 +280,20 @@ void Cem3396::filter(double u, double freq, double res)
         // Cells 1-3 share their capacitor value, so their gain (CPU round 1: one tan for three).
         m_wv[0] = m_wv[1] = m_wv[2] = warp(m_w0 * p.cRef / 33e-9, T);
         m_wv[3] = warp(m_w0 * p.cRef / (470e-12 * 70), T);
+        m_split = m_w0 > kSplitW;
+        if (m_split)
+        {
+            m_wv2[0] = m_wv2[1] = m_wv2[2] = warp(m_w0 * p.cRef / 33e-9, T / 2);
+            m_wv2[3] = warp(m_w0 * p.cRef / (470e-12 * 70), T / 2);
+        }
     }
     ++m_stats.solves;
-    if (step(u, k, m_wv.data(), false) > 0)
-        return;
-    ++m_stats.retried;
+    if (!m_split)
+    {
+        if (step(u, k, m_wv.data(), false) > 0)
+            return;
+        ++m_stats.retried;
+    }
     const auto s0 = m_s, m0 = m_m;
     int done = 0;
     for (int parts = 2; parts <= kMaxParts && done <= 0; parts *= 2)
@@ -262,12 +302,17 @@ void Cem3396::filter(double u, double freq, double res)
         m_m = m0;
         const double t = T / parts;
         double wv[4];
-        wv[0] = wv[1] = wv[2] = warp(m_w0 * p.cRef / 33e-9, t);
-        wv[3] = warp(m_w0 * p.cRef / (470e-12 * 70), t);
+        if (parts == 2 && m_split)
+            std::copy(m_wv2.begin(), m_wv2.end(), wv);
+        else
+        {
+            wv[0] = wv[1] = wv[2] = warp(m_w0 * p.cRef / 33e-9, t);
+            wv[3] = warp(m_w0 * p.cRef / (470e-12 * 70), t);
+        }
         const bool last = parts == kMaxParts;
         done = 1;
         for (int n = 0; n < parts && (done > 0 || (last && done == 0)); ++n)
-            done = std::min(done, step(u, k, wv, last));
+            done = std::min(done, step(m_split ? m_uPrev + (u - m_uPrev) * (n + 1) / parts : u, k, wv, last));
     }
     if (done > 0)
         return;

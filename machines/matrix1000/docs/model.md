@@ -2,7 +2,7 @@
 
 `core/` (no JUCE): `board` (the 68B09 and its I/O), `machine` (timers, DAC, S&H, latches, voices,
 noise, output), `cem3396` (the chip), `warm` (a new unit's calibration, the boot). Rates: the CPU at
-E (2 MHz), interleaved with the analog side at 4x the host rate one sample at a time; the DCO timers
+E (2 MHz), interleaved with the analog side at 2x the host rate (4x up to 0.1.0) one sample at a time; the DCO timers
 clocked at their own E cycles; decimated by two half-band stages.
 
 ## Values and their sources

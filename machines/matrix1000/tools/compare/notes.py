@@ -32,7 +32,7 @@ SCENES = "--scenes" in sys.argv
 FIT_HISTORY = "--fit-history" in sys.argv
 # --patch N: that clip alone.
 ONLY = int(sys.argv[sys.argv.index("--patch") + 1]) if "--patch" in sys.argv else None
-CACHE = os.path.expanduser("~/Library/Application Support/Lemus/matrix1000/factory-r2.ram")  # core/warm.h kFactoryFile
+CACHE = os.path.expanduser("~/Library/Application Support/Lemus/matrix1000/factory-r3.ram")  # core/warm.h kFactoryFile
 # basic-pitch's own venv (Python 3.11, basic-pitch[onnx]): BASIC_PITCH_PYTHON, else the scratch one.
 BP = os.environ.get("BASIC_PITCH_PYTHON", "python3")
 TRANSCRIBE = os.path.join(PRIVATE, "reference", "tools", "transcribe.py")

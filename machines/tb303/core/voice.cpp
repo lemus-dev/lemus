@@ -1194,6 +1194,13 @@ void Voice::reset()
 	m_needsReset = false;
 }
 
+void Voice::setVcoPhase(double p)
+{
+	auto &v = *m_impl;
+	v.phase = p - std::floor(p);
+	v.sawHeld = Impl::kSawTop - (Impl::kSawTop - Impl::kSawBottom) * v.phase;
+}
+
 void Voice::setLines(const CpuLines &lines, unsigned triggers)
 {
 	if (triggers != m_triggers && lines.gate && m_lines.gate && !lines.slide)

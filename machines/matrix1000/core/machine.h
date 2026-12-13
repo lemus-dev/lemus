@@ -3,7 +3,7 @@
 // U710), the S&H cells (per voice U102/U103 into 33 nF, 1M, 6.8 nF; the global BAL/RES cells of
 // U701/U702), the voice latches (L1-L3), the six CEM3396s (cem3396.h), the noise generator, the
 // summer and mute (U2:A, U3), the tune comparator (U2:B, U4) and the output (VR1, U1). The analog side
-// runs at 4x the host rate; the CPU at its 2 MHz E clock, one analog sample at a time.
+// runs at 2x the host rate; the CPU at its 2 MHz E clock, one analog sample at a time.
 #pragma once
 
 #include "board.h"
@@ -159,9 +159,9 @@ private:
     std::array<Voice, kVoices> m_voices;
     std::array<CvCell, 16> m_global; // U701 X0-X7 (BAL1-4, BAL5, BAL6, RES1, RES2), U702 X0-X3 (RES3-RES6)
 
-    double m_hostRate = 48000, m_rate = 192000;
+    double m_hostRate = 48000, m_rate = 96000;
     bool m_prepared = false;
-    int m_sleepSamples = 19200;
+    int m_sleepSamples = 9600;
     double m_cyclesPerSample = 0;
     double m_cycle = 0;
 
@@ -184,7 +184,7 @@ private:
 
     // Output: U2:A (R4 10K // C6 470 pF), the tune path (U2:B, C7/R6/R7, C6' into U4).
     double m_sum = 0, m_sumLpK = 0;
-    double m_tuneAmp = 0, m_tuneLpK = 0, m_tuneHp = 0, m_tuneHpK = 0, m_tuneIn = 0, m_tuneInK = 0;
+    double m_tuneAmp = 0, m_tuneLpK = 0, m_tuneHp = 0, m_tuneHpK = 0, m_tuneIn = 0, m_tuneInPrev = 0, m_tuneInK = 0;
     bool m_tune = false;
     double m_volume = 0.8;
     double m_outHp = 0, m_outHpK = 0;

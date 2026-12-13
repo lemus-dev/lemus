@@ -46,7 +46,7 @@ Beta. Checked: the firmware's calibration passes on the model; tuning C2-C7 with
 counters' rounding); the SPICE suite (DAC, WAVE network, S&H, filter, converter); the controls'
 extremes with no unconverged solve. Against one real unit's recordings (ten ROM patches), harmonics
 2-8 within 3.3 dB in the median over all patches, single patches up to 20 dB apart
-(`docs/improvements.md`). CPU: a six-note chord about 15 % of a core at 48 kHz.
+(`docs/improvements.md`). CPU: a six-note chord about 9 % of a core at 48 kHz.
 
 Level: patch 000's chord C4 E4 G4 C5 at velocity 100 at about -18 dBFS RMS over its first second,
 peaks about -8 dBFS (Lemus's standard); the unit's levels between patches are kept, so the loudest

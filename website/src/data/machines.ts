@@ -878,8 +878,8 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'matrix-1000 matrix 1000 oberheim matrix-6 matrix 6 poly polyphonic analog six voice module rack 1u cem3396 dco 1000 patches 6809 1988',
     nav: true,
-    release: { version: '0.1.0', tag: 'ob-poly-1000-v0.1.0', stage: 'beta', mac: 'ob-poly-1000-0.1.0-mac.pkg', windows: 'ob-poly-1000-0.1.0-windows.zip', linux: 'ob-poly-1000-0.1.0-linux.tar.gz' },
-    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
+    release: { version: '0.1.1', tag: 'ob-poly-1000-v0.1.1', stage: 'beta', mac: 'ob-poly-1000-0.1.1-mac.pkg', windows: 'ob-poly-1000-0.1.1-windows.zip', linux: 'ob-poly-1000-0.1.1-linux.tar.gz' },
+    changes: [{ version: '0.1.1', notes: ['It uses about 40 % less CPU, so chords crackle far less on older computers.', 'The voices run at twice the sample rate now, not four times, and sound the same.'] }, { version: '0.1.0', notes: ['The first release, a beta.'] }],
   },
   {
     slug: 'em-drums-12',

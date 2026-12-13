@@ -61,7 +61,10 @@ void Machine::prepare(double hostRate)
         return;
     m_prepared = true;
     m_hostRate = hostRate;
-    const int os = 4;
+    // The analog side at 2x the host rate (4x up to 0.1.0; improvements.md, 2026-12-13): the
+    // converters band-limit each edge (blep.h), the filter steps in halves near the top (cem3396.cpp)
+    // and the tune comparator's edges fall inside the sample (run()).
+    constexpr int os = 2;
     m_rate = hostRate * os;
     m_cyclesPerSample = kCpuHz / m_rate;
     for (size_t i = 0; i < m_voices.size(); ++i)
@@ -90,7 +93,7 @@ void Machine::prepare(double hostRate)
     m_tuneInK = onePole(1 / (2 * kPi * 10e3 * 1e-9), m_rate);     // R6 into C6
     m_outHpK = onePole(1 / (2 * kPi * 10e3 * 4.7e-6), m_rate);    // C4 into a 10K load
     m_sleepSamples = int(0.1 * m_rate);
-    m_dec.setStages(2);
+    m_dec.setStages(1);
     m_buf.assign(size_t(os), 0);
 }
 
@@ -121,7 +124,7 @@ void Machine::powerOn()
     m_selGroup = -1;
     m_l1 = m_l2 = 0;
     m_l3 = 0x3f;
-    m_sum = m_tuneAmp = m_tuneHp = m_tuneIn = m_outHp = 0;
+    m_sum = m_tuneAmp = m_tuneHp = m_tuneIn = m_tuneInPrev = m_outHp = 0;
     m_tune = false;
     m_dec.reset();
 }
@@ -520,8 +523,15 @@ void Machine::run(float* out, int n)
             if (tune != m_tune)
             {
                 m_tune = tune;
-                m_board.setTunePulse(to, tune);
+                // The LM311 is continuous: its edge at the crossing's instant inside the sample (linear
+                // between the two samples), handed on one sample late so the board hasn't passed it. At
+                // the sample's own time (10.4 us at 2x of 48 kHz) the firmware's wave calibration, which
+                // trims to 8 cycles (4 us), failed on every voice (BAD WAVE).
+                const double d = m_tuneIn - m_tuneInPrev;
+                const double f = d != 0 ? std::clamp((kTuneOffset - m_tuneInPrev) / d, 0.0, 1.0) : 1.0;
+                m_board.setTunePulse(uint64_t(c0 + m_cyclesPerSample * (1 + f)), tune);
             }
+            m_tuneInPrev = m_tuneIn;
             double vol = softClip(m_sum * taper, kRail);
             m_outHp += (vol - m_outHp) * m_outHpK;
             if (current == 0 && std::fabs(m_sum) < 1e-9 && std::fabs(vol - m_outHp) < 1e-9 && std::fabs(m_outHp) < 1e-9)

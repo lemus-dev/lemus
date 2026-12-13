@@ -72,7 +72,7 @@ def dac():
         i = 4.0 * VREF / 10e3 * code / 4096
         deck = f"""DAC chain
 Iin 0 n707 DC {i:.9e}
-R732 n707 o707 2.4k
+R732 n707 o707 2.49k
 E707 o707 0 0 n707 1e7
 R722 o707 n706 10k
 R723 n706 ang 11.8k

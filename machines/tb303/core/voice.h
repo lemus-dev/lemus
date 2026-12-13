@@ -196,6 +196,11 @@ public:
 	// WAVEFORM switch's common (the saw at Q28's source, or the square), tp6 the VCF output (AC).
 	void render(float *out, int n, float *s1 = nullptr, float *tp6 = nullptr);
 
+	// For the tools only (tb303render's per-note "phase"): moves the free-running VCO to p (0-1 through
+	// its falling ramp) at once. The plugin never calls it: on the unit where the cycle stands when a
+	// note starts is chance.
+	void setVcoPhase(double p);
+
 	double internalRate() const { return m_rate; }
 	double latencySamples() const;
 

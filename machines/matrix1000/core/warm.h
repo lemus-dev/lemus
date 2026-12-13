@@ -16,8 +16,9 @@ namespace matrix1000 {
 // whenever the analog model changes what the calibration stores, so an old one isn't reused.
 // r2 (2026-12-12): calibrated on the model with R732 at 2.49k and the sleep fix; r1 holds an older
 // model's calibration tables, so a unit that kept it would play with them.
-inline constexpr const char* kFactoryFile = "factory-r2.ram";
-inline constexpr const char* kFactoryPatchesFile = "factory-r2-patches.ram"; // with banks 0-1 loaded
+// r3 (2026-12-13, 0.1.1): calibrated with the analog side at 2x (the tables move a few counts).
+inline constexpr const char* kFactoryFile = "factory-r3.ram";
+inline constexpr const char* kFactoryPatchesFile = "factory-r3-patches.ram"; // with banks 0-1 loaded
 
 struct WarmUp
 {

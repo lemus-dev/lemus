@@ -173,11 +173,16 @@ private:
     double mixer(const Pins& pins, const double* resetsA, int nA, double holdA, const double* resetsB, int nB, double holdB,
                  double noiseB, double& sA);
 
-    double m_rate = 192000;
+    double m_rate = 96000;
     Converter m_a, m_b;
     double m_wFreq = std::numeric_limits<double>::quiet_NaN();
     double m_w0 = 0;
     std::array<double, 4> m_wv {};
+    std::array<double, 4> m_wv2 {}; // the halves' gains, above kSplitW (cem3396.cpp)
+    bool m_split = false;
+    double m_uPrev = 0;              // the filter's last input
+    std::array<double, 2> m_ea {}, m_eb {}; // the converters' sums' last two samples (kEmphasis)
+    void solve(double u, double freq, double res);
     std::array<double, 4> m_s {}, m_y {};
     std::array<double, 4> m_m {1, 1, 1, 1};
     double m_out = 0;   // GAIN SET (volts)
