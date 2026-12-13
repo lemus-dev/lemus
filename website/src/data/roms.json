@@ -1110,6 +1110,25 @@
           "label": "Pro-One (rear)"
         }
       ]
+    },
+    "bb-exciter-362": {
+      "machine": "bbe362",
+      "roms": [],
+      "artwork": "bbe362.svg",
+      "places": [
+        {
+          "id": "model",
+          "label": "Model legend (left cap)"
+        },
+        {
+          "id": "process",
+          "label": "Process legend over the controls"
+        },
+        {
+          "id": "maker",
+          "label": "Logo (right cap)"
+        }
+      ]
     }
   }
 }

@@ -1,0 +1,151 @@
+---
+import { getImage } from 'astro:assets';
+import Base from '../layouts/Base.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
+import { bySlug } from '../data/machines';
+import panelShot from '../assets/bb-exciter-362/panel.webp';
+
+const m = bySlug('bb-exciter-362');
+const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
+
+const clips = [
+  { file: 'dry', title: 'The loop, dry', detail: 'No 362' },
+  { file: 'noon', title: 'Both at noon', detail: 'LO CONTOUR 5, PROCESS 5' },
+  { file: 'process-max', title: 'PROCESS up', detail: 'LO CONTOUR 1, PROCESS 9' },
+  { file: 'lo-max', title: 'LO CONTOUR up', detail: 'LO CONTOUR 9, PROCESS 1' },
+  { file: 'both-7', title: 'Both at 7', detail: 'LO CONTOUR 7, PROCESS 7' },
+];
+---
+<Base title="bb-exciter-362 · Lemus" description="bb-exciter-362 emulates the BBE 362 Sonic Maximizer from its 1993 schematic and the XR-1071 chip's data sheet, checked against the unit's calibration procedure and recordings of a real 362. Free for macOS, Windows and Linux." current="bb-exciter-362">
+<PluginTop machine={m}>
+<Fragment slot="data">
+<div><dt class="lbl">Unit</dt><dd>The original 362, schematic Rev A (1993)</dd></div>
+<div><dt class="lbl">Controls</dt><dd>LO CONTOUR, PROCESS, FUNCTION, POWER and the CLIP LEDs; INPUT in the bar</dd></div>
+<div><dt class="lbl">Channels</dt><dd>Mono or stereo, the unit's channels A and B</dd></div>
+<div><dt class="lbl">INPUT</dt><dd>A gain in front of the unit, −12 to +24 dB. At 0 dB, 0 dBFS is +8 dBu at its jacks, so the 362's −10 dBu level comes in at −18 dBFS.</dd></div>
+<div><dt class="lbl">CPU</dt><dd>0.38 % of one core at most for a stereo pair at 48 kHz. Apple M5 Max. On silent input it sleeps.</dd></div>
+</Fragment>
+</PluginTop>
+
+<Panel src={panel.src} alt="bb-exciter-362: the 362's 1U front, blue end caps, the CLIP LEDs either side of LO CONTOUR and PROCESS, FUNCTION with its LED, POWER, the brand marks' places left blank, and the bar with INPUT" width={1255} height={154} caption={"The 362's front. INPUT on the plugin's bar sets the level going into the unit."} />
+
+<section id="hear" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="bb-exciter-362" tracks={clips.map((c) => ({ src: `/media/bb-exciter-362/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
+<p class="note">The clips are our own TR-909 beat and TB-303 line (ro-drums-909 and ro-mono-303), dry and then through bb-exciter-362 at the knob settings given, with INPUT at 0 dB. The knobs read in the panel's nine dots, MIN 1 to MAX 9. Each clip peaks at the same level, so the louder settings don't win on loudness.</p>
+</div>
+</section>
+
+<section id="made" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">We built it from BBE's 1993 schematic and the data sheet of its chip, the Exar XR-1071. Then we checked it against the 362's own calibration procedure and a video of a real 362 switched in and out.</p>
+
+<div class="numbers">
+<div class="measure">
+<div class="figure">
+<div class="big">9 of 9</div>
+<div class="what">checks of the 362's calibration procedure pass</div>
+<div class="dim small">The six level checks come out within 0.38 dB of the procedure's figures (it allows 0.5), and the hiss within 0.2 dB of the data sheet's.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">0.81 dB</div>
+<div class="what">the most what FUNCTION does differs from a real 362's</div>
+<div class="dim small">Over seven passages of a video of a real 362, in third octaves from 40 Hz to 10 kHz, the difference is 0.37 to 0.81 dB rms. The knobs' settings in the video are fitted, not read.</div>
+</div>
+</div>
+</div>
+
+<ol class="steps">
+<li>
+<div class="step-n">01</div>
+<div class="step">
+<h3 class="h3">The circuit</h3>
+<p class="dim">We took the circuit from BBE's schematic, Rev A of 23 February 1993. Each channel is the input network, one half of the XR-1071 and the output network, and it runs at twice the host's rate. The chip's blocks are the ones its data sheet draws: the band split, the high band's VCA with its peak detector and PROCESS, the bass boost through LO CONTOUR, and the summer. The chip's hiss, the rails' swing, FUNCTION's bypass ramp, the CLIP LEDs and POWER are in too.</p>
+</div>
+</li>
+<li>
+<div class="step-n">02</div>
+<div class="step">
+<h3 class="h3">The chip</h3>
+<p class="dim">The data sheet doesn't print all of the chip's values, so we fitted them to its response figures. The five curves of its Figure 3 come out within 0.08 dB rms, and the bass boost within 0.04 dB. The detector's law and times are the NJM2153's, the chip NJR lists as the XR-1071's replacement, and we fitted its floor to the real 362 in the video.</p>
+</div>
+</li>
+<li>
+<div class="step-n">03</div>
+<div class="step">
+<h3 class="h3">Against a real 362</h3>
+<p class="dim">The 362's manual has a calibration procedure, and the model runs it as a test. The video has instruments and loops played through a racked 362 with FUNCTION in and out, so we played the same loops through the model and compared what FUNCTION does, band by band.</p>
+</div>
+</li>
+<li>
+<div class="step-n">04</div>
+<div class="step">
+<h3 class="h3">The panel</h3>
+<p class="dim">We measured it from a frame of a video of a racked unit, with the perspective taken out, and took the details from sellers' photos. It's good to about 1 mm.</p>
+</div>
+</li>
+</ol>
+</div>
+</section>
+
+<Fold id="accuracy" heading="Accuracy" summary="We know of 6 places where ours still differs from a real one." open big>
+<dl class="diffs">
+<div><dt>The detector</dt><dd>Its shape and times come from the NJM2153, and its floor from one real 362. In that unit's passages the real one boosts 0.2 to 0.9 dB more than ours between 3 and 6 kHz, which is inside the recording's own spread.</dd></div>
+<div><dt>LO CONTOUR's taper</dt><dd>We use an audio taper reading 10 % at half turn, as the data sheet says. If the real pot were a C taper at 15 %, noon would move by about 1 dB at 50 Hz.</dd></div>
+<div><dt>CLIP</dt><dd>The schematic's LED circuit can't light as it's drawn, so we use the one from the 362XL. Ours comes on between +13 and +14 dBu in at noon, and the manual says it lights 3 dB below clipping, which would be about +15 dBu out.</dd></div>
+<div><dt>FUNCTION's timing</dt><dd>Where the chip's bypass pin switches is our guess: 18.7 ms to bypass and 0.47 s back.</dd></div>
+<div><dt>The mid band</dt><dd>The data sheet's figure for the mid band's gain (1.6 dB) disagrees with its own Figure 3 (about 0 dB at 1 kHz), and ours follows the figure.</dd></div>
+<div><dt>POWER</dt><dd>The fades when you switch it off and on are estimated from the reservoir capacitors and the chip's draw.</dd></div>
+</dl>
+<div class="not">
+<h3 class="h3">Not emulated</h3>
+<p class="dim">The rear (the jacks and the mains selector), hum, and the VCA's own distortion.</p>
+</div>
+</Fold>
+
+<RomArtwork machine={m}>
+<p>bb-exciter-362 is a circuit with no firmware, so it needs no ROM.</p>
+</RomArtwork>
+
+<Changes machine={m} />
+</Base>
+
+<style>
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
+.small { font-size: 15px; }
+
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
+.measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
+.measure + .measure { border-top: 1px solid var(--rule); }
+.figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.big { font: 700 56px/1 var(--display); font-variant-numeric: tabular-nums; }
+.what { font-weight: 500; }
+
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
+.steps > li + li { border-top: 1px solid var(--rule); }
+.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
+.step p { margin: 0; max-width: 52em; }
+
+.diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
+.diffs > div + div { border-top: 1px solid var(--rule); }
+.diffs > div::before { content: '≠'; grid-row: span 2; font: 700 24px/1.05 var(--mono); color: var(--red); }
+.diffs dt { font-family: var(--display); font-weight: 600; font-size: 23px; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; }
+.diffs dd { margin: 0; color: var(--ink2); font-size: 16px; }
+.not { max-width: 62em; display: flex; flex-direction: column; gap: 8px; }
+.not .h3 { font-size: 26px; letter-spacing: 0.02em; }
+.not p { margin: 0; font-size: 16px; }
+</style>

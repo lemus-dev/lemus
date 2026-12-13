@@ -1,0 +1,322 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shot from '../../components/Shot.astro';
+import Num from '../../components/Num.astro';
+import panel from '../../assets/bb-exciter-362/panel.webp';
+
+// The plugin's view at its default size, 1255 × 154: the panel y 0–114 (2.6 px a millimetre, the
+// 19-inch plate), the bottom bar y 114–154. The top bar is the host's, above it, and isn't in the shot.
+const base = { w: 1255, h: 154 };
+// A box in panel millimetres (machines/bbe362/plugin/PanelData.h) as view pixels.
+const mm = (x0: number, y0: number, x1: number, y1: number) => ({ x: x0 * 2.6, y: y0 * 2.6, w: (x1 - x0) * 2.6, h: (y1 - y0) * 2.6 });
+const at = {
+  model: mm(4.0, 16.2, 58.0, 31.4),
+  process: mm(208.9, 4.6, 245.0, 7.6),
+  maker: mm(448.5, 15.8, 477.3, 27.0),
+  clipA: mm(109.5, 19.5, 117.5, 32.8),
+  lo: mm(133.5, 12.5, 158.5, 40.5),
+  proc: mm(185.5, 12.5, 210.5, 40.5),
+  clipB: mm(226.5, 19.5, 234.5, 32.8),
+  function: mm(264.5, 14.0, 289.0, 40.5),
+  power: mm(412.0, 10.0, 435.5, 35.0),
+  input: { x: 10, y: 121, w: 196, h: 26 },
+};
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'first-start', title: 'The first start' },
+    { id: 'artwork', title: 'Panel artwork' },
+  ] },
+  { id: 'unit', title: 'The front panel', sub: [
+    { id: 'knobs', title: 'The knobs' },
+    { id: 'function', title: 'FUNCTION' },
+    { id: 'clip', title: 'The CLIP LEDs' },
+    { id: 'power', title: 'POWER' },
+  ] },
+  { id: 'bars', title: 'The bars', sub: [
+    { id: 'top-bar', title: 'The top bar' },
+    { id: 'state', title: 'State' },
+    { id: 'bottom-bar', title: 'The bottom bar' },
+  ] },
+  { id: 'daw', title: 'Your DAW', sub: [
+    { id: 'level', title: 'Level' },
+    { id: 'automation', title: 'Automation and sessions' },
+  ] },
+  { id: 'keyboard', title: 'Keyboard and mouse' },
+];
+---
+<Base title="bb-exciter-362 user guide · Lemus" description="How to use bb-exciter-362: panel artwork, LO CONTOUR, PROCESS, FUNCTION, the CLIP LEDs and POWER, INPUT and levels, automation and sessions." current="bb-exciter-362">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/bb-exciter-362">bb-exciter-362</a> / User guide</nav>
+<h1><span class="nowrap">bb-exciter-362</span> user guide</h1>
+<p class="lede">bb-exciter-362 is the original BBE 362 Sonic Maximizer, the 1993 version: two knobs, FUNCTION and POWER, and what you know from a 362 applies. This guide covers what the plugin adds. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+
+<h3 id="first-start">The first start</h3>
+<p>bb-exciter-362 is a circuit with no firmware, so it needs no ROM. It's an effect, so insert it on a track or bus and it's on.</p>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The three blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={panel} base={base} alt="The front panel with the three blank artwork places outlined: the model legend on the left end cap, the legend over the controls, and the logo on the right end cap" crop={{ x: 0, y: 0, w: 1255, h: 114 }} marks={[{ ...at.model, n: 'model' }, { ...at.process, n: 'process' }, { ...at.maker, n: 'maker' }]} caption="The three places." />
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">bb-exciter-362-model.svg or .png</td><td>The 362 SONIC MAXIMIZER legend on the left end cap</td><td>54.0 × 15.2 mm</td></tr>
+<tr><td class="mono">bb-exciter-362-process.svg or .png</td><td>The BBE PROCESS legend over the controls</td><td>36.1 × 3.0 mm</td></tr>
+<tr><td class="mono">bb-exciter-362-maker.svg or .png</td><td>The logo on the right end cap</td><td>28.8 × 11.2 mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>The plain names (<span class="mono">model.svg</span>…) in <span class="path">artwork/bbe362/</span> or <span class="mono">artwork/bbe362.zip</span> work too. Without them the places are plain.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="unit">
+<div class="eyebrow">2</div>
+<h2>The front panel</h2>
+<p>The 362's 1U front, measured from a video of a racked unit and sellers' photos. Units with red end caps exist too, but ours has the blue ones of the unit we measured.</p>
+<Shot src={panel} base={base} alt="CLIP A, LO CONTOUR, PROCESS, CLIP B, FUNCTION and POWER outlined" crop={{ x: 260, y: 0, w: 900, h: 114 }} marks={[{ ...at.clipA, n: 1 }, { ...at.lo, n: 2 }, { ...at.proc, n: 3 }, { ...at.clipB, n: 4 }, { ...at.function, n: 5 }, { ...at.power, n: 6 }]} />
+
+<h3 id="knobs">The knobs</h3>
+<ul>
+<li><span class="k">LO CONTOUR</span> <Num n="2" /> - the bass boost, up to about 9 dB at 50 Hz.</li>
+<li><span class="k">PROCESS</span> <Num n="3" /> - how much the high band is lifted, up to about 8 dB at 5 kHz. A peak detector rides it, so very quiet sounds and the hiss get less of the lift.</li>
+</ul>
+<p>The panel prints nine dots and no numbers, so each knob reads 1 at MIN to 9 at MAX in the DAW and on its tooltip. A new instance has both at 5, straight up. Both knobs work on both channels, as on the unit.</p>
+
+<h3 id="function">FUNCTION</h3>
+<p><Num n="5" /> The red button. In, its LED is green and you hear the process. Out, the LED goes red and the chip's own bypass passes the sound through. The switch isn't instant: the chip fades over to bypass in about 20 ms and back in about half a second, as the unit does. INPUT still applies when it's out, since it sits in front of the unit.</p>
+
+<h3 id="clip">The CLIP LEDs</h3>
+<p><Num n="1" /> <Num n="4" /> One for each channel, A on the left and B on the right. Each lights as its output nears the unit's limit, which at noon is between +13 and +14 dBu going in.</p>
+
+<h3 id="power">POWER</h3>
+<p><Num n="6" /> The rocker. Off, the rails hold for a moment and then fall, so the sound fades out over about a quarter of a second. On, the unit starts in bypass and FUNCTION fades in, as a real one does from cold. A new instance starts on, without that fade (<a href="#automation">why</a>).</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="bars">
+<div class="eyebrow">3</div>
+<h2>The bars</h2>
+
+<h3 id="top-bar">The top bar</h3>
+<ul>
+<li><span class="k">BETA</span> after the name means this version is a beta. About shows the version.</li>
+<li><span class="k">ROMs</span> - the ROM folder and the <a href="#artwork">artwork</a>, with their full paths, and Show, Change… and Rescan for the folder.</li>
+<li><span class="k">State</span> - see <a href="#state">State</a>.</li>
+<li><span class="k">About</span> - the version, the ROM folder and artwork in use, the <a href="/support#updates">update check</a>, and links to this guide, the site and the forum. A newer version shows as a button in the bar.</li>
+</ul>
+
+<h3 id="state">State</h3>
+<ul>
+<li><span class="k">Save to file…</span> saves the instance, which is the knobs, FUNCTION, POWER and INPUT.</li>
+<li><span class="k">Load from file…</span> loads one.</li>
+<li><span class="k">Reset…</span> makes it a new instance, with every control at its default.</li>
+</ul>
+
+<h3 id="bottom-bar">The bottom bar</h3>
+<Shot src={panel} base={base} alt="The bottom bar: INPUT, the status and ?" crop={{ x: 0, y: 108, w: 1255, h: 46 }} marks={[{ ...at.input, n: 1 }]} />
+<dl class="legend">
+<div><dt>INPUT <Num n="1" /></dt><dd>A gain in front of the unit, −12 to +24 dB, default 0 dB, to hit it harder or softer. At 0 dB, 0 dBFS is +8 dBu at the unit's jacks, so the 362's −10 dBu level comes in at −18 dBFS. The output isn't made up for it. Drag it sideways or scroll, and double-click goes back to 0 dB.</dd></div>
+<div><dt>The status</dt><dd>FUNCTION IN or OUT, and while a knob is turned, its value.</dd></div>
+<div><dt>?</dt><dd>Shows what each control does, over the panel. Any click, ? or Escape closes it.</dd></div>
+</dl>
+</section>
+
+<!-- ===================================================================== -->
+<section id="daw">
+<div class="eyebrow">4</div>
+<h2>Your DAW</h2>
+<p>An effect, mono or stereo. Stereo is the unit's channels A and B, and mono uses A.</p>
+
+<h3 id="level">Level</h3>
+<p>The 362 is a −10 dBu unit, and at 0 dB INPUT puts a track mixed around −18 dBFS where the unit expects it. Level matters at the top, where CLIP lights and the unit runs out of room, and at the very bottom, where PROCESS's detector backs off. In most DAWs the fader comes after the plugin, so it doesn't change either, but INPUT, clip gain or a gain plugin before it all do.</p>
+
+<h3 id="automation">Automation and sessions</h3>
+<p>Five parameters can be automated, in this order: Lo Contour, Process, Function, Power, Input. Knob moves glide over a few milliseconds, as a turned pot does.</p>
+<p>A session saves them, as <a href="#state">State</a> does. Loading a plugin isn't switching a unit on, so a new instance or a session starts already running, and only POWER plays the power-on.</p>
+<p>On silent input the unit sleeps and puts out exact zeros, and any sound or knob move wakes it. bb-exciter-362 reports a 1 s tail.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="keyboard">
+<div class="eyebrow">5</div>
+<h2>Keyboard and mouse</h2>
+<ul>
+<li><span class="k">Knobs</span> - drag up or down, or scroll. Shift is finer, and double-click goes back to 5. Hovering shows the value.</li>
+<li><span class="k">FUNCTION and POWER</span> - click.</li>
+<li><span class="k">?</span> shows the list, and <span class="k">Escape</span> closes it. Click the panel first.</li>
+<li><span class="k">Window</span> - drag the bottom-right corner to resize it.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.narrow { max-width: 560px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.card { border: 2px solid var(--ink); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

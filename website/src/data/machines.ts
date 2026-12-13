@@ -684,6 +684,21 @@ export const machines: Machine[] = [
     ],
   },
   {
+    slug: 'bb-exciter-362',
+    emulates: 'BBE 362 Sonic Maximizer',
+    year: 1993,
+    type: 'exciter',
+    status: 'working',
+    withoutRom: 'not-needed',
+    standalone: false,
+    keywords: 'bbe 362 sonic maximizer exciter enhancer xr-1071 lo contour process rack effect',
+    nav: true,
+    release: { version: '0.1.0', tag: 'bb-exciter-362-v0.1.0', stage: 'beta', mac: 'bb-exciter-362-0.1.0-mac.pkg', windows: 'bb-exciter-362-0.1.0-windows.zip', linux: 'bb-exciter-362-0.1.0-linux.tar.gz' },
+    changes: [
+      { version: '0.1.0', notes: ['The first release, a beta.'] },
+    ],
+  },
+  {
     slug: 'em-drums-d',
     emulates: 'E-mu Drumulator',
     year: 1983,

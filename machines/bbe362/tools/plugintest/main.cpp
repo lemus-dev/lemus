@@ -396,6 +396,15 @@ int main(int argc, char **argv)
 	}
 
 	if (outDir != juce::File()) {
+		{
+			// at rest, every control at its default: the website's picture
+			Bbe362Processor rest;
+			rest.prepareToPlay(kRate, 512);
+			run(rest, 0.3, kRate, 512, [](int) { return 0.0f; });
+			bbe362::HardwareView view(rest);
+			view.setBounds(0, 0, bbe362::HardwareView::kWidth, bbe362::HardwareView::kHeight);
+			snapshot(outDir, "view-rest.png", view);
+		}
 		Bbe362Processor p;
 		setParam(p, "input", 8);
 		p.prepareToPlay(kRate, 512);

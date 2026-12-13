@@ -29,6 +29,7 @@ export const cardClips: Record<string, { src: string; title: string }> = {
   'al-fx-quad': { src: '/media/al-fx-quad/dry.m4a', title: 'The line, dry' },
   'al-fx-quad2': { src: '/media/al-fx-quad2/dry.m4a', title: 'The line, dry' },
   'lx-fx-v': { src: '/media/lx-fx-v/dry.m4a', title: 'The line, dry' },
+  'bb-exciter-362': { src: '/media/bb-exciter-362/noon.m4a', title: 'Both at noon' },
   'em-drums-d': { src: '/media/em-drums-d/seg45.m4a', title: 'Segment 45' },
   'ko-digital-1': { src: '/media/ko-digital-1/piano.m4a', title: "Piano 8'" },
   'al-drums-16': { src: '/media/al-drums-16/demo-song.m4a', title: 'The demo song' },

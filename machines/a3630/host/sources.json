@@ -1,0 +1,7 @@
+{
+  "a3630.lemus": {
+    "label": "lemus",
+    "plugin": "al-comp-3630",
+    "names": {"a_threshold": "A Threshold", "a_ratio": "A Ratio", "a_output": "A Output"}
+  }
+}
