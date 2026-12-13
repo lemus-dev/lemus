@@ -8,7 +8,6 @@
 #include "PluginProcessor.h"
 
 #include "host/PanelFrame.h"
-#include "host/Rack.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <array>
@@ -17,9 +16,9 @@ namespace bbe362 {
 
 class HardwareView : public juce::Component, private juce::Timer {
 public:
-	static constexpr float kPxPerMm = lemus::rack::kPxPerMm;
-	static constexpr int kWidth = lemus::rack::kWidth;
-	static constexpr int kPanelHeight = lemus::rack::panelHeight(43.66f);
+	static constexpr float kPxPerMm = 2.6f;
+	static constexpr int kWidth = 1255;      // 482.6 mm
+	static constexpr int kPanelHeight = 114; // the 43.66 mm plate
 	static constexpr int kBarHeight = 40;
 	static constexpr int kHeight = kPanelHeight + kBarHeight;
 
