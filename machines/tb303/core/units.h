@@ -15,7 +15,7 @@ namespace tb303 {
 // Choosing one turns the trimmers to where that unit had them; its parts SERVICE doesn't show come
 // with it (applyUnitParts). A session keeps its unit: a change to a fitted unit's parts goes in a
 // new model version, as any change to the sound does.
-enum class Unit : int { Factory = 0, DinSync, Adolf, AcidvoiceTb303, Kai, AcidvoiceRe303, Count };
+enum class Unit : int { Factory = 0, DinSync, Adolf, AcidvoiceTb303, KT, AcidvoiceRe303, Count };
 constexpr int kUnitCount = int(Unit::Count);
 
 struct UnitDef {
@@ -38,7 +38,7 @@ inline const UnitDef &unitDef(Unit u)
 		 2.721, 2218, -3.1, 2.00146},
 		{"acidvoice.com's", "acidvoice.com's TB-303, from its test clips: plain and accented notes at CUT OFF 0, 60 and 100 %.",
 		 2.493, 2410, -3.9, 2},
-		{"Kai's", "A user's TB-303 (its CUT OFF range modded lower), recorded at every RESONANCE and ACCENT position 0-10.",
+		{"KT's", "A user's TB-303 (its CUT OFF range modded lower), recorded at every RESONANCE and ACCENT position 0-10.",
 		 2.388, 2329, 0, 2},
 		{"acidvoice.com's RE-303", "acidvoice.com's RE-303, a replica of the TB-303's boards: one pattern at 16 knob settings, saw and square.",
 		 2.205, 2299, 3.1, 2},
@@ -103,7 +103,7 @@ inline void applyUnitParts(Unit u, int model, Calibration &c)
 		c.c13UF = 1.492;
 		c.resTrackMax = 0.9775;
 		break;
-	case Unit::Kai:
+	case Unit::KT:
 		// 23 clips (every RESONANCE and ACCENT position 0-10): 4.30 -> 0.46 dB at Factory, all closer (fitted on
 		// half the clips, the other half 0.77 -> 0.54). Its loud accents flatten later, RESONANCE's track 9-87 %
 		// of the turn and ACCENT's from 11 %, VR4-B 11 % under its 50k, the MEG's peak lower, the VCA quicker.
