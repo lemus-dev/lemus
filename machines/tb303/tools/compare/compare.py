@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compare two sets of renders of specs/suite.json (e.g. Roland's plugin vs ours).
+"""Compare two sets of renders of specs/suite.json (e.g. a reference vs ours).
 
 Usage: compare.py REF_DIR TEST_DIR [--suite specs/suite.json] [--out DIR] [--only SUBSTR]
 

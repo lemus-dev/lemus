@@ -7,7 +7,7 @@ onset, and measures it. The per-voice scripts (bd.py, sd.py, ...) and the final 
 it on the recordings and on our renders alike, so both are measured the same way.
 
 Knob values are pot rotations 0-1 everywhere: AudioRealism's percentages / 100, Rob Roy's panel
-dial / 10, Roland's plugin parameters as rendered. Voices are BD SD LT MT HT RS HC CH OH CR RD.
+dial / 10, a rendered source's parameters as rendered. Voices are BD SD LT MT HT RS HC CH OH CR RD.
 
 Sources (`source=`):
 
@@ -24,9 +24,8 @@ Sources (`source=`):
             (out=mix_out|individual_out), CH and OH DECAY swept together min to max (bar=1-17
             orders the positions; dial values unknown), CH accent inferred (accent_inferred='on'|'off').
   cfclone   Colin Fraser's home-built 808/909 voice clone (2000), NOT a 909: knobs as L/M/H.
-  roland    Roland's TR-909 plugin renders (private/reference/roland-vst/renders): single-knob sweeps
-            around its default kit at vel 127, 48 kHz, the hit 50 ms in.
-  (slug)    any other pack listed in real909/index.json, by its folder name.
+  (slug)    any other pack listed in real909/index.json, by its folder name;
+  and any source tools/compare/real909_private.py in the private folder adds (RENDER_DEFAULTS).
 
   python3 real909.py list [--source ar] [--voice BD]
   python3 real909.py ref BD tune=0.5 attack=1 decay=1 [--source ar] [--accent A]
@@ -41,7 +40,7 @@ The AR grid plays at accent DAC code 21 (CH 40, OH/CR/RD 32): an accented step a
 0; its accentNNN takes are a TOTAL ACCENT sweep on an accented step, codes 21-47. ar_code(),
 dac_code() and midi_code() give the code to render a comparison at (acc = acc_volts(code)).
 """
-import argparse, glob, json, math, os, re, sys
+import argparse, glob, importlib.util, json, math, os, re, sys
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -53,7 +52,6 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 MACHINE = os.path.normpath(os.path.join(HERE, '..', '..'))
 PRIVATE = os.path.join(MACHINE, 'private')
 REAL909 = os.path.join(PRIVATE, 'reference', 'real909')
-ROLAND_RENDERS = os.path.join(PRIVATE, 'reference', 'roland-vst', 'renders')
 ROM_DIR = os.path.normpath(os.path.join(os.path.realpath(PRIVATE), '..', 'roms', 'tr909'))
 
 VOICES = ['BD', 'SD', 'LT', 'MT', 'HT', 'RS', 'HC', 'CH', 'OH', 'CR', 'RD']
@@ -71,7 +69,7 @@ SAMPLED = ('CH', 'OH', 'CR', 'RD')
 class Clip:
     """One recording: where it is and what was set. `knobs` are rotations 0-1 by knob name
     (tune, attack, decay, tone, snappy, ch_decay, oh_decay, level); `accent` is the source's own
-    accent value (ar: the pack's accent000-100 as 0-1; regebro: 1-4; roland: velocity), None for
+    accent value (ar: the pack's accent000-100 as 0-1; regebro: 1-4; a render: velocity), None for
     a plain grid hit; `extra` holds the rest (flam, shot, shuffle, config, ...)."""
     path: str
     source: str
@@ -111,8 +109,9 @@ def _knobs_from_index(ps):
 
 
 def catalogue():
-    """Every clip we know: the packs in real909/index.json, Regebro's cut hits and Roland's
-    renders. Built once, from the index and the file names (no audio is read)."""
+    """Every clip we know: the packs in real909/index.json, Regebro's cut hits and the private
+    folder's sources (real909_private.py). Built once, from the index and the file names (no audio
+    is read)."""
     global _catalogue
     if _catalogue is not None:
         return _catalogue
@@ -134,51 +133,42 @@ def catalogue():
             v = {'CP': 'HC'}.get(h['instrument'], h['instrument'])
             out.append(Clip(os.path.join(hits, h['file']), 'regebro', v, {}, h['accent_level'], {'config': h['config']}, True,
                             'acc1 none, acc2 TOTAL only, acc3 local only, acc4 both (order inferred); 128 kbps MP3'))
-    if os.path.isdir(ROLAND_RENDERS):
-        for p in sorted(glob.glob(os.path.join(ROLAND_RENDERS, '*.wav'))):
-            n = os.path.basename(p)[:-4]
-            m = re.fullmatch(r'(bd|sd|lt|mt|ht|rs|hc|ch|oh|cr|rd)-(tune|decay|attack|level|tone|snappy|hh-level)-(\d{3})', n)
-            if m:
-                k = 'level' if m.group(2) == 'hh-level' else m.group(2)
-                out.append(Clip(p, 'roland', m.group(1).upper(), {k: int(m.group(3)) / 100}, 127, {}))
-                continue
-            m = re.fullmatch(r'(bd|sd|lt|mt|ht|rs|hc|ch|oh|cr|rd)-default', n)
-            if m:
-                out.append(Clip(p, 'roland', m.group(1).upper(), {}, 127, {'default': True}))
-                continue
-            m = re.fullmatch(r'vel-(\w\w)-(\d+)', n)
-            if m:
-                out.append(Clip(p, 'roland', m.group(1).upper(), {}, int(m.group(2)), {}))
-                continue
-            m = re.fullmatch(r'acc-(\w\w)-ta(\d{3})-(acc|norm)', n)
-            if m:
-                out.append(Clip(p, 'roland', m.group(1).upper(), {'total_accent': int(m.group(2)) / 100},
-                                127 if m.group(3) == 'acc' else 64, {}))
+    # Sources kept in the private folder: their clips, and per source the knob defaults a clip's
+    # name leaves out (such a source's clips are renders: one knob varied from a default kit).
+    mine = os.path.join(PRIVATE, 'tools', 'compare', 'real909_private.py')
+    if os.path.exists(mine):
+        spec = importlib.util.spec_from_file_location('real909_private', mine)
+        m = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(m)
+        out += m.clips(Clip)
+        RENDER_DEFAULTS.update(m.DEFAULTS)
     _catalogue = out
     return out
 
 
-ROLAND_DEFAULT = {'tune': 0.5, 'decay': 0.5, 'attack': 0.5, 'tone': 0.5, 'snappy': 0.5}
+RENDER_DEFAULTS = {}  # source -> knob defaults, for the rendered sources real909_private.py adds
 
 
 def find(voice, source='ar', accent=None, any_accent=False, **want):
     """The clips of `voice` from `source` whose knobs match `want` (rotations, within 0.005).
     Extra fields (flam=, shot=, config=, ...) match `extra`. By default only plain hits are
     returned (no accent value, no flam/shot/shuffle): pass accent= to get an accent take, or
-    any_accent=True for all. Roland's renders vary one knob from its default kit: a knob not in
-    a render's name is taken at its default 0.5."""
+    any_accent=True for all. A rendered source's clips (RENDER_DEFAULTS) vary one knob from a
+    default kit: a knob not in a render's name is taken at its default."""
     voice = voice.upper()
     res = []
-    for c in catalogue():
+    cat = catalogue()
+    rendered = source in RENDER_DEFAULTS
+    for c in cat:
         if c.voice != voice or c.source != source:
             continue
-        if not any_accent and source != 'roland':
+        if not any_accent and not rendered:
             if accent is None and (c.accent is not None or any(k in c.extra for k in ('flam', 'shot', 'shuffle'))):
                 if not any(k in want for k in ('flam', 'shot', 'shuffle')):
                     continue
             if accent is not None and c.accent != accent:
                 continue
-        knobs = dict(ROLAND_DEFAULT, **c.knobs) if source == 'roland' else c.knobs
+        knobs = dict(RENDER_DEFAULTS[source], **c.knobs) if rendered else c.knobs
         ok = True
         for k, v in want.items():
             if k in knobs:
@@ -200,7 +190,7 @@ def find(voice, source='ar', accent=None, any_accent=False, **want):
 def get(voice, source='ar', accent=None, **want):
     """The one clip that matches (see find); raises LookupError for none or several."""
     r = find(voice, source, accent, **want)
-    if source == 'roland' and len(r) > 1:
+    if source in RENDER_DEFAULTS and len(r) > 1:
         r = [c for c in r if c.accent == (accent or 127)] or r
         plain = [c for c in r if not c.extra.get('default') and 'total_accent' not in c.knobs] or r
         r = plain if len(plain) == 1 else [c for c in r if c.extra.get('default')] or r
@@ -313,7 +303,7 @@ def onset(x, sr, thresh_db=-30.0, back_db=-50.0, back_ms=3.0):
 
 def freeze(x, sr):
     """(index from which the signal no longer changes, its constant value), or (len(x), 0) if
-    it keeps changing. Roland's plugin parks every voice at a small DC value once quiet."""
+    it keeps changing (a render can park a voice at a small DC value once quiet)."""
     d = np.nonzero(np.diff(x) != 0)[0]
     if len(d) == 0:
         return 0, float(x[-1]) if len(x) else 0.0
@@ -427,7 +417,7 @@ def noise_floor_db(x, sr, win_ms=10.0, tail_ms=50.0):
 def decay_times(x, sr, levels=(20, 40, 60), win_ms=10.0, floor_db=None, margin_db=6.0, mode='last'):
     """Decay times in ms from the start of x (trim it first): for each N in `levels`, the last
     time the `win_ms` RMS envelope is above its peak -N dB (mode='last', robust to a re-rise
-    of a noisy tail, the definition of Roland's measurements.md), or the first time it falls
+    of a noisy tail), or the first time it falls
     below that after the peak (mode='first'). A level within `margin_db` of the clip's floor
     (noise_floor_db unless `floor_db` is given, dB re peak) gives NaN: it can't be seen.
     Returns {'t20': ms, 't40': ms, ...}."""

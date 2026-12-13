@@ -19,7 +19,7 @@ BUILD = os.path.join(REPO, "build", "cmake")
 SEQ = os.path.join(BUILD, "tb303seq")
 RENDER = os.path.join(BUILD, "tb303render_artefacts", "Release", "tb303render")
 ROM = os.path.join(REPO, "..", "private", "roms", "tb303", "d650c-133.ic8")
-CALS = {"service notes": [], "Roland": ["--cal", "vcfRingHz=405", "--cal", "q21Beta=435", "--cal", "q21TailmA=0.52"]}
+CALS = {"service notes": []}
 RATE = 96000
 
 results = []

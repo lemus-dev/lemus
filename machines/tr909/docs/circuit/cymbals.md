@@ -490,11 +490,6 @@ c.knobLaws["rdTune"] = {{0.0745, 0}, {0.9456, 1}};
 | Accent, codes 32 → 47 against AR's takes | +0.19 dB over AR's range; takes 0.27 dB RMS | +0.39 dB; 0.35 dB RMS |
 | VCA law, gain at envelope code 56 re codes 1-4 | −19.3 dB (AR −21.6, RR −19.0) | −19.3 (AR −20.4, RR −19.7) |
 
-Against Roland's TR-909 plugin (`docs/reference.md`): its clock runs 29-118 cents under AR's
-(26 661 Hz at TUNE 0, 35 267 at 0.5, 51 882 at 1 for the crash; no dead ends), the calibrated
-model within ±21 c of AR's; at TUNE 0.5 its crash t-20 / t-40 are 720 / 880 ms (model 690 / 845,
-AR 657 / 834), its ride 616 / 893 (model 555 / 833, AR 555 / 834).
-
 **Unexplained.** The gates' fitted drive above every published typical (the level-1 MOSFET may stand
 for the transitions' speed rather than the DC drive; the input clamp is not it: DCMOS from IS 1e-14
 to 1e-8 and RS 10 to 0.1 Ω moves the clocks by under 1.5 % and the cymbal-to-hi-hat ratio not at

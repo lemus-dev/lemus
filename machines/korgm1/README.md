@@ -7,8 +7,7 @@ VDF filter chips and the MDE effects chip. We're not affiliated with Korg.
 
 ## Status
 
-We think it's really close. Single notes sit close to recordings of a real M1, and the effects
-match KORG's own software M1. The gaps we know about are under "Known differences" below, and
+We think it's really close. Single notes sit close to recordings of a real M1. The gaps we know about are under "Known differences" below, and
 `docs/improvements.md` has the details.
 
 - **The service manual** has no checks for the M1's digital parts, so there are none to pass. We
@@ -17,9 +16,6 @@ match KORG's own software M1. The gaps we know about are under "Known difference
   from seven factory programs the harmonics sit within 0.6-2.5 dB of the real ones on five of them,
   4.7 dB on Drop and 5.3 dB on Nimbus (two voices with their own filters and vibrato).
   Every one of those recordings has its effects on.
-- **Against KORG Collection M1** (Korg's software M1, which we only listen to), Overdrive and
-  Distortion's harmonics sit within 0.6 dB of KORG's and Chorus 1 sweeps just as deep. There are 11
-  A/B scenes for listening, against both.
 - **CPU.** We measure at 48 kHz on an M-series Mac (`korgm1bench`), on one thread. Sixteen voices
   take about 2.9 % of a core. With nothing playing the OS and the effects still run, at 1.6 %,
   until the plugin goes to sleep. Played block by block the way a DAW does, no block ran late, and
@@ -35,7 +31,6 @@ match KORG's own software M1. The gaps we know about are under "Known difference
 - **Overdrive and Distortion** run the effects chip's own program, but how hard it drives them
   is one number we haven't traced to the hardware yet.
 - **The effects' LFO** runs at the OS's speed and depth, but its exact shape is ours.
-  Symphonic Ensemble's strongest wobble comes out at 3.5 Hz, where KORG's software M1 has 5.1 Hz.
 
 ### Not emulated
 
@@ -115,6 +110,5 @@ Page Up and Page Down are PAGE + and -. Press ? to see them all.
   the end keys, pitch bend, the joystick and VALUE at both ends, fast program changes).
 - `korgm1run`: the M1 headless from the command line, for renders and the OS's own state.
 - `korgm1mdegain WORDS`: an effects program's gain from each bus to each output.
-- `tools/compare/notes.py`: ours against the real recordings, note by note (against KORG
-  Collection M1: `private/tools/compare/kc.py`).
+- `tools/compare/notes.py`: ours against the real recordings, note by note.
 - `tools/mde`: the effects chip's instruction set, decoded from the OS's programs (`docs/mde.md`).

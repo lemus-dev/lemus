@@ -459,24 +459,13 @@ AR's CH grid (OH DECAY 0) and accent takes (both DECAYs 100 %) don't move (the l
   nominal, 5.7 % calibrated. The law helps its dials 2 and 4 and costs its 8 (−10 %): RR's track
   climbs earlier than AR's, and its unit runs 5-8 % long throughout (C135 / R453).
 
-**Against Roland's TR-909 plugin** (its renders, `docs/reference.md`: CH at OH DECAY 0.5; t-20 ms):
-
-| | 0 | 0.2 | 0.5 | 0.7 | 1 |
-|---|---|---|---|---|---|
-| CH (OH 0.5): Roland / model | 27 / 26 | 62 / 62 | 89 / 92 | 95 / 100 | 98 / 108 |
-| OH: Roland / model / AR (0, .25, .5, .75, 1) | 31 / 136 / 137 | 125 / 192 / 203 | 202 / 221 / 220 | 226 / 236 / 239 | 231 / 279 / 278 |
-
-The plugin's open hat at OH DECAY 0 dies in 31 ms where both real sweeps (AR, scherer) and the
-model keep 136-137 ms: R453 in parallel with C135 and the 100k end resistor R452 set a floor the
-plugin doesn't have. Its clock is 32.85 kHz (+68 cents).
-
 **Validation** (for docs/model.md):
 
 | HH | AR | model nominal | model calibrated | other units |
 |---|---|---|---|---|
-| clock | 31.577 kHz | 31.571 | 31.577 | RR 31.569, scherer 31.187, Regebro 30.59, Roland 32.85 |
+| clock | 31.577 kHz | 31.571 | 31.577 | RR 31.569, scherer 31.187, Regebro 30.59 |
 | CH t-20 at CH DECAY 0 / 50 / 100 % (OH 0) | 25 / 78 / 93 ms | 25 / 78 / 93 | 25 / 78 / 93 | scherer (OH 0) 25 |
-| OH t-20 at OH DECAY 0 / 25 / 50 / 75 / 100 % | 137 / 203 / 220 / 239 / 278 ms | 136 / 188 / 207 / 259 / 279 | 136 / 201 / 221 / 239 / 279 | scherer 137 → 266; Roland 31 → 231 |
+| OH t-20 at OH DECAY 0 / 25 / 50 / 75 / 100 % | 137 / 203 / 220 / 239 / 278 ms | 136 / 188 / 207 / 259 / 279 | 136 / 201 / 221 / 239 / 279 | scherer 137 → 266 |
 | OH τ rms over the sweep | | 9.0 % | 2.0 % | RR 6.6 → 5.7 % |
 | scherer's CH at its 8 states | | 16 % rms | 6 % rms | |
 | CH t-20 with both DECAYs 100 % | 120-121 ms | 120-122 | 120-122 | scherer 121-122 |

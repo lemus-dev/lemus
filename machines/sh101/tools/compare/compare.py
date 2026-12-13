@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Compares two sets of renders of the specs (e.g. Roland's plug-in vs ours), spec by spec.
+"""Compares two sets of renders of the specs (e.g. a reference vs ours), spec by spec.
 
 Usage: compare.py REF_DIR TEST_DIR [--specs suite,calibration] [--out DIR] [--only SUBSTR,...]
                   [--noplot] [--quiet]

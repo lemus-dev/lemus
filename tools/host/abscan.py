@@ -60,16 +60,18 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 
 
 def label_of(x):
-    """A source's label: its own, or its template's (machines/<id>/host/sources.json), as lemus-render names it."""
+    """A source's label: its own, or its template's (machines/<id>/host/sources.json or
+    machines/<id>/private/host/sources.json), as lemus-render names it."""
     if x.get("label"):
         return x["label"]
     use = x.get("use", "")
     if "." in use:
-        f = os.path.join(ROOT, "machines", use.split(".")[0], "host", "sources.json")
-        if os.path.exists(f):
-            t = json.load(open(f)).get(use, {})
-            if t.get("label"):
-                return t["label"]
+        for sub in (("host",), ("private", "host")):
+            f = os.path.join(ROOT, "machines", use.split(".")[0], *sub, "sources.json")
+            if os.path.exists(f):
+                t = json.load(open(f)).get(use, {})
+                if t.get("label"):
+                    return t["label"]
     return use
 
 

@@ -35,7 +35,7 @@ struct Automation {
 
 struct Source {
 	juce::String label;   // names the output: <scene>-<label>.wav
-	juce::String plugin;  // "Lemus", "Roland/TB-303", a .vst3/.component path, or "au:Name"
+	juce::String plugin;  // "Lemus", "Maker/Name", a .vst3/.component path, or "au:Name"
 	juce::String machine; // Lemus / Lemus FX: the machine to load
 	juce::File state;     // optional: a plugin state saved before (getStateInformation), applied first
 	juce::File audio;     // instead of a plugin: a recording, played from the scene's start
@@ -51,8 +51,8 @@ struct Source {
 	bool clipHard = false;
 };
 
-// Source templates by name ("tb303.roland"), from every machines/<id>/host/sources.json (or the
-// files given). A template's own relative paths (state, audio) are taken next to its file.
+// Source templates by name ("tb303.lemus"), from every machines/<id>/host/sources.json and
+// machines/<id>/private/host/sources.json (or the files given). A template's own relative paths (state, audio) are taken next to its file.
 struct Templates {
 	std::map<juce::String, std::pair<juce::var, juce::File>> entries; // name -> template, its folder
 	static juce::Array<juce::File> standardFiles();
@@ -81,7 +81,7 @@ struct Scene {
 	double seconds() const { return beats * 60.0 / bpm + tail; }
 	double samplesPerBeat() const { return rate * 60.0 / bpm; }
 
-	// Parses `file`. Sources may say {"use": "tb303.roland"} to start from a template; their own
+	// Parses `file`. Sources may say {"use": "tb303.lemus"} to start from a template; their own
 	// fields then override it.
 	static Scene load(const juce::File &file, const Templates &templates, juce::String &error);
 };

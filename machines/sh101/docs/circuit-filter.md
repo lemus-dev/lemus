@@ -179,7 +179,7 @@ sliders.
   y1 = −(68k/15k)·d = −4.53·d.
 - Loop gain at full RES: 1.58 × 0.990 × 0.728 × 4.53 × 0.994 = **5.1**. Four equal poles
   oscillate at a loop gain of 4, so **self-oscillation starts at VR18 ≈ 0.79**. SPICE gives
-  0.787; R estimates 0.81; Roland's plug-in about 8.2 (reference measurements).
+  0.787; R estimates 0.81.
 - C52's coupling corner: 1/(2π·10 µF·20.6k) = 0.77 Hz.
 - TR26 saturates when its collector falls to 0.15 V above its emitter, i.e. for a wiper swing
   above about +1.0 V (+1.3 V with R135 on +15 V). TR27 cuts off when its emitter can't sink the
@@ -238,10 +238,9 @@ COMPUTED cutoff ranges at 19 mV/oct (the data sheet's), with KYBD at 0:
   5 V there, the span would be 4.8 octaves (R) and the top end about 300 Hz; with 14.0 V (as read
   before 2026-11-13) it was 13.4 octaves, +150 to −106 mV. Two weak in-circuit readings: pin 9 at
   −100 mV with FREQ at the top (Jackdamery, R §4.2), and an AS3109 retrimmed to an original
-  IR3109 spanning +108 to −120 mV (emuarc; `online-references.md` §2). Roland's plug-in spans
-  12.2 octaves (3.4 Hz–15.6 kHz).
-- ENV at 10 adds −187 mV, i.e. **9.9 octaves**. Real-unit (7.0–7.3 oct) and Roland (7.65 oct)
-  measurements are lower. With VR8 trimmed for 1 oct/oct (§4.5), the schematic can't give less
+  IR3109 spanning +108 to −120 mV (emuarc; `online-references.md` §2).
+- ENV at 10 adds −187 mV, i.e. **9.9 octaves**. Real-unit measurements (7.0–7.3 oct)
+  are lower. With VR8 trimmed for 1 oct/oct (§4.5), the schematic can't give less
   than ≈7.7 octaves: 1.5 (R193/R189) × 5.11 V of ENV swing per volt of KCV, for VR8 at 0 (8.1
   with the swing of 5.42 V the ENV had on a +15 V rail).
 - KYBD at 10 untrimmed gives 1.29 oct/V. VR8 trims it to 1.000 (§4.5).

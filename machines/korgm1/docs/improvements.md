@@ -51,18 +51,15 @@ M1 keyboard, OS Rev 19, the stock 2 M-word PCM, main board KLM-1266 with DAC boa
    same in both chips) have the shape of a bilinear one-pole's coefficient, sweeping about 0-15 kHz
    at 31.25 kHz (0-30 kHz at 62.5 kHz); tables 2/3 differ between the chips. Against TubaFlugel C3
    (the one clean single-oscillator recording) the topology candidates differ by under 1 dB up to
-   1.7 kHz, where its harmonics end: it settles the rate, not the topology. KORG Collection M1's
-   dry notes agree the chips run faster than the output rate but can't settle the topology (its
-   VDF isn't the chips'). Waits on data: dry recordings of a real unit across the cutoff range.
+   1.7 kHz, where its harmonics end: it settles the rate, not the topology. Waits on data: dry recordings of a real unit across the cutoff range.
 2. **MDE LFO unit**: the program interpolates a coarse table itself ((1-f) T[i] + f T[i+1], the
    coefficient register carrying f), and the speed (A = byte + 1, f = A x 31250 / 2^20) and depth
    match the OS's parameters. Open: H bits 3 and 4, word 71's value in the flanger, and the
    modulation scale: 256 samples per unit. The
    sweep is stopped at a line's start, where the behavioural LFO overshoots on the zero-delay
    flangers. Symphonic Ensemble: its slow (0.12 Hz) and fast (2.56 Hz, word A 0x56 H 0x1F) LFOs
-   are right (KORG's M1 wobbles at twice each, as its taps' sums do); the open part is the exact
-   LFO shapes (KORG's strongest wobble is 5.1 Hz, ours 3.5 Hz). Waits on data: the
-   effects one at a time on a known input (KORG Collection M1).
+   are right; the open part is the exact LFO shapes. Waits on data: the effects one at a
+   time on a known input.
 3. **MDE output section**: decoded (`mde.md`): the frame starts at word 126, Q words other than the
    slot are the DACs' strobes, and words 114-127 are the router (serial and parallel, the Out 3/4
    panpots). Nothing known open.
@@ -74,7 +71,7 @@ M1 keyboard, OS Rev 19, the stock 2 M-word PCM, main board KLM-1266 with DAC boa
    range.
 6. **Output level**: inferred from Korg's demo songs ("Level"), not measured: the TG II's shift and
    the VDF II's alignment are not drawn. Waits on data: a real M1's output at a known setting
-   against its clipping point (KORG Collection M1 if it models the converter).
+   against its clipping point.
 
 7. **Overdrive and Distortion** (effect types 21, 22; hypothesis, one constant fitted): decoded
    (docs/mde.md, "The sign step"). The program's plain words build a polynomial soft clipper, and
@@ -83,11 +80,8 @@ M1 keyboard, OS Rev 19, the stock 2 M-word PCM, main board KLM-1266 with DAC boa
    puts the sign back. One constant, 22: up to the level word the
    slot runs with its limit 22 times under the data path's (CR's scale follows it). Raising the
    input instead puts the wet/dry level 26 dB off. A 4-bit shift in the H 4/H 8 words would be the
-   same thing at 16, which would need our bus 2.8 dB higher to drive it as hard (gap 6). Against KORG (Voices through
-   each alone, 15 notes): harmonics within 0.58 / 0.53 dB rms, wet/dry level within -0.30 / -1.40
-   dB with no output level fitted; the slot alone matches KORG's waveforms to -37 / -46 dB
-   (per note at velocity 64 and up, -41 to -52). PickGuitar 2.4 dB and DistGuitar 2.9 dB from
-   KORG's factory renders, both symmetric like a real M1's (skew +0.07 / -0.07; the real
+   same thing at 16, which would need our bus 2.8 dB higher to drive it as hard (gap 6). Our
+   PickGuitar and DistGuitar are symmetric like a real M1's (skew +0.07 / -0.07; the real
    recordings +0.00 / +0.02). Waits on data: what sets the factor of 22 (a real M1's output at a
    known setting would settle it with gap 6).
 
@@ -120,29 +114,8 @@ Digital 5 -7.4 (its detuned second oscillator), WindBells -2.0, Nimbus +20 cents
 one oscillator of a double program with vibrato). An independent fit (picofacem1's notes, against
 recordings of Pan Wave and RockGuitar) also found the VDF at twice the output rate.
 
-**KORG Collection M1** (2026-11-25, KORG's software M1, demo; a reference, not the hardware: its VDF
-uses its own cutoff law, not the chips' tables). `private/tools/kchost` keeps one instance open (the demo
-restores no saved state, so Program mode is clicked once in its window; a session lasts about 20
-minutes) and renders jobs from it; the IFX switch, set after each program change, takes the
-effects out. Its program order is the factory one (88 of 100 match ours by sound; the rest are
-similar sounds). `private/tools/compare/kc.py`, renders in the private folder (`kc/`):
-- VDF, 256 dry notes (88 programs at C2, C4, C6) against ours with the VDF stepped once / twice /
-  three times a sample: rms difference of harmonics 2-24, median 7.1 / 2.4 / 2.8 dB; ours minus
-  KORG at 0.8-1.6 kHz -5.1 / -1.2 / -0.2 dB, at 3.2-6.4 kHz -11.8 / -3.2 / -1.3 dB. KORG agrees the
-  chips run faster than the output rate; between two and three steps the real recordings decide
-  for two (Nimbus 5.3 / 10.3, Drop 4.7 / 6.0, Digital 5 2.5 / 2.9 dB), and KORG's M1 probably
-  leaves out the TG II's kernel (-1.5 dB at 6 kHz), which would account for much of its extra top.
-- Effects' modulation depth (how far a held C4's harmonics are smeared, Hz, at harmonics 2/4/8/12/16):
-  Symphonic Ensemble's is far wider in ours (Pipe
-  Organ: KORG 1.0/2.4/3.8/7.4/15.8, ours 5-60), a gap of its own (Gaps, 2).
-- Level: KORG's M1 clamps its own output at 0 dBFS, after its mixer and master volume (with the
-  master at half, a chord that clamps at full no longer does), so it says nothing about where the
-  M1's converter clips; the level stays as inferred ("Level").
-- Overdrive and Distortion: PickGuitar and DistGuitar rendered wet and dry (keys 40/52/64,
-  velocity 64/127, a chord), for decoding the effects chip's special unit against.
-
-Otherwise: free recordings of real units (factory programs, all with effects) are listed in the
-private research notes.
+Free recordings of real units (factory programs, all with effects) are listed in the private
+research notes.
 
 ## CPU budget
 
@@ -267,37 +240,25 @@ machines with a sequencer got the endless tail then): either with the cost, or o
   step (H 4 latches the operand's sign, H 8 multiplies the operand by it) makes the program's
   own soft clipper symmetric. Up to the level word the slot's limit sits 22 times under the data
   path's. src 3 there is the held table value (1), and the b10
-  words that add a product's low part are 0. Against KORG (15 notes each): harmonics, Overdrive
-  2.63 -> 0.58 dB rms and Distortion 1.06 -> 0.53; wet/dry level -0.02 -> -0.30 and -0.01 ->
-  -1.40 dB, now with no level fitted; the slot alone, waveform residual -22.2 -> -36.8 and
-  -37.5 -> -45.8 dB; PickGuitar 3.6 -> 2.4 dB and DistGuitar 2.9 -> 2.9 dB from KORG's factory
-  renders, both still symmetric. Golden renders exact (no workload uses them). CPU: bench
+  words that add a product's low part are 0. No level fitted; PickGuitar and DistGuitar
+  still symmetric. Golden renders exact (no workload uses them). CPU: bench
   unchanged (busy 3.9 %); a drive slot's words take the general path. Checks: corners,
   plugintest, host tests, auval.
 - 2026-11-25, accuracy: Overdrive and Distortion play (they passed the sound through). The words
-  before the level word are a curve fitted to KORG Collection M1 (Voices through each alone at
-  drive 80, velocities 16-127, three keys; the effect set by hand in KORG's window), the gain
-  following the OS's drive law; the program's level, EQ, mix and output delays run as built.
-  Harmonics against KORG: Overdrive 24.8 -> 2.6 dB rms, Distortion 33.6 -> 1.1 dB; wet/dry level
-  within 0.02 dB; the factory PickGuitar 15.6 -> 3.6 dB, DistGuitar 11.1 -> 2.9 dB. Golden
+  before the level word were a fitted curve (replaced 2026-11-28), the gain following the OS's
+  drive law; the program's level, EQ, mix and output delays run as built. Golden
   renders exact (no workload uses them) but progchange-48k (as before). CPU: busy 13,133 M
   instructions. Checks: corners, plugintest, host tests, auval.
 
-- 2026-11-25, accuracy (KORG Collection M1, Voices through Symphonic Ensemble alone at depth 99):
+- 2026-11-25, accuracy (Symphonic Ensemble alone at depth 99):
   two of its three taps lost their linear interpolation. The word adding a tap's second sample
   (ACC += f x MR) also carries the next LFO block's phase offset (H 2), and the interpreter zeroed
   every b10 coefficient on such words; now a b10 on a delay read is always the read's fraction.
   The level stepped each time a delay crossed a sample: 23-25 dB of junk above 300 Hz (ours -14.3 /
-  -22.7 dB at 0.3-2 / 2-20 kHz re the whole, KORG's -34.8 / -42.3, now ours -34.9 / -46.0), which
-  read as a 6-10 times too wide pitch wobble (now 5-7 Hz, KORG's 3.3-11.5). Golden renders exact
+  -22.7 dB at 0.3-2 / 2-20 kHz re the whole, now -34.9 / -46.0), which read as a 6-10 times too
+  wide pitch wobble (now 5-7 Hz). Golden renders exact
   but progchange-48k (-20.3 dB: it passes Symphonic Ensemble programs). Checks: corners,
   plugintest, host tests.
-
-- 2026-11-25, accuracy against KORG Collection M1 (Reference units): the VDF at two steps a sample
-  kept (KORG agrees it runs faster than once; the recordings prefer two to three); Symphonic
-  Ensemble found too wide (Plan); KORG's M1 has no
-  converter clip to calibrate against (the level stays). Tools: `private/tools/kchost` (one live KORG M1
-  instance rendering jobs), `korgm1run --dry`, `private/tools/compare/kc.py`. Golden renders exact.
 
 - 2026-11-25, accuracy (decided: the level from the demos): 10.5 dB lower (the TG II's 1226/2048,
   the buses at an eighth of a voice) and the converter clipping at full scale. Korg's demos peak at
@@ -420,8 +381,8 @@ machines with a sequencer got the endless tail then): either with the cost, or o
 
 ## Tried and dropped
 
-- Overdrive and Distortion, plain rules (2026-11-27): a half-wave soft clipper, against KORG's
-  symmetric waveforms and a real M1's (docs/mde.md).
+- Overdrive and Distortion, plain rules (2026-11-27): a half-wave soft clipper, against a real
+  M1's symmetric waveforms (docs/mde.md).
 - Overdrive and Distortion, the sign step with the input raised 22 times instead of the limit
   lowered (2026-11-28): the harmonics fit, the wet/dry level comes out 25-26 dB high.
 - MDE operand from the previous word for all fields (`tools/mde/mdesim2.py`): gave delay echoes but

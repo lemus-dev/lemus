@@ -440,18 +440,18 @@ on SNAPPY, so they check little but the noise); TONE 0 and RR (TONE 0) are untou
 
 **Validation** (for `docs/model.md`; AR's grid at code 21 through its chain; RR at its dials):
 
-| Measure | nominal | calibrated | AR | RR | Roland's plugin |
-|---|---|---|---|---|---|
-| VCO-1 at TUNE 0 / 0.5 / 1, Hz | 120.2 / 179.5 / 238.1 | 116.9 / 173.9 / 230.4 | 116.3 / 173.4 / 230.7 | 131.2 / – / 234.3 (dial 0, 10) | 112.4 / 172.6 / 225.4 |
-| VCO-2 / VCO-1 | 1.453-1.456 | 1.500-1.502 | 1.499-1.525 | 1.430-1.446 | 1.46-1.47 |
-| early line (2-20 ms) re AR | +4…+22 % | +3…+10 % | | | |
-| drum t-20, ms | 74-83 | 77-78 | 84-88 | 71-79 (no chain; model 64-66) | |
-| snappy t-20 / t-40, TONE 0 / 0.5 / 1 (SNAPPY 0.5), ms | 86/97, 169/202, 218/264 | 86/97, 182/217, 225/283 | 85/100, 178/229, 224/300 | 107/119 (TONE 0, SNAPPY 10) | 74/87, 201/268, 234/323 |
-| level offset over 125 grid points | −14.3 dB, 5-95 % ±0.3 | −14.3, ±0.3 | | | |
-| noise above 2 kHz re hit, SNAPPY 0.5 / 1 | −13.6 / −8.3 dB | −13.5 / −8.2 | −12.8 / −6.8 | | |
-| accent: 0 % take re 100 % (codes 21, 47) | −6.0 dB | −6.0 | −6.1 | | |
-| Regebro's codes 14 / 21 / 33 re 10 | +3.7 / +7.2 / +10.4 | +3.6 / +7.1 / +10.4 | (Regebro) +3.0 / +7.3 / +9.8 | | |
-| LSD 0-200 ms, 15 settings | 3.0-4.4 dB | 2.3-2.9 | | | |
+| Measure | nominal | calibrated | AR | RR |
+|---|---|---|---|---|
+| VCO-1 at TUNE 0 / 0.5 / 1, Hz | 120.2 / 179.5 / 238.1 | 116.9 / 173.9 / 230.4 | 116.3 / 173.4 / 230.7 | 131.2 / – / 234.3 (dial 0, 10) |
+| VCO-2 / VCO-1 | 1.453-1.456 | 1.500-1.502 | 1.499-1.525 | 1.430-1.446 |
+| early line (2-20 ms) re AR | +4…+22 % | +3…+10 % | | |
+| drum t-20, ms | 74-83 | 77-78 | 84-88 | 71-79 (no chain; model 64-66) |
+| snappy t-20 / t-40, TONE 0 / 0.5 / 1 (SNAPPY 0.5), ms | 86/97, 169/202, 218/264 | 86/97, 182/217, 225/283 | 85/100, 178/229, 224/300 | 107/119 (TONE 0, SNAPPY 10) |
+| level offset over 125 grid points | −14.3 dB, 5-95 % ±0.3 | −14.3, ±0.3 | | |
+| noise above 2 kHz re hit, SNAPPY 0.5 / 1 | −13.6 / −8.3 dB | −13.5 / −8.2 | −12.8 / −6.8 | |
+| accent: 0 % take re 100 % (codes 21, 47) | −6.0 dB | −6.0 | −6.1 | |
+| Regebro's codes 14 / 21 / 33 re 10 | +3.7 / +7.2 / +10.4 | +3.6 / +7.1 / +10.4 | (Regebro) +3.0 / +7.3 / +9.8 | |
+| LSD 0-200 ms, 15 settings | 3.0-4.4 dB | 2.3-2.9 | | |
 
 **What remains.** The pitch bend's first milliseconds (3-10 % high); the drum part 1-2 dB hot
 against the noise and the other (S) voices, and the noise's top octave 3-4 dB dark; the drum's t-20

@@ -198,7 +198,7 @@ nominal values. `realUnit()` trims the VCO to 440 Hz and takes a real unit's por
 | `rangeScale` | 1.000 | VR5: RANGE weighs as KCV (U&D = UP) |
 | `vcoDelayUs` | 1.1 | CEM3340 comparator delay per period, the excess the pin-7 track (R100, R199) was sized to cancel (1.15 µs) |
 | `pwFullVolts` | 5.0 | CEM3340 pin 5 at 100 % chip width (data sheet typical; 4.6–5.4) |
-| `portaTauSec` | 0.66 | 2 MΩ × 0.33 µF. A real unit measures 0.78 s, Roland's plug-in 1.55 s |
+| `portaTauSec` | 0.66 | 2 MΩ × 0.33 µF. A real unit measures 0.78 s |
 | `leverVolts` | 1.48 | Full lever at IC3b, from a real unit's +14.7 semitones at VCO 9 |
 | `noiseRms` | 1.05 | IC12a's noise. Not on the schematic. The Real unit calibration uses 0.98, the middle of the two units that agree (below, "Real units") (set with the 900 Hz corner; 1150 Hz takes 0.1-0.2 dB off it through the voice) |
 | `noiseCornerHz` | 1150 | C31's pole, fitted to three units (1130–1200 Hz; below). SPICE gives it for a junction resistance of about 1.5 kΩ (R83/R84 on +14 V) |
@@ -285,29 +285,6 @@ junction resistance of 1.5–1.6 kΩ within 0.3 dB to 10 kHz (`compare.py noise`
 | PWM by LFO | 47–20 % at depth 5, 47–0 % at 10 | 25.7–48.2 % at an unknown depth |
 | NOISE slider "about 50 %" | −6.0 dB (linear, as marked) | −8.7 dB re full |
 | Levels at 10 re the saw: square / sub 1 OCT / sub 2 OCT / 25 % sub / noise | +1.6 / −0.8 / −0.8 / −2.0 / +0.5 dB (Real unit, `units.py`; +2.0 / −0.25 / −0.3 / −1.4 / +1.1 before R92 and the 4013 went to +14 V and the noise was refitted) | three units (Perfect Circuit, gstormelectro, AutomaticGainsay; sliders read from frames; `units.py`): +1.1 to +1.5 / −0.5 to −0.7 / −0.55 to −0.85 / −1.75 to −2.1. Noise on the band above: Perfect Circuit 1.00 V and gstormelectro 0.96 V at IC12a, AutomaticGainsay 0.72 V (+0.7 / +0.3 / −2.1 dB re the saw). The schematic's estimate (+4.5 square, +2.8 sub) is about 3 dB high |
-
-### Roland's plug-in (cross-check only; `private/docs/roland-plugin/roland-measurements.md`)
-
-`sh101render` with the service-notes calibration against Roland's renders (`measure.py`):
-
-| | Model | Roland |
-|---|---|---|
-| Pitch | Exact equal temperament at A = 442 | 440 |
-| Pulse / sub / 25 % sub / noise at 10, re the saw | +1.6 / −0.8 / −2.0 / +1.0 dB (`units.py`, service notes; the Roland calibration gives +2.6 for the noise) | +1.9 / −1.6 / −2.4 / +2.9 dB |
-| PW law | Linear, 50 → 3.0 % (38.3 / 26.5 / 14.8 % at 2.5 / 5 / 7.5) | Linear, 50 → 3.9 % (38.4 / 26.8 / 15.3 %) |
-| PWM by LFO (spec `pwm-lfo`) | 19.1–48.0 % | 23.0–49.1 % |
-| Portamento τ at 10 | 0.66 s | 1.55 s |
-| Portamento τ at 5 | 0.10 s | 0.21 s |
-| LFO rate at RATE 0 / 1 / 2.5 / 4 / 5 / 7.5 / 10 | 0.08 / 0.56 / 1.63 / 3.34 / 4.99 / 12.2 / 36.4 Hz | 0.09 / 0.18 / 0.76 / 2.90 / 5.89 / 15.2 / 39 Hz |
-| VCO MOD at 10 | +2.64 / −2.26 octaves at IC12b; 5604 cents peak to peak measured as Roland's is (R188 100k, as on real boards) | 5286 cents peak to peak (±26 semitones) |
-| Mixer sliders | Linear (the B marking) | Audio |
-
-Roland's plug-in has a more exponential RATE law. The difference near the bottom is the A track's
-shape, which the drawing doesn't give.
-
-VCO MOD matches Roland's at 5 (797 against 778 cents peak to peak) and comes within 7 % at 10.
-Below 4, Roland's law is steeper (about t^2.7) than VR11's A track, so ours is deeper there: 248
-against 145 cents at 2.5.
 
 ## Known differences and approximations
 

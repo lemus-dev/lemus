@@ -74,9 +74,12 @@ juce::var merged(const juce::var &base, const juce::var &over)
 juce::Array<juce::File> Templates::standardFiles()
 {
 	juce::Array<juce::File> files;
+	// A machine's private folder (machines/<id>/private, the link to ../private/<id>) has its own,
+	// for sources that stay out of the repo.
 	for (const auto &dir : juce::File(LEMUS_MACHINES_DIR).findChildFiles(juce::File::findDirectories, false))
-		if (const auto f = dir.getChildFile("host/sources.json"); f.existsAsFile())
-			files.add(f);
+		for (const char *path : {"host/sources.json", "private/host/sources.json"})
+			if (const auto f = dir.getChildFile(path); f.existsAsFile())
+				files.add(f);
 	files.sort();
 	return files;
 }
@@ -198,7 +201,7 @@ Scene Scene::load(const juce::File &file, const Templates &templates, juce::Stri
 			if (src.hasProperty("use")) {
 				const auto it = templates.entries.find(src["use"].toString());
 				if (it == templates.entries.end()) {
-					error = "no source template \"" + src["use"].toString() + "\" (machines/*/host/sources.json)";
+					error = "no source template \"" + src["use"].toString() + "\" (machines/*/host/sources.json, machines/*/private/host/sources.json)";
 					return s;
 				}
 				src = merged(it->second.first, src);

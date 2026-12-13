@@ -73,10 +73,8 @@ The machine builds into Lemus from the repo root (see the top-level README). Its
   `--selftest` checks everything `docs/sequencer.md` states.
 - **`tools/service/check.py`** runs the service notes' adjustments and specifications against the
   emulation and says pass or fail for each: `../../.venv/bin/python tools/service/check.py`.
-- **`tools/compare/`** holds the comparison with Roland's SH-101 plug-in:
-  - `make_suite.py` writes the specs;
-  - `private/tools/compare/roland_render.py` renders them through Roland's plug-in hosted in Onyx Tracker;
-  - `compare.py` and `measure.py` compare and measure;
+- **`tools/compare/`** holds the test specs and the comparison and measuring scripts:
+  - `compare.py` and `measure.py` compare and measure renders of the specs;
   - `real.py` measures recordings of real units;
   - `units.py` compares the model with them per unit and per event, with a limit for each row
     (`../../.venv/bin/python tools/compare/units.py`, about 20 s).
@@ -199,7 +197,7 @@ contact 0.27 V above the ENV), which is part of the sound. The tail is 36 s: REL
 | `core/voice.*`, `core/oversampler.*` | The two sections joined, oversampled and decimated |
 | `plugin/` | JUCE processor, editor, `HardwareView`, generated `PanelData.h` |
 | `tools/` | See above; also `panel/gen_panel.py` and `dis49.py`, an MCS-48 disassembler |
-| `docs/` | `research.md`, `firmware.md`, `sequencer.md`, `circuit-osc.md`, `circuit-filter.md`, `model.md`, `model-osc.md`, `model-filter.md`, `panel.md`/`panel.json` (notes on Roland's plug-in: `private/docs/roland-plugin/`) |
+| `docs/` | `research.md`, `firmware.md`, `sequencer.md`, `circuit-osc.md`, `circuit-filter.md`, `model.md`, `model-osc.md`, `model-filter.md`, `panel.md`/`panel.json` |
 | `private/` | Not in the repo; see below |
 
 ## Private material
@@ -209,7 +207,7 @@ The docs and tools refer to material this repo can't contain:
 - schematic renders and crops;
 - data sheets, papers and forum threads;
 - photos;
-- Roland's plug-in renders and recordings of real units;
+- recordings of real units;
 - MAME sources.
 
 It lives in the Lemus private folder (`~/src/lemus/private/sh101`) at the paths the docs give, and
@@ -272,14 +270,6 @@ with the plan, in `docs/improvements.md`.
   same parts on each stage) gives the chip's law: exponential within a few cents from 6 Hz to
   10 kHz, compressing above. The model follows it (`docs/model-filter.md` 2).
 
-### Compared with Roland's SH-101 software
-
-Not a reference, but the obvious comparison (`tools/compare/`, `private/docs/roland-plugin/roland-measurements.md`):
-mean log-spectral distance 6.1 dB over 205 tests with the Real unit calibration, which follows the real units' brighter filter top where Roland's plug-in is darker (8.7 dB
-with the service notes', most of it their 442 Hz tuning). The parts-spread study (`docs/spread.md`) shows where Roland's plug-in goes beyond what
-any real unit does: its portamento is twice as slow, its FREQ law is straight where every unit's
-bends, and its KYBD pivots elsewhere.
-
 ### Known differences
 
 - The IR3109 has no maker's data. It is modelled from Open Music Labs' decode and the AS3109 data
@@ -287,7 +277,7 @@ bends, and its KYBD pivots elsewhere.
   unit at 1.7 times the decode's value. Its buffers' gain (0.89–0.96) is uncertain by a few
   percent.
 - As transcribed, the schematic can't sweep less than 7.7 octaves at ENV 10 while KYBD tracks, yet
-  two real units sweep about 7.2 and Roland's plug-in 7.65. The Real unit calibration
+  two real units sweep about 7.2. The Real unit calibration
   scales the ENV's weight to match, and the cause is an open question (`docs/model.md`). The
   measurement, the tracking, the chip's law, the parts on that path and the VCA switch are ruled
   out.

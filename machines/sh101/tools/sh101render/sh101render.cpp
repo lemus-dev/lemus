@@ -5,14 +5,14 @@
 //   sh101render SPEC.json [SPEC.json ...] [--out DIR] [--rate 44100] [--only NAME,NAME]
 //               [--cal NAME=VALUE ...] [--calibration service|real]
 //
-// Spec format (shared with private/tools/compare/roland_render.py):
+// Spec format:
 //   {"name": "saw-sweep", "bpm": 120, "lpb": 4, "lines": 32, "tail": 2.0,
 //    "params": {"sawLevel": 1, "vcfFreq": 0.4, "lfoWave": 1, ...},
 //    "notes": [{"line": 0, "note": "C-3", "len": 2, "vel": 100}, ...],
 //    "bend": [{"line": 4, "value": 0.5}], "mod": [{"line": 8, "value": 1}],
 //    "buttons": [{"line": 0, "button": "arpUp", "len": 0.5}],
 //    "hold": [{"line": 0, "len": 16}]}
-// Specs marked "roland_only" (raw Roland values, specs/probes.json) are skipped.
+// Specs marked "roland_only" (values with no counterpart on our panel) are skipped.
 // Slider params are travel 0-1; choice params are the item index. Notes are Onyx Tracker names
 // (C-3 = MIDI 48). Lines are rows at "lpb" rows per beat.
 #include "PluginProcessor.h"
@@ -251,7 +251,7 @@ int main(int argc, char **argv)
 			list.push_back(json);
 		for (const auto &spec : list) {
 			if (bool(spec.getProperty("roland_only", false)))
-				continue; // raw Roland values with no counterpart on our panel (specs/probes.json)
+				continue; // values with no counterpart on our panel
 			if (!only.isEmpty()) {
 				bool match = false;
 				for (auto &o : only)

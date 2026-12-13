@@ -76,12 +76,6 @@ The machine builds into Lemus from the repo root (see the top-level README). Its
   where the model falls in their spread.
 - `tools/service/check.py [--unit]` runs the service notes' voice check (amplitude, accent,
   frequency, decay of every voice) and says pass or fail.
-- `host/scenes/` are loops for listening to Lemus against Roland's TR-808 plugin in Lemus AB
-  (`tools/host/README.md`): factory rhythms, a beat, every voice plain then accented, a long kick.
-  `tools/ab/scenes.py` writes them: Roland's transport stopped (its own sequencer quiet), plain
-  hits velocity 64 and accents 127 (Roland's notes set the trigger level by velocity; Lemus
-  accents from 100), and only the voices both play alike (Roland's conga, claves and maracas
-  notes play the toms, rim shot and clap).
 
 Python tools run from the repo's `.venv` (`../../.venv/bin/python tools/...`).
 
@@ -250,14 +244,6 @@ Checked four ways; the numbers are in `docs/model.md`, "Validation".
   | Cowbell, accent | 6.3 V (12) | The archive.org unit accents its cowbell 5.6 dB and the model 5.3; the table's 10.7 dB is more than the narrowed trigger allows |
   | Closed hat, accent | 4.1 V (6) | the measured unit's IC2a limit; the archive.org unit's accent is within 0.5 dB |
   | Cymbal, decay | 355 ms (800) | the measured unit decays in 380 ms at the same setting |
-
-### Compared with Roland's TR-808 software
-
-Not a reference, but the obvious comparison (`private/tools/compare/roland.py`, 2026-10-12, the same knobs
-against the measured unit): Lemus is the closer of the two on 95 of its 99 recordings both can play
-(the clap, the open hat at DECAY 0, and the first milliseconds of BD and SD at one short setting
-each the exceptions), on the knob marks it wasn't fitted to too; Roland's accents swell its hits
-3-6 dB more than the real unit's.
 
 ### Known differences
 

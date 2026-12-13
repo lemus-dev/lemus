@@ -379,7 +379,7 @@ void TB303Processor::handleMidi(const juce::MidiMessage &m)
 	else if (m.isSustainPedalOn() || m.isSustainPedalOff())
 		m_midi.setSustain(m.isSustainPedalOn());
 	else if (m.isController()) {
-		// Roland's TB-03 / TB-303 software control map.
+		// Roland's TB-03 control map.
 		const char *id = nullptr;
 		switch (m.getControllerNumber()) {
 		case 74: id = "cutoff"; break;

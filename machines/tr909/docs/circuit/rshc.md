@@ -564,20 +564,19 @@ tail 92 ms. Rob Roy (an early board, R417 12k): RS 221 / 459 / 899 Hz (the model
 ### 9.8 Validation (for `docs/model.md`)
 
 `real909.measure` on the jack (through AR's chain against AR), RS code 21, HC code 21 (8 runs);
-LSD over 0-80 ms (RS) and 0-300 ms (HC), 1/6 octave. Roland's plugin at velocity 127
-(`docs/reference.md`).
+LSD over 0-80 ms (RS) and 0-300 ms (HC), 1/6 octave.
 
-| | AR | Regebro | Roland | nominal | unit |
-|---|---|---|---|---|---|
-| RS lines, Hz | 224, 1013, 478 | 220, 500, 1022 | 213, 469, 985 | 222, 491, 1049 | 223, 1014, 479 |
-| RS t-20 / t-40, ms | 25.5 / 89.7 | 26.3 / 90.4 | 28.9 / 46.3 | 31.3 / 49.5 | 25.6 / 99.0 |
-| RS centroid 0-60 ms, Hz | 793 | 755 | 496 | 647 | 792 |
-| RS LSD against AR, dB | | | | 2.44 | 0.72 |
-| RS level against the others | 0 | | | +7.0 dB | −0.5 dB |
-| RS accent 21 → 47 | +4.29 dB | +2.46 (TOTAL only) | | +3.77 | +3.81 |
-| HC bursts, ms | 0.5, 10.8, 22.6, 32.4 | 0.5, 10.7, 21.4, 30.9 | 0.8, 11.6, 23.5, 37.4 | 0.5, 13.1, 25.5, 35.2 | 0.9, 11.6, 22.3, 32.2 |
-| HC t-20 / t-40 / t-60, ms | 106 / 381 / 690 | 97 / 360 / 662 | 77 / 317 / 580 | 195 / 516 / 939 | 123 / 426 / 904 (ISC: 92 / 369 / 688) |
-| HC centroid 0-60 ms, Hz | 2634 | 2749 | 2405 | 2718 | 2647 |
-| HC LSD against AR, dB | | | | 4.42 | 2.63 |
-| HC level against the others | 0 | | | −8.4 dB | −1.8 dB |
-| HC accent 21 → 47 | +5.11 dB | +2.61 (TOTAL only) | | +5.87 | +5.47 |
+| | AR | Regebro | nominal | unit |
+|---|---|---|---|---|
+| RS lines, Hz | 224, 1013, 478 | 220, 500, 1022 | 222, 491, 1049 | 223, 1014, 479 |
+| RS t-20 / t-40, ms | 25.5 / 89.7 | 26.3 / 90.4 | 31.3 / 49.5 | 25.6 / 99.0 |
+| RS centroid 0-60 ms, Hz | 793 | 755 | 647 | 792 |
+| RS LSD against AR, dB | | | 2.44 | 0.72 |
+| RS level against the others | 0 | | +7.0 dB | −0.5 dB |
+| RS accent 21 → 47 | +4.29 dB | +2.46 (TOTAL only) | +3.77 | +3.81 |
+| HC bursts, ms | 0.5, 10.8, 22.6, 32.4 | 0.5, 10.7, 21.4, 30.9 | 0.5, 13.1, 25.5, 35.2 | 0.9, 11.6, 22.3, 32.2 |
+| HC t-20 / t-40 / t-60, ms | 106 / 381 / 690 | 97 / 360 / 662 | 195 / 516 / 939 | 123 / 426 / 904 (ISC: 92 / 369 / 688) |
+| HC centroid 0-60 ms, Hz | 2634 | 2749 | 2718 | 2647 |
+| HC LSD against AR, dB | | | 4.42 | 2.63 |
+| HC level against the others | 0 | | −8.4 dB | −1.8 dB |
+| HC accent 21 → 47 | +5.11 dB | +2.61 (TOTAL only) | +5.87 | +5.47 |

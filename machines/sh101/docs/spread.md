@@ -83,8 +83,7 @@ The remaining quantities come straight from the transcriptions' formulas:
 **Knife-edges.**
 - **Pulse width at 10.** VR4 trims PW 0 to a square, so PW 10 sits at 1.008 × the CEM3340's full
   scale, just past it, on the nominal unit. A PULSE WIDTH track or R178 a few percent off leaves a
-  thin pulse instead of silence: a third of units, up to 7 %. Roland's 3.9 % is a perfectly
-  ordinary unit (92nd percentile).
+  thin pulse instead of silence: a third of units, up to 7 %.
 - **The KYBD trim** runs out of VR8's travel on 4.8 % of units. These are the ones with a
   low-slope chip, which need more than 47 k.
 - **Self-oscillation at RES 10** happens on every unit. The loop gain is 4.7–5.6 against the
@@ -125,7 +124,6 @@ The slider positions are read off video; the online-references work is checking 
 |---|---|---|
 | The clip's ENV depth, 7.24 oct (re-measured) | below every unit (lowest 7.4, 5th %ile 8.8) | ENV→pin 9 against the expo slope, 25 % weaker. With this unit's other parts, the slope would have to be 24–31 mV/oct (median 27), against 17.5–20.8 assumed; or the ENV's peak about 4.4 V (VR24 or R158 30 % off), or R189 about 130 k. Real boards rule out the last two: R189 100k, R193 150k and R158 82k (a photo and Din Sync's BOM), and one unit's peak measured 5.26 V |
 | The clip's ENV depth, 6.6 oct (as real.py measured it) | outside | a tracker artefact (above) |
-| Roland's ENV depth, 7.65 oct | below every unit | the same, a little less |
 | The clip's plateau, 4.84 kHz | inside (38th %ile) | — |
 | The clip's rest, 31.9 Hz | above every unit | I0 of 9–33 µA (median 16.5) instead of 1.2–4.8. I0 alone can't fix both ends, since the depth needs the slope |
 | The clip's ENV peak, 4.82 V | 2nd %ile | SUSTAIN's track at −20 % or R158 +20 %, both at the band's edge. Another unit measures 5.26 V |
@@ -136,17 +134,9 @@ The slider positions are read off video; the online-references work is checking 
 | The spec's 10 Hz at FREQ 0 | above every unit | I0 or the slope, as for the clip's rest |
 | The spec's 20 kHz at FREQ 10 | inside (78th) | — |
 | The spec's 10 Hz–20 kHz as a span (11 oct) | 0.3th %ile | a slope of about 23 mV/oct |
-| Roland's FREQ span, 12.2 oct | inside (11th) | — |
-| Roland's FREQ 10, 15.6 kHz / FREQ 0, 3.4 Hz | inside (63rd) / 98th | — |
-| Roland's straight FREQ law | outside | the FREQ pot's loading by R186 is structural: every unit bends 1.31–1.47 |
 | The spec's LFO 0.1 Hz / 30 Hz | inside (12th) / below every unit | — (R31 and R35 at 47k put 30 Hz at the 35th percentile; real boards have 100k) |
 | A real unit's 38.2 Hz at 10 (Perfect Circuit) | inside (65th) | — |
-| Roland's LFO 5.9 Hz at mid / 39 Hz at 10 | 77th / 76th | — |
 | The spec's TUNE ±50 cents | below every unit (59–68) | R90 6.0 M instead of 4.7 M: a round number in the spec, or a misread |
-| Roland's VCO MOD ±26 st | at the low edge: 7 % under ours, measured the same way on both renders | — (with the service notes' 47k for R188 it was above every unit; real boards have 100k) |
-| Roland's pulse width 3.9 % at 10 | inside (92nd) | — |
-| Roland's pulse +1.9 dB / sub −1.6 dB re the saw | inside (44th) / 0.2th | the sub's source about 16 % lower than modelled. The 4013's supply is uncertain (`circuit-osc.md` §8) |
-| Roland's self-oscillation onset, 8.2 | inside (80th) | — |
 
 ### One set of values that fits the real unit
 
@@ -179,7 +169,7 @@ One clip (tonelab) tracks at about 1.00 over 2.2 octaves, but it doesn't measure
   tolerance without stretching anything.
 - **Outside, with the data-sheet expo:** the cutoff law. Three independent sources agree that our
   pin-9 scale is too strong for the slope we assume: the real clip's depth and rest, and the
-  spec's span (Roland's depth too). One consistent set of values (slope ≈ 23–24 mV/oct, I0 ≈ 9 µA,
+  spec's span. One consistent set of values (slope ≈ 23–24 mV/oct, I0 ≈ 9 µA,
   ENV peak ≈ 4.8–4.9 V) fits all of them, and puts FREQ 0 near 10–13 Hz and FREQ 10 near
   20 kHz.
 - **The unresolved point** is the KYBD path's gain. Either it is larger than transcribed, or the

@@ -9,7 +9,7 @@
 
 namespace lemus::host {
 
-// A plugin file for "Lemus", "Roland/TB-303", "au:Name" or a path: the user's and the system's
+// A plugin file for "Lemus", "Maker/Name", "au:Name" or a path: the user's and the system's
 // VST3 and Components folders are searched.
 juce::File findPlugin(const juce::String &name);
 

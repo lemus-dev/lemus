@@ -1,7 +1,7 @@
 # Voice model and validation
 
 How `src/tb303/voice.cpp` models the TB-303 voice board, where each choice comes from, and how
-the result compares with Roland's TB-303 software and with recordings of a real 303.
+the result compares with recordings of a real 303.
 Component values and designators are from `docs/circuit.md` (service notes, Feb 1982, checked
 against the 1986 printing, a cleaned redraw and the x0xb0x); the literature is digested in
 `docs/research.md`.
@@ -70,19 +70,11 @@ of an env-mod sweep, while C13 holds the sweep's voltage). TM3 is solved so the 
 centre and full resonance has the calibration's nominal period; SERVICE turns it as the
 rheostat it is (see "Service trimmers"). The ladder current is soft-limited at 0.65 mA, where Q11 saturates.
 
-**Calibration.** Two unit calibrations, switched in the plugin:
+**Calibration.** The service notes' unit calibration:
 
 | | TM3 ring | Q21 β | Q21 tail | What it is |
 |---|---|---|---|---|
 | Service notes | 2.0 ms | 300 | 0.52 mA | the service-notes trim, and the schematic's own operating point (SPICE: typical β, the bias network's tail current) |
-| Roland | 2.47 ms | 435 | 0.52 mA | fitted to Roland's TB-303 software (`private/tools/compare/fit_roland.py`, retired) |
-
-Roland's unit rings slower at every cutoff (its trim is at the slow end of the tolerance) and
-fits best with Q21 at the top of its 2SC1583 F rank (h_FE 250-500 at 1 mA, 220-435 at its
-operating point; `docs/circuit.md`, "Gain ranks") at the schematic's own tail current. The fit
-searches ring × β × tail, within those ranges, against the
-resonant-peak heights at RES 50/100 % across the cutoff range, the ring frequency at five
-cutoffs and the static tests' log-spectral distance.
 
 **Service trimmers.** The plugin's SERVICE view turns the six trimmers, each as a rotation
 (0-1, a linear track) wired so clockwise raises what the service notes measure with it
@@ -181,7 +173,7 @@ against the emulation, pass or fail (16 of 16 pass):
 - VCO: A = 110.03 Hz at TUNING centre; low C : high C 2.0006 : 1; with TRANSPOSE UP 4.0013 : 1
   (notes: 4 : 1 ± 0.5 %); TUNING ±700 cents (notes: approx. ±700 cents).
 - VCF adjustment (C key, saw, CUT OFF centre, RES max, the rest min): ring period 1.97 ms
-  (service-notes calibration) / 2.41 ms (Roland), within 2 ± 0.5 ms.
+  (service-notes calibration), within 2 ± 0.5 ms.
 - MEG: 173 ms to 2.47 s to 10 %; the notes print 200 ms to 2.5 s.
 - Gate: 3 of 6 clocks per sixteenth (firmware), held across ties and slides.
 
@@ -238,69 +230,9 @@ cancel: ~90 µV of input offset), which the output stage turns into a −2 to �
 chips have their own offsets (30-250 µV, either sign, measured), so this step is unit-specific;
 the model's BA662 has none.
 
-What it settles: the schematic gives about +4 dB of accent at half ACCENT (Roland's software
-gives +11.5 dB), loses level at the same rate as the model as resonance rises (−2 dB to
+What it settles: the schematic gives about +4 dB of accent at half ACCENT, loses level at the same rate as the model as resonance rises (−2 dB to
 −23.5 dB at 100 Hz between RES 0 and 0.85, at full cutoff), and puts full resonance just below
-self-oscillation with typical parts. Where the model now differs from Roland's software on
-these, it is Roland's software that differs from the schematic.
-
-### Roland TB-303 software
-
-The figures in this section and the next were measured with the two calibrations the plugin had
-before the fit to a real unit: "service notes" (2.0 ms ring, Q21 β 300) and "Roland" (fitted to
-Roland's software: 2.47 ms, β 435). The fitted unit that replaced them is 2.8 dB from Roland's
-software over the suite; its comparison with the real unit is in "Real TB-303 single notes".
-
-61 tests (`tools/compare/specs/suite.json`, `calibration.json`) rendered through Roland's
-plugin in Onyx Tracker with KEYBOARD on, POSITION LOCK off, the "Simple Saw" patch (no drive
-or delay), and through our model, with identical MIDI and pot positions. `compare.py` aligns
-onsets, matches gain and reports log-spectral distance (LSD), centroid ratio and pitch.
-
-LSD and level (ours − Roland) with each calibration:
-
-| Group | Tests | LSD, service notes | LSD, Roland | Level, Roland |
-|---|---|---|---|---|
-| static filter, saw (cutoff × resonance) | 15 | 2.9 dB | 1.4 dB | +0.1 dB |
-| static filter, square | 3 | 3.0 dB | 2.2 dB | −2.4 dB |
-| raw oscillator, C1-C5 saw and square | 10 | 3.6 dB | 2.8 dB | −0.8 dB |
-| filter envelope (decay × env mod) | 6 | 2.3 dB | 1.3 dB | +1.2 dB |
-| accent (single, runs) | 9 | 3.2 dB | 2.5 dB | −0.8 dB |
-| slide | 3 | 3.0 dB | 1.1 dB | +0.2 dB |
-| VCA long note | 1 | 2.2 dB | 1.1 dB | −0.3 dB |
-| acid lines, saw and square | 2 | 4.6 dB | 4.1 dB | −0.4 dB |
-| all 56 | 56 | 3.3 dB | 2.2 dB | −0.2 dB |
-
-The VCA long note went from 2.3 to 1.1 dB with the BA662 work: Roland's software also has the
-VEG's slow first few hundred ms that Q32 gives.
-
-Details:
-- Pitch: within ±7 cents over five octaves; Roland's unit is scaled about 0.3 % wide.
-- Cutoff law: ring frequency relative to cutoff centre, knob 0/0.25/0.5/0.75/1: Roland
-  0.50/0.66/1/1.87/4.25, ours (Roland calibration) 0.51/0.63/1/1.86/4.08. Absolute: Roland is
-  trimmed to 2.5 ms (399 Hz); ours is 1.97 ms (507 Hz) with the service-notes calibration, 2.41
-  ms (416 Hz) with the Roland one, and then within 6 % of Roland's ring at every cutoff.
-- Resonance (height of the strongest harmonic, weighted by n, over the fundamental), ours /
-  Roland's at RES 100 %:
-
-  | Cutoff | 0 | 25 % | 50 % | 75 % | 100 % |
-  |---|---|---|---|---|---|
-  | service notes | +6.9 | +11.1 | +15.0 | +20.0 | +24.9 dB |
-  | Roland calibration | +7.4 | +7.0 | +14.9 | +18.9 | +24.8 dB |
-  | Roland's software | +11.0 | +8.1 | +15.7 | +18.9 | +22.8 dB |
-
-- Note start: with nominal parts the VCA current reaches half its peak ~5.8-6.7 ms after the gate,
-  as the schematic gives (SPICE 5.8-7.0 ms); the fitted unit opens faster (below, "The attack").
-  Roland's sound begins 5.5-5.8 ms after the gate.
-- Release: the VCA current is under 10 % ~14 ms after gate-off, as the schematic gives
-  (Whittle measured ~16 ms on a unit); Roland's takes ~20 ms.
-- Accent: half ACCENT boosts the VCA current by +4.1 dB (schematic +4.1 dB, +3.7 to +4.7 across
-  the parts' spread); Roland's software boosts ~+11.5 dB, so accented notes at half ACCENT are
-  ~6.5 dB quieter than Roland's.
-- VOLUME at full is ~4.5 dB louder than Roland's; the model's VOLUME law matches the schematic's
-  within 0.1 dB.
-- TUNING: ±700 cents, as the service notes specify; Roland's software spans ±1 octave, so the
-  test at TUNING's end is the suite's worst (LSD ~12 dB, a different pitch).
-- Aliasing: inharmonic energy above 5 kHz on a 523 Hz saw is below −110 dB (Roland −83 dB).
+self-oscillation with typical parts.
 
 ### Real TB-303 recordings (acidvoice.com shootout)
 
@@ -308,12 +240,12 @@ The clips have no published patterns or knob settings except three accent tests
 (`private/reference/shootout/index.md`), so they are used for behaviour rather than sample matching.
 
 - Resonant peak at CUT OFF 60 %, RES 100 %: ~700 Hz in the real clip, ~700 Hz in ours with the
-  service-notes calibration (Roland's software ~530 Hz, ours with the Roland calibration ~550 Hz). At CUT OFF 100 % the real unit's clip rings above both models (unit
+  service-notes calibration. At CUT OFF 100 % the real unit's clip rings above the model (unit
   trim and pot tolerance).
 - Note end: the real unit drops ~25 dB within ~10 ms of gate-off and leaves a low-frequency
   step at −40 to −55 dB that decays over tens of ms. Ours has the same step (the VCA's DC shift
   through the output coupling) but now releases a few ms more slowly, as the schematic and
-  Whittle's measurement give; Roland's decays more slowly still and has less of the step.
+  Whittle's measurement give.
 - Square: the same sharp falling edge, sloped top and soft rising edge as ours.
 
 ### Real TB-303 single notes (Din Sync reference set)
@@ -323,8 +255,7 @@ Din Sync's reference recordings for x0xb0x builders (2010, `private/reference/di
 RESONANCE, ENV MOD, DECAY and ACCENT through 25/50/75/100 % with the other four at 0, 25, 50, 75
 or 100 %, plain and accented, saw and square. The unit's trims, TUNING and VOLUME aren't stated
 and the knob positions are approximate (0 and 100 % aren't). `tools/compare/dinsync.py` renders
-the same notes (168 distinct settings) through the model and Roland's software and compares every
-note; the same setting recorded in several sets gives the real unit's own repeatability.
+the same notes (168 distinct settings) through the model and compares every note; the same setting recorded in several sets gives the real unit's own repeatability.
 
 **The unit is fitted to them** (`tools/compare/dinsync_fit.py`, `tb303::unitCalibration()`). The
 score per note is the log-spectral distance on sixth-octave bands, the level error and the
@@ -343,7 +274,7 @@ within its part's tolerance. The real unit against its own retakes scores 2.39.
 | BA662 pin 1 against Q31's V_EB | 0 | −80 mV | fitted to the attack (below), not the score |
 | BA662 output swing | ±4.5-5.4 V | a fifth: ~±1 V | fitted to the accents' peaks (below) |
 | VR4-B (RESONANCE's accent-sweep gang, 50k B) | 50k | 37.5k | fitted to the accent sweeps (below), not the score |
-| Score | 9.76 | 4.89 | (Roland-fitted calibration: 7.11) |
+| Score | 9.76 | 4.89 | |
 
 That is model 1 (to 0.2.8). **Model 2 (2026-12): the knobs against their dials.** On both measured
 units the knobs act later in their turn than their scales say, and the accent and resonance more
@@ -403,13 +334,9 @@ Mean difference from the real unit (saw / square):
 | Real unit, retake | 2.5 / 2.2 dB | 41 / 60 c | 33 / 30 c | 95 / 43 c | 0.1 dB |
 | Fitted unit, model 1 | 2.9 / 2.9 dB | 388 / 410 c | 184 / 174 c | 148 / 135 c | 0.8 dB |
 | Fitted unit, model 2 | 2.6 / 2.6 dB | 242 / 272 c | 84 / 94 c | 152 / 98 c | 0.4 dB |
-| Roland's software | 3.3 / 3.3 dB | 718 / 812 c | 374 / 326 c | 385 / 333 c | 1.8 / 1.6 dB |
 | Nominal parts | 4.6 / 4.7 dB | 495 / 508 c | 406 / 378 c | 619 / 513 c | 1.1 / 1.0 dB |
 
-Note by note the fitted unit is closer to the real one than Roland's software on 63 % of the
-notes for the spectrum, 76 % for early brightness, 84 % for late brightness, 88 % for the
-resonant peak and 76 % for level. Median errors: LSD 2.7 dB (Roland 2.9), late brightness 9 %
-(23 %), resonant peak 6 % (22 %), level 0.4 dB (1.4 dB). What remained in model 1: brightness in the first
+Median errors: LSD 2.7 dB, late brightness 9 %, resonant peak 6 %, level 0.4 dB. What remained in model 1: brightness in the first
 100 ms (~25 %), and the sets with the other knobs at 25 % (resonant peak ~250 cents high); model 2
 halves both (+121 cents at 25 %, −142 at 75 %).
 
@@ -524,21 +451,19 @@ law, not the top alone, so the FULL CUT OFF control (VR3 CUT OFF, under PARTS in
 1.2 to 3 kHz of ring at full CUT OFF: the CUT OFF pot's share of its track at mid rotation (TM3
 holding cutoff centre) that reaches it, from a table of the model's own top against that share
 (`fullCutOffHz`), within ~1 % in the running voice. Model 1's fitted law (21.5 %) gives 1.35
-kHz at its 2.5 ms. In model 2 at the factory's 2.0 ms: the fitted law (24.2 %) 1.85 kHz, near Roland's
-software's ~1.8; the A law's printed 15 % 2.4 kHz (the PARTS row's tick); Whittle's typical ~2.5 kHz
+kHz at its 2.5 ms. In model 2 at the factory's 2.0 ms: the fitted law (24.2 %) 1.85 kHz;
+the A law's printed 15 % 2.4 kHz (the PARTS row's tick); Whittle's typical ~2.5 kHz
 takes 13.8 %, 3 kHz 8.8 %. Model 1 shipped at 2.3 kHz, a
 typical unit's; model 2 ships 2.3 kHz too, at TM3 2.0 ms (the fitted unit's own law gives 1.85 there;
 as fitted it reaches 1.37, Adolf's 1.42). `tb303render --unit` starts from the fitted unit.
 
 A lower share at mid steepens the whole upper half of the pot, not only its end: at 2.5 kHz,
 CUT OFF 60 % rings ~1040 Hz on acidvoice.com's "303_60" settings, where that unit's resonance
-sits at ~700 Hz (Roland's software: 703 Hz; ours at CUT OFF 54 % matches it). That unit is like
+sits at ~700 Hz (ours at CUT OFF 54 % matches it). That unit is like
 Din Sync's at 60 % but reaches more than twice as high at 100 %, which no single law of this kind
 gives; comparisons with it set CUT OFF where its resonance is.
 
 - Pitch: the real unit plays C2 + 5 cents (TUNING not stated); the comparison leaves TUNING centred.
-- Against Roland's software the suite's mean LSD is now 2.8 dB (2.2 with the calibration that
-  had been fitted to it).
 
 ## Open points
 

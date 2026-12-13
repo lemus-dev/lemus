@@ -1,12 +1,11 @@
 # Reference measurements: the target
 
 What the real TR-909 measures at its knob settings, from the recordings in
-`private/reference/real909/` (`index.md` there says what each set is), and what Roland's TR-909
-plugin gives at the same settings (`private/reference/roland-vst/`). This is what the model is
+`private/reference/real909/` (`index.md` there says what each set is). This is what the model is
 validated against.
 
 Every number here comes from one measuring library, `tools/compare/real909.py`, run over every
-clip by `tools/compare/reference.py`; that script writes the full tables
+clip by `tools/compare/reference.py` (in the private folder); that script writes the full tables
 (`private/reference/real909/_measurements_reference/tables.md`) and the per-clip numbers
 (`measurements.json` there). The per-voice compare scripts and the final validation use the same
 library on our renders, so both sides are measured the same way.
@@ -23,7 +22,6 @@ Knob values are pot rotations 0-1: AudioRealism's percentages / 100, Rob Roy's p
 | **scherer** ("living sounds", 2009) | a third unit's hats | - | 96 kHz/24-bit (recorded at 192 kHz), mix out then HH individual out, not normalised | CH and OH DECAY turned together from minimum to maximum, about 8 steps, in a 16-step pattern (accented and plain CH) |
 | **scherer 909** ("living sounds", 2010; `909.rar`, fetched 2026-10-22) | the same poster's unit, presumably | - | 88.2 kHz/24-bit mono takes, output mostly not stated (clap, rim shot and one CH take individual out), knobs unknown, nothing labelled | BD, SD, toms, OH, CH, crash and ride with knobs turned during the takes; 32 claps, 36 rim shots; only knob-free measures (spectral shapes, VCO ratios, waveform ratios) taken |
 | **KB6**, **ESW** | unknown | - | 44.1 kHz, no settings; ESW partly processed | spot checks of invariants (BD end pitch, VCO ratios, ROM clocks) |
-| **Roland** | TR-909 plugin 1.1.3 | - | 48 kHz renders, single-knob sweeps around its default kit, MIDI velocity 127 | the same measurements at the same knobs |
 
 Caveats that apply throughout:
 
@@ -86,98 +84,94 @@ decay as |log2| of the t-20 ratio, octaves):
 TUNE sets only the pitch sweep's time constant; the end pitch stays at 49.2-49.7 Hz (AR, ATTACK 0,
 DECAY 1; the 25-cell columns span every ATTACK and DECAY at that TUNE):
 
-| TUNE | first period Hz | f 10 ms | f 50 ms | f 100 ms | fit f(0) | f_end | tau ms | tau, 25 cells | RR dial | RR first | RR f_end | RR tau | Roland tau |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 146.7 | 125.4 | 50.0 | 49.4 | 294 | 49.22 | 7.60 | 6.8-7.7 | 0 | 108.9 | 49.29 | 8.21 | 7.24 |
-| 0.25 | 173.4 | 141.1 | 51.2 | 49.6 | 289 | 49.33 | 9.66 | 9.4-9.7 | 3 | 145.8 | 49.34 | 10.84 | 8.87 |
-| 0.5 | 190.7 | 154.5 | 53.8 | 49.7 | 286 | 49.39 | 11.79 | 10.8-11.9 | | | | | 13.81 |
-| 0.75 | 204.6 | 169.1 | 57.8 | 49.8 | 284 | 49.45 | 14.50 | 13.9-14.7 | 7 | 188.3 | 49.46 | 18.03 | 20.85 |
-| 1 | 238.7 | 211.7 | 91.4 | 56.8 | 279 | 49.54 | 29.14 | 27.4-29.4 | 10 | 214.8 | 49.46 | 29.29 | 29.36 |
+| TUNE | first period Hz | f 10 ms | f 50 ms | f 100 ms | fit f(0) | f_end | tau ms | tau, 25 cells | RR dial | RR first | RR f_end | RR tau |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 0 | 146.7 | 125.4 | 50.0 | 49.4 | 294 | 49.22 | 7.60 | 6.8-7.7 | 0 | 108.9 | 49.29 | 8.21 |
+| 0.25 | 173.4 | 141.1 | 51.2 | 49.6 | 289 | 49.33 | 9.66 | 9.4-9.7 | 3 | 145.8 | 49.34 | 10.84 |
+| 0.5 | 190.7 | 154.5 | 53.8 | 49.7 | 286 | 49.39 | 11.79 | 10.8-11.9 | | | | |
+| 0.75 | 204.6 | 169.1 | 57.8 | 49.8 | 284 | 49.45 | 14.50 | 13.9-14.7 | 7 | 188.3 | 49.46 | 18.03 |
+| 1 | 238.7 | 211.7 | 91.4 | 56.8 | 279 | 49.54 | 29.14 | 27.4-29.4 | 10 | 214.8 | 49.46 | 29.29 |
 
 - The fitted sweep starts at 279-294 Hz at the onset on every setting; the first measurable period
   (centred at 5-7 ms) is 147-239 Hz. RR's first periods are lower because its starts are trimmed;
   its fitted f(0), 264-279 Hz, agrees within 7 %.
 - f_end on other units: RR 49.3-49.5 Hz, Regebro 52.7 Hz, KB6 52.3 Hz (median of 50 clips,
-  47-61), Roland 52.6 Hz. Treat f_end as a per-unit constant, 49.2-52.7 Hz (±3.5 %).
+  47-61). Treat f_end as a per-unit constant, 49.2-52.7 Hz (±3.5 %).
 - Over 200-400 ms the pitch is 0.1-0.15 Hz below the fitted end (TUNE 0-0.75); fork E's slow
   sag continues to 46-48 Hz just before the oscillation stops.
 - TUNE law: with C9 0.33 µ, R57 22 k, R26 330 k, the fitted tau gives VR2 = 2.8 k / 10 k / 18 k /
   29 k / 99 k at 0 / 0.25 / 0.5 / 0.75 / 1: a strongly expanding (audio) taper on the 100 k(A)
   pot. RR's dial 3 (10.8 ms) is within 7 % of AR's curve; its dial 7 (18.0 ms) is above AR's
   0.75 (14.5 ms), so the taper's upper half differs between units (or RR's dial marks from AR's
-  percentages). Roland's tau runs 17 % (0.5) and 44 % (0.75) longer than AR's in the middle.
+  percentages).
 
-DECAY lengthens a hold and then a decay (AR, TUNE 0.5, ATTACK 0; ms; Roland at ATTACK 0.5):
+DECAY lengthens a hold and then a decay (AR, TUNE 0.5, ATTACK 0; ms):
 
-| DECAY | t-20 | t-40 | t-60 | tail tau | t-20 over TUNE x ATTACK | Roland t-20 | Roland t-40 | Roland t-60 |
-|---|---|---|---|---|---|---|---|---|
-| 0 | 105 | 154 | 375 | 29 | 99-107 | 91 | 118 | 147 |
-| 0.25 | 152 | 187 | 426 | 29 | 134-153 | 124 | 176 | 241 |
-| 0.5 | 173 | 218 | 453 | 36 | 165-183 | 189 | 299 | 430 |
-| 0.75 | 213 | 327 | 491 | 52 | 185-215 | 246 | 404 | 593 |
-| 1 | 288 | 487 | 569 | 90 | 279-290 | 286 | 480 | 708 |
+| DECAY | t-20 | t-40 | t-60 | tail tau | t-20 over TUNE x ATTACK |
+|---|---|---|---|---|---|
+| 0 | 105 | 154 | 375 | 29 | 99-107 |
+| 0.25 | 152 | 187 | 426 | 29 | 134-153 |
+| 0.5 | 173 | 218 | 453 | 36 | 165-183 |
+| 0.75 | 213 | 327 | 491 | 52 | 185-215 |
+| 1 | 288 | 487 | 569 | 90 | 279-290 |
 
 - The real BD's t-60 is long at every DECAY: after the oscillation stops the output makes one
   slow excursion and holds a small offset about 41 dB down for 150-250 ms (fork E's `bd_tail.png`),
-  which a model of the envelope and VCA bias has to reproduce. Roland's plugin has no such tail.
+  which a model of the envelope and VCA bias has to reproduce.
 - RR (TUNE 7): tail tau 34 / 62 / 97 ms at DECAY 3 / 7 / 10, against AR's 29-36 / 52 / 90.
 
-ATTACK adds a click and hardly moves the pitch (AR, TUNE 0.5, DECAY 1; the last two columns at
-DECAY 0.5, as Roland's renders):
+ATTACK adds a click and hardly moves the pitch (AR, TUNE 0.5, DECAY 1; the last column at
+DECAY 0.5):
 
-| ATTACK | peak dBFS | rms 0-50 ms | click dB | first period Hz | click, DECAY 0.5 | Roland click |
-|---|---|---|---|---|---|---|
-| 0 | -12.1 | -16.8 | -38.8 | 190.7 | -37.1 | -39.9 |
-| 0.25 | -11.6 | -16.8 | -37.2 | 192.2 | -36.1 | -33.6 |
-| 0.5 | -10.9 | -16.9 | -35.4 | 192.7 | -34.1 | -32.4 |
-| 0.75 | -10.2 | -16.8 | -34.6 | 191.1 | -32.7 | -31.6 |
-| 1 | -8.2 | -16.7 | -30.9 | 194.0 | -29.2 | -30.6 |
+| ATTACK | peak dBFS | rms 0-50 ms | click dB | first period Hz | click, DECAY 0.5 |
+|---|---|---|---|---|---|
+| 0 | -12.1 | -16.8 | -38.8 | 190.7 | -37.1 |
+| 0.25 | -11.6 | -16.8 | -37.2 | 192.2 | -36.1 |
+| 0.5 | -10.9 | -16.9 | -35.4 | 192.7 | -34.1 |
+| 0.75 | -10.2 | -16.8 | -34.6 | 191.1 | -32.7 |
+| 1 | -8.2 | -16.7 | -30.9 | 194.0 | -29.2 |
 
-The real click grows evenly over the knob (8 dB, ATTACK 0 to 1); Roland's jumps 6 dB between 0
-and 0.25 and then rises 3 dB.
+The real click grows evenly over the knob (8 dB, ATTACK 0 to 1).
 
 ## SD
 
 Two lines at a ratio of 1.50 (AR, SNAPPY 0; TONE does nothing to them, the five TONE takes read
 the same to 0.1 Hz). "early" is the strongest line in the first 20 ms (the pitch bend):
 
-| TUNE | f_low Hz | f_high Hz | ratio | early Hz | t-20 ms | t-40 ms | RR dial | RR f_low | RR f_high | Roland f_low | Roland f_high |
-|---|---|---|---|---|---|---|---|---|---|---|---|
-| 0 | 116.3 | 177.4 | 1.525 | 149.0 | 88 | 148 | 0 | 131.2 | 187.7 | 112.4 | 165.0 |
-| 0.25 | 144.1 | 217.0 | 1.506 | 166.3 | 86 | 148 | 3 | 147.3 | 211.4 | 142.0 | 212.1 |
-| 0.5 | 173.4 | 260.1 | 1.500 | 197.7 | 85 | 148 | | | | 172.6 | 253.8 |
-| 0.75 | 200.9 | 301.2 | 1.499 | 229.4 | 85 | 148 | 7 | 206.3 | 298.1 | 197.9 | 294.7 |
-| 1 | 230.7 | 346.1 | 1.500 | 258.7 | 87 | 147 | 10 | 234.3 | 338.7 | 225.4 | 328.3 |
+| TUNE | f_low Hz | f_high Hz | ratio | early Hz | t-20 ms | t-40 ms | RR dial | RR f_low | RR f_high |
+|---|---|---|---|---|---|---|---|---|---|
+| 0 | 116.3 | 177.4 | 1.525 | 149.0 | 88 | 148 | 0 | 131.2 | 187.7 |
+| 0.25 | 144.1 | 217.0 | 1.506 | 166.3 | 86 | 148 | 3 | 147.3 | 211.4 |
+| 0.5 | 173.4 | 260.1 | 1.500 | 197.7 | 85 | 148 | | | |
+| 0.75 | 200.9 | 301.2 | 1.499 | 229.4 | 85 | 148 | 7 | 206.3 | 298.1 |
+| 1 | 230.7 | 346.1 | 1.500 | 258.7 | 87 | 147 | 10 | 234.3 | 338.7 |
 
 - TUNE law: f_low rises 27.8 / 29.2 / 27.5 / 29.9 Hz per quarter turn: linear in rotation (VR6
   10 k(B) in a divider), span x1.98. RR's span is narrower (x1.79, the low end 13 % higher).
 - The ratio is a capacitor ratio and varies between units: AR 1.50, RR 1.43-1.45, KB6 1.50,
-  Regebro 1.39. Roland: 1.46-1.47 (1.47 = C69/C71 nominal).
+  Regebro 1.39 (1.47 = C69/C71 nominal).
 - The early line is 12-15 % above f_low (28 % at TUNE 0): the service notes' 20 ms pitch bend,
   averaged over 2-20 ms.
 - The drum part decays the same at every TUNE: t-20 85-88 ms, t-40 147-148 ms, tail tau 37-38 ms.
 
 The snappy noise (above 2 kHz), TUNE 0.5: TONE sets its length, SNAPPY its level (t-20 / t-40 ms):
 
-| TONE | SNAPPY 0.25 | 0.5 | 0.75 | 1 | Roland (SNAPPY 0.5) | RR (SNAPPY 10) |
-|---|---|---|---|---|---|---|
-| 0 | 83 / 99 | 85 / 100 | 83 / 100 | 86 / 101 | 74 / 87 | 107 / 119 (dial 0) |
-| 0.25 | 147 / 179 | 147 / 181 | 147 / 181 | 150 / 182 | 165 / 210 | |
-| 0.5 | 181 / 228 | 178 / 229 | 181 / 226 | 177 / 228 | 201 / 268 | |
-| 0.75 | 204 / 262 | 195 / 261 | 207 / 266 | 200 / 262 | 222 / 300 | |
-| 1 | 211 / 300 | 224 / 300 | 226 / 299 | 222 / 297 | 234 / 323 | |
+| TONE | SNAPPY 0.25 | 0.5 | 0.75 | 1 | RR (SNAPPY 10) |
+|---|---|---|---|---|---|
+| 0 | 83 / 99 | 85 / 100 | 83 / 100 | 86 / 101 | 107 / 119 (dial 0) |
+| 0.25 | 147 / 179 | 147 / 181 | 147 / 181 | 150 / 182 | |
+| 0.5 | 181 / 228 | 178 / 229 | 181 / 226 | 177 / 228 | |
+| 0.75 | 204 / 262 | 195 / 261 | 207 / 266 | 200 / 262 | |
+| 1 | 211 / 300 | 224 / 300 | 226 / 299 | 222 / 297 | |
 
 | SNAPPY | 0 | 0.25 | 0.5 | 0.75 | 1 |
 |---|---|---|---|---|---|
 | noise peak re hit peak, AR dB | -30.9 | -12.0 | -11.5 | -8.3 | -6.0 |
-| Roland | -11.0 | -10.1 | -7.0 | -1.4 | +1.0 |
 | centroid 0-60 ms, AR Hz | 234 | 382 | 734 | 1354 | 2072 |
-| Roland | 254 | 353 | 638 | 1559 | 2652 |
 
 - SNAPPY does not change the noise's decay, only its level. TONE leaves the noise's peak within
   1 dB from 0.25 to 1 (at TONE 0 it is 3-4 dB hotter and much shorter).
-- At SNAPPY 0 the real snare has almost no noise (31 dB down); Roland's keeps it 11 dB down, and
-  its SNAPPY range is 7 dB hotter at the top.
+- At SNAPPY 0 the real snare has almost no noise (31 dB down).
 
 ## Toms
 
@@ -237,7 +231,6 @@ Other units:
 | RR f_main, Hz | 64.7 / 79.3 / 108.6 / 124.1 | 82.8 / 98.6 / 134.2 / 153.4 | 95.6 / 116.9 / 156.7 / 176.7 |
 | RR re AR, cents | +62 / +17 / +27 / +14 | +90 / +29 / +41 / +58 | +92 / +26 / +53 / +16 |
 | f_main / f_low: AR, RR, Regebro, KB6 | 1.47, 1.50, 1.52, 1.52 | 1.48, **1.66**, 1.50, 1.45 | 1.48, 1.45, 1.44, 1.45 |
-| Roland f_main at 0 / 0.5 / 1, re AR | -112 / -79 / -120 cents | +2 / +12 / +30 | +210 / +150 / +173 |
 
 - RR's toms sit 14-92 cents above AR's, most at TUNE 0 (the low end, as on the snare). RR's
   decays match AR's within 10 % at every mark (t-20 at DECAY 0/3/7/10: LT 197/274/334/362 against
@@ -246,9 +239,6 @@ Other units:
   that unit. The VCO ratio is a per-unit constant: 1.44-1.53 across four units, apart from that
   MT. (Regebro's lower lines are 16-29 dB down, his toms being at a short DECAY, so his ratios are
   the least sure.)
-- Roland's LT is 80-120 cents flat and its HT 150-210 cents sharp of AR's; its MT matches. Its
-  decays (TUNE 0.5) run 0-20 % longer on t-20/t-40 than AR's and far longer on the LT's and MT's
-  t-60 (LT 633-952 against 347-834 ms, MT 498-844 against 314-553).
 
 ## RS
 
@@ -259,14 +249,12 @@ Other units:
 | Regebro (4 accent states) | 219-220, 500 (-3.5), 1022 (-3.6) | 26.3-26.5 | 90.4-104.2 |
 | KB6 (5 clips) | 216, 1042, 484 | | |
 | RR (early, R417 12 k; vel 63 and 127) | 224, 452 (-2.1), 281 (-10.1) | trimmed | |
-| Roland (vel 127) | 213, 469 (-0.6), 985 (-10.2) | 28.9 | 46.3 |
 
 - The three resonators: about 220 Hz (F2, 4.5 ms period), 480-500 Hz (F1, 2 ms) and 1.01-1.04 kHz
   (F3, 1 ms), as the service notes' sketches give them. The R417 change (12 k -> 3.3 k at SN
   415300) acts on F3: SN p.9's 12 k trace has fewer 1 kHz cycles, and RR's early board has no
   1 kHz line at all (its F1 is also lower, 452 Hz against 478-500).
 - Accent lengthens the tail (t-40 +30 ms at full TOTAL ACCENT) and not the first 25 ms.
-- Roland's F3 is 7 dB weaker and its tail ends twice as early (t-40 46 ms against 90).
 
 ## HC
 
@@ -276,11 +264,9 @@ Other units:
 | AR accent 0 / 0.5 / 1 | the same | 108 / 109 / 131 | 374 / 394 / 409 | | |
 | Regebro (4 states) | 0.5-0.7, 10.5-11.5, 21.4-22.4, 30.9-33.6 | 89-97 | 352-371 | 493-677 | 2258-2749 |
 | RR (2 clips) | 0.7, 12.2-12.3, 24.7-26.4, 32.9-33.1 | 133-137 | trimmed | | 2833-3254 |
-| Roland (vel 127) | 0.8, 11.6, 23.5, 37.4 | 77 | 317 | 580 | 2405 |
 
 - Four bursts about 10.5-11.5 ms apart (the 4th at 31-34 ms starts the reverb tail); shot to
   shot the burst times move by 1-2 ms and t-20 by ±20 %, so compare medians of several hits.
-- Roland's 4th burst comes 3-5 ms late and its t-20 is 25 % short.
 - AR's shots peak up to -2.6 dBFS at LEVEL 50 % and the accent-100 take reaches 0 dBFS: the
   clap's peaks may be clipped there; use rms and decay, not peak.
 
@@ -290,16 +276,14 @@ The sample clock is fixed (no tune knob): **31.57 kHz** on AR (31 560-31 585 Hz 
 NCC 0.64-0.98) and RR (31 560-31 585 Hz), **31.19 kHz** on scherer's (31 183-31 202 Hz, 96 kHz
 lossless), 31.40-31.42 kHz on KB6, **30.59 kHz** on Regebro's. The clock is a 4011UB RC astable
 (R492, C160), so 3 % between units is plausible; it makes Regebro's figure believable, though a
-speed error in his MP3 chain can't be ruled out. Roland plays the same ROM data at 32.85 kHz
-(NCC 0.92; +68 cents against AR).
+speed error in his MP3 chain can't be ruled out.
 
-CH DECAY (ms; RR's CH clips are trimmed, only its tail tau shows; Roland at OH DECAY 0.5):
+CH DECAY (ms; RR's CH clips are trimmed, only its tail tau shows):
 
 | set | DECAY | t-20 | t-40 | t-60 | tail tau |
 |---|---|---|---|---|---|
 | AR | 0 / 0.25 / 0.5 / 0.75 / 1 | 25 / 63 / 78 / 87 / 93 | 44 / 105 / 126 / 136 / 141 | - / 139 / 155 / 164 / 172 | 8.6 / 22.3 / 24.5 / 25.6 / 25.9 |
 | RR | 0 / 2 / 4 / 6 / 8 / 10 | - / - / - / 91 / - / 99 | | | - / 16.7 / 35.8 / 34.5 / 39.4 / 36.4 |
-| Roland | 0 / 0.2 / 0.5 / 0.7 / 1 | 27 / 62 / 89 / 95 / 98 | 49 / 106 / 136 / 139 / 143 | 70 / 139 / 184 / 202 / 204 | 9.5 / 22.0 / 25.2 / 25.9 / 25.7 |
 
 OH DECAY (ms):
 
@@ -307,13 +291,11 @@ OH DECAY (ms):
 |---|---|---|---|---|
 | AR (44.1 kHz) | 0 / 0.25 / 0.5 / 0.75 / 1 | 137 / 203 / 220 / 239 / 278 | 265 / 390 / 425 / 454 / 520 | 62 / 87 / 95 / 102 / 117 |
 | RR | 0 / 2 / 4 / 6 / 8 / 10 | 151 / 199 / 222 / 241 / 282 / 299 | trimmed | 80 / 99 / 98 / 106 / 116 / 122 |
-| Roland | 0 / 0.2 / 0.5 / 0.7 / 1 | 31 / 125 / 202 / 226 / 231 | 50 / 233 / 404 / 436 / 464 | 9 / 54 / 88 / 95 / 100 |
 
 - AR's OH DECAY sweep is the 44.1 kHz edition's (cut at 0.59 s, 54 dB down); its DECAY 1 take
   matches the 96 kHz accent-100 take (t-20 278 / 280 ms, tail tau 117 ms both).
-- The OH never gets short: at DECAY 0 its t-20 is still 137 ms (RR 151), where Roland's drops to
-  31 ms. Roland's OH law is far wider than the real one's.
-- CH at DECAY 0 is 25 ms to -20 dB on both AR and Roland; RR's CH clips are trimmed (only tail tau).
+- The OH never gets short: at DECAY 0 its t-20 is still 137 ms (RR 151).
+- CH at DECAY 0 is 25 ms to -20 dB on AR; RR's CH clips are trimmed (only tail tau).
 - The CH depends on the OH DECAY knob too (the C135 paths, research.md B.2.4); AR's OH DECAY
   during its CH takes isn't stated.
 - scherer's unit, both DECAY knobs turned together from minimum to maximum (individual out; the
@@ -347,23 +329,16 @@ The sample clock against TUNE (Hz):
 | CR RR | 27 616 | 29 561 | 33 660 | 41 299 | 48 479 | 55 769 |
 | RD RR | 26 750 | 28 595 | 38 637 | 38 637 | 46 764 | 55 479 |
 
-| | TUNE 0 | 0.25 | 0.5 | 0.75 | 1 |
-|---|---|---|---|---|---|
-| CR Roland | 26 661 | 30 376 | 35 267 | 41 949 | 51 882 |
-| RD Roland | 26 661 | 30 376 | 35 274 | 42 977 | 55 169 |
-
 - **TUNE law: the clock's period is linear in rotation between dead ends** (the 10 k(B) pot in
   the astable's timing resistor): T = 35.64 µs at k <= 0.073 falling linearly to 18.57 µs at
   k >= 0.949 (crash) and 35.63 -> 17.82 µs between 0.075 and 0.940 (ride), 14 cents rms. As
   frequency that is an accelerating curve: about 90-135 cents per 0.1 low in the turn, 165-210
-  near the top, 20-60 in the dead ends. Roland's period is linear over the whole turn (37.5 ->
-  18.1-19.3 µs, no dead ends).
+  near the top, 20-60 in the dead ends.
 - RR's RIDED4 and RIDED6 are the same file (one setting is missing). RR's clocks lock at NCC
   0.44-0.62 only (sampler-filtered, 44.1 kHz) but agree within 0.1 % with fork B's lag-tracked
   values on the upsampled files (research.md B.4, NCC 0.95-0.98).
 - The decay follows the clock (the envelope steps with the ROM address): CR t-20 858 -> 457 ms and
-  t-40 1093 -> 572 ms over TUNE 0 -> 1; RD t-20 707 -> 410, t-40 1098 -> 559 ms. At TUNE 0.5
-  Roland's CR t-20/t-40 are 720/880 ms (AR 657/835), RD 616/893 (AR 571/838).
+  t-40 1093 -> 572 ms over TUNE 0 -> 1; RD t-20 707 -> 410, t-40 1098 -> 559 ms.
 - Regebro's cymbals (TUNE unknown) run at 34.0 kHz (CR) and 34.5 kHz (RD).
 
 ## Accent
@@ -422,9 +397,6 @@ take 2 TOTAL ACCENT only, 3 the instrument's accent only, 4 both):
 - The CR's individual-out takes 2 and 4 are 4-5 dB *lower* (its main-out takes are +4.3/+4.4):
   an anomaly of that recording.
 
-Roland's plugin ignores TOTAL ACCENT for MIDI notes and maps velocity continuously (vel 127 over
-64: +12 dB BD, +16 dB SD, +10.7 dB on the sample voices; `measurements.md` there).
-
 ## Levels
 
 AR, LEVEL 50 %, one interface gain (grid takes; dBFS):
@@ -440,25 +412,23 @@ The RS and HC "shot" takes have no accent value; research.md A2.2 finds their le
 
 ## How the units differ
 
-| quantity | AR | RR | Regebro | KB6 | Roland |
-|---|---|---|---|---|---|
-| BD end pitch, Hz | 49.2-49.5 | 49.3-49.5 | 52.7 | 52.3 (47-61) | 52.6 |
-| BD tau at TUNE 0 / 1, ms | 7.6 / 29.1 | 8.2 / 29.3 | | | 7.2 / 29.4 |
-| SD f_low at TUNE 0 / 1, Hz | 116.3 / 230.7 | 131.2 / 234.3 | | | 112.4 / 225.4 |
-| SD VCO ratio | 1.50 | 1.43-1.45 | 1.39 | 1.50 | 1.46-1.47 |
-| tom VCO ratio LT / MT / HT | 1.47 / 1.48 / 1.48 | 1.50 / 1.66 / 1.45 | 1.52 / 1.50 / 1.44 | 1.52 / 1.45 / 1.45 | 1.47 / 1.55 / 1.59 |
-| tom f_main at TUNE 0 and 1, re AR | | +62..+92 / +14..+58 cents | | | LT -112/-120, HT +210/+173 |
-| RS lines, Hz | 224, 478, 1013 | 224, 452 | 220, 500, 1022 | 216, 484, 1042 | 213, 469, 985 |
-| hi-hat clock, kHz | 31.57 | 31.57 | 30.59 (scherer 31.19) | 31.40 | 32.85 |
-| CR / RD clock at TUNE 0, kHz | 28.06 / 28.07 | 27.62 / 26.75 | | | 26.66 / 26.66 |
-| CR / RD clock at TUNE 1, kHz | 53.84 / 56.11 | 55.77 / 55.48 | | | 51.88 / 55.17 |
+| quantity | AR | RR | Regebro | KB6 |
+|---|---|---|---|---|
+| BD end pitch, Hz | 49.2-49.5 | 49.3-49.5 | 52.7 | 52.3 (47-61) |
+| BD tau at TUNE 0 / 1, ms | 7.6 / 29.1 | 8.2 / 29.3 | | |
+| SD f_low at TUNE 0 / 1, Hz | 116.3 / 230.7 | 131.2 / 234.3 | | |
+| SD VCO ratio | 1.50 | 1.43-1.45 | 1.39 | 1.50 |
+| tom VCO ratio LT / MT / HT | 1.47 / 1.48 / 1.48 | 1.50 / 1.66 / 1.45 | 1.52 / 1.50 / 1.44 | 1.52 / 1.45 / 1.45 |
+| tom f_main at TUNE 0 and 1, re AR | | +62..+92 / +14..+58 cents | | |
+| RS lines, Hz | 224, 478, 1013 | 224, 452 | 220, 500, 1022 | 216, 484, 1042 |
+| hi-hat clock, kHz | 31.57 | 31.57 | 30.59 (scherer 31.19) | 31.40 |
+| CR / RD clock at TUNE 0, kHz | 28.06 / 28.07 | 27.62 / 26.75 | | |
+| CR / RD clock at TUNE 1, kHz | 53.84 / 56.11 | 55.77 / 55.48 | | |
 
 - Pitches that come from one RC (BD end, VCO ratios, the hat clock) spread 3-12 % between units;
   the knob laws' shapes agree.
 - AR and RR differ most at the bottom of each TUNE range (SD +13 %, toms +4-5 % on RR), which
   is where the TUNE ladders' fixed resistors set the pitch.
-- Roland's numbers (the last column, ratios from its toms' lines) are the plugin's own unit, if it
-  was modelled on one; its BD end pitch matches Regebro's and KB6's units, not AR's.
 
 ## Knob laws the data suggest
 

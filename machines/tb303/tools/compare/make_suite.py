@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Writes specs/suite.json: the test suite rendered by both Roland's plugin and ours.
+"""Writes specs/suite.json: the test suite, for a reference and for ours.
 
 Each test isolates one part of the voice. Knob values are 0-1 pot positions.
 """

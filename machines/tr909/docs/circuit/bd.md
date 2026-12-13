@@ -383,21 +383,20 @@ dB or Hz, the RMS spread after the slash):
   0.2 dB. f_end's spread (2 Hz RMS) is the cells where the body dies before the sweep has settled
   (DECAY 0-0.25: the 0-350 ms fit has too short a track, the real ones as much as the model's);
   where it lasts (DECAY ≥ 0.5) it is within ±0.6 Hz.
-- At the settings Roland's plugin was rendered at (`docs/reference.md`): τ at TUNE 0 / 25 / 50 / 75
+- At single-knob settings around 50 % (`docs/reference.md`): τ at TUNE 0 / 25 / 50 / 75
   / 100 % (ATTACK and DECAY 50 %) 7.6 / 9.6 / 11.8 / 14.5 / 29.2 ms (AudioRealism 7.6 / 9.6 / 11.8
-  / 14.4 / 29.2; Roland 7.2 / 8.9 / 13.8 / 20.9 / 29.4); t-20 at DECAY 0 → 100 % (ATTACK 50 %)
-  93 / 152 / 174 / 213 / 317 ms (AR 106 / 151 / 174 / 196 / 289; Roland 91 / 124 / 189 / 246 / 286);
-  t-40 140 / 196 / 219 / 281 / 481 (AR 155 / 182 / 225 / 305 / 487; Roland 118 / 176 / 299 / 404 /
-  480); click at ATTACK 0 → 100 % (DECAY 50 %) −36.7 / −35.6 / −34.2 / −32.3 / −29.6 dB (AR −37.1 /
-  −36.1 / −34.1 / −32.7 / −29.2; Roland −39.9 / −33.6 / −32.4 / −31.6 / −30.6). f_end 49.4-49.6 Hz
-  (AR 49.3-49.6, Rob Roy 49.3-49.5; Regebro's and KB6's units and Roland's plugin 52.3-52.7).
+  / 14.4 / 29.2); t-20 at DECAY 0 → 100 % (ATTACK 50 %)
+  93 / 152 / 174 / 213 / 317 ms (AR 106 / 151 / 174 / 196 / 289);
+  t-40 140 / 196 / 219 / 281 / 481 (AR 155 / 182 / 225 / 305 / 487); click at ATTACK 0 → 100 % (DECAY 50 %) −36.7 / −35.6 / −34.2 / −32.3 / −29.6 dB (AR −37.1 /
+  −36.1 / −34.1 / −32.7 / −29.2). f_end 49.4-49.6 Hz
+  (AR 49.3-49.6, Rob Roy 49.3-49.5; Regebro's and KB6's units 52.3-52.7).
 - **Rob Roy's unit** has the same end pitch (−0.17 Hz) and the same sweep at dial 0, 3 and 10; its
   dial 7 is 18.0 ms against the model's (and AudioRealism's 75 %) 14 (its TUNE pot's upper half
   differs, `docs/reference.md`). It decays faster than AudioRealism's: t-20 168 / 224 ms at DECAY
   7 / 10 against 198 / 318 (AudioRealism's 100 %: 289), so calibrating to AudioRealism moves the
   decay away from it (+0.26 → +0.49 octave): a unit difference (C8 or VR5 lower in that unit).
 - **Units differ most in f_end**: 49.3-49.6 Hz on AudioRealism's and Rob Roy's, 52.3-52.7 on
-  Regebro's, KB6's and Roland's plugin; the drawn C14 and R27 give 54.2. **BD pitch** (C14 R27) in SERVICE's PARTS
+  Regebro's and KB6's; the drawn C14 and R27 give 54.2. **BD pitch** (C14 R27) in SERVICE's PARTS
   (`setBdPitch`) moves C14 and R27 together, geometrically, from the fitted values to the printed
   ones: the VCO's rest 49.35 → 54.19 Hz (within 0.01 Hz of geometric along the way), the whole sweep
   with it (2-5 % at its start), the default the fitted unit. Moving it builds the BD alone again,

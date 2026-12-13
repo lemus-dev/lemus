@@ -58,9 +58,7 @@ public:
 	// voltage, scaled by kOutputScale.
 	void render(float *out, int n, const ModFrame *mod);
 
-	// OUTPUT jack volts to sample value: 0 dBFS = 2.2 V peak, which puts the unit at the level of
-	// Roland's SH-101 plug-in at VOLUME 10, as the TB-303 matches Roland's software
-	// (docs/model.md). A full saw at VOLUME 10 (the spec's 0 dBm max) peaks near -5 dBFS; IC1a's
+	// OUTPUT jack volts to sample value: 0 dBFS = 2.2 V peak (docs/model.md). A full saw at VOLUME 10 (the spec's 0 dBm max) peaks near -5 dBFS; IC1a's
 	// own clipping (+2.6/-3.6 V at the jack) is the only thing that passes full scale.
 	static constexpr double kOutputScale = 1 / 2.2;
 

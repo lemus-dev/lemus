@@ -27,7 +27,7 @@ Marks used below:
 | VCA | A single selected 2SC945 transistor, ranked by colour with two bias resistors (table on the schematic). [V] | Close; its distortion is part of the sound and comes from the transistor model. |
 | ESP (external signal processor) | Preamp, 4-gang low/high cut, F-V converter (µPC339, 4069), envelope follower, trigger detector. [V] | Exact from the schematic. Needs an audio input on the plugin. |
 | Patch panel | 35 jacks with switched normalling (owner's manual, block diagram). [V] | Exact. A hardware-view feature: working cables. |
-| Reference | KORG's own MS-20 mini (2013) reissue uses the KORG35 circuit; free YouTube recordings of vintage units, minis and K35-vs-OTA comparisons; KORG's MS-20 plugin as a free demo (sanity check only). | See §4. |
+| Reference | KORG's own MS-20 mini (2013) reissue uses the KORG35 circuit; free YouTube recordings of vintage units, minis and K35-vs-OTA comparisons. | See §4. |
 
 **Tier: 1.** No firmware, no undecoded chip, circuit and the custom module documented, and Korg's
 own hardware reissue to compare against. The weakest input is the reference: recordings have no
@@ -317,9 +317,6 @@ manual's own numbers (§1.5) and the block diagram's check-point levels are the 
 
 ### 4.3 Other models
 
-- **KORG MS-20 (KORG Collection, "MS-20 V2"):** KORG's component-modelling (CMT) plugin, based on
-  their 2004 Legacy Collection MS-20; free demo with a KORG ID. A vendor model: a sanity check like
-  Roland's plugins for the 303, never the truth. Which filter revision it models is not stated [N].
 - **KORG MS-20 mini (2013), MS-20 Kit, MS-20M, MS-20 FS:** Korg's own hardware reissues, by the
   original engineer per KORG; the mini is a smaller-scale circuit with the KORG35 design. Recordings
   of them count as extra units, flagged as reissues [N].
@@ -338,7 +335,6 @@ manual's own numbers (§1.5) and the block diagram's check-point levels are the 
 - **Isolated material** for per-event checks: the labelled waveforms, PW sweep, noise and envelope
   clips (t8t17yEHHUQ, p41aRcIXPwA, 2d8UXDNJvkI, g6OfcNTvJow) and the KORG35 noise leak on the FS
   (SGrrY24YTh0).
-- **KORG's plugin** (free demo) as a sanity check only, like Roland's for the 303.
 
 ## 5. Size versus our machines
 

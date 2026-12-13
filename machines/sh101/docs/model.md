@@ -28,10 +28,8 @@ also the CPU's clock.
   which.
 - Sliders and knobs are travel 0–1 (the panel's 0–10). Each pot has its marked law: B is linear,
   and A is an exponential law that passes 15 % at mid-travel.
-- **Output level:** OUTPUT jack volts × `Voice::kOutputScale`; 0 dBFS = 2.2 V peak, which puts the
-  unit at the level of Roland's plug-in at VOLUME 10. A full saw at VOLUME 10 peaks near −5 dBFS.
-  At lower VOLUME settings ours is quieter than Roland's (−12 dB at VOLUME 5), because VOLUME is
-  a 100k A pot and Roland's level control is nearly linear.
+- **Output level:** OUTPUT jack volts × `Voice::kOutputScale`; 0 dBFS = 2.2 V peak. A full saw at
+  VOLUME 10 peaks near −5 dBFS. VOLUME is a 100k A pot.
 
 ## Calibrations
 
@@ -85,12 +83,10 @@ the ENV's 5.11 V swing (ENV octaves = 1.5 × 5.11 × KYBD tracking ÷ VR8's shar
 Until 2026-11-13 the ENV GEN was read as being on +15 V (14.87 V): its swing was 5.42 V, the floor
 8.1 octaves and the weight the real units need 0.73–0.79. On +14 V (14.3 V, SN p.7's filled arrow)
 the same clips need 0.80–0.82: the rails close about a fifth of the gap to 1.0. With the expo at 22.8 mV/oct (2026-11-16) VR8's trim moves and the same clips need 0.885–0.90.
-The real unit sweeps 7.0–7.3 octaves while tracking 1.024 oct/oct on the same day, and Roland's
-plug-in 7.65 at 0.995 oct/oct. Every part involved was re-read on the 400 dpi scan (R158 82k on the
+The real unit sweeps 7.0–7.3 octaves while tracking 1.024 oct/oct on the same day. Every part involved was re-read on the 400 dpi scan (R158 82k on the
 +14 V rail, R189 100k, R193 150k, R192 33k, VR19 100kB, IC2b a follower), and the parts-spread study
 puts the floor at 8.8–12 octaves for 90 % of units (`spread.md`, with the ENV on +15 V; 6 % less
-on +14 V). So something on real units weakens the ENV's path by about 0.80–0.89 (Roland's plug-in
-the most), or strengthens the KYBD's, and it isn't on the schematic. Real boards rule out the parts themselves (below, "Real boards"). `envCvScale` stands
+on +14 V). So something on real units weakens the ENV's path by about 0.80–0.82, or strengthens the KYBD's, and it isn't on the schematic. Real boards rule out the parts themselves (below, "Real boards"). `envCvScale` stands
 in for it; 1.0 keeps the schematic.
 
 What has been ruled out since:
@@ -116,7 +112,7 @@ What has been ruled out since:
   (the bender unit, the selected CEM3340), and no repair or mod thread, touches this path.
 - **VR19 fed from S6's side of R197** (as R196 is, below) would weaken the ENV by 0.73 in VCA ENV
   mode, but it would make the sweep depend on the VCA switch (1.7 octaves brighter in GATE mode),
-  which Roland's plug-in doesn't, and the board's trace puts VR19 on pin 85's side.
+  and the board's trace puts VR19 on pin 85's side.
 
 **A second unit (2026-10-24).** loopop's unit (mint and unmodified; sliders read from
 1080p frames: ENV 10 at its stop, KYBD 0, A 0, S 0, VCA **GATE**) in two takes, FREQ 4.7 / RES 6.5
@@ -152,7 +148,7 @@ With the ENV GEN and R196 on +14 V (2026-11-13) the ENV's swing is 5.11 V instea
 TR28's current alone puts the model's fade 0.1 dB lower at 4.5 s, growing to 0.7 dB at 9.5 s
 (about −24.6 dB, 0.9 dB under the real unit's −23.7); not re-measured on the recording.
 
-Before the board was read, the Real unit and Roland calibrations moved the turn-on 0.3 V lower
+Before the board was read, the Real unit calibration moved the turn-on 0.3 V lower
 by hand (`vcaKneeShiftVolts`, now 0 everywhere and kept for tools); that was within 0.2–0.8 dB of
 the same release.
 
@@ -245,66 +241,9 @@ emulation. All **34 of 34** pass:
 - the sub-oscillator waveforms;
 - saw aliasing below −106 dB.
 
-### Roland's SH-101 plug-in
-
-Mean log-spectral distance against Roland's renders (`tools/compare/compare.py`, 205 specs; `lsdA`
-is the same on time-averaged spectra, which ignores modulation phase):
-
-| Group (specs) | Real unit: lsd / lsdA | Roland: lsd / lsdA | Service notes: lsd / lsdA |
-|---|---|---|---|
-| VCF (34) | 4.0 / 5.0 dB | 2.7 / 2.4 dB | 4.4 / 5.4 dB |
-| VCA (2) | 3.8 / 2.3 dB | 3.5 / 2.5 dB | 4.3 / 3.6 dB |
-| Mixer (11) | 4.2 / 3.2 dB | 4.0 / 2.5 dB | 9.0 / 11.0 dB |
-| ENV (35) | 4.0 / 3.1 dB | 3.5 / 2.2 dB | 11.4 / 12.1 dB |
-| Self-oscillation (40) | 5.5 / 7.4 dB | 5.1 / 6.6 dB | 5.7 / 7.5 dB |
-| Oscillator (24) | 5.6 / 5.5 dB | 5.2 / 4.7 dB | 9.3 / 10.0 dB |
-| LFO (24) | 12.1 / 8.2 dB | 10.9 / 5.4 dB | 11.0 / 7.2 dB |
-| Portamento (10) | 10.7 / 3.6 dB | 10.3 / 2.5 dB | 14.6 / 6.0 dB |
-| **All (205)** | **6.1 / 5.4 dB** | **5.5 / 4.0 dB** | **8.7 / 8.6 dB** |
-
-Since 2026-11-14 (the rails, the loadings, the ENV GEN's TR35, the noise, the IR3109's output
-resistance and saturation; each calibration refitted) the Roland calibration went from 5.6 / 4.1 to
-5.5 / 4.0 dB, and the Real unit's from 5.6 / 4.0 to 6.1 / 5.4. The Real unit's calibration follows
-the real units where they and Roland's plug-in disagree: most of its rise was FREQ 8-10 (FREQ 10
-at 28 kHz then; 14.7 kHz since 2026-11-16, `improvements.md` "The filter's top"), and the LFO
-specs, which sit there. Before (2026-10-23 to 2026-11-13): Real unit 5.6 / 4.0, Roland 5.6 / 4.1,
-service notes 9.2 / 10.4.
-
-The oscillator group's distance is mostly its pulse-width specs, and it fell (6.3 → 4.7 dB lsdA
-in Roland's calibration) when R177/R178 went onto +14 V: at PW 5 ours is now a 26.5 % pulse
-against Roland's 26.8 %. Until 2026-11-13 it was 25.0 %, whose every fourth harmonic cancels
-exactly, and a bin-by-bin distance punishes such nulls far beyond what the duty is worth
-(`spread.md`: both are ordinary units).
-
-The LFO group rose from 4.5 dB (lsdA) when R169 and R188 went to the 100k of real boards (below,
-"Real boards"), and came back to 5.5 with R31 and R35 at 100k, whose rates are closer to Roland's at
-every RATE. Most of the group's specs sit at VCO MOD 2.5–3, where Roland's law is steeper than
-VR11's audio track and ours is the deeper. Since 2026-11-14 it is 8.2 dB in the Real unit
-calibration and 5.4 in Roland's: the two calibrations now set the cutoff law differently, and
-these specs go through the filter.
-
-On the 85 specs of the same kind as the TB-303's suite (the VCF, saw and sub, the ENV, the VCA) it
-was (2026-10-23) 3.05 dB with the Real unit calibration and 3.02 with Roland's; the TB-303's is 2.8 dB. The saws are within 0.5–1.3 cents and 2.5–3.4 dB. Most of the service notes' distance is
-their 442 Hz tuning: against Roland's 440 Hz, the high harmonics land in other frequency bins.
-
-Where the two differ, `spread.md` says whether a real unit could do what Roland's plug-in does
-(5–95 % of 20 000 simulated units, every trim redone per unit):
-
-| | Roland's plug-in | Ours | Real units |
-|---|---|---|---|
-| Portamento τ at full | 1.55 s | 0.66 s (0.78 Real unit) | 0.53–0.80 s; one unit 0.78 s. **Roland departs** |
-| VCO MOD depth at 10 | ±26 semitones | ±28 | ±27–32 (formula; ±26–31 measured as the renders are). Roland sits at the low edge. Before R188 was corrected to 100k, ours was ±21 and Roland outside |
-| FREQ law | a straight exponential, 1.23 oct per division | bends upward, 1.1–1.7 oct per division | every unit bends 1.31–1.47×: the FREQ pot is a linear 100k loaded by R186 200k. **Roland simplifies** |
-| KYBD | pivots near MIDI 12 | adds the key CV (0 V at C2, TRANSPOSE M) | the real unit's rest at KCV 3.0 V fits the key-CV pivot with FREQ 0 at 3.5 Hz. **Roland departs** |
-| ENV depth curve | roughly quadratic in the slider | linear (VR19 is 100kB) | no real-unit data below ENV 10 |
-| LFO rate at 0 / 5 / 10 | 0.09 / 5.9 / 39 Hz | 0.08 / 5.0 / 36.4 Hz | one unit 38.2 Hz at 10; the parts spread (run with R31 and R35 at 47k) 0.07–0.19 / 3.0–5.6 / 28–35 Hz (the spec: 0.1–30). **Roland departs** at 5 |
-| Pulse width at 10 | 3.9 % | 0 % | a third of units leave a thin pulse up to 7 %: both are ordinary units |
-| TUNE range | ±39 cents (MASTER TUNE) | ±64 | ±59–68 (the spec says ±50) |
-
 ### Real units
 
-From recordings of real SH-101s (`online-references.md` and `private/docs/roland-plugin/roland-measurements.md`, "Real
-recordings"; lossy, with slider positions read off video frames):
+From recordings of real SH-101s (`online-references.md` and `private/docs/real-recordings.md`; lossy, with slider positions read off video frames):
 - **The Friendly Noise unit** (settings verified at 1080p): rest, ENV depth, attack and release as
   under "Calibrations", all matched by the Real unit calibration. KYBD tracks 1.024 ± 0.021 oct/oct;
   self-oscillation at the plateau is +0.9 dB over the saw's fundamental. FREQ 1.5 (±0.3) at the
@@ -319,8 +258,7 @@ recordings"; lossy, with slider positions read off video frames):
   of the readings and of both signs. At RES 7.1 the peak against cutoff is within 0.7 dB of the
   real one in every octave band but 0.8–1.6 kHz (2.2 dB). loopop's unit, RES raised at a fixed
   cutoff on C2: at equal peak height the loss differs from ours by 0.04 dB (sd 0.08) from +1 to
-  +19 dB, and the peak moves 456 → 869 Hz against our 450 → 851. Roland's plug-in at RES 7.5
-  behaves like a real unit at about 7.2. No clip shows where self-oscillation starts.
+  +19 dB, and the peak moves 456 → 869 Hz against our 450 → 851. No clip shows where self-oscillation starts.
 - **Levels at 10** (three units, sliders read from frames; `model-osc.md`, "Validation"): square
   +1.2 to +1.5 dB re the saw, sub −0.55 to −1.5, 25 % sub −1.7 to −2.5: ours (+2.0, −0.25 to
   −0.3, −1.4) is within part tolerance, and the schematic's estimate (+4.5, +2.8) is ruled out.
@@ -374,7 +312,7 @@ for the sweep's range (`model-filter.md` 2); what is left is under "Calibrations
   measurement, the tracking, the chip's law, parts in tolerance and the VCA switch are ruled out;
   the cause is not identified.
 - **R31 and R35** are 100k (Din Sync's BOM, a real unit's top LFO rate), not OML's 47k. That leaves
-  the square's swing at IC18a 0.74 × the triangle's, where Roland's plug-in has them equal; R35
+  the square's swing at IC18a 0.74 × the triangle's; R35
   alone at 100k would do both, but no board source has that mix (`circuit-osc.md` 5.3).
 - **Switching off:** +9 V falls with an estimated 12 ms time constant and the rest of the voice is
   taken to stop when the +15 V regulator drops out (`model-filter.md` 5); the thump's level

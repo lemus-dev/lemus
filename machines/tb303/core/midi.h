@@ -14,7 +14,7 @@ struct CpuLines {
 	bool slide = false;
 };
 
-// MIDI to CPU lines, the way Roland's own TB-303 software, the TB-03 and the TD-3 take MIDI:
+// MIDI to CPU lines, the way the TB-03 and the TD-3 take MIDI:
 // velocity 100 or more is an accent (velocity is otherwise ignored), and a note that starts
 // while another is held slides to its pitch without retriggering, with GATE kept high.
 // Releasing the newest of several held notes slides back to the previous one.

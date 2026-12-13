@@ -25,8 +25,7 @@ panel KLM-1262 (service manual). An NEC V50 (uPD70216) at 8 MHz runs the OS from
 - **CPU, OS:** done; the OS is the reference for everything the chips are told.
 - **TG:** done from the OS and the kernel ROM; checked by pitch against a recording (TubaFlugel C3
   at 130.77 Hz against 130.71).
-- **VDF:** the filter's topology needs a dry reference across the cutoff range (KORG Collection
-  M1's voices with the effects off).
+- **VDF:** the filter's topology needs a dry reference across the cutoff range.
 - **MDE:** the instruction set, the frame and the router are settled; the LFO unit's details and
   the Overdrive/Distortion unit need the same reference (the effects on, one at a time).
 - **DAC:** done from the schematic.

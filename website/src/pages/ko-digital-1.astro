@@ -49,16 +49,9 @@ const thumb = {rearShot: await small(rearShot)};
 <section id="made" class="sheet">
 <div class="col sec">
 <h2 class="h2 tap">How it was made</h2>
-<p class="intro">Single notes against recordings of a real M1, and the effects against KORG's own software M1.</p>
+<p class="intro">Single notes against recordings of a real M1.</p>
 
 <div class="numbers">
-<div class="measure">
-<div class="figure">
-<div class="big">0.6 dB</div>
-<div class="what">Overdrive and Distortion against KORG's software M1</div>
-<div class="dim small">The rms difference of their harmonics over 15 notes, 0.58 dB on Overdrive and 0.53 dB on Distortion. The only thing we fitted is how hard the effects chip drives them.</div>
-</div>
-</div>
 <div class="measure">
 <div class="figure">
 <div class="big">0.6-2.5 dB</div>
@@ -70,7 +63,7 @@ const thumb = {rearShot: await small(rearShot)};
 <div class="figure">
 <div class="big">33 / 33</div>
 <div class="what">effect types run the OS's own programs</div>
-<div class="dim small">We decoded the effects chip's instructions from the programs the OS loads into it, so every effect is Korg's own code. The EQ, the hall, the delays and the choruses do what their parameters say, and Chorus 1 sweeps as deep as KORG's.</div>
+<div class="dim small">We decoded the effects chip's instructions from the programs the OS loads into it, so every effect is Korg's own code. The EQ, the hall, the delays and the choruses do what their parameters say.</div>
 </div>
 </div>
 </div>
@@ -94,7 +87,7 @@ const thumb = {rearShot: await small(rearShot)};
 <div class="step-n">03</div>
 <div class="step">
 <h3 class="h3">The effects chip</h3>
-<p class="dim">Nobody had published how the MDE works, so we decoded its instruction set from the 128-word programs the OS loads into it, one for each of the 33 effect types. The frame, the router and the four outputs run as the OS sets them. Overdrive and Distortion took a special unit of their own, which we worked out from their programs and checked against KORG's software M1.</p>
+<p class="dim">Nobody had published how the MDE works, so we decoded its instruction set from the 128-word programs the OS loads into it, one for each of the 33 effect types. The frame, the router and the four outputs run as the OS sets them. Overdrive and Distortion took a special unit of their own, which we worked out from their programs.</p>
 </div>
 </li>
 <li>
@@ -112,8 +105,8 @@ const thumb = {rearShot: await small(rearShot)};
 <dl class="diffs">
 <div><dt>The VDF filter</dt><dd>It's our best guess at how the chip is built. We know what the OS writes to the two filter chips and the tables they hold, and two one-pole stages per chip, run at twice the output rate, fit the recordings. It would take dry recordings across the cutoff range to settle it.</dd></div>
 <div><dt>Output level</dt><dd>There's no real M1 here to measure, so we set it from Korg's demo songs, which play just under the point where the converter clips. It could be a few dB off.</dd></div>
-<div><dt>Overdrive and Distortion</dt><dd>They run the effects chip's own program, but we matched how hard the chip drives them (one number) to KORG's software M1.</dd></div>
-<div><dt>The effects' LFO</dt><dd>It runs at the OS's speed and depth, but its exact shape is ours. Symphonic Ensemble's strongest wobble comes out at 3.5 Hz, where KORG's software M1 has 5.1 Hz.</dd></div>
+<div><dt>Overdrive and Distortion</dt><dd>They run the effects chip's own program, but how hard the chip drives them is one number we haven't traced to the hardware yet.</dd></div>
+<div><dt>The effects' LFO</dt><dd>It runs at the OS's speed and depth, but its exact shape is ours.</dd></div>
 </dl>
 <div class="not">
 <h3 class="h3">Not emulated</h3>

@@ -17,7 +17,7 @@
 //   current (mA) as given. INPUT is the voltage on the VCO side of R62: "saw" or "square" (the
 //   VCO at FREQ, as Voice::render runs it), "sine" (8.2 V + AMP sin), or "impulse" (8.2 V plus
 //   AMP for one sample at FROM). Writes "t in vcfout" rows (VCF OUT after C14) from FROM on.
-// iff: the ladder current at rest for the given knobs and calibration ("service" or "roland").
+// iff: the ladder current at rest for the given knobs and calibration ("service").
 // env: the control circuits (gate conditioning, MEG, accent, sweep, VEG, cutoff converter) at the
 //   host rate for a note list. KNOBS = "cutoff,resonance,envmod,decay,accent"; NOTES =
 //   "on,off,accent;..." in seconds (accent 0/1; it is latched from each note's start to the next).
@@ -42,13 +42,8 @@
 
 namespace {
 
-void useCalibration(tb303::Voice::Impl &v, const std::string &name)
+void useCalibration(tb303::Voice::Impl &v, const std::string &)
 {
-	if (name == "roland") {
-		v.cal.vcfRingHz = 405;
-		v.cal.q21Beta = 435;
-		v.cal.q21TailmA = 0.52;
-	}
 	v.applyCalibration();
 }
 
@@ -334,9 +329,9 @@ int main(int argc, char **argv)
 	if (r == 2)
 		std::fprintf(stderr, "usage: tb303blocks vco FREQ SECONDS FROM OUT.txt\n"
 		                     "       tb303blocks vcf saw|square|sine|impulse FREQ AMP IF RES BETA TAILMA SECONDS FROM OUT.txt\n"
-		                     "       tb303blocks iff CUTOFF ENVMOD RES service|roland\n"
-		                     "       tb303blocks env service|roland CUTOFF,RES,ENVMOD,DECAY,ACCENT ON,OFF,ACC;... SECONDS OUT.txt\n"
+		                     "       tb303blocks iff CUTOFF ENVMOD RES service\n"
+		                     "       tb303blocks env service CUTOFF,RES,ENVMOD,DECAY,ACCENT ON,OFF,ACC;... SECONDS OUT.txt\n"
 		                     "       tb303blocks out sine|impulse FREQ AMP IABC RES VOLUME SECONDS FROM OUT.txt\n"
-		                     "       tb303blocks voice service|roland CUTOFF,RES,ENVMOD,DECAY,ACCENT,VOLUME saw|square NOTE ON,OFF,ACC;... SECONDS OUT.txt\n");
+		                     "       tb303blocks voice service CUTOFF,RES,ENVMOD,DECAY,ACCENT,VOLUME saw|square NOTE ON,OFF,ACC;... SECONDS OUT.txt\n");
 	return r;
 }

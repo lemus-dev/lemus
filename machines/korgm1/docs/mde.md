@@ -203,7 +203,7 @@ clipper or table of some kind. The OS's parameters (compiled at several settings
 four doubling stages' coefficient d = drive x 511/100 /512, so the gain goes as (1 + d)^4; Level is
 the coefficient on the H 8 word (offset 29 in Overdrive, 43 in Distortion, in either slot); the
 DRY/EFF pair sits on the output words. Until 2026-11-28 the interpreter replaced the words before
-the H 8 word with a curve fitted to KORG Collection M1; now it runs them ("The sign step", below).
+the H 8 word with a fitted curve; now it runs them ("The sign step", below).
 
 **What the words compute (2026-11-26, one sample traced word by word, Overdrive at drive 80).**
 x = (A + B)(1 + d)^4 is written at word 64 (H 4). The state s = 0.998 (1.998 s_prev + 0.998 S3)
@@ -213,9 +213,7 @@ then multiplied by half of itself through CR (e^2/64, then its square /64, and s
 blocks), so they take off only a small correction, and word 84 subtracts 0.994 s: the output is
 about s less that correction, then the level word (H 8). So the sound is decided by S3, which the
 unit supplies from e: for s to stay bounded it must be about F(x) - 2 s_prev, so the unit sets s.
-Against KORG's renders (Voices, keys 48/60/72) the effect behaves as a fixed curve (the level
-change is flat across keys: -2.5, -2.7, -1.5 dB; the third harmonic's rise with key is the output's
-200-sample comb), not a slew limiter. Forcing s = F(x) for clip, tanh and x/(1+|x|) at levels
+Forcing s = F(x) for clip, tanh and x/(1+|x|) at levels
 1/256-1 leaves the output near silent with the squaring chain read as above, so its scaling (or
 src 2 / b10 in this context) is also not right yet. Open: the unit's operations (H 4 twice, H C,
 src 3) and the chain's exact role. The M1 uses them nowhere else; other firmware on this chip
@@ -251,15 +249,11 @@ Rotary's amplitude modulation and the chorus scale come out the same.) Then:
 - out = 0.99 R - q_N(e), about R [1 - (1 - x/R)^(2^N)] for x > 0 (N = 2 Overdrive, 4 Distortion);
 - the program's final coefficients cancel the DC at rest;
 - CR stays within +-1;
-- the small-signal gains are 4 and 16, against 4.3 and 14.3 for KORG's.
+- the small-signal gains are 4 and 16.
 
 But e clamps at R for x < 0, so the negative half is flat: a half-wave soft clipper.
 
 **Why it isn't the answer yet.**
-- KORG Collection M1's waveforms are symmetric. Through the same EQ and output words, the fitted
-  curves match its Voices renders to a -21 dB (Overdrive) and -33 dB (Distortion) waveform
-  residual. This reading gets -11 and -17 at its best single input gain, though it does
-  reproduce KORG's three-level output shape.
 - The 03R/W's own Distortion, which uses the same chain, outputs only a constant under the same
   rules: its input never reaches the chain.
 - Taking src 2 as the last written value instead of T doesn't fix it.
@@ -296,19 +290,6 @@ the chain's output. Everything else reads as the plain rules above. So:
   0.998^3 (Overdrive, two);
 - the b10 word on T in each block (followed by x 1/512) adds a product's low part (CR holds nine
   bits, MOD latches the rest), so in float it is 0.
-
-**Against KORG Collection M1, the slot alone** (its Voices dry renders in, the waveform residual
-after alignment and gain, nine notes, one input gain for both programs):
-
-| | Overdrive | Distortion |
-|---|---|---|
-| plain rules (half-wave) | -11.6 dB | -17.9 dB |
-| fitted curves (the interpreter until now) | -22.2 dB | -37.5 dB |
-| the sign step | -36.8 dB | -45.8 dB |
-
-Per note at velocity 64 and up the sign step is -41 to -52 dB, and at 127 its first eight
-harmonics are within 0.1 dB of KORG's. Most of the quiet notes' residual is KORG's own noise.
-Both programs want the same input gain.
 
 **The level inside.** Through the whole interpreter, at our bus level (set from Korg's demo songs,
 improvements.md "Level"), both effects come out about 27 dB underdriven. Raising the input 22 times

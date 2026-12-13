@@ -92,9 +92,8 @@ The machine builds into Lemus from the repo root (see the top-level README). Its
   `reference.py` regenerates the target tables, `sequencer_timing.py` the firmware's timing against
   the recordings'.
 - `tools/panel/` measures the panel from its photos (`docs/panel.md`).
-- `host/scenes/` are loops for listening to Lemus against Roland's TR-909 plugin in Lemus AB
-  (`tools/host/README.md`), written by `tools/ab/scenes.py`. `tools/ab/ar_scenes.py` writes the
-  same against the real 909 of AudioRealism's pack, at its known settings, into the private folder
+- `tools/ab/ar_scenes.py` writes loops for listening in Lemus AB (`tools/host/README.md`):
+  Lemus against the real 909 of AudioRealism's pack, at its known settings, into the private folder
   (`private/reference/scenes/ar/`; the pack can't be published): a beat built from its single hits,
   and its own sequenced takes (rim shot shuffle, open hat cut by closed, flams, snare and clap).
   `tools/ab/factory_song.py` writes a real 909 playing its factory song (a video) against Lemus
@@ -185,8 +184,8 @@ SCALE, LAST STEP, TRACK WRITE, BANK, COPY/INS/DEL. The memory is saved with the 
   - **Parts** (PARTS, under TM): where units differ, a part between the measured unit's value and
     the printed one (a tick marks the printed part, a caret the measured unit's). The TR-909's is **C14 R27, BD pitch**: the pitch the kick settles
     on, which differs from 909 to 909 more than anything else in it, from the measured unit's
-    49.35 Hz to 54.19 Hz, the service notes' printed C14 and R27 (Regebro's and KB6's units and
-    Roland's plugin settle at 52.3-52.7). The whole sweep moves with it. Drag across the row (shift
+    49.35 Hz to 54.19 Hz, the service notes' printed C14 and R27 (Regebro's and KB6's units
+    settle at 52.3-52.7). The whole sweep moves with it. Drag across the row (shift
     for fine steps, the wheel works too); double-click goes back to the measured unit. Under the
     mouse, C14 and R27 are ringed on the board and the scope's caption says what they do. Saved
     with the session, not automatable: it is a part of the unit, as TM is. A dot on SERVICE shows a
@@ -238,7 +237,7 @@ the 909 can't run its own sequencer.
 The docs and tools refer to material this repo can't contain: the service notes and owner's manual,
 schematic page images and crops, data sheets, papers and forum copies, photos, recordings of real
 909s (the AudioRealism per-knob set, Rob Roy's 1995 set, Regebro's accents, scherer.de's hats and
-others), renders of Roland's TR-909 plugin, MAME's driver, the decoded sample ROMs and the brand
+others), MAME's driver, the decoded sample ROMs and the brand
 marks' tracing. It lives in the Lemus private folder (`~/src/lemus/private/tr909`) at the paths the
 docs give, and `tools/link-private.sh` links it in here as `private/`. The ROMs and the artwork pack
 are in `~/src/lemus/private/roms/tr909/`.
@@ -264,9 +263,6 @@ Checked six ways; the numbers are in `docs/model.md`, "Validation".
 - **Other units:** Rob Roy's early board (the BD's end pitch within 0.2 Hz), scherer.de's hats (the
   closed hat's decay within 6 % RMS over eight settings), Regebro's rim shot and snare accents, and
   a factory-song video (the hi-hat's sample clock within 6 cents).
-- **Roland's TR-909 software**, against the same unit: its toms 79-210 cents off (ro-drums-909
-  within ±28), its cymbal clocks 29-118 cents under (within ±21), its BD's sweep 45 % long (within
-  1 %).
 - **The service notes** (`tools/service/check.py`): 62 of 75 checks pass, with the notes' parts and
   with the measured unit's: the specifications (tempo range, TRIGGER OUT, the master out's 6 Vp-p),
   the CPU board's trigger pulses and tape sync, the hi-hat's oscillator and counters, the snare's

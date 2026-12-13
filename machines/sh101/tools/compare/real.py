@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Behavioural numbers from recordings of real SH-101s (private/reference/shootout, index.md):
-the clips whose settings are known well enough to pin a law. private/docs/roland-plugin/roland-measurements.md, "Real
-recordings", sets them against Roland's plug-in and our model.
+the clips whose settings are known well enough to pin a law. private/docs/real-recordings.md sets
+them against our model.
 
 Usage: real.py [--json OUT]   (run with the venv's python from anywhere)
 The recordings are lossy (YouTube, SoundCloud) and the slider positions are read off video, so

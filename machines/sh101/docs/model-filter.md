@@ -25,8 +25,7 @@ that circuit (`tools/spice/filter/`) and against the service notes; the numbers 
 - To the oscillator section: `tickEnv()` returns IC16b's output in absolute volts. It rests at
   5.015 V and peaks at 10.11 V, and is the voltage the PWM switch's ENV position sees.
 - Output: the OUTPUT jack's voltage into a 47k load. `Voice::kOutputScale` makes **0 dBFS = 2.2 V
-  peak**, which puts the unit at the level of Roland's plug-in at VOLUME 10 (`volume-100`: the
-  4 V first chosen here was 5.3 dB quieter). A full saw at VOLUME 10 (the spec's 0 dBm maximum)
+  peak**. A full saw at VOLUME 10 (the spec's 0 dBm maximum)
   peaks near −5 dBFS; only IC1a's own clipping (+2.6/−3.6 V at the jack) passes full scale.
 
 ## 2. VCF (`Ir3109Vcf`)
@@ -424,20 +423,16 @@ ran the netlist at 27 °C, which put TR42's V_EB 4 mV above the model's.) The ex
 | Release 2 ms–10 s | τ 2.3 ms – 4.69 s; 90 % in 10.8 s |
 | Audio out 0 dBm max | full saw at VOLUME 10, VCF open: −1.1 dBu RMS (pulse +1.1, sub −1.2, noise +1.8 dBu) |
 
-### 7.3 Against the reference measurements (`private/docs/roland-plugin/roland-measurements.md`)
+### 7.3 Against real units (`private/docs/real-recordings.md`)
 
 These are cross-checks only. The model follows the schematic.
 
 | Measurement | Reference | Model |
 |---|---|---|
-| FREQ span | Roland 12.2 oct (3.4 Hz–15.6 kHz, 239 Hz at mid); a real unit's FREQ 0 near 3.5 Hz | service notes 14.2 oct, 1.1 Hz–22 kHz; Real unit 11.9 oct, 3.75 Hz–14.7 kHz self-oscillating (12.9 oct to 28 kHz before 2026-11-16; two real units' tops 13.9 and 15.2 kHz); Roland 12.3 oct, 3.9 Hz–19.2 kHz (pole frequencies with the buffers' gain, KYBD 0). The digest's 4.4–5.1 octaves assumed FREQ's top at 5 V and is wrong |
-| KYBD at 10 | Roland 0.995, real ≈1.00 | 1.000 |
-| Passband with RES | Roland: no make-up | the circuit's make-up only partly offsets the loss: −8.8 dB at RES 7.5 |
-| Self-oscillation onset | Roland ≈8.2 | 7.9 |
-| ENV depth at 10 | Roland 7.65 oct; a real unit 7.0–7.3 oct (KYBD 1.024 oct/oct on the same unit); a second unit fits a weight of 0.80–0.81 (0.72–0.79 with the ENV on +15 V) | service notes 9.7 oct: with VR8 trimmed the schematic can't give less than ≈7.7. Real unit 7.28 and Roland 7.4 with `envCvScale` (`docs/model.md`) |
-| Decay/release τ max | 4.94 s | 4.70 s (1 Mohm + 1 kohm, 4.7 µF; pots ±20 %) |
-| Attack at 10, to 99 % | Roland 3.6 s; real units about 3 s (Reid) and 3.2–3.3 s to the plateau (Friendly Noise) | 3.70 s nominal; 3.3 s with the Real unit's `envPotScale` 0.9 |
-| VOLUME | audio taper | A taper |
+| FREQ span | a real unit's FREQ 0 near 3.5 Hz | service notes 14.2 oct, 1.1 Hz–22 kHz; Real unit 11.9 oct, 3.75 Hz–14.7 kHz self-oscillating (12.9 oct to 28 kHz before 2026-11-16; two real units' tops 13.9 and 15.2 kHz). The digest's 4.4–5.1 octaves assumed FREQ's top at 5 V and is wrong |
+| KYBD at 10 | real ≈1.00 | 1.000 |
+| ENV depth at 10 | a real unit 7.0–7.3 oct (KYBD 1.024 oct/oct on the same unit); a second unit fits a weight of 0.80–0.81 (0.72–0.79 with the ENV on +15 V) | service notes 9.7 oct: with VR8 trimmed the schematic can't give less than ≈7.7. Real unit 7.28 with `envCvScale` (`docs/model.md`) |
+| Attack at 10, to 99 % | real units about 3 s (Reid) and 3.2–3.3 s to the plateau (Friendly Noise) | 3.70 s nominal; 3.3 s with the Real unit's `envPotScale` 0.9 |
 
 ### 7.4 Plugin
 

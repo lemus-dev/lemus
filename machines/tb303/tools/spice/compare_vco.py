@@ -11,7 +11,7 @@ at both ends of the parts' spread, and the community models):
   vco     the whole VCO: SPICE's saw core, reset and Q28 buffer against the model's ideal saw
 For each it prints the saw's and the square's levels, the square's duty cycle, and the square's
 level against the simulation: overall (AC RMS), at the fundamental, and over harmonics 8-16, the
-part of the spectrum where the model's square is short of Roland's at high notes."""
+upper part of the spectrum."""
 import os, subprocess, sys, tempfile
 import numpy as np
 

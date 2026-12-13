@@ -5665,7 +5665,7 @@
    "y": 1.15,
    "w": 7.0,
    "h": 1.9,
-   "note": "Not on the real top panel. The real switch is on the rear under the WAVEFORM triangle. Roland's own TB-303 plug-in draws a tiny 2-position slide switch at the very rear edge above the WAVEFORM legend; this rectangle is a suggestion in that spirit."
+   "note": "Not on the real top panel. The real switch is on the rear under the WAVEFORM triangle. This rectangle is a suggestion: a tiny 2-position slide switch at the very rear edge above the WAVEFORM legend."
   }
  ]
 }

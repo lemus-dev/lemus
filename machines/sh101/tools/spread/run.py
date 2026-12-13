@@ -18,12 +18,11 @@ import measures  # noqa: E402
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 OUT = os.path.join(ROOT, "private", "reference", "spread")
 
-# Observations of real units, Roland's plug-in and the spec (docs/model.md, private/docs/roland-plugin/roland-measurements.md):
+# Observations of real units and the spec (docs/model.md, private/docs/real-recordings.md):
 # (measure, value, source).
 OBS = [
     ("ENV depth at ENV 10 (oct)", 6.6, "the clip as real.py measured it (51 Hz -> 4.86 kHz; tracker window 30 Hz-5 kHz)"),
     ("ENV depth at ENV 10 (oct)", 7.24, "the clip re-measured (clip_sweep.py: plateau 4.84 kHz over the release's 31.9 Hz rest)"),
-    ("ENV depth at ENV 10 (oct)", 7.65, "Roland's plug-in"),
     ("Clip settings: start, self-osc (Hz)", 31.9, "the clip's rest, re-measured (FREQ 0, KYBD 10, C4; depends on I0)"),
     ("Clip settings: end, self-osc (kHz)", 4.84, "the clip's plateau (FREQ 0, KYBD 10, C4, ENV 10, S 10)"),
     ("ENV peak re bus (V)", 4.82, "the clip's attack curvature (k = 2.05; weakly determined, 1.8-2.35 fit within 10 cents)"),
@@ -34,24 +33,12 @@ OBS = [
     ("Portamento tau at 10 (s)", 0.78, "a real unit (clip, glide at full)"),
     ("FREQ 0, KYBD 0: self-osc (Hz)", 10.0, "the spec's 10 Hz bottom"),
     ("FREQ 10, KYBD 0: self-osc (kHz)", 20.0, "the spec's 20 kHz top"),
-    ("FREQ 0, KYBD 0: self-osc (Hz)", 3.4, "Roland's plug-in, FREQ 0"),
-    ("FREQ 10, KYBD 0: self-osc (kHz)", 15.6, "Roland's plug-in, FREQ 10"),
-    ("FREQ span 0-10 (oct)", 12.2, "Roland's plug-in"),
     ("FREQ span 0-10 (oct)", np.log2(20e3 / 10), "the spec (10 Hz-20 kHz)"),
-    ("FREQ top/mid division", 1.0, "Roland's plug-in (a straight exponential law)"),
     ("LFO rate at 0 (Hz)", 0.1, "the spec's 0.1 Hz"),
-    ("LFO rate at 0 (Hz)", 0.088, "Roland's plug-in"),
-    ("LFO rate at 5 (Hz)", 5.89, "Roland's plug-in"),
     ("LFO rate at 10 (Hz)", 30.0, "the spec's 30 Hz"),
-    ("LFO rate at 10 (Hz)", 39.1, "Roland's plug-in"),
     ("LFO rate at 10 (Hz)", 38.2, "a real unit (Perfect Circuit's RATE sweep)"),
     ("TUNE range (+- cents)", 50.0, "the spec (+-50 cent)"),
-    ("VCO MOD at 10 (+- cents)", 2600.0, "Roland's plug-in (+-26 semitones)"),
-    ("PW at 10, MAN (% high)", 3.9, "Roland's plug-in"),
     ("PW at 10, MAN (% high)", 0.0, "the spec (50 % ~ 0 %)"),
-    ("Pulse re saw (dB)", 1.9, "Roland's plug-in"),
-    ("Sub re saw (dB)", -1.6, "Roland's plug-in"),
-    ("Self-osc onset (RES travel)", 0.82, "Roland's plug-in (about 8.2)"),
 ]
 
 

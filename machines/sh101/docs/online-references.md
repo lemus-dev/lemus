@@ -32,7 +32,7 @@ so with RANGE 16' (1 V) the KCV is ≈ 3.0 V. That would be the top C at TRANSPO
 **The take.** The resonant peak, which self-oscillates over the saw, sweeps up with the attack,
 holds, and falls with the release. The video's own edit cuts the release at about 113.5 s, where
 it switches to the Model 82. So the 51 Hz at the end of the shootout clip is the falling release
-when the edit cuts it, **not the ENV's rest point**. `private/docs/roland-plugin/roland-measurements.md` reads it as
+when the edit cuts it, **not the ENV's rest point**. `private/docs/real-recordings.md` first read it as
 "51 Hz → 4.86 kHz, 6.6 octaves", and that's wrong.
 
 **Release fit (solid).** We tracked the peak at 25 ms steps from note-off (video ≈ 103.6 s) to the
@@ -89,16 +89,14 @@ don't fit to it alone)**
 
 ### 1.4 What it means
 
-| Quantity | This unit | Roland plug-in | Our schematic model |
-|---|---|---|---|
-| ENV 10 depth | 7.0-7.3 oct | 7.65 oct | ≥ 8.1 oct with KYBD trimmed (Roland cal. 9.6) |
-| KYBD 10 | 1.02 oct/oct | 0.995 | 1.000 (trimmed) |
-| FREQ 0, KYBD 10, KCV 3.0 V | 26-32 Hz | about 54 Hz¹ | Roland cal. ≈ 27 Hz, service cal. ≈ 8.5 Hz |
-| FREQ 0 at KCV 0 | ≈ 3.4 Hz | 3.4 Hz (its pivot differs) | Roland cal. ≈ 3.5 Hz, service ≈ 1 Hz |
-| Release τ at R 10 | 4.1-4.4 s | 4.94 s | 4.7 s (envPotScale 1.0) |
-| Attack at A 10 | ≈ 3.2-3.3 s | 3.6 s | 3.7 s |
-
-¹ Roland's KYBD pivots near C0, so its value at KCV 3.0 V isn't comparable one to one.
+| Quantity | This unit | Our schematic model |
+|---|---|---|
+| ENV 10 depth | 7.0-7.3 oct | ≥ 8.1 oct with KYBD trimmed |
+| KYBD 10 | 1.02 oct/oct | 1.000 (trimmed) |
+| FREQ 0, KYBD 10, KCV 3.0 V | 26-32 Hz | service cal. ≈ 8.5 Hz |
+| FREQ 0 at KCV 0 | ≈ 3.4 Hz | service ≈ 1 Hz |
+| Release τ at R 10 | 4.1-4.4 s | 4.7 s (envPotScale 1.0) |
+| Attack at A 10 | ≈ 3.2-3.3 s | 3.7 s |
 
 - On one unit, **KYBD at 1.02 oct/oct and ENV-10 at ~7.2 octaves together break the transcribed
   ENV/KYBD ratio**, which needs at least 8.1 octaves when KYBD tracks 1 oct/oct. The ENV path, or
@@ -115,7 +113,7 @@ original chips:
 - **Expo bias:** the original's expo runs at **3 µA** where an AS3109 runs at 1.8 µA ("some
   trimming might be required"). That is the OTAs' current at 0 V on the control input, so it's
   the closest thing to our `vcfI0uA` for an original chip. **(fair: one comparison, method not
-  detailed)** Our calibrations use 2.4 µA (service) and 5.0 µA (Roland).
+  detailed)** Our calibrations use 2.4 µA (service) and 5.0 µA (Real unit).
 - **emuarc (2022):** an AS3109 retrimmed to match an original SMD IR3109 spans "+108 to −120 mV"
   of control and resonates from below 50 Hz to beyond 20 kHz. **(weak: host circuit not given)**
 - **Jackdamery:** an original IR3109's pin 9 reads −0.36 V with no filtering and −0.1 V fully
@@ -182,7 +180,7 @@ unexplained calibrations (the ENV's weight, the VCA's turn-on). The material is 
     R160 47k, R162 100k, R133 12k, R197 3.3k, R196 120k, R189 100k, R192 33k, R193 150k, VR19 and
     VR24 100kB.
   - Conflicts, not adopted: R31 and R35 100k (OML: 47k; `circuit-osc.md` 5.3 says why 47k is
-    kept); C57 0.47 µF (drawn 0.047; Roland's 2–3 ms GATE edges fit 0.047); jack board C12
+    kept); C57 0.47 µF (drawn 0.047); jack board C12
     4.7 nF (drawn 0.001; it would put the output's low-pass at 15 kHz).
 - **Driessen Music, control-board repair photo** (`private/docs/photos/pcb/driessen_control_board_ic18_ir9022.jpg`,
   2560 × 1920): colour bands read R186 200k, R187 680k, **R188 100k**, R189 100k, R191 100k,

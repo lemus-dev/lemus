@@ -57,7 +57,7 @@ struct Calibration {
 Calibration unitCalibration(); // the unit Lemus plays (docs/model.md, "Calibration")
 // BD pitch (SERVICE's PARTS, C14 R27): the pitch the kick settles on, its VCO's at rest, which differs from 909
 // to 909 more than anything else in the kick (49.2-49.5 Hz on the two units recorded at known
-// settings, 52.5-53 Hz on others and on Roland's plugin). C14 and R27, the VCO's timing, move
+// settings, 52.5-53 Hz on others). C14 and R27, the VCO's timing, move
 // together from the unit's values (49.35 Hz) to the printed 0.033 uF and 1.5M (54.19 Hz), the
 // pitch geometric along the way (within 0.01 Hz); the whole sweep moves with it, 2-5 % at its
 // start. A long-time 909 owner, listening blind to five kicks at full TUNE, picked the printed

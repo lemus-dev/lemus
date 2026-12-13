@@ -139,16 +139,6 @@ Also under `reference/`:
   https://github.com/mamedev/mame at c6eac87 (BSD-3-Clause; README with each file's SHA1).
 - `spread/`: made here (parts-spread runs).
 
-## Roland's SH-101 plug-in
-
-Roland's own SH-101 plug-in (Roland Cloud / PLUG-OUT, v1.2.0) is the main A/B reference.
-`reference/roland-vst/renders/` holds 264 WAV renders of it, made here in 2026-10 at set parameter
-values (tuning, each envelope stage, filter and LFO laws, bends and so on) through
-`private/tools/compare/roland_render.py`. `base.otk` is the song each render starts from and
-`measurements.json` what was measured from them (`docs/roland-plugin/roland-measurements.md`). Its manuals are under
-S30; `docs/roland-plugin/` also holds our notes on it and the parameter names read from the
-plug-in's own `Script.xml` (`notes.md`).
-
 ## Not obtained
 
 From `research.md` §0:

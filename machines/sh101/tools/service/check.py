@@ -97,8 +97,7 @@ check("VCO WIDTH: F3 to F5 = 2400 cents", abs(A.cents(f5, f3) - 2400) < 1.0, f"{
 section("3. VCF adjustment, cutoff range, ENV, OUTPUT (filter section blocks)")
 # The filter blocks take FilterCalibration fields for kybd-track and cv (core/filter.cpp).
 cal = {"service": [],
-       "real": ["--cal", "vcfI0uA=5.0", "--cal", "vcfMvPerOct=20.8", "--cal", "envCvScale=0.82"],
-       "roland": ["--cal", "vcfI0uA=3.9", "--cal", "vcfMvPerOct=22.1", "--cal", "envCvScale=0.89"]}[CAL]
+       "real": ["--cal", "vcfI0uA=5.0", "--cal", "vcfMvPerOct=20.8", "--cal", "envCvScale=0.82"]}[CAL]
 # Fig. 2: RES max, KYBD max, A4 near 1 kHz; F5 (3.417 V) must be an octave above F4 (2.417 V).
 best = None
 for fr in [x / 100 for x in range(40, 80)]:

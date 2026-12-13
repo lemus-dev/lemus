@@ -87,7 +87,7 @@ commit.
   (CPU %, Mins/s; peak, envelope and spectrum against golden renders), `tools/spice/suite.py`,
   `tools/service/check.py` (45 of 56 pass, 46 with the nominal parts; `docs/model.md`, "Service
   notes"), `tools/compare/` (`fischer.py`, `units.py`, `accent.py`, `marks.py`, `levels.py`), the
-  A/B scenes (`host/scenes/`; real loops in `private/tr808/reference/scenes/synthmania-real/`).
+  A/B scenes (real loops in `private/tr808/reference/scenes/synthmania-real/`).
   Missing: the bench's worst block and time asleep. Golden renders: `build/tr808-golden-3` (2026-11-04, after P15; the 2026-11-05 CPU
   round renders them to the bit).
 
@@ -152,7 +152,6 @@ commit.
 | 2026-10-12 | Claves' mute (edge backward Euler); op-amp limiter convergence (the accented hats); junction-node ringing (cowbell); IC2a's limit (metal accents within 0.5 dB); the squares' duty (cowbell LSD 2.74 -> 0.49, C9/R82 as printed); noise trim (toms' "harmonics", R194 as printed); R324 (rim shot level); PART LEDs (schematic swaps D78/D79) | `10ee374` |
 | 2026-10-12 | CPU: 682 -> 452 % over the bench (a kit 24 -> 16 % of a core) | `c6f2291`, `72fbaeb`, `1117330`, `7781c36` |
 | 2026-10-12 | POWER button (behavioural, B1) | `8e0b431` |
-| 2026-10-12 | Compared with Roland's TR-808 plugin: Lemus closer to the real unit on 98 of 99 recordings | `81b1381` |
 | 2026-10-16 | Second round: the TUNING pots' values fitted with the toms (every tom and conga within 12 cents at every mark, laws measured again); `fischer.py` measures hits 20 dB down within 50 ms from the onset (flat start) and the rim shot's pitch on its low tone; R318 115k -> 165k (LSD 3.87 -> 1.87 on the new measure). Tried and left: the snare's snappy level, CY R125 at 2.2k, OH R132, the cowbell's attack | `cafda9e` |
 | 2026-10-16 | P7: POWER on starts the board from discharged capacitors with Q13 (now in `mix.cir`) muting the master for the detector's 1.5 s  `cafda9e` |
 | 2026-10-16 | P8: the MULTI OUT jacks as eleven mono plugin outputs (off until the host turns them on; the mix keeps every voice). P10: the knobs on the TR-8's control changes  `cafda9e` |

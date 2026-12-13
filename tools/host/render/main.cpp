@@ -3,7 +3,8 @@
 // number can run at once. See tools/host/README.md.
 //
 //   lemus-render SCENE.json [SCENE.json ...] [--out DIR] [--only LABEL,...] [--sources FILE ...]
-// Source templates come from every machines/<id>/host/sources.json; --sources adds files.
+// Source templates come from every machines/<id>/host/sources.json and private/host/sources.json;
+// --sources adds files.
 //   lemus-render --params PLUGIN|use:TEMPLATE [--machine ID]   list a plugin's parameters and programs
 #include "../Player.h"
 

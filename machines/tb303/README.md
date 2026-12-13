@@ -48,10 +48,9 @@ The machine builds into Lemus from the repo root (see the top-level README). Its
   automation, waveform switching, a 20 s run at full resonance, and idle. `golden DIR` writes the
   renders, `check DIR` compares a later build's with them (max difference in dBFS): speed work
   must leave them unchanged to float precision. `time [RUNS [NAME]]` only times.
-- `tools/compare/dinsync.py` compares the voice (nominal parts and the unit Lemus plays) and
-  Roland's software with 400 single notes from a real TB-303 at documented knob positions (Din
-  Sync's reference set, in the private folder): `specs`, `real`, `render [--roland]`, then
-  `compare`. `dinsync_fit.py` fits the unit's open part values to them;
+- `tools/compare/dinsync.py` compares the voice (nominal parts and the unit Lemus plays) with
+  400 single notes from a real TB-303 at documented knob positions (Din Sync's reference set, in
+  the private folder): `specs`, `real`, `render`, then `compare`. `dinsync_fit.py` fits the unit's open part values to them;
   `acidvoice_check.py` checks the cutoff against a second real unit.
 - `tools/service/check.py` runs the service notes' adjustments and specifications against the
   emulation (CV through the firmware, VCO and VCF through the voice) and says pass or fail for each:
@@ -118,13 +117,12 @@ CLEAR leaves it (16 steps, all rest). Pattern memory is saved with the session.
     part's value (2.4 kHz) and a caret the measured unit's pot (1.85 kHz at the factory's TM3; the
     measured units themselves, trimmed slower, reach 1.4-1.5 kHz). It ships at 2.3 kHz, where a
     double-click goes back: about where the recorded units' own pots land once calibrated to the
-    notes' 2 ms (2.0-2.7 kHz). Roland's TB-303 software reaches ~1.8 kHz, a typical unit ~2.5 kHz
-    (Whittle). Raising it
+    notes' 2 ms (2.0-2.7 kHz). A typical unit reaches ~2.5 kHz (Whittle). Raising it
     brightens the whole upper half of CUT OFF, not only the top. Saved with the session. With it picked, the scope stays on TM3's TP6, the filter.
 - **Power:** VOLUME is ganged with the POWER switch, as on the unit: turned to OFF, the 303 is
   off (silent, every LED dark, no keys or MIDI notes); turned back up, the CPU starts afresh,
   stopped, with its pattern memory kept (battery backed). Automating VOLUME to 0 does the same.
-- **MIDI** plays the voice directly, as Roland's own TB-303 software does with KEYBOARD on:
+- **MIDI** plays the voice directly, as the TB-03 and the TD-3 do:
   velocity 100 or more is an accent, a note started while another is held slides to it.
   CC 74 cutoff, 71 resonance, 12 env mod, 75 (or 13) decay, 16 accent, 104 tuning, 11 volume.
 - Computer keyboard: A W S E D F T G Y H U J K are the note keys, Z X C V are
@@ -153,7 +151,7 @@ the 303 can't run its own sequencer.
 | `core/midi.h`, `patterns.h` | MIDI-to-CV/gate logic; pattern text format and the tools' test pattern |
 | `plugin/` | JUCE processor, editor, `HardwareView` (the panel) and `HardwareService.cpp` (SERVICE), generated `PanelData.h` and `BoardData.h` |
 | `tools/tb303render`, `tb303seq`, `plugintest` | See above |
-| `tools/compare/` | Test suite, comparison and analysis scripts (the Roland plugin renderer is `private/tools/compare/roland_render.py`) |
+| `tools/compare/` | Test suite, comparison and analysis scripts |
 | `tools/panel/` | `gen_panel.py` (panel.json to PanelData.h), `gen_boards.py` (boards.json to BoardData.h) |
 | `tools/service/check.py` | The service notes' checks, pass or fail |
 | `tools/dis650.py` | Disassembler |
@@ -163,15 +161,15 @@ the 303 can't run its own sequencer.
 ## Private material
 
 The docs and tools refer to material this repo can't contain: the service notes and owner's
-manual, schematic renders, papers and forum threads, photos, Roland's TB-303 plugin renders,
-real-303 recordings and MAME sources. It lives in the Lemus private
+manual, schematic renders, papers and forum threads, photos, real-303 recordings and MAME
+sources. It lives in the Lemus private
 folder (`~/src/lemus/private/tb303`) at the paths the docs give, and `tools/link-private.sh`
 links it in here as `private/`. The tools read the ROM from `roms/tb303/` in the private folder,
 where your own dump goes.
 
 ## Status
 
-Checked four ways; the numbers are in `docs/model.md`, "Validation".
+Checked three ways; the numbers are in `docs/model.md`, "Validation".
 
 - **Service notes:** every adjustment and specification passes (`tools/service/check.py`, 16 of
   16): CV through the firmware, VCO tuning and octave ratios, TUNING range, the VCF ring, the
@@ -187,9 +185,8 @@ Checked four ways; the numbers are in `docs/model.md`, "Validation".
   stage, and the VCA and its envelope (Q31 and Q32 as real transistors: accent +4 dB at half
   ACCENT, a slower start to the VEG's decay).
 - **A real TB-303** (Din Sync's 400 single notes, `tools/compare/dinsync.py`): log-spectral
-  distance 2.6 dB (the unit against its own retakes: 2.4 dB; Roland's software: 3.3 dB),
-  resonant peak within 125 cents on average (Roland's: 360), level within 0.4 dB (Roland's:
-  1.7).
+  distance 2.6 dB (the unit against its own retakes: 2.4 dB), resonant peak within 125 cents
+  on average, level within 0.4 dB.
 - **A second real TB-303** (Adolf's, his recordings of the takes on
   lemusdev.org/ro-mono-303/record): CUT OFF's five ticks within 44 cents RMS with TM3 and FULL CUT
   OFF set to it, the accent within ~2 dB at every ACCENT tick. Both units' knobs act later in
@@ -197,13 +194,8 @@ Checked four ways; the numbers are in `docs/model.md`, "Validation".
   too (fitted; `docs/model.md`, "Model 2"). These figures are the unit as fitted to Din Sync's
   (score 3.71; 0.2.8's unit fitted the same way 4.89). It ships calibrated as the service notes
   say, brighter than that unit's own trims.
-- **Roland's TB-303 software:** mean log-spectral distance 2.8 dB over 56 tests (2.2 dB with
-  the earlier calibration fitted to it, which the real unit replaced). Where they still differ
-  (accent at half ACCENT, VOLUME at full, TUNING's range, the level tilt across the octaves),
-  the model follows the schematic and Roland's software doesn't.
 
 Known differences and approximations:
-- At cutoff 0 and full resonance the peak is ~3.6 dB weaker than Roland's (+7.4 vs +11.0 dB).
 - The BA662 VCA has no Rohm data sheet: it is modelled from Open Music Labs' reverse
   engineering of an original chip and its clones' data sheets (`docs/circuit.md` 6.1).
 - Units differ: the measured units top out at 1.4-1.5 kHz of resonant peak at full CUT OFF with

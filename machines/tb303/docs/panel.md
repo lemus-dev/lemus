@@ -341,7 +341,7 @@ Positions are text-box centres in mm; "cap" is the glyph height in mm. Exact wor
 ## 11. WAVEFORM switch and rear panel
 
 - **The WAVEFORM switch is not on the top panel.** It is a small black 2-position slide switch on the **rear face**, directly behind the "WAVEFORM" legend. The legend's ▲ points at it, with the sawtooth to the left and the square to the right (as seen from the front).
-- **UI stand-in:** Roland's own TB-303 plug-in draws a tiny slide switch at the top-left edge above the legend. `panel.json → ui_suggestions.ui_waveform_switch` suggests a 7 × 1.9 mm slider centred at (35.2, 1.15), squeezed between the rear edge and the waveform glyphs (which start at y 2.3).
+- **UI stand-in:** `panel.json → ui_suggestions.ui_waveform_switch` suggests a 7 × 1.9 mm slider centred at (35.2, 1.15), squeezed between the rear edge and the waveform glyphs (which start at y 2.3).
 - **Rear jacks:** each sits directly behind its ▲ on the top panel. In top-panel x (mm):
 
   | Jack | x (mm) | Type |

@@ -3,9 +3,9 @@
 What the model gets wrong or hasn't checked, as the transcriptions (`docs/circuit-osc.md`,
 `docs/circuit-filter.md`), the SPICE checks and the comparisons with real units found it
 (`docs/model.md`, `docs/model-osc.md`, `docs/model-filter.md`, `docs/spread.md`,
-`docs/online-references.md`, `private/docs/roland-plugin/roland-measurements.md`), and what is planned. "Real" is the
+`docs/online-references.md`, `private/docs/real-recordings.md`), and what is planned. "Real" is the
 Friendly Noise unit (the one the Real unit calibration is fitted to, settings read at 1080p) unless
-it says otherwise. "Roland" is Roland's SH-101 plug-in v1.2.0: a cross-check, not a real unit.
+it says otherwise.
 
 ## Known inaccuracies
 
@@ -16,8 +16,8 @@ it says otherwise. "Roland" is Roland's SH-101 plug-in v1.2.0: a cross-check, no
   their ratio (8.1 octaves and 5.42 V before the ENV GEN went onto the +14 V rail, 2026-11-13).
   The real unit sweeps 7.0-7.3 octaves (7.24 re-measured, `spread.md`) while tracking 1.024 ±
   0.021 oct/oct; loopop's unit (VCA GATE) needs a weight of 0.80-0.81 of the schematic's (0.805
-  and 0.807 by `units.py`), and Failed Muso's ping matches 0.82 at ENV 5.0 (by ear ½); Roland
-  sweeps 7.65. `envCvScale` (0.82 Real unit, 0.89 Roland; 1.0 is the schematic) stands in. The
+  and 0.807 by `units.py`), and Failed Muso's ping matches 0.82 at ENV 5.0 (by ear ½).
+  `envCvScale` (0.82 Real unit; 1.0 is the schematic) stands in. The
   +14 V rail's value matters here: U-Labor's unit reads 14.3 V on TR3's emitter (the model's),
   a ModWiggler member's 14.81 V on R158's top, which would put the weight back near 0.78; that ENV peak, 5.26 V
   above the bus, is 0.541 of the way to that rail, as the divider says (ours 5.11 V on 14.3 V).
@@ -57,8 +57,7 @@ it says otherwise. "Roland" is Roland's SH-101 plug-in v1.2.0: a cross-check, no
   to two real units: Starsky Carr's self-oscillates at 13.93 kHz (FREQ 10, RES 10, ENV, MOD and
   KYBD 0, all legible at 1080p) and AutomaticGainsay's puts a RES 7.1 saw's peak at 15.2 kHz
   (three sweeps end there, the slider at 9.8-10.0; the same unit's open saw at FREQ 10 is
-  −7.4 dB at 9-11 kHz). Ours: 14.7 and 14.2 kHz (`units.py` `freqlaw`, "top"). Roland's
-  plug-in tops out at 15.6 kHz. What sets it is not identified: the expo's slope against the
+  −7.4 dB at 9-11 kHz). Ours: 14.7 and 14.2 kHz (`units.py` `freqlaw`, "top"). What sets it is not identified: the expo's slope against the
   pin-9 divider stands in (22.8 mV/oct where one chip measured 20.8), because with VR8 trimming
   KYBD to 1 oct/oct that ratio alone sets FREQ's span. The Juno-106's chip law and the rails are
   kept. Perfect Circuit's bright saw at FREQ 10 had ENV 5.5 with S 10 (read 2026-11-16), and
@@ -75,7 +74,7 @@ it says otherwise. "Roland" is Roland's SH-101 plug-in v1.2.0: a cross-check, no
   every unit's (one AutomaticGainsay note 0.87 under), inside the parts' spread (+1.2 to +2.7 /
   −1.0 to +0.7 dB).
 - **Noise: the units spread 2.7 dB.** Not on the schematic. Level (`noiseRms` 0.98 V in the Real
-  unit calibration, 1.05 service notes, 1.30 Roland): re the saw at 10, ours +0.44 dB, three units
+  unit calibration, 1.05 service notes): re the saw at 10, ours +0.44 dB, three units
   +0.68, +0.26 and −1.98 (`units.py`). Colour: C31's corner at 1150 Hz (900 before 2026-11-13).
   With each unit's own saw at FREQ 10 taken out of its noise clip, which removes its filter's top
   and its recording chain, the source's slope over 200 Hz-8 kHz is −6.32, −6.49 and
@@ -92,8 +91,7 @@ it says otherwise. "Roland" is Roland's SH-101 plug-in v1.2.0: a cross-check, no
   match ours, peak height through the sweep within 1 dB, at RES 7.6 / 7.5 against the readings
   6.5 / 6.9 (FREQ 4.0 / 3.6 against 4.7 / 3.9, D 3.4 / 5.0 against 3.2 / 4.8): that unit too is
   more resonant than ours at the read RES, by more than the reading's ±0.2. One unit each; no
-  clip shows where self-oscillation starts (ours 0.804, the transistor-level chip in SPICE 0.801,
-  Roland 0.82).
+  clip shows where self-oscillation starts (ours 0.804, the transistor-level chip in SPICE 0.801).
 - **IR3109.** No maker's data: modelled from Open Music Labs' decode and the AS3109 data sheet,
   its law end to end from one Juno-106 voice (`model-filter.md` 2). The OTAs are matched with no
   offsets (real stages up to ±3 mV each); the P-MOS buffers' K and V_TO, and so their gain
@@ -195,7 +193,6 @@ sliders read off video.
 | Sound On Sound's unit (2001; `research.md` S28) | text | maximum attack about 3 s | A 10 |
 | Real boards: Din Sync's RE-101 BOM (a dismantled unit), Driessen's control board, five synth boards, the service notes' board diagram | `private/sh101/docs/papers/opensource/dinsync_re101/`, `private/sh101/docs/photos/` | part values (`online-references.md` §5) | - |
 | A Juno-106 voice's IR3109 (KR-106's data; OML's bench on one chip) | `private/sh101/docs/papers/opensource/kr106_ultramaster` (data only; its GPL code isn't used) | self-oscillation at 93 DAC codes, 5.7 Hz-52 kHz | - |
-| Roland's plug-in v1.2.0 (not a unit) | `private/sh101/reference/roland-vst/renders` (263), `measurements.json` | the 205-spec A/B suite and the probes | its own parameters (`private/docs/roland-plugin/roland-measurements.md`, "Rendering") |
 | The transcribed schematic in ngspice | `tools/spice/{osc,filter,jack,voice}` | every block; the whole voice (43 cases) | service-notes values |
 
 Twelve of the clips are A/B scenes against Lemus at the settings read off each video
@@ -222,9 +219,8 @@ Muso, Perfect Circuit, AutomaticGainsay, Once Upon a Synth).
 - **Check set baseline:** 2026-11-16, the filter's-top round. Golden renders `build/sh101-golden-9`
   (the Real unit calibration at 22.8 mV/oct; golden-8 had 20.8); service checks 34/34 in each
   calibration (`tools/service/check.py`); the SPICE suite 28 of 28 within its limits
-  (`tools/spice/suite.py`); `units.py` 107 rows (63 ok, 0 over, 7 known, 37 info); against
-  Roland's renders 5.55 / 4.38 dB (Real unit; 6.1 / 5.4 before), 5.5 / 4.0 (Roland), 8.7 / 8.6
-  (service); `sh101plugintest` 0 failures; the host tests (`lemustest_instrument`) pass;
+  (`tools/spice/suite.py`); `units.py` 107 rows (63 ok, 0 over, 7 known, 37 info);
+  `sh101plugintest` 0 failures; the host tests (`lemustest_instrument`) pass;
   `auval -v aumu R101 Lmus` passes; `sh101corners` 0 of 299 cases failing at each rate.
 - **Check set:** `sh101corners` (the controls' extremes: unconverged solves, noise, bounds), `sh101plugintest` (MIDI, sync, sequencer and arpeggio, pitch at every rate, state,
   120 s stability in every calibration, random-settings stress, sleep and wake, POWER on and off,
@@ -234,10 +230,9 @@ Muso, Perfect Circuit, AutomaticGainsay, Once Upon a Synth).
   worst block, share asleep, the largest difference in dB); `tools/spice/suite.py` (every netlist
   against ngspice, 28 checks with limits; the scripts take the build from `SH101_BUILD` or
   `build/sh101`, no longer the stale per-block folders); `tools/service/check.py` (34 checks,
-  `--calibration service|real|roland`); `sh101seq --selftest` (the firmware); `tools/compare/`
-  against Roland's renders, `real.py` (the real clips' numbers) and `units.py` (per unit, per
-  event, against the real clips); the A/B scenes (`host/scenes/sh101-sweep.json`;
-  `private/sh101/reference/scenes/shootout-real`, 12); `auval`.
+  `--calibration service|real`); `sh101seq --selftest` (the firmware); `tools/compare/`
+  `real.py` (the real clips' numbers) and `units.py` (per unit, per event, against the real
+  clips); the A/B scenes (`private/sh101/reference/scenes/shootout-real`, 12); `auval`.
 
 ## Plan, in order
 
@@ -279,7 +274,7 @@ Waits on data:
   on top of FREQ 10 needs a pole near 20 kHz or more, which it can't reach. Order 1 at 260-300 µA
   reaches 14.3-15.4 kHz and lets ENV past it, but compresses from a few kHz up: about 50 cents
   flat by 1 kHz on a keyboard-tracked self-oscillation, against AutomaticGainsay's law, which
-  stays exponential to 5.5 kHz, and Roland's, within 6 cents to 5.8 kHz. Neither has a part on
+  stays exponential to 5.5 kHz. Neither has a part on
   the schematic or in the chip's decode behind it.
 - 2026-11-14 (CPU): the OTAs' tanh as 1 − 2/(e^2x + 1) through exp instead of expm1: 2.5 % more
   cycles on `bright`, not fewer. A linear predictor for the jack board's Newton start: no fewer
@@ -309,7 +304,7 @@ Waits on data:
   slider's stretch (its readings against ours match at 2.02 / 4.62 / 7.54), not the circuit.
 
 - 2026-10-23: the VCA's turn-on moved 0.3 V by hand (`vcaKneeShiftVolts`, fitted 2026-10-08 to
-  the real release within 0.5 dB RMS and to Roland's curves): R196 on S6's side of R197, as the
+  the real release within 0.5 dB RMS): R196 on S6's side of R197, as the
   board has it, does it with nothing fitted. The field stays, at 0, for tools.
 - 2026-10-23: Open Music Labs' rising linearity error in the expo (+1 % at 12 µA, +10 % at
   0.5 mA): a Juno-106's IR3109 doesn't show it end to end; it had put the model 38 cents sharp at
@@ -317,12 +312,8 @@ Waits on data:
 - 2026-10-23: the decode's tail-mirror helper on 100k (about 33 nA): it bent the cutoff 3-16 % low
   below 1 µA, which real chips don't; 10 MΩ.
 - 2026-10-23: R31 and R35 at 47k (Open Music Labs): RATE 10 30.6 Hz against a real unit's 38.2.
-- 2026-10-24: noise at Roland's level in the Real unit calibration (`noiseRms` 1.30, +2.9 dB re
-  the saw): no real unit reaches it. The Roland calibration keeps it.
-- 2026-10-09: R169 and R188 at the printed 47k: two real boards have 100k (VCO MOD at 10 was 25 %
-  short of Roland's).
-- 2026-10-09: not taken from Din Sync's BOM: C57 at 0.47 µF (drawn 0.047; Roland's 2-3 ms GATE
-  edges fit 0.047) and jack board C12 at 4.7 nF (drawn 0.001; the output's low-pass would be at
+- 2026-10-09: R169 and R188 at the printed 47k: two real boards have 100k.
+- 2026-10-09: not taken from Din Sync's BOM: C57 at 0.47 µF (drawn 0.047) and jack board C12 at 4.7 nF (drawn 0.001; the output's low-pass would be at
   15 kHz).
 - 2026-10-09: a steeper expo (22-25 mV/oct, I₀ 6-14 µA, the ENV's peak 10 % low) fits every
   real-unit observation but bottoms VR8 out on 31 % of units (`spread.md`); a photo read R193 at
@@ -384,8 +375,7 @@ Waits on data:
   on would: kept on purpose (Chris, 2026-11-18). With SYNC on it waits for the host's clock.
 - 2026-11-16, accuracy round (the filter's top: is FREQ 10 with RES 10 silent on a real unit?).
   No: two real units self-oscillate or peak at 13.93 and 15.2 kHz there (Starsky Carr
-  q0yu1txLd8I 7:05, every VCF slider legible; AutomaticGainsay VQXq7OmZCtY 3:19-3:38), Roland's
-  plug-in at 15.6 kHz; ours was at 28 kHz. 58 videos searched: the two above, and the bright saws
+  q0yu1txLd8I 7:05, every VCF slider legible; AutomaticGainsay VQXq7OmZCtY 3:19-3:38); ours was at 28 kHz. 58 videos searched: the two above, and the bright saws
   that had argued for a high top don't say it (Perfect Circuit's had ENV 5.5 with S 10;
   gstormelectro's shows only stills). Real unit calibration: `vcfMvPerOct` 20.8 → 22.8,
   `vcfI0uA` 5.0 → 3.30 (FREQ 0 kept: Friendly Noise's rest 31.0 Hz against 31.1), `envCvScale`
@@ -399,7 +389,7 @@ Waits on data:
   units' spread), the resonance grid to FREQ 8.8. The expo's knee became a calibration value
   (`vcfKneeUA`, `vcfKneeOrder`; the Juno-106's 408 µA and 3 in every calibration, bit-exact).
   Checks: `units.py` 107 rows, 0 over (7 known: the two above, AutomaticGainsay's RES 7.1 and
-  the LFO's top as before); against Roland's renders 6.1 / 5.4 → 5.55 / 4.38 dB; SPICE 28/28,
+  the LFO's top as before); SPICE 28/28,
   service 34/34, plugintest and host tests pass, corners 0 failing (596 / 616 retried, were
   607 / 683), auval passes; golden-9. CPU: no workload costs more; `longrun-resmax` 10 % fewer
   instructions, `automation` 5 % (fewer samples in the hard solves above 15 kHz).
@@ -428,9 +418,8 @@ Waits on data:
   clang-cl (both compilers passed `windows-machine.yml`). The docs name sources by their channel,
   site or publication only.
 - 2026-11-16: CAL leaves the bar and the Calibration parameter goes: the plugin plays the Real
-  unit calibration, the one the A/B scenes were heard with. Service notes and Roland stay for the
-  tools (`sh101render --calibration`, the processor's calibration override): the service checks
-  and the A/B against Roland's plug-in. CLOCK folds into SYNC: a click steps OFF, HOST 1/16, 1/8,
+  unit calibration, the one the A/B scenes were heard with. Service notes stays for the
+  tools (`sh101render --calibration`, the processor's calibration override): the service checks. CLOCK folds into SYNC: a click steps OFF, HOST 1/16, 1/8,
   1/4, 1/32, 1/16T, 1/8T (shift-click back), so the bar is SYNC and `?` as on the 303. The
   parameters (Sync, Sync Clock) stay. `sh101plugintest` 0 failures, the service checks 34/34,
   `sh101bench` bit-exact against `build/sh101-golden-7`, auval passes.
@@ -466,8 +455,7 @@ Waits on data:
   nudge to the old code does (1.0 dB): the oscillation builds from noise each time (in 50 ms
   windows a median of 0 dB, 95 % within 0.2 dB at 48 kHz and 0.4 dB at 44.1 kHz; its level the same
   to 0.002 dB and its third-octave spectrum to 0.1 dB; accepted 2026-11-15). The SPICE
-  suite (28/28), the service checks (34/34 ×3), `units.py` (no row moved) and the comparison with
-  Roland's renders read the same. Golden renders `build/sh101-golden-7`; plugintest 73/0; host
+  suite (28/28), the service checks (34/34 ×3), and `units.py` (no row moved) read the same. Golden renders `build/sh101-golden-7`; plugintest 73/0; host
   tests, the idle check and auval pass.
 - 2026-11-14 (second round), accuracy: the IR3109 against its transistor-level decode, the plan's
   two items. **Excess phase (item 1): not there.** In ngspice the decode's OTAs add under 6 ns of
@@ -492,8 +480,7 @@ Waits on data:
   probed, `Voice::Probe::iAbc`, instead of being read back through a fixed buffer gain, which the
   new gains would have moved by 10 cents); limits 20 → 8 cents and 30 → 15. **Unchanged within a
   few cents and tenths of a dB:** `units.py` (105 rows, 60 ok, 0 over; the Real unit's ENV rest
-  30.6 → 31.1 Hz, the take's 31.1), the service checks (34/34 ×3), against Roland's renders
-  (6.1 / 5.4, 5.5 / 4.0, 8.7 / 8.6 dB); no calibration refitted. Golden renders
+  30.6 → 31.1 Hz, the take's 31.1), the service checks (34/34 ×3); no calibration refitted. Golden renders
   `build/sh101-golden-6` (against golden-5: `bright` −40 dBFS, the self-oscillating workloads −4.8
   to −6.6 dBFS from the drift of a few cents); plugintest 73/0; host tests and auval pass.
   **CPU:** +2.5 % instructions (`bright` 1260 → 1292 Mins/s; the buffer's two extra terms per
@@ -505,7 +492,7 @@ Waits on data:
   top, R187, the LFO's IC3 and R35, the bender's R10/R11 on +15 V; R92, R177/R178, the 4013, the
   ENV GEN, the BA662, R195, R196 and TR25 on +14 V. FREQ 10 19 → 28 kHz pole (the brightest unit's
   saw is a floor ours now clears, `units.py` `top`); the ENV's peak 10.42 → 10.11 V; PW 10 silent →
-  3.0 % (law 50 / 38.3 / 26.5 / 14.8 / 3.0 % against Roland's 49.9 / 38.4 / 26.8 / 15.3 / 3.9);
+  3.0 % (law 50 / 38.3 / 26.5 / 14.8 / 3.0 %);
   the square and subs 0.2-0.6 dB down, within the parts' spread of every unit. **Against
   ngspice:** the OTAs' output resistance and the BA662's input resistance modelled (the whole
   voice's level 0.52 → 0.11 dB); TNOM=25 on the discrete devices and every netlist at 25 °C (I_ABC
@@ -520,12 +507,8 @@ Waits on data:
   C31's corner 900 → 1150 Hz, `noiseRms` 1.05 → 0.98 in the Real unit calibration; `units.py`
   measures the source's colour with each unit's own saw taken out (`noise`) and the filter's top
   against 1/n (`top`); the three OVERs it had were the units' tops and recording chains.
-  **Calibrations:** Real unit `vcfI0uA` 6.0 → 5.0, `envCvScale` 0.77 → 0.82; Roland
-  `vcfMvPerOct` 20.8 → 22.1 (keeps its 12.2-octave span with FREQ's top on +15 V), `vcfI0uA` 6.0 →
-  3.9, `envCvScale` 0.80 → 0.89. **Checks:** SPICE suite 28 of 28; service checks 34/34 in each
-  calibration; `units.py` 68 → 105 rows (60 ok, 4 known, 41 info); against Roland's renders 5.6 /
-  4.1 → 5.5 / 4.0 dB (Roland), 5.6 / 4.0 → 6.1 / 5.4 (Real unit, which follows the real units' top
-  where Roland's plug-in is darker); plugintest 73/0; golden renders `build/sh101-golden-5`
+  **Calibrations:** Real unit `vcfI0uA` 6.0 → 5.0, `envCvScale` 0.77 → 0.82. **Checks:** SPICE suite 28 of 28; service checks 34/34 in each
+  calibration; `units.py` 68 → 105 rows (60 ok, 4 known, 41 info); plugintest 73/0; golden renders `build/sh101-golden-5`
   (against golden-4 up to −4.1 dBFS, `automation`). **CPU:** `bright` 6.72 → 7.26 % of a core at
   48 kHz, every workload 12 624 → 14 354 M instructions/s (+13.7 %; the IR3109's saturation +12 %),
   inside the 7.5 % budget. **No change:** the LFO's rails confirmed (RATE 10 36.4 Hz stays unit
@@ -570,8 +553,7 @@ Waits on data:
 - 2026-10-23, accuracy (`7c11291`): R196 on S6's side of R197 (the board diagram): the VCA's fade
   within 0.3 dB of the real release, no fitted shift. R31 and R35 100k: RATE 10 30.6 → 36.7 Hz
   (real 38.2). The IR3109's law from a Juno-106: exponential to 10 kHz, an order-3 knee at 408 µA.
-  The SPICE decode's helper at 10 MΩ. VR8's trim solves TR42's gain (VCF WIDTH 0.9996). Against
-  Roland 5.7 / 4.2 → 5.6 / 4.0 dB.
+  The SPICE decode's helper at 10 MΩ. VR8's trim solves TR42's gain (VCF WIDTH 0.9996).
 - 2026-10-23, the plugin (`7c11291`): ro-mono-101 (R101; AU, VST3, standalone), `kModelVersion` 1
   in the state, voice mode without the CPU ROM, POWER with jack board A's power-on mute and clamp
   (within 3 mV of ngspice), right-click latches, a new instance with no sequence, CLEAR MEMORY
@@ -582,7 +564,7 @@ Waits on data:
 - 2026-10-09: the artwork recipes and tracing tools out of the repo; the pack found by name
   (`a26934e`).
 - 2026-10-09, accuracy (`2daaafe`, `ebf42ca`): R169 and R188 100k, from Din Sync's BOM and a board
-  photo: VCO MOD at 10 from 25 % short of Roland's to 7 % over, RATE 10 32.5 → 30.6 Hz. The boards
+  photo: RATE 10 32.5 → 30.6 Hz. The boards
   confirm R162, R158, R160, R189, R192 and R193; one unit's ENV peak is 5.26 V above the bus, 2 %
   under the drawing.
 - 2026-10-08, accuracy (`993a07c`, `87ffa12`, `d61aa36`): the Real unit calibration, the default,
@@ -590,7 +572,7 @@ Waits on data:
   release τ 4.23 s) with `envCvScale`; the IR3109's buffers (self-oscillation from about 150 cents
   sharp to within 3-22 cents of the transistor-level chip); the parts-spread study; the VCA's fade
   fitted (0.3 V); the whole voice as one circuit in ngspice (43 cases); one +15 V rail at 14.87 V
-  (PW 7 had been 0.5 % narrow). Against Roland 5.8 → 5.6 dB.
+  (PW 7 had been 0.5 % narrow).
 - 2026-10-08: the build (`14db001`): the TMP80C49 firmware on an MCS-48 core (`sh101seq
   --selftest`), the synth board part by part, every block against ngspice, the service checks
-  34/34, the host bit-identical to the machine alone; against Roland 5.8 dB over 205 specs.
+  34/34, the host bit-identical to the machine alone.

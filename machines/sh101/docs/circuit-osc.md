@@ -303,7 +303,7 @@ bus), and the waveform switch's NOISE contact (5.3).
 
 The slider-to-resistor mapping is Electric Druid's redraw's (research.md §3.1). The drawing shows
 the resistors on connector pins 65–68 but not which slider each pin comes from (UNCERTAIN). The
-sliders are marked B (linear). Roland's plug-in uses an audio law. On a real unit, "about 50 %" on
+sliders are marked B (linear). On a real unit, "about 50 %" on
 NOISE measures −8.7 dB re full (shootout, Failed Muso), closer to linear (−6 dB) than to an audio
 law (about −14 dB).
 
@@ -316,8 +316,8 @@ COMPUTED, with all four sliders at 10, levels re the saw as currents into the mi
 | 25 % pulse | **−2.0 dB** |
 
 With R92 and the 4013 on +15 V, as read before 2026-11-13, they were +2.0 / −0.2 / −1.3 dB. Three
-real units give +1.1 to +1.5 / −0.5 to −0.85 / −1.75 to −2.1 (`docs/model-osc.md`, "Real units"),
-Roland's plug-in +1.9, −1.6 and −2.4 dB (private/docs/roland-plugin/roland-measurements.md). The 14 V-swing estimate in
+real units give +1.1 to +1.5 / −0.5 to −0.85 / −1.75 to −2.1 (`docs/model-osc.md`, "Real units").
+The 14 V-swing estimate in
 research.md gave +4.5 and +2.8 dB; the loaded levels above (R92 against VR13, the 47k resistors
 against VR15) account for the difference.
 
@@ -407,7 +407,7 @@ With R31 at 100k the triangle leaves IC18a swinging 1.61–7.74 V, centred 0.32 
 and the square 2.51–7.02 V, 0.74 × the triangle's swing. The triangle's offset reaches the pitch
 through VCO MOD (at 10 it lowers the mean a little over two semitones); nothing trims it (VR3 LFO
 MOD OFFSET only nulls the grip's path, 6.2). VCO MOD at 10 on the triangle spans 4699 cents peak to
-peak (Roland's plug-in 5286).
+peak.
 
 R31 and R35 (CORRECTED from OML's 47k to 100k; SN leaves them blank):
 - Din Sync's BOM, from a dismantled unit, gives 100k for both.
@@ -415,10 +415,8 @@ R31 and R35 (CORRECTED from OML's 47k to 100k; SN leaves them blank):
   38.2 Hz apart around a 349.9 Hz note once RATE has reached the top). 47k gives 30.6 Hz, and 28–35
   Hz across the parts' spread; 100k gives 36.4 Hz, and 33.2–41.5 Hz across the spread (5–95 %;
   the real unit at the 65th percentile, `spread.md`).
-- Against Roland's plug-in the LFO's rates come closer at every RATE (`model.md`).
 - R31 too is 100k, on a real unit's sound (2026-11-13). R35 at 100k with R31 at 47k would also give
-  about 38 Hz, but it would make the square's swing at IC18a equal the triangle's, as Roland's
-  plug-in has them. AutomaticGainsay's `vco_mod_deep_lfo_wave_switching` turns WAVE FORM from
+  about 38 Hz, but it would make the square's swing at IC18a equal the triangle's. AutomaticGainsay's `vco_mod_deep_lfo_wave_switching` turns WAVE FORM from
   TRIANGLE to SQUARE with VCO MOD held at about 80 %: the square sits at −1443 and +2417 cents (re
   C3), so 854 cents per volt at IC18a with both resistors at 100k (square 2.50 and 7.02 V), which
   puts the triangle's top (7.74 V) at +3032 cents; the clip's triangle peaks at +2950 to +3050. With
@@ -511,8 +509,7 @@ How it works (COMPUTED, SPICE within 1 %):
    puts R177/R178 (PWM) on +14 V (their arrow is the solid one, `crops/sn400-p7-control-vco.png`),
    and the model has them there since 2026-11-13: PW 10 on MAN is 3.0 % instead of 0 %, and the
    law 50 / 38.3 / 26.5 / 14.8 / 3.0 % at 0 / 2.5 / 5 / 7.5 / 10 with TR25 on the 25 °C part set
-   (2026-11-14; 38.2 / 26.4 / 14.7 / 2.9 % at 27 °C and I_S 20 fA). Roland's plug-in: 49.9 / 38.4 /
-   26.8 / 15.3 / 3.9 %. The +14 V
+   (2026-11-14; 38.2 / 26.4 / 14.7 / 2.9 % at 27 °C and I_S 20 fA). The +14 V
    rail's value (14.0 nominal; 14.3 V on U-Labor's unit, which the model takes) moves the pulse
    and sub by 0.1-0.2 dB.
 4. IC2a's collector-to-input assignment (the grip vibrato's polarity against VCO MOD).

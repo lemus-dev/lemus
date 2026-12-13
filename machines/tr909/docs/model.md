@@ -151,14 +151,6 @@ TUNE settings; the hi-hat's 50 % from its 25 and 75 %). Each voice's full tables
 - **scherer.de's hats (a third unit):** CH τ at its eight DECAY states 6 % rms (16 % nominal).
 - **Regebro's (a rev. 4 unit):** the rim shot's waveform and slow lobe and the snare's accent steps.
 
-### Roland's TR-909 software
-
-The same settings against the AudioRealism unit (Roland's renders, `docs/reference.md`): its toms
-LT 79-120 cents flat and HT 150-210 cents sharp (Lemus within ±28 cents); its BD sweep at TUNE 75 %
-20.9 ms (unit 14.4, Lemus 14.5); its open hat at DECAY 0 down 20 dB in 31 ms (unit and Lemus
-136-137); its clap's fourth burst 3-5 ms late, its rim shot's tail half as long; its cymbal clocks
-29-118 cents under the unit's with no dead ends (Lemus within ±21 cents).
-
 ### The firmware
 
 The original v4.0 firmware runs the sequencer; every owner's-manual procedure behaves as the manual

@@ -28,7 +28,7 @@ struct FilterCalibration {
 	double envPotMid = 0.15;   // their A law's share of the track at mid-travel (Japanese A: 10-20 %)
 	// The ENV's weight at the cutoff summer against the schematic (R189 100k, the ENV's 5.11 V
 	// swing on the +14 V rail): 1 = as drawn. As drawn, with KYBD trimmed to 1 oct/oct, ENV 10
-	// can't sweep less than 7.7 octaves; a real unit sweeps 7.0-7.3 and Roland's plug-in 7.65
+	// can't sweep less than 7.7 octaves; a real unit sweeps 7.0-7.3
 	// (docs/model.md). The cause of the rest is not identified, so this stands in for it.
 	double envCvScale = 1.0;
 	// VCA

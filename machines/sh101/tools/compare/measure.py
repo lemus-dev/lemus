@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Measures the SH-101's control laws and block behaviour from a set of renders of the specs
-(private/docs/roland-plugin/roland-measurements.md, "What needs measuring"), for Roland's plug-in or ours.
+for a set of renders.
 
 Usage: measure.py DIR [DIR2] [--json OUT] [--only GROUP,...]
-  DIR    renders (<spec name>.wav), e.g. private/reference/roland-vst/renders
+  DIR    renders (<spec name>.wav)
   DIR2   a second set: printed side by side (DIR first)
 Groups: range sub lfoprobe pwmprobe pitch freq onset res kybd envdepth env vca trig porta lfo pw
         mix volume bend cal
@@ -222,7 +222,7 @@ def g_envdepth(d):
             out[f"env{e}"] = {"hz": v["hz"], "octaves": r(math.log2(v["hz"] / base["hz"]), 2)}
     v = selfosc(d, "probe-env-neg", t0=0.5)
     if v:
-        out["env-neg (Roland raw 0)"] = v
+        out["env-neg (raw 0)"] = v
     return out
 
 

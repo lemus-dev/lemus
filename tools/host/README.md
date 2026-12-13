@@ -1,7 +1,7 @@
 # Test host
 
-Two programs that play the same **scene** through several plugins: Lemus with any machine, the
-vendor's own plugin (Roland's TB-303 and SH-101), any VST3 or AU, or a recording.
+Two programs that play the same **scene** through several plugins: Lemus with any machine, any
+VST3 or AU, or a recording.
 
 - **`lemus-render`** renders scenes offline to WAV: no audio device, no window, faster than real
   time, nothing to hear. Each run is its own process, so any number of sessions can render at once
@@ -21,17 +21,14 @@ Build them from the repo root:
 It writes `DIR/<scene>-<label>.wav` per source (32-bit float, the plugin's outputs; the plugin's
 latency is taken off the start). `--params` lists a plugin's parameters, names and current values
 (and its own programs, if it has any),
-e.g. `--params Lemus --machine tb303` or `--params use:tb303.roland`.
+e.g. `--params Lemus --machine tb303` or `--params use:tb303.lemus`.
 
 The same scene renders bit-identically every run. Checked against the earlier pipelines: Lemus's
-TB-303 through it matches `tb303render --unit` exactly, and Roland's TB-303 through it matches
-the Onyx Tracker renders of the comparison suite to 0.1 dB of log-spectral distance on average
-(up to 1.2 dB on three pattern tests: Roland's plugin reacts slightly to how a host splits its
-processing). `machines/tb303/private/tools/compare/roland_render.py` renders through it by default.
+TB-303 through it matches `tb303render --unit` exactly.
 
 ## Lemus AB
 
-    open -n -a "build/cmake/lemus-ab_artefacts/Release/Lemus AB.app" --args "$PWD/machines/tb303/host/scenes/tb303-sweep.json"
+    open -n -a "build/cmake/lemus-ab_artefacts/Release/Lemus AB.app" --args "$PWD/machines/ms20/host/scenes/ms20-bass.json"
 
 (the path must be absolute: an app opened this way starts in `/`), or use Open, or drop a scene on
 the window. There's one Lemus AB and one window, whichever session's build opens it. Each folder of
@@ -95,7 +92,7 @@ text the plugin parses ("Square", "440 Hz").
   "automation": [{"param": "cutoff", "points": [[0, 0.05], [16, 0.9]]}],
   "notes": [{"at": 0, "note": "C-2", "len": 0.12}, {"at": 0.5, "note": "C-3", "len": 0.12, "accent": true}],
   "repeat": 4,
-  "sources": [{"use": "tb303.lemus"}, {"use": "tb303.roland"}]
+  "sources": [{"use": "tb303.lemus"}, {"label": "real", "audio": "real-sweep.wav"}]
 }
 ```
 
@@ -111,7 +108,7 @@ text the plugin parses ("Square", "440 Hz").
 | `repeat`, `every` | play the notes N times, `every` beats apart (default: their length in whole bars) |
 | `matchLevels` | `false`: Lemus AB plays the sources as rendered instead of level-matching them (for scenes where the level difference is the point); each button shows its level |
 | `onsFirst` | at the same time, note-ons before note-offs, as Onyx sends them, so touching notes are legato; by default note-offs go first and a slide needs the notes to overlap |
-| `playing` | the transport the plugins see: `false` reports it stopped (a plugin's own sequencer, such as Roland's TR-808's, then stays quiet and only the notes play); default `true` |
+| `playing` | the transport the plugins see: `false` reports it stopped (a plugin's own sequencer then stays quiet and only the notes play); default `true` |
 | `params`, `automation` | generic names (see below); automation is linear between `[beat, value]` points |
 | `input` | an audio file into the plugin's inputs (effects), channel by channel; a mono file into every input |
 | `sources` | what plays it (below) |
@@ -122,7 +119,7 @@ A **source** is a plugin or a recording:
 |---|---|
 | `use` | start from a template (below); the fields below override it |
 | `label` | names the output file and the A/B button |
-| `plugin` | `Lemus`, `Lemus FX`, `Roland/TB-303` (a VST3 in `~/Library/Audio/Plug-Ins` or `/Library/Audio/Plug-Ins`), `au:Name` for an AU, or a path |
+| `plugin` | `Lemus`, `Lemus FX`, `Maker/Name` (a VST3 in `~/Library/Audio/Plug-Ins` or `/Library/Audio/Plug-Ins`), `au:Name` for an AU, or a path |
 | `machine` | for Lemus and Lemus FX: the machine to load (`tb303`, `sh101`, `rat`) |
 | `state` | a saved plugin state, applied first: lemus-render/JUCE's host format, Onyx Tracker's (`OV3S`, as in a song's `plugin.state`), or a VST3 component's own |
 | `names` | generic parameter name -> the plugin's own (so one scene's `cutoff` reaches "Cut Off Freq" and "VCF CUTOFF") |
@@ -133,9 +130,9 @@ A **source** is a plugin or a recording:
 | `clip` | `{"level": L, "bias": b}`: a soft clip on a plugin's output, `L * (tanh(x / L + b) - tanh(b))`, standing in for a recording chain that squashed the peaks of a recording it is compared with; with `"hard": true` a hard clip instead (the same with tanh replaced by a limit at ±1), for one that cut them flat |
 | `audio` | instead of a plugin: a recording, played from the scene's start |
 
-Templates come from every `machines/<id>/host/sources.json` (`tb303.lemus`, `tb303.roland`:
-Roland's TB-303 in the Simple Saw patch, KEYBOARD on, drive and delay off; `sh101.lemus`,
-`sh101.roland`); a template's own `state` and `audio` paths are next to its file, a scene's next
+Templates come from every `machines/<id>/host/sources.json` (`tb303.lemus`, `sh101.lemus`), and
+from `machines/<id>/private/host/sources.json` in the private folder for sources that stay out of
+the repo; a template's own `state` and `audio` paths are next to its file, a scene's next
 to the scene. `--sources FILE` adds a file.
 
 Scenes live with their machine, in `machines/<id>/host/scenes/`; ones built on material that

@@ -68,7 +68,7 @@ Zoomed crops used for this transcription are in `private/docs/schematic/crops/` 
 | 2SC2291 | Q22 (dual) | F | likely 250–500: Mitsubishi's sheet not found; a seller gives G as 400–800, as for the 2SC1583 | — |
 | 2SK30A | Q28 (O), Q39 (Y) | O / Y | I_DSS 0.60–1.40 / 1.20–3.00 mA; V_GS(off) about −1.0 / −1.5 V at 1 / 2 mA | Toshiba 2SK30ATM |
 
-So Q21's gain at its operating point is 220–435 (the service-notes calibration's 300 and the Roland one's 400 both lie inside), and Q32's, which sets how long the VEG is held (§6.2), is about 160–360 in its µA tail.
+So Q21's gain at its operating point is 220–435 (the service-notes calibration's 300 lies inside), and Q32's, which sets how long the VEG is held (§6.2), is about 160–360 in its µA tail.
 
 ---
 

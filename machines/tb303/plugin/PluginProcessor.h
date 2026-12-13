@@ -16,7 +16,7 @@
 
 // The TB-303: the original sequencer firmware on its CPU board model, driving the voice
 // board model. MIDI notes play the voice directly (velocity >= 100 accents, legato slides),
-// like Roland's own software with KEYBOARD on. With SYNC on, the host transport is the DIN
+// as the TB-03 and the TD-3 do. With SYNC on, the host transport is the DIN
 // sync input (run level and 24 ppqn clock); otherwise RUN/STOP and TEMPO run the unit.
 class TB303Processor : public juce::AudioProcessor, public lemus::ArtworkUser {
 public:

@@ -535,54 +535,6 @@ knob and a jack: -3.05 dB in Fischer's unit, -0.79 Raum 45's, +4.65 Reverb's, +1
 inside; the notes' 6 Vpp at TP5 falls about at 0.35 (0.37 reads 6.9). On this measure Fischer's own
 trim would be about 0.29.
 
-### Roland's TR-808 software (`private/tools/compare/roland.py`)
-
-Roland's plugin (Roland Cloud, an emulation itself, not a reference) played at the same knob marks
-as each of Fischer's recordings, through lemus-render with the transport stopped (its own
-sequencer otherwise plays along), and measured against the real unit the way `fischer.py` measures
-Lemus. Its MIDI notes set the trigger level continuously (velocity 1 is silent on the toms, 100 and
-up saturates; AC LEVEL acts only on its own sequencer), so a plain hit is velocity 64, which gives
-its BD a 10.6 dB accent at 127 against a real unit's ~10. Its conga, claves and maracas notes play
-the toms, rim shot and clap (their switches aren't host parameters), so those five aren't compared.
-
-Medians against the real unit (decays in octaves, pitch in cents, LSD in dB), Roland / Lemus:
-
-| Voice | -20 dB | Pitch | LSD | | Voice | -20 dB | Pitch | LSD |
-|---|---|---|---|---|---|---|---|---|
-| BD | -0.22 / +0.04 | -102 / -11 | 6.93 / 0.77 | | RS | 0.00 / 0.00 | -6 / +56 | 3.27 / 1.87 |
-| SD | -0.10 / 0.00 | -38 / +10 | 5.32 / 1.52 | | CP | +0.12 / +0.12 | | 2.51 / 2.62 |
-| LT | -0.05 / 0.00 | +67 / -7 | 5.75 / 2.99 | | CB | +0.64 / -0.12 | -23 / -4 | 3.28 / 2.53 |
-| MT | -0.06 / +0.03 | 0 / -5 | 3.62 / 3.01 | | CY | -0.26 / -0.07 | | 2.89 / 1.57 |
-| HT | -0.07 / -0.11 | -44 / 0 | 5.36 / 3.06 | | OH / CH | -0.20 / +0.05, 0.00 / -0.14 | | 2.31 / 1.36, 2.82 / 1.94 |
-
-On the knob marks Lemus wasn't fitted to (2.5 and 7.5) it holds: LSD BD 6.88 / 0.71, SD 5.73 /
-1.83, toms 3.4-8.5 / 2.3-3.7, CY 2.90 / 1.57, OH 2.60 / 1.55. File by file Lemus is the closer of
-the two on 95 of 99 (the clap since, at 2.43 with C144 and TM3 0.37, on 96: Unit spread); the exceptions were the clap
-(2.62 against 2.51), the open hat at DECAY 0
-(2.17 against 2.14; its decay is 17 % long), and BD at TONE 5 DECAY 0 (1.16 / 1.05) and SD at
-TONE 5 SNAPPY 0 (1.51 / 1.26), the last two since the short hits are measured from the onset. Part of Roland's distance is tuning (its BD 89
-cents flat, its LT 58 sharp and HT 46 flat of this unit), which differs from unit to unit; its
-decays and centroids, which don't depend on tuning, are also further off (BD -0.22, CB +0.64,
-CY -0.26, OH -0.20 octave at -20 dB). Lemus against Roland directly: 2.5-6.4 dB.
-
-(This comparison is from 2026-10-12, before the clap's C144 and with the rim shot's pitch read
-from its strongest line, 56 cents sharp then; by its period, Lemus is -10.)
-
-Accent (accented over plain, peak to peak / RMS over 30 ms, dB; Roland 127 against 64):
-
-| Voice | Real (archive.org) | Roland | Lemus |
-|---|---|---|---|
-| BD | 9.7 / 7.6 | 11.1 / 13.2 | 9.8 / 7.7 |
-| SD | 9.0 / 8.9 | 13.1 / 17.1 | 12.0 / 12.1 |
-| LT, MT, HT | 13.3, 12.8, 13.0 / 13.5, 13.0, 12.7 | 13.3, 12.6, 11.9 / 17.1, 16.3, 15.7 | 13.8, 13.0, 13.1 / 14.0, 13.2, 13.2 |
-| RS | 13.3 / 13.0 | 10.3 / 14.6 | 13.1 / 13.4 |
-| CB, CY | 5.0, 4.0 / 5.6, 5.3 | 7.8, 6.2 / 8.4, 8.1 | 5.2, 5.7 / 5.3, 5.4 |
-| OH, CH | 4.2, 4.0 / 4.2, 4.2 | 9.1, 7.8 / 8.0, 7.9 | 5.4, 3.0 / 4.5, 4.0 |
-
-Whatever velocity counts as plain, Roland's accent raises the RMS 3-6 dB more than a real unit's
-does against its peak (its accented hits are fuller, not just louder); Lemus follows the real
-unit within about 1 dB except the snare (Open points).
-
 ### SPICE
 
 Every netlist against ngspice on the same circuit (`tools/spice/suite.py`, which runs

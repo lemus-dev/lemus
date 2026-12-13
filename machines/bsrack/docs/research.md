@@ -28,7 +28,7 @@ owner's manual, a data sheet); [T] taken from the hand-traced schematic, unverif
     the firmware runs, the demo is a note-for-note comparison.
   - There are also 3 keyboard demos.
   - Software models (GForce 2025, Novation's own ~2000 plugin) model the keyboard, so they are
-    oracles only.
+    not references.
 - **Tier:** 2 for the firmware half (our own peripheral decode). 2-3 for the analog half: the
   topology is known, but the values have to come from somewhere (§3.7). This is the decision to make
   before phase 4.
@@ -288,7 +288,7 @@ LEDs:
   character only.
 - **Not yet fetched:** a 2010 YouTube Rack demo recorded direct (matrixsynth.com, 2010-05-01).
 
-### 5.2 Software models (oracles only)
+### 5.2 Software models (not references)
 
 - GForce Software, *Novation Bass Station* (2025, developed with Novation, of the keyboard).
 - Novation's own Bass Station plugin (around 2000, keyboard).

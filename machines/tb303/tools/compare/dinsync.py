@@ -12,10 +12,9 @@ and levels are compared after one gain offset per render set, so VOLUME doesn't 
                                 plain note, then an accented one, as recorded), duplicates removed
   dinsync.py real               cuts the recordings into private/reference/dinsync/real/<spec>.wav,
                                 laid out as the specs (first take), for compare.py
-  dinsync.py render [--roland] [--force]
+  dinsync.py render [--force]
                                 renders the specs with tb303render, nominal and as the plugin's
-                                unit (renders/service, renders/unit), and with --roland through
-                                Roland's plugin (renders/roland; drives Onyx Tracker, ~10 min).
+                                unit (renders/service, renders/unit).
                                 Sets already rendered are kept unless --force (rebuild first).
   dinsync.py compare [--out DIR]
                                 every note of every take against each render set: a table per
@@ -57,11 +56,10 @@ LINE = 60.0 / BPM / LPB
 FIRST, SECOND, GATE, LINES = 4, 52, 21, 100
 
 # Each render set and how it is made: the schematic's nominal parts with the service notes'
-# trims, the unit Lemus plays (tb303::unitCalibration, fitted to these recordings) and Roland's plugin.
+# trims and the unit Lemus plays (tb303::unitCalibration, fitted to these recordings).
 RENDERS = {
     "service": [],
     "unit": ["--unit"],
-    "roland": None,  # Roland's plugin via private/tools/compare/roland_render.py
 }
 
 
@@ -160,20 +158,15 @@ def cmd_real():
     print(f"{out}: {len(done)} files")
 
 
-def cmd_render(roland, force):
+def cmd_render(force):
     for label, extra in RENDERS.items():
         out = os.path.join(DIN, "renders", label)
         os.makedirs(out, exist_ok=True)
-        if extra is None and not roland:
-            continue
         names = [s["name"] for s in json.load(open(SPECS))]
         if not force and all(os.path.exists(os.path.join(out, n + ".wav")) for n in names):
             print(f"{out}: up to date (--force renders again)")
             continue
-        if extra is None:
-            subprocess.run([sys.executable, os.path.join(HERE, "../../private/tools/compare/roland_render.py"), SPECS, "--out", out], check=True)
-        else:
-            subprocess.run([TB303RENDER, SPECS, "--out", out, *extra], check=True, stdout=subprocess.DEVNULL)
+        subprocess.run([TB303RENDER, SPECS, "--out", out, *extra], check=True, stdout=subprocess.DEVNULL)
         print(f"{out}: done", flush=True)
 
 
@@ -284,7 +277,7 @@ def cmd_compare(out_dir):
     for label in RENDERS:
         d = os.path.join(DIN, "renders", label)
         if not all(os.path.exists(os.path.join(d, n + ".wav")) for n in specs):
-            print(f"skipping {label}: renders missing (dinsync.py render{' --roland' if label == 'roland' else ''})")
+            print(f"skipping {label}: renders missing (dinsync.py render)")
             continue
         r = {}
         for n in specs:
@@ -384,7 +377,7 @@ def plots(rows, labels, real, rendered, gains, out_dir):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
-    colours = {"real": "k", "service": "tab:blue", "unit": "tab:green", "roland": "tab:red"}
+    colours = {"real": "k", "service": "tab:blue", "unit": "tab:green"}
     x = [25, 50, 75, 100]
 
     def value(src, name, acc, metric):
@@ -436,7 +429,6 @@ def plots(rows, labels, real, rendered, gains, out_dir):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("command", choices=["specs", "real", "render", "compare"])
-    ap.add_argument("--roland", action="store_true")
     ap.add_argument("--force", action="store_true")
     ap.add_argument("--out", default=os.path.join(DIN, "compare"))
     a = ap.parse_args()
@@ -445,7 +437,7 @@ def main():
     elif a.command == "real":
         cmd_real()
     elif a.command == "render":
-        cmd_render(a.roland, a.force)
+        cmd_render(a.force)
     else:
         cmd_compare(a.out)
 

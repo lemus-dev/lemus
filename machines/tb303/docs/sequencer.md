@@ -667,10 +667,6 @@ This is a drop-in replacement for the µPD650C. It was written after the logic-a
 
 Its extensions are not original and must not be copied into a TB-303 spec: direct length keys, 8-pattern chains, pattern direction, a randomiser (CLEAR + ACCENT), copy/paste (CLEAR + C♯/D♯), rotation, live recording on BACK, SysEx, and per-measure repeat counts in tracks.
 
-### 11.3 Roland TB-303 software (Roland Cloud plug-in, 2019)
-
-The plug-in uses a modern grid: 16 steps, each with PITCH/GATE, ACCENT, SLIDE and OCTAVE. It adds LAST STEP for length, a SCALE knob ("note length of each step"), a SHUFFLE knob, eight variations per pattern and 64-pattern banks ([REF] `private/docs/roland-plugin/TB-303_Manual_E.txt`). It does **not** reproduce the separate pitch and time lists.
-
 ### 11.4 Other clones and re-issues
 
 | Unit | Sequencer model | Deviations from the TB-303 relevant here | Source |
@@ -739,7 +735,7 @@ Other rules for an implementation:
 - **Pattern changes**: queue them, and apply only at `step == 0`. Do not allow a group change while running. A chain plays from its lowest to its highest key and loops. In Track mode, follow the measure list until D.C., then return to measure 1 or the segno.
 - **Shift (transpose)** takes effect at the next pattern start. In Pattern Play it is cleared when a new pattern is selected.
 - **RUN** resets `step = tick = 0` and `pitch_idx = 0`. **STOP** is immediate: gate low, CV and accent latch hold.
-- **Swing/shuffle**: none. The TB-303 has no swing. The modern Roland TB-03 and TB-303 plug-in add SHUFFLE ([REF] Roland plug-in manual, `private/docs/roland-plugin/TB-303_Manual_E.txt`).
+- **Swing/shuffle**: none. The TB-303 has no swing. The modern Roland TB-03 adds SHUFFLE.
 - **For hardware-accurate feel**, add the ISR quantisation and latencies from §8.5.
 - **Validate against the ROM.** MAME's driver is `MACHINE_NOT_WORKING | MACHINE_NO_SOUND`. It has no tempo-clock input, and its RAM /WE polarity is inverted, so the firmware never reads its patterns. A small uCOM-43 model with those two things fixed runs the ROM (`docs/firmware.md`). Its first results are below.
 
@@ -793,7 +789,6 @@ These come from `rom/d650c-133.ic8` running in the board model of `docs/firmware
 **Clones and re-implementations**
 
 - x0xb0x firmware (ladyada, 2005–2007), git mirror of SourceForge CVS: <https://github.com/a1k0n/x0xb0x/tree/master/firmware>; project <https://sourceforge.net/projects/x0xb0x/>; manual pages mirrored at <https://github.com/x0xb0x/x0xb0x.github.io> (originally `ladyada.net/make/x0xb0x/`); PDF manual <https://sourceforge.net/projects/x0xb0x/files/documentation/manual/x0xmanual.pdf>; adafruit forum thread <https://forums.adafruit.com/viewtopic.php?f=7&t=21131>. SokkOS: <https://github.com/ssidorenko/sokkos>.
-- Roland TB-303 software (Roland Cloud) owner's manual (local `private/docs/roland-plugin/TB-303_Manual_E.txt`).
 - Roland TB-03 owner's manual: <https://static.roland.com/assets/media/pdf/TB-03_eng03_W.pdf>.
 - Roland TB-3 owner's manual: <https://static.roland.com/assets/media/pdf/TB-3_OM.pdf>.
 - Behringer TD-3 quick start guide (v4): <https://www.adorama.com/col/productManuals/BETD3BB.pdf>.

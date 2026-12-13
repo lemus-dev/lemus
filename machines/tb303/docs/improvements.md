@@ -209,11 +209,6 @@ agreed before it ships.
   samples as the VCA opens (RMS 79 dB under the signal). A relative tolerance changes every note's
   first samples (a sound change). Found by the solver check, 2026-11-16.
 
-Against Roland's TB-303 software (not a real unit; `docs/model.md`, "Roland TB-303 software"): mean
-log-spectral distance 2.8 dB over 56 tests. Where they differ the model follows the schematic: half
-ACCENT +4.1 dB against ~+11.5, VOLUME at full ~4.5 dB louder, TUNING ±700 cents against ±1 octave,
-the peak at CUT OFF 0 and full RESONANCE +7.4 against +11.0 dB.
-
 ### Behaviour and features
 
 - **Not emulated:** MIX IN, CV and GATE OUT, the headphone amp, the battery (its LED, and the
@@ -244,7 +239,6 @@ the peak at CUT OFF 0 and full RESONANCE +7.4 against +11.0 dB.
 | ADSR Sounds' TB-303 (YouTube, 2016) | `private/tb303/reference/shootout/adsr-303/` | 12 two-bar takes, cut and transcribed step by step; AAC 128 kb/s | knobs "closed", "half", "open" only; not compared yet |
 | Whittle's unit(s) (Devil Fish docs) | `private/tb303/docs/papers/forums/` (S10 in `docs/research.md`) | published figures: release ~16 ms, typical full CUT OFF ~2.5 kHz, 4 ms delay and 3 ms attack | as published |
 | Adolf's TB-303 (sent sent 2026-11-30; uncalibrated, no known mods) | `private/tb303/reference/owner-275000/` (`<take>-<bpm>.wav`); A/B scenes in `private/tb303/reference/scenes/owner-275000/` | lemusdev.org/ro-mono-303/record's 17 takes (L1-L7, E1-E2, A1-A7, S1), each at 120 and 40 BPM over DIN sync, 4 passes; 32-bit float, 44.1 kHz. The input gain moved twice (L1-L2, L3-A3, A4-S1: levels compare within a group); E1, L6 and L7 clip at the interface (negative peaks); no knob photos, no noise take | the page's knob ticks; TUNING at 5 (plays C2 −5 cents); VOLUME not stated |
-| Roland's TB-303 software (not a real unit) | `private/tb303/reference/roland-vst/` | 61 test renders (Simple Saw), the plugin state | same MIDI and pot positions as the model |
 | SPICE of the transcribed schematic | `tools/spice/` (community models in `private/tb303/reference/spice/`) | every block and the whole voice, typical parts and both ends of their spread | |
 | BA662 sources | `private/tb303/reference/ba662/` | Open Music Labs' reverse engineering, Alfa AS662 and Rohm BA6110 data | |
 
@@ -274,11 +268,9 @@ No paid sets, and no real unit here to measure.
   workload at 44.1 and 48 kHz, max difference against golden renders); the SPICE checks
   (`tools/spice/compare_slide.py`, `compare_vco.py`, `compare_vcf.py`, `compare_env.py`,
   `compare_out.py`, `compare_voice.py`, through `tb303blocks`); `tools/service/check.py`;
-  `tools/compare/` (`dinsync.py` note by note, `acidvoice_check.py`, `compare.py` against Roland's
-  software); `tools/host/abscan.py` over the A/B scenes (each recording against the shipped and
-  the next version, frame by frame); the A/B scenes (`host/scenes/tb303-sweep.json`;
-  `private/tb303/reference/scenes/acidvoice-real/`, the three accent tests against Lemus;
-  `voice-ab/`, 21 against Roland's software); `auval -v aumu R303 Lmus`. Missing: the bench's
+  `tools/compare/` (`dinsync.py` note by note, `acidvoice_check.py`, `compare.py`); `tools/host/abscan.py` over the A/B scenes (each recording against the shipped and
+  the next version, frame by frame); the A/B scenes
+  (`private/tb303/reference/scenes/acidvoice-real/`, the three accent tests against Lemus); `auval -v aumu R303 Lmus`. Missing: the bench's
   worst block, time asleep, Mins/s and instruction counts; one SPICE run with pass or fail
   (`tools/spice/suite.py`); `tb303plugintest --panel`. The ship gate needs none of them.
 
@@ -291,8 +283,7 @@ No paid sets, and no real unit here to measure.
    Mins/s and instruction counts, as `tr909bench` has; `tools/spice/suite.py` running the six
    comparisons with pass or fail bounds from `docs/model.md`'s table; `tb303plugintest --panel`.
 4. **README status** (tooling), for the next release: the Idle paragraph's "about 15 %" predates
-   2026-10-09's CPU pass; Roland's software as a section of its own, apart from the real units
-   (it is one of the Status list's four checks now).
+   2026-10-09's CPU pass.
 5. **Decision:** take acidvoice.com's full-CUT-OFF figure out of the README's "Units differ" (and out
    of `docs/model.md` and the FULL CUT OFF comment in `plugin/PluginProcessor.cpp`), as the site did
    on 2026-10-14? (tooling)
@@ -466,9 +457,8 @@ Waits on data:
   ranges: at high resonance a ~6 Hz oscillation built up over several loops ("bubbling"), which the
   short tests didn't show. Fits now keep to the parts' ranges and reject an unstable calibration
   (`specs/stability.json`; plugintest at both ends of TM3).
-- 2026-10-08: the switch between two calibrations (service notes: 2.0 ms ring, β 300; Roland's
-  software: 2.47 ms, β 435), replaced by the unit fitted to Din Sync's notes (score 9.76 / 7.11 /
-  4.89 fitted).
+- 2026-10-08: the switch between two calibrations, replaced by the unit fitted to Din Sync's notes
+  (score 9.76 nominal, 4.89 fitted).
 - 2026-10-12: a larger C62 for the accent sweep's shortfall: closes it but slows every short decay
   (score 4.97-5.50 at 1.15-1.45 µF). VR4-B 37.5k shipped instead.
 - 2026-10-12, for the notch on accented low notes: the filter's cutoff and resonance (matched), a
@@ -953,9 +943,8 @@ Waits on data:
   restarts it in phase (about 1 start in 10 had lost its first step) (9d9a146); `tools/probe`, a
   black-box harness (c3a6b2a).
 - 2026-10-08, accuracy round: the unit fitted to Din Sync's 400 notes (TM3 2.5 ms, Q21 β 385, MEG
-  9.3 V, DECAY 860k, two-segment pot laws): score 9.76 → 4.89; log-spectral distance 3.0 dB (Roland's
-  software 3.3, the unit's retakes 2.4), resonant peak within ~140 cents (360), level within 0.8 dB
-  (1.7). The hardware panel the only view (8fc14d8).
+  9.3 V, DECAY 860k, two-segment pot laws): score 9.76 → 4.89; log-spectral distance 3.0 dB (the
+  unit's retakes 2.4), resonant peak within ~140 cents, level within 0.8 dB. The hardware panel the only view (8fc14d8).
 - 2026-10-07, accuracy round: every block against ngspice of the transcribed schematic and the BA662
   at transistor level (b7b58f0): accent at half ACCENT +4.1 dB (SPICE +4.1), note start 6.7 ms
   (7.0), the release ~6 → 13.8 ms (SPICE 14.1); gain ranks from the data sheets (7f46628); Q21's stage

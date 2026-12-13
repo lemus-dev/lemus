@@ -34,8 +34,7 @@ organised by circuit block. Each block covers:
 - a concrete recommendation for our implementation.
 
 Section 11 tabulates the numeric constants, §12 lists the disagreements and §13 the open questions.
-The main A/B reference is Roland's own SH-101 plug-in (ACB); recordings of real units come second
-(§10.4).
+The A/B reference is recordings of real units (§10.4).
 
 Conventions:
 
@@ -185,7 +184,7 @@ Reasoning in brief:
 - **Control paths.** Everything around the VCO and VCF is linear RC, resistor sums and switches. Model
   these from component values, not fits. The values are known from S1 and the OML errata (S9).
 - **Calibration.** Use the service-note trims as the definition: 442 Hz at 4.75 V, VCF 1 oct/oct at
-  KYBD max, D/A exact. Then A/B against the Roland plug-in and the recordings in §10.4.
+  KYBD max, D/A exact. Then A/B against the recordings in §10.4.
 
 ---
 
@@ -948,7 +947,7 @@ reputation is lore); Surge OB-Xd (not Roland).
    - 1 oct/oct tracking after the VR8 calibration.
    - Passband loss −8.8 dB at α = 0.8.
    - 10 Hz–20 kHz range.
-   - A/B against the Roland plug-in and the recordings in §10.4.
+   - A/B against the recordings in §10.4.
 
 ---
 
@@ -1468,10 +1467,6 @@ Licence implications for a closed-source plug-in (general guidance, not legal ad
 - **Nagle, SOS 2014, PLUG-OUT** [REVIEW-AB]: warbles at the highest pitches; lag when moving cutoff;
   high resonance "harder and more edgy" rather than "plummy"; S&H does not lock to the clock.
 - Users [LORE]: SH-01A resonance weak above ≈ 75 % (≈ 12 dB level drop); envelopes "the REAL DEAL".
-- **Implication for A/B against the Roland plug-in.**
-  - Its envelopes and tracking are reported close to hardware.
-  - Its top-octave aliasing, controller stepping and high-resonance timbre are reported to differ.
-  - So use recordings of real units (§10.4) as the referee for resonance and top-end behaviour.
 
 ### 10.4 Real-unit recordings for A/B (S31 and agents; URLs only, nothing large downloaded)
 
@@ -1680,6 +1675,4 @@ recordings:
     - CEM3340 symmetry (45–55 %).
     - Pot tolerances.
     - These define the "vintage variation" controls.
-12. **A/B against the Roland plug-in** for each block above. Where it is reported to differ from
-    hardware (top-octave aliasing, controller stepping, high-resonance timbre), use real-unit
-    recordings as the referee (§10.3, §10.4).
+12. **A/B against real-unit recordings** for each block above (§10.4).

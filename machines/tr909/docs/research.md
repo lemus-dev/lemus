@@ -97,7 +97,7 @@ it wrong, they win:
 | Analyses on the web: network-909, Colin Fraser, Robin Whittle, Normal Sounds, Jacob Korn, Electric Druid | `web/`, `samples/`, `emulations/web/` | |
 | Sound On Sound "Synth Secrets" (Gordon Reid, 2002): bass drum (two parts), snare (two parts), cymbals, cowbells/claves | `sos/` | qualitative; some errors (see sections 2 and 4) |
 | Kurt James Werner: TR-808 bass drum (DAFx-14), cymbal (ICMC-14), cowbell (AES 137), PhD thesis (Stanford 2016) | `academic/` | method templates; **nothing peer-reviewed exists on the 909's circuits** |
-| Roland Cloud TR-909, TR-8, TR-8S, TR-09 manuals and MIDI charts; Behringer RD-9 manual; reference copies of open-source code | `emulations/` | see section 6 |
+| TR-8, TR-8S, TR-09 manuals and MIDI charts; Behringer RD-9 manual; reference copies of open-source code | `emulations/` | see section 6 |
 | Hitachi HN61256P datasheet; Colin Fraser's cymbal pages and WAVs; Hoshiai interviews | `samples/` | see section 4 |
 
 **Searched with nothing 909-specific found:**
@@ -1673,7 +1673,7 @@ Full AudioRealism table: ride 0–100 % in 10 % steps = 28 065, 28 585, 30 090, 
 - **Gordon Reid, SOS Synth Secrets "Practical Cymbal Synthesis" (Jul 2002)** [B-11]. Block diagram (`docs/papers/sos/sos_cymbal_fig02_tr909_cymbal_generator.gif`): ~30 kHz oscillator → address counter → 6-bit table → DAC → VCA → LPF → amp, with an address DAC → "anti-log voltage shaper" (plus accent) → VCA.
 - **Tiptop Audio HATS909 / CYMBL909** [B-18]. *"low-fi 6-bit sound samples processed through analog elements for envelope and filtering"*, *"true to the original circuit"*, with tune CV and a 909/RAW switch.
 - **Behringer RD-9** [B-19]. An STM32F746 plays the hat and cymbal samples; the rest of the voices are analog. HH tune in enhanced mode. No published details of its rates or envelopes.
-- **Roland ACB (TR-8/8S, TR-09) and plugins**: see the emulations section. Nothing found about their hat internals.
+- **Roland ACB (TR-8/8S, TR-09)**: see the emulations section. Nothing found about their hat internals.
 
 ### B.7 Numbers table
 
@@ -1980,8 +1980,7 @@ From the service notes [C-1 p.5]:
     calculations and a 10-byte `BLOCK`. That is longer than two INTAD periods, plus any nested ISRs.
   - So typically one request is absorbed per scan, and the scan period becomes **11 × 192 µs ≈ 2.11 ms**
     (group period ≈ 4.2 ms). It can be longer when MIDI or tempo interrupts nest.
-  - This fits the "4 ms" granularity seen in real-909 flam measurements and in Roland's own TR-909
-    software (C.7). **Treat 1.92 ms as a lower bound and ≈2.1 ms as the likely value.** The cycle-exact
+  - This fits the "4 ms" granularity seen in real-909 flam measurements (C.7). **Treat 1.92 ms as a lower bound and ≈2.1 ms as the likely value.** The cycle-exact
     emulation will give the real figure automatically; it is a good acceptance test.
   - Against this, the Revolution 909 manual quotes a v5 (rewritten firmware) ext-note duration of
     "1–256, around 2 ms to 470 ms", which is about 1.84 ms per unit [C-15].
@@ -2192,7 +2191,7 @@ From the service notes [C-1 p.5]:
 | Source | Key 9 … key 16 | Notes |
 |---|---|---|
 | EchoBoy, scope on the TRIG line of a real 909 (e-licktronic forum, 22 Jul 2017) [C-26] | **10, 14, 18, … 38 ms** (10 + 4i); "min" 6…34 ms | The second trigger shows **two positions 4 ms apart** ("due to the jitter of the sequencer"), and the later one is more frequent. Not tempo-dependent. |
-| e-licktronic Nava firmware (cites EchoBoy) and Roland Cloud TR-909 (FLAM TYPE 2–9) [fork D] | 20, 24, … 48 ms (= 4·(f+5)) | Matches the firmware's f+5 count with T_g = 4 ms. |
+| e-licktronic Nava firmware (cites EchoBoy) [fork D] | 20, 24, … 48 ms (= 4·(f+5)) | Matches the firmware's f+5 count with T_g = 4 ms. |
 | This disassembly | (f+4 or f+5) × T_g, T_g ≈ 3.84–4.2 ms | |
 
   - EchoBoy's bimodal second trigger, 4 ms apart, confirms the mechanism: group-tick quantisation, two
@@ -2408,7 +2407,7 @@ What it covers, and how it compares:
 | Event counter / timer clock | 1 µs (12 MHz/12) | [C-5], [C-7] |
 | MIDI | 31 250 baud, internal clock ×16 | disasm, [C-5] |
 | Shuffle | even-step delay s/48 beat, s = 0…6 → 50–75 % | disasm, [C-19] |
-| Flam | (f+4 or f+5) × group tick (3.84–4.2 ms), f = 0…7 → ≈15–51 ms; measured 10–38 ms (EchoBoy); Nava/Roland Cloud 20–48 ms | disasm, [C-26] |
+| Flam | (f+4 or f+5) × group tick (3.84–4.2 ms), f = 0…7 → ≈15–51 ms; measured 10–38 ms (EchoBoy); Nava 20–48 ms | disasm, [C-26] |
 | Accent DAC | 6-bit (D1–D6), 8 channels; table 1F80 / 1FC0 | disasm, [C-4] |
 | Accent codes (TA = 0) | normal 10, accent 21 (analog); CH 25/40; OH/CY 32; RS/HC 21 | disasm |
 | TOTAL ACCENT resolution | 32 steps (ADC >> 3) | disasm |
@@ -2521,8 +2520,7 @@ the section. Local copies are under `docs/papers/emulations/` (written as `emula
 
 ### D.0 Summary
 
-- **Most products are not circuit simulations.** Only Roland's ACB (TR-8, TR-8S, TR-09, Roland
-  Cloud TR-909, TR-1000) is claimed to be a component-level simulation, and Roland publishes no
+- **Most products are not circuit simulations.** Only Roland's ACB (TR-8, TR-8S, TR-09, TR-1000) is claimed to be a component-level simulation, and Roland publishes no
   technical detail. Everything else falls into one of these groups:
   - analog hardware copies of the voicing board: DinSync RE-909, Steda SR-909, e-licktronic Nava,
     9090, Behringer RD-9, Tiptop and Erica Eurorack modules;
@@ -2559,7 +2557,6 @@ the section. Local copies are under `docs/papers/emulations/` (written as `emula
   | EchoBoy, scope measurement of a real 909 [D-33] | 10–38 ms in 4 ms steps (flam settings 9–16), not tempo-dependent, about 4 ms sequencer jitter |
   | andremichelle [D-41] | 10 + 4·i ms |
   | Nava firmware [D-32] | 20–48 ms |
-  | Roland Cloud TR-909 [D-1] | "TYPE1 = 0 ms, TYPE2–9 = 20–48 ms in 4 ms units" |
 
   - Shuffle is just as inconsistent; see D.7.
   - Because we run the real v4 firmware, these behaviours should emerge by themselves. These numbers
@@ -2567,102 +2564,7 @@ the section. Local copies are under `docs/papers/emulations/` (written as `emula
 
 ---
 
-### D.1 Roland Cloud TR-909 (installed; ACB, 2018)
-
-Sources:
-
-- the plug-in manual (©2018), copied to `emulations/roland_cloud_TR-909_Manual_E.{pdf,txt}` [D-1];
-- a read-only look at the VST3 bundle (version 1.1.3, build 22072, binary dated 2026-01-14), written
-  up in `emulations/roland_cloud_TR-909_bundle_notes.txt` [D-2].
-
-The plug-in was not run.
-
-**Architecture revealed by the bundle** [D-2]:
-
-- **It is the TR-8S engine.**
-  - The parameter database is the TR-8S one: `CPrmDSPTr8s`, bank header `KoaBankFile00003PG-TR909`,
-    TR-8S address map.
-  - There is an XML comment "parameter specialized in TRX plugin (software only)".
-  - It can send and receive patterns to and from a TR-8S.
-- **Each kit slot is fixed to a TR-8S ACB "tone".** `INST TONE` is 27, 31, 33, 34, 35, 36, 37, 38,
-  39, 40, 41.
-  - The TR-8S tone-name table in the bundle (`ScriptResource.xml` `instName`, 0-based) maps these to:
-    26 = 909 Bass1, **27 = 909 Bass2**, 28 = Attack Bass, 29 = Low Bass, 30 = 909 Snare1,
-    **31 = 909 Snare2**, 32 = Attack Snare, then 33–41 = LT, MT, HT, RS, HC, CH, OH, CC, RC.
-  - So the plug-in uses the *second* ACB 909 kick and snare.
-  - SOS says the TR-1000's ACB kicks "can be switched between the TR8 and Boutique versions" [D-17].
-    This suggests (my inference) that Bass1 and Snare1 are the TR-8 (2014) models and Bass2 and
-    Snare2 the TR-09 (2017) revision.
-- **DSP class names (C++ RTTI strings) show how Roland split the voices:**
-  - `CDSPSimTr909`;
-  - BD = `CDSPTr909Bd` with `Bd1`, `Bd2`, `BdAtk`, `BdLow`;
-  - SD = `CDSPTr909Sd` with `Sd1`, `Sd2`, `SdAtk`;
-  - `CDSPTr909Tom` / `Lt` / `Mt` / `Ht`, `CDSPTr909Rs`, `CDSPTr909Hc`, `CDSPTr909Ch`, `Oh`, `Cc`, `Rc`;
-  - TR-8S mixer and trigger classes (`CDSPTr8sMix`, `CDSPTr8sMixInst`, `CDSPTr8sTrig`, `CDSPTr8sXTrig`)
-    and `CDSPRev`.
-  - So the kick has two oscillator/shaper sub-blocks, an attack (click/noise) generator and a "low"
-    part. The snare has two oscillators and an attack part. This matches the part-by-part split we
-    plan.
-- **Sample data.** A localisation key `LOADINGSAMPLES` exists, so sample data is loaded at start-up,
-  presumably the cymbal and hat PCM.
-  - Forum users say the TR-8 uses the original 909 samples processed through ACB (Gearspace, quoted
-    in search results, page blocked).
-  - Roland has not confirmed this.
-
-**Parameter list.** Every voice parameter is stored as 0–255 with default 128. Exceptions: LEVEL
-defaults to 255, and GAIN uses 0–161, which maps to −INF, then −40.0 … +40.0 dB in 0.5 dB steps, with
-81 = 0 dB. The CC numbers are the plug-in's default receive map [D-1 p.8].
-
-| Voice | Original-panel controls (CC) | Extra controls (not on a real 909) | Internal field |
-|---|---|---|---|
-| BD | LEVEL (24), ATTACK (21), DECAY (23) | **TUNE (20)**, shown in the PANEL/option view; GAIN; PAN | `INST LEVEL/DECAY/TUNE`, `sp.saveKit.BD ATTACK` |
-| SD | TUNE (25), TONE (28), SNAPPY (26), LEVEL (29) | GAIN, PAN | TONE is bound to `INST DECAY`; `SD SNAPPY` 0–255 |
-| LT/MT/HT | TUNE (46/49/52), DECAY (47/50/53), LEVEL (48/51/54) | GAIN, PAN | |
-| RS | LEVEL (57) | GAIN, PAN | |
-| HC | LEVEL (60) | GAIN, PAN | |
-| CH | DECAY (62), LEVEL (63) | **separate CH level**, GAIN, PAN | the original has one HI-HAT LEVEL for both CH and OH |
-| OH | DECAY (81), LEVEL (82) | separate OH level, GAIN, PAN | |
-| CC | TUNE (83), LEVEL (85) | GAIN, PAN | |
-| RC | TUNE (86), LEVEL (88) | GAIN, PAN | |
-| Global | TOTAL ACCENT (71), SHUFFLE (9), VOLUME (7) | per-instrument shuffle amount; kit level (0–127, default 107) | `ptnCmn.ACCENT` 0–255; `SHUFFLE(COMMON)` 0–255 (default 128) × `INSTnn SHUFFLE` 0–255 (default 255) |
-
-Panel GAIN is stored as `INSTn BOOST`, 0–255 shown as −128…+127. MIDI Learn can remap any control.
-
-**Pattern model (an extension of the original):**
-
-- 8 variations (A–H) per pattern.
-- Per-instrument LAST STEP (1–16).
-- SCALE: 4 values, default index 2.
-- Per-step strong and weak beats, using the masks `ACCENT PTN` and `ACCENT PTN_WEAK`.
-- A TOTAL ACCENT step row whose strength is set by the TOTAL ACCENT knob.
-- FLAM TYPE 1–9 per pattern: TYPE1 = 0 ms, TYPE2–9 = 20–48 ms in 4 ms steps.
-- SUB STEP for duplets, triplets and quadruplets.
-- Banks of 128 patterns and 128 kits.
-- When LAST STEP differs per instrument, the accent row follows the instrument that is outlined in
-  red [D-1 p.5].
-
-**Outputs:** the main stereo mix plus 11 mono sub-outs, in the order BD, SD, LT, MT, HT, RS, HC, CH,
-OH, CC, RC [D-1 p.8]. Note that CH and OH are separate here; the original has one hi-hat output.
-
-**MIDI note map (receive)** [D-1 p.8]:
-
-| Note | Function | Note | Function |
-|---|---|---|---|
-| 24–31 | select variation A–H (immediately, not at the bar) | 41, 43 | Low Tom |
-| 32 | start sequencer | 42, 44 | Closed HH |
-| 33 | stop sequencer | 45, 47 | Mid Tom |
-| 35, 36 | Bass Drum | 46 | Open HH |
-| 37 | Rim Shot | 48, 50 | High Tom |
-| 38, 40 | Snare | 49 | Crash |
-| 39 | Hand Clap | 51 | Ride |
-
-The 35–51 part matches the original TR-909 receive map recorded in the firmware notes of [D-47]:
-
-- 35/36 BD, 37 RS, 38/40 SD, 39 HC, 41/43 LT, 42/44 CH, 45/47 MT, 46 OH, 48/50 HT, 49 CC, 51 RC.
-- [D-47] adds: "defaults to transmit on channel 11, receive on channel 10?" and "velocity is mapped in
-  the 64–96 range?". **Settled in section 5 (C.5, C.9c):** receive is channel 10 (omni) and transmit channel 11. 64–95 is the *transmit* velocity of External Instrument notes (64 + TA). Received velocities 1–127 map to DAC codes through the firmware tables.
-
-**About ACB, the manual says nothing technical.**
+### D.1 Roland's ACB
 
 Roland's public description of ACB [D-10][D-11]:
 
@@ -2694,7 +2596,7 @@ Roland's public description of ACB [D-10][D-11]:
   23 BD DECAY, 24 BD LEVEL, 25 SD TUNE, 26 SD SNAPPY, 27 SD COMP, 28 SD DECAY, 29 SD LEVEL, 46–54
   toms, 55–57 RS, 58–60 HC, 61–63 CH, 68–70 scatter, 71 ACCENT, 80–82 OH, 83–85 CC, 86–88 RC, 89–91
   reverb [D-6].
-  - The Roland Cloud plug-in kept the same numbers, as did the TR-09 below.
+  - The TR-09 below kept the same numbers.
 
 **TR-09 (Boutique, 2017)** [D-3][D-4][D-15][D-16]
 
@@ -2837,7 +2739,6 @@ and gzifcak 909 pages cited by maffez [D-24]. These are left to A1/A2.
 
 | Product (vendor, year) | Method | Claims about modelling or measurement |
 |---|---|---|
-| **Roland Cloud TR-909** (Roland, 2018) | ACB (TR-8S engine), see D.1 | part-by-part analysis of pristine units [D-10] |
 | **Drumazon** (D16 Group, 2007) [D-34] | VA synthesis for the analog voices; "6-bit sampled hi-hats and cymbals" emulated | eMusician: emulates "the common noise generator… every time you trigger a snare or a clap, you hit on a different period of this noise cycle". Extra Pitch/Tune Depth, tom Tone and Tune Decay, RS/hat/cymbal tune and decay. |
 | **Drumazon 2** (D16, 9 Sep 2023) [D-35][D-36] | "each sound is now fully synthesized" | "matching each individual instrument with meticulous accuracy". No technical detail. A German review quoted by D16 compared it to "well-documented recordings of a TR-909 sample session". |
 | **AudioRealism ADM** (2007; ADM1x 2022) [D-37][D-38] | "analogue modelling… for the 606 and 808; combination of samples and synthesis for the 909" | ADM1x 1.5.2: "Improved 909 Emulation (Bass Drum, Snare modelled from scratch)". "The 909 Model is also stereo now with the default panning set to replicate the real TR-909." Fork A2 should check the original's L/R mixing. |
@@ -2880,8 +2781,8 @@ I found no Faust, SuperCollider, Csound or VCV module that models the 909 *circu
 - the minimum observed was 4 ms lower (6…34 ms) "due to the jitter of the sequencer";
 - "the timing of the flam is not affected by the tempo".
 
-Nava's firmware cites EchoBoy but uses 20–48 ms. Roland Cloud also uses 20–48 ms. So either the
-firmware's flam set differs from what EchoBoy measured, or those products are off by 10 ms. Run the
+Nava's firmware cites EchoBoy but uses 20–48 ms. So either the
+firmware's flam set differs from what EchoBoy measured, or Nava is off by 10 ms. Run the
 v4 firmware and measure.
 
 **Shuffle.**
@@ -2889,7 +2790,6 @@ v4 firmware and measure.
 - Nava: 1…6 ticks of 96 PPQN on the off-beat 16ths. At most 6/24 of a 16th, i.e. a 50 → 62.5 % swing.
 - andremichelle: index/32 (unit as in his code, "from my hearing").
 - RD-9: a continuous percentage.
-- Roland Cloud: SHUFFLE 0–255 × a per-instrument amount.
 - None of these is an authoritative measurement. The firmware is the authority.
 
 **Sequencer jitter.** EchoBoy saw about 4 ms of trigger jitter, and Modularsoundsystems' Nava
@@ -2922,13 +2822,13 @@ variation between 909s and between revisions.
    [D-12][D-15][D-34].
 3. **Keep the original control set and ranges by default.** Extras the commercial clones add (BD
    TUNE/PITCH DEPTH, hat/RS tune, separate CH/OH levels, compressors) can be optional "mod"
-   parameters. Name them as Roland Cloud or TR-09 do and use the same CC numbers where it costs
+   parameters. Name them as the TR-09 does and use the same CC numbers where it costs
    nothing:
    - CC 20/21/23/24 for BD; 25/26/28/29 for SD; 46–54 for toms; 57 RS; 60 HC; 62/63 CH; 81/82 OH;
      83/85 CC; 86/88 RC; 71 total accent; 9 shuffle.
 4. **MIDI note map:** use the original's 35/36 BD, 37 RS, 38/40 SD, 39 HC, 41/43 LT, 42/44 CH,
    45/47 MT, 46 OH, 48/50 HT, 49 CC, 51 RC. It is what the firmware does anyway, and the Roland ACB
-   products and Roland Cloud all agree.
+   products agree.
 5. **Revision switch.** Provide early and late voicing-board variants, following the serial-number
    changes in the service notes (A1/A2), because Roland says later units sound "drastically
    different".
@@ -2953,7 +2853,7 @@ variation between 909s and between revisions.
   TR-8 and TR-09 models, or different hardware revisions?
 - Behringer RD-9: where does its sample data come from, and at what rate and bit depth? What is its
   real default MIDI map? (The manual table is copied from the RD-8.)
-- The flam discrepancy (10–38 ms measured vs 20–48 ms in Nava and Roland Cloud), and the real
+- The flam discrepancy (10–38 ms measured vs 20–48 ms in Nava), and the real
   shuffle tick amounts.
 - Velocity. SOS's 1994 retrospective says the 909 plays "with full velocity response" over MIDI;
   Jacquot guesses "velocity mapped in the 64–96 range?". How does MIDI velocity map onto the
@@ -2965,13 +2865,6 @@ variation between 909s and between revisions.
 
 Local paths are relative to `docs/papers/emulations/`.
 
-- [D-1] Roland, *TR-909 Software Rhythm Composer Owner's Manual* (©2018). Installed copy
-  `/Library/Audio/Plug-Ins/VST3/Roland/TR-909.vst3/Contents/Resources/Manual/TR-909_Manual_E.pdf`;
-  online https://www.rolandcloud.com/getmedia/38e821fb-17fd-4b17-95ca-04cd728fccde/TR-909-Manual-E.pdf?ext=.pdf.
-  Local: `roland_cloud_TR-909_Manual_E.{pdf,txt}`.
-- [D-2] Read-only inspection of the Roland Cloud TR-909 VST3 bundle (v1.1.3): `Script/Script.xml`,
-  `ScriptResource.xml`, `ScriptViewCommon.xml`, `strings` of the binary. Local:
-  `roland_cloud_TR-909_bundle_notes.txt`.
 - [D-3] Roland TR-09 Owner's Manual. https://static.roland.com/assets/media/pdf/TR-09_eng03_W.pdf.
   Local: `roland_TR-09_eng03_W.{pdf,txt}`.
 - [D-4] Roland TR-09 MIDI Implementation Chart v1.00 (30 Aug 2016).
@@ -3135,7 +3028,7 @@ The full index is `reference/real909/index.md` (with `index.json`). Summary:
   - Bonedo: lossless WAVs of a TR-09 against a 909.
   - The factory song (v1 only).
   - Flam and shuffle tutorials.
-  - A&B comparisons against the TR-8, TR-8S, TR-09, RD-9, TR-1000, RE-909, SR-909, 9090 and Drumazon/ADM/Roland Cloud.
+  - A&B comparisons against the TR-8, TR-8S, TR-09, RD-9, TR-1000, RE-909, SR-909, 9090 and Drumazon/ADM.
 - **Decoded ROMs** (`reference/rom_decoded/`): open and closed hat at 31 570 Hz; crash and ride at TUNE min, centre and max; raw copies; figures and the scripts that reproduce the rate, envelope and transfer-function measurements.
 
 **Measurements made on this material** (details in sections 2–4; scripts are next to the data):
@@ -3211,7 +3104,7 @@ The full index is `reference/real909/index.md` (with `index.json`). Summary:
 | outputs | pan | BD, SD, MT, RS, CP centre; LT and ride one side, HT and HH the other, all 5.2 dB (8.2 k/15 k); crash 1.6 dB (12 k/10 k) | calc | 3 |
 | firmware | sequencer | 48 ppqn; tempo P = ⌊1 099 138/B⌋ µs, B = 32 + ⌊225·ADC/256⌋ | disasm | 5 |
 | firmware | shuffle | 12+s / 12−s ticks, s = 0…6 (keys 1–7) → 50, 54.2, 58.3, 62.5, 66.7, 70.8, 75 % | disasm (matches video) | 5 |
-| firmware | flam | (f+4 or f+5) group ticks ≈15–51 ms (disasm); 10–38 ms (scope, EchoBoy); 20–48 ms (Nava, Roland Cloud) | conflicting | 5 |
+| firmware | flam | (f+4 or f+5) group ticks ≈15–51 ms (disasm); 10–38 ms (scope, EchoBoy); 20–48 ms (Nava) | conflicting | 5 |
 | firmware | accent codes | analog normal 10 → 21, accent 21 → 47 (TA 0 → 31); CH 25/40 → 40/55; OH/CR/RD 32 → 47; RS/HC 21 → 47 | disasm | 5 |
 | firmware | MIDI | rx ch 10 omni, notes 35/36 BD, 37 RS, 38/40 SD, 39 HC, 41/43 LT, 42/44 CH, 45/47 MT, 46 OH, 48/50 HT, 49 CR, 51 RD; velocity → DAC code via tables; note-off ignored; tx ch 11, Ext-instrument rows only, notes 36–51, velocity 64 or 64 + TA | SN p.14–16 + disasm | 5 |
 | firmware | sync | DIN 24 ppqn (pin 3 clock, 1 run/stop, 5 continue), doubled to 48; MIDI F8 sent continuously; tape FSK 1201.9/2403.8 Hz toggling per tick | SN + disasm | 5 |

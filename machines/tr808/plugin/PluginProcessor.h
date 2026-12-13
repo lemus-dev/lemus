@@ -13,7 +13,7 @@
 #include <limits>
 
 // The TR-808: the original firmware on its CPU board model, driving the voicing board model. MIDI
-// notes play the voices directly (velocity 100 and up accents), as Roland's own software does. With
+// notes play the voices directly (velocity 100 and up accents), as Roland's TR-08 does. With
 // SYNC on, the host transport is the DIN sync input (run level and 24 ppqn clock); otherwise
 // START/STOP and TEMPO run the unit. Without the CPU's ROM it is its voicing board alone, played
 // from MIDI ("voice mode").

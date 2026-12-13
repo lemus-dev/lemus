@@ -82,7 +82,7 @@ juce::File machineOfPlugin(const juce::String &plugin)
 	return it != table.end() ? it->second : juce::File();
 }
 
-// The machines a scene tests: each source's template ("tb303.roland": machines/tb303), Lemus
+// The machines a scene tests: each source's template ("tb303.lemus": machines/tb303), Lemus
 // machine or own plugin ("ko-mono-20"), named by its README's first heading ("# E-mu Drumulator
 // (em-drums-d)": E-mu Drumulator).
 juce::StringArray machinesOf(const juce::File &file, const Templates &templates)
@@ -198,7 +198,7 @@ private:
 // One of our plugins (a machine's own, or Lemus) loads from a copy of its bundle, made again
 // whenever the installed one changes: macOS hands back a bundle it has already loaded from a path
 // (CFBundle, dlopen), so a plugin rebuilt and installed over the old one would play the old binary
-// until a restart, and replacing a binary that is loaded can crash the host. Other plugins (Roland's)
+// until a restart, and replacing a binary that is loaded can crash the host. Other plugins
 // load where they are.
 juce::String freshCopy(const juce::String &plugin)
 {
@@ -808,7 +808,7 @@ private:
 	}
 
 	// The outputs that are heard: the first two (the main pair), not a plugin's individual outputs
-	// (Roland's TR-808 has 24, mostly silent, which would read 11 dB low).
+	// (a drum machine's many outputs, mostly silent, would read the level 11 dB low).
 	static int heard(int outputs) { return std::clamp(outputs, 1, 2); }
 
 	// One loop of each source rendered offline; each gets the gain that brings the RMS of what is

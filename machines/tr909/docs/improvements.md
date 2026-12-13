@@ -181,8 +181,8 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
   `lemustest_instrument` (`tests/host.cpp`), `tr909bench golden|check|time` (CPU %, cycles, worst
   block, Mins/s; envelope and spectrum against golden renders), `tr909replay`,
   `tools/spice/suite.py`, `tools/tr909seq/tests.py` (54 firmware checks), `tools/compare/` (per
-  voice against the units, `sequencer_timing.py`), the A/B scenes (`host/scenes/`;
-  `private/tr909/reference/scenes/`: ar, factory-patterns, video). Service checks:
+  voice against the units, `sequencer_timing.py`), the A/B scenes
+  (`private/tr909/reference/scenes/`: ar, factory-patterns, video). Service checks:
   `tools/service/check.py` (2026-11-02, about 7 s), every service-notes figure the model can run
   (p.1 specs, p.5-6 firmware, hi-hat and snare figures, p.9's traces against their pairs, p.11's TM
   and rim-shot sketches, p.12 rails), on the notes' parts and the unit's: 62 of 75 pass. The 13
