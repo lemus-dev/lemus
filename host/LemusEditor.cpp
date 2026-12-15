@@ -1427,6 +1427,11 @@ public:
 		m_view.setScrollBarThickness(8);
 		addAndMakeVisible(m_view);
 
+		m_detailView.setViewedComponent(&m_detail, false);
+		m_detailView.setScrollBarsShown(true, false);
+		m_detailView.setScrollBarThickness(8);
+		addAndMakeVisible(m_detailView);
+
 		m_load.onClick = [this] { load(); };
 		addAndMakeVisible(m_load);
 		m_show.onClick = [this] {
@@ -1487,7 +1492,6 @@ public:
 		// The selected machine.
 		g.setColour(col::panel);
 		g.fillRect(l.detail);
-		paintDetail(g, l.detail.reduced(20));
 
 		// Footer: the ROM folder, the disclaimer.
 		g.setColour(col::panel);
@@ -1510,7 +1514,11 @@ public:
 		m_search.setBounds(l.search);
 		m_view.setBounds(l.list);
 		m_list.setSize(l.list.getWidth() - 8, m_list.getHeight());
-		m_load.setBounds(l.detail.reduced(20).removeFromBottom(40));
+		auto detail = l.detail.reduced(20);
+		m_load.setBounds(detail.removeFromBottom(40));
+		detail.removeFromBottom(16);
+		m_detailView.setBounds(detail.withTrimmedRight(-12)); // the scroll bar goes in the margin
+		fitDetail();
 		auto buttons = l.folderButtons;
 		for (auto *b : {&m_rescan, &m_change, &m_show}) {
 			b->setBounds(buttons.removeFromRight(b->idealWidth()).withSizeKeepingCentre(b->idealWidth(), 26));
@@ -1561,38 +1569,61 @@ private:
 
 	const Entry *current() const { return m_selected >= 0 && m_selected < int(m_filtered.size()) ? m_filtered[size_t(m_selected)] : nullptr; }
 
-	void paintDetail(juce::Graphics &g, juce::Rectangle<int> area)
+	// The selected machine: its name and the files it takes, scrolled when there are more than fit (the
+	// SP-12 takes ten ROMs).
+	struct Detail final : juce::Component {
+		explicit Detail(Picker &p) : picker(p) { setInterceptsMouseClicks(false, false); }
+		void paint(juce::Graphics &g) override { picker.layoutDetail(&g, float(getWidth())); }
+		Picker &picker;
+	};
+
+	void fitDetail()
+	{
+		const int w = kDetailWidth - 40;
+		m_detail.setSize(w, int(std::ceil(layoutDetail(nullptr, float(w)))));
+		m_detail.repaint();
+	}
+
+	// Draws it (with g) or only measures it (without); the height it takes.
+	float layoutDetail(juce::Graphics *g, float w)
 	{
 		const auto *e = current();
 		if (e == nullptr)
-			return;
-		auto r = area.toFloat().withTrimmedBottom(56);
-		const float w = r.getWidth();
-		float y = r.getY();
-		y += drawWrapped(g, e->info->name, mono(16.0f, true), col::ink, {r.getX(), y, w, 100}) + 4;
-		y += drawWrapped(g, e->info->description, mono(13.0f), col::inkSoft, {r.getX(), y, w, 100}) + 18;
-		lemus::style::drawLabel(g, "Files", {r.getX(), y, w, 16});
+			return 0;
+		float y = 0;
+		auto text = [&](const juce::String &s, const juce::Font &f, juce::Colour c) {
+			const auto l = layoutOf(s, f, c, w);
+			if (g != nullptr)
+				l.draw(*g, {0, y, w, l.getHeight()});
+			return l.getHeight();
+		};
+		y += text(e->info->name, mono(16.0f, true), col::ink) + 4;
+		y += text(e->info->description, mono(13.0f), col::inkSoft) + 18;
+		if (g != nullptr)
+			lemus::style::drawLabel(*g, "Files", {0, y, w, 16});
 		y += 24;
 
 		auto card = [&](const juce::String &name, const juce::String &state, juce::Colour stateColour, const juce::String &meta, const juce::String &note) {
-			const float cx = r.getX() + 12, cw = w - 24;
+			const float cx = 12, cw = w - 24;
 			const auto metaL = layoutOf(meta, mono(12.0f), col::muted, cw);
 			const auto noteL = layoutOf(note, mono(12.5f), col::inkSoft, cw);
 			const float h = 10 + 20 + 2 + metaL.getHeight() + (note.isNotEmpty() ? 6 + noteL.getHeight() : 0) + 10;
-			g.setColour(col::well);
-			g.fillRoundedRectangle({r.getX(), y, w, h}, 8.0f);
-			float cy = y + 10;
-			g.setFont(mono(13.0f));
-			g.setColour(stateColour);
-			const int stateW = juce::GlyphArrangement::getStringWidthInt(mono(13.0f), state) + 2;
-			g.drawText(state, juce::Rectangle<float>(cx + cw - float(stateW), cy, float(stateW), 20), juce::Justification::centredRight, false);
-			g.setColour(col::ink);
-			g.drawText(name, juce::Rectangle<float>(cx, cy, cw - float(stateW) - 8, 20), juce::Justification::centredLeft, true);
-			cy += 22;
-			metaL.draw(g, {cx, cy, cw, metaL.getHeight()});
-			cy += metaL.getHeight();
-			if (note.isNotEmpty())
-				noteL.draw(g, {cx, cy + 6, cw, noteL.getHeight()});
+			if (g != nullptr) {
+				g->setColour(col::well);
+				g->fillRoundedRectangle({0, y, w, h}, 8.0f);
+				float cy = y + 10;
+				g->setFont(mono(13.0f));
+				g->setColour(stateColour);
+				const int stateW = juce::GlyphArrangement::getStringWidthInt(mono(13.0f), state) + 2;
+				g->drawText(state, juce::Rectangle<float>(cx + cw - float(stateW), cy, float(stateW), 20), juce::Justification::centredRight, false);
+				g->setColour(col::ink);
+				g->drawText(name, juce::Rectangle<float>(cx, cy, cw - float(stateW) - 8, 20), juce::Justification::centredLeft, true);
+				cy += 22;
+				metaL.draw(*g, {cx, cy, cw, metaL.getHeight()});
+				cy += metaL.getHeight();
+				if (note.isNotEmpty())
+					noteL.draw(*g, {cx, cy + 6, cw, noteL.getHeight()});
+			}
 			y += h + 8;
 		};
 		for (const auto &rom : e->info->roms) {
@@ -1611,7 +1642,8 @@ private:
 			card(e->info->artwork.places.empty() ? e->info->artwork.name : juce::String("Artwork"), e->artwork ? "found" : "not found",
 			     e->artwork ? col::ok : col::muted, utf8(e->info->artwork.places.empty() ? "Artwork pack \xc2\xb7 optional" : "Your own, per place \xc2\xb7 optional"), {});
 		if (e->info->roms.empty() && e->info->artwork.name.isEmpty())
-			drawWrapped(g, "No ROMs needed.", mono(13.0f), col::inkSoft, {r.getX(), y, w, 40});
+			y += text("No ROMs needed.", mono(13.0f), col::inkSoft);
+		return y;
 	}
 
 	void textEditorTextChanged(juce::TextEditor &) override
@@ -1647,6 +1679,8 @@ private:
 			m_load.setEnabled(req == nullptr);
 			m_load.setButtonText(req == nullptr ? "Load " + e->info->name : "Needs its " + req->what);
 		}
+		fitDetail();
+		m_detailView.setViewPosition(0, 0);
 		repaint();
 	}
 
@@ -1688,6 +1722,8 @@ private:
 	SearchField m_search;
 	juce::Viewport m_view;
 	MachineList m_list;
+	Detail m_detail{*this};
+	juce::Viewport m_detailView; // after m_detail, so it goes first
 	Pill m_load{"Load", Pill::Kind::Primary, col::accent, 14.0f};
 	Pill m_show{"Show"}, m_change{utf8("Change\xe2\x80\xa6")}, m_rescan{"Rescan"};
 	std::unique_ptr<juce::FileChooser> m_chooser;
@@ -1928,10 +1964,12 @@ LemusEditor::LemusEditor(LemusProcessor &p) : AudioProcessorEditor(&p), m_proc(p
 	setConstrainer(&m_constrainer);
 	m_proc.addChangeListener(this);
 	showCurrentMachine();
+	m_proc.editorOpened();
 }
 
 LemusEditor::~LemusEditor()
 {
+	m_proc.editorClosed();
 	m_proc.removeChangeListener(this);
 	if (m_inner != nullptr)
 		m_inner->removeComponentListener(this);

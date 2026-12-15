@@ -18,7 +18,9 @@ const MachineInfo &vortex()
 		 nullptr,
 		 {{"maker", "lexicon", "Lexicon logo", 29.1f, 10.4f},
 		  {"name", "vortex", "VORTEX logo, AUDIO MORPHING PROCESSOR", 37.2f, 31.0f},
-		  {"rear_maker", "lexicon_rear", "Lexicon logo (rear)", 33.5f, 11.0f}},
+		  {"rear_maker", "lexicon_rear", "Lexicon logo (rear)", 33.5f, 11.0f},
+		  {"rear_name", "rear_name", "VORTEX, LEXICON, INC. (rear)", 17.1f, 6.55f},
+		  {"rear_adapter", "rear_adapter", "LEXICON, by the POWER socket (rear)", 10.2f, 1.75f}},
 		 10.4f,
 		 "lx-fx-v"},
 		[](const RomSet &roms) {

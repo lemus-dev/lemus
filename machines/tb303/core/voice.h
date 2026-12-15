@@ -62,14 +62,20 @@ struct Calibration {
 	// The hiss a note carries: the BA662's input noise (nV/sqrt(Hz), white; 0: none). It goes through
 	// the VCA with the signal, so it comes and goes with each note.
 	double vcaNoiseNv = 0;
+	// The BA662's turn-on (model 3): the capacitance on the input nodes of its Wilson mirrors (pF, each of
+	// the two lateral-PNP mirrors' and the NPN mirror's; 0: none, the mirrors follow at once) and a leak on
+	// each (GOhm). A node sits two V_BE up while its mirror conducts and leaks down between notes; while the
+	// -IN side's mirrors charge theirs again at a note's start, the +IN side sources into pin 6 unopposed:
+	// the click at each note's start.
+	double vcaPnpNodePf = 0, vcaNpnNodePf = 0, vcaNodeLeakGOhm = 0;
 };
 
 // The unit Lemus plays: the defaults above with the trims and open part values fitted to a real
 // TB-303 (Din Sync's reference recordings, 400 notes; tools/compare/dinsync_fit.py, docs/model.md).
-// `model` is the plugin's model version (plugin/PluginProcessor.h): a session keeps the unit it was
-// saved with. 1: as fitted 2026-10 (to 0.2.8). 2 (2026-12): the knobs against their dials. 3
-// (2026-12): VOLUME no longer moves where the VCA saturates, ACCENT runs 5-95 % of its turn and
-// RESONANCE stops at 97 % of its track. From
+// `model` is the plugin's model version (plugin/PluginProcessor.h): Factory as model N had it is
+// SERVICE's Factory vN (core/units.h), where a session saved by model N loads. 1: as fitted 2026-10 (to 0.2.8). 2 (2026-12): the knobs against their dials. 3
+// (2026-12): VOLUME no longer moves where the VCA saturates, ACCENT runs 5-95 % of its turn,
+// RESONANCE stops at 97 % of its track and the VCA clicks as each note starts. From
 // model 2 the plugin ships this unit with TM3 at the service notes' 2.0 ms (its factory trims), not at
 // the fitted ring below; tb303render --unit is the unit as fitted.
 constexpr int kLatestModel = 3;
@@ -164,6 +170,17 @@ inline Calibration unitCalibration(int model = kLatestModel)
 		// Model 2's loss there stays: without it that wins back ~1 dB, but Din Sync's 168 A/B scenes and
 		// ADSR Sounds' 12 move further from their recordings.
 		c.resTrackMax = 0.97;
+		// The click at each note's start. The units' plain notes open with a 0.2 ms burst, 5-16 kHz, at every
+		// CUT OFF, even where the filter passes no highs; Whittle found it "inside the VCA chip when there is a
+		// sudden positive change in its control signal on pin 1" (his ECO-07). A static OTA can't make it. The
+		// chip's mirrors turning on from rest do: SPICE's transistor-level BA662 (tools/spice/ba662.lib) gives
+		// the same spike at the same moment, ~20 dB smaller with its generic devices. Sized to the units: the
+		// burst against the note within ~3 dB on Din Sync's, Adolf's and the RE-303's (docs/model.md, "The
+		// VCA's turn-on click"); the leak (about a nanoamp) empties the nodes between a pattern's
+		// notes, as the units click as much in a pattern as on a single note.
+		c.vcaPnpNodePf = 20;
+		c.vcaNpnNodePf = 7;
+		c.vcaNodeLeakGOhm = 1;
 	}
 	return c;
 }

@@ -13,6 +13,13 @@ constexpr int kRamSize = matrix1000::Board::kRamSize;
 // One warm-up at a time in the process: other instances wait for its result.
 std::mutex g_warmMutex;
 
+// Whether the firmware has a use for a system exclusive message (its bytes after F0): Oberheim's own,
+// and the universal Device Inquiry (7E, channel, 06 01).
+bool firmwareTakes(const uint8_t *d, int n)
+{
+	return n >= 1 && (d[0] == 0x10 || (n == 4 && d[0] == 0x7e && d[2] == 0x06 && d[3] == 0x01));
+}
+
 int midiLength(uint8_t status)
 {
 	if (status >= 0xf0) {
@@ -202,7 +209,12 @@ void Matrix1000Processor::collectMidiOut(matrix1000::Machine &m, juce::MidiBuffe
 			out.addEvent(&b, 1, sample); // real-time bytes stand alone
 			continue;
 		}
-		if (b >= 0x80 && !(m_midiOutBytes.size() > 0 && m_midiOutBytes[0] == 0xf0 && b == 0xf7))
+		const bool inSysEx = !m_midiOutBytes.empty() && m_midiOutBytes[0] == 0xf0;
+		if (b == 0xf7 && !inSysEx) {
+			m_midiOutBytes.clear(); // the firmware sends a lone F7 ahead of its identity reply: no message of its own
+			continue;
+		}
+		if (b >= 0x80 && !(inSysEx && b == 0xf7))
 			m_midiOutBytes.clear();
 		m_midiOutBytes.push_back(b);
 		const uint8_t status = m_midiOutBytes[0];
@@ -279,8 +291,9 @@ void Matrix1000Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
 		// System exclusive not Oberheim's stays out of the firmware: Logic and GarageBand send an
 		// instrument a master fine tuning and a MIDI tuning dump (about 420 bytes) at each Play, and at
 		// MIDI's 0.32 ms a byte through the ACIA it would hold the first notes back about 130 ms (the
-		// 909's forum t/67). The firmware ignores them.
-		if (msg.isSysEx() && (msg.getSysExDataSize() < 1 || msg.getSysExData()[0] != 0x10))
+		// 909's forum t/67). The firmware ignores them. The universal Device Inquiry does go in: OS 1.11
+		// answers it, and editors look for the unit with it.
+		if (msg.isSysEx() && !firmwareTakes(msg.getSysExData(), msg.getSysExDataSize()))
 			continue;
 		const auto *d = msg.getRawData();
 		for (int i = 0; i < msg.getRawDataSize(); ++i)

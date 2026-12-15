@@ -153,6 +153,12 @@ resistance), with the input from VCF OUT through R121 220 k + C21 10 nF and from
 wiper through R122 100 k + C22 10 nF. Its output swings −4.5 V and up to what the buffer's 10 k
 pull-up can drive into the VOLUME load (+4.7 V at full VOLUME, +5.5 V lower down), with sharp
 knees (`tools/spice/ba662.lib`, from the reverse-engineered chip and its clones' data sheets).
+From model 3 its mirrors turn on as the chip's do: the pair's halves reach pin 6 through the
+lateral-PNP Wilson mirrors (one node for both, 20 pF) and the −IN side's on through the NPN Wilson
+mirror (7 pF), each node passing I_S(e^{V/2V_T} − 1) of its current and keeping the rest, with a
+leak (1 GΩ) that empties it between notes. At rest the nodes sit near 0 V; while the −IN side's
+fill at a note's start the +IN side sources into pin 6 alone, the click a note starts with
+("The VCA's turn-on click", below). Steady, the output is 0.985·I_ABC·tanh as before.
 
 **Output.** C38, VOLUME (50 k A) into R155 47 k, the Q33/Q34 mixer, DC blocking. Q34's emitter
 is not quite a virtual ground (~3.4 k at its few µA), so the mixer gains 1.98, not 2.13. Its
@@ -425,6 +431,35 @@ and 4.32 → 4.05 (none further), acidvoice.com's 3.79 → 3.55, the RE-303's 2.
 stands 3-5 dB under Din Sync's (model 2 within 0-2; whistle-check 2.54 → 3.08, its all-100 % square
 +0.8). Without model 2's loss at the top (`resLossI`) that comes back ~1 dB, but Din Sync's 168
 scenes go 3.80 → 3.85 (21 further) and ADSR Sounds' 5.86 → 6.09, so the loss stays.
+
+**The VCA's turn-on click (model 3, 2026-12).** Every unit's plain notes open with a tick: a burst
+at 5-16 kHz about 0.2 ms long at the onset, at every CUT OFF, so even where the filter passes no
+highs (`private/tb303/reference/units/tools/clickscan.py`: that band from 0.5 ms before each note's
+own onset to 1.5 ms after, against the note's whole band 15-25 ms in). The model had nothing there:
+
+| Unit | CUT OFF 0 | 25 % | 50 % | 75-100 % |
+|---|---|---|---|---|
+| Din Sync's: real / without / with | −41.6 / −55.8 / −40.7 | −41.8 / −57.5 / −41.4 | −44.2 / −54.4 / −42.4 | −38.9 / −57.0 / −40.2 |
+| Adolf's | −44.8 / −55.9 / −42.6 | | −47.7 / −55.7 / −44.5 | −46.3 / −53.1 / −46.5 |
+| The RE-303 | −43.1 / −53.1 / −42.5 | | −42.4 / −49.7 / −43.8 | −40.4 / −49.0 / −43.5 |
+
+Whittle met it in the Devil Fish (his ECO-07): a "small mid-to-high frequency click" heard with
+nothing coming out of the filter, which "occurs inside the VCA chip when there is a sudden positive
+change in its control signal on pin 1"; his fix damps pin 1 (10 M from +12 V, 220 k and 0.1 µF to
+ground) and raises it from 0 to ~0.26 V between notes. SPICE's transistor-level BA662 makes the
+same spike at the same moment: as I_ABC leaves zero (~0.1 µA), pin 6 jumps +2.9 mV for ~20 µs,
+while the −IN side's NPN Wilson mirror charges its input node and the +IN side's current has
+nowhere to go but out. Its area, the node's charge, is what the 5-16 kHz band hears; SPICE's generic
+devices give about a tenth of the units'. Model 3 adds the nodes (Blocks, "VEG and VCA"), sized to
+the three units together: 20 pF on the PNP mirrors' node and 7 pF on the NPN mirror's (a few times
+the generic devices' capacitance, for a 1980 process's large devices), and a leak of about a
+nanoamp (1 GΩ). Without the PNP node the click is right at CUT OFF 0 but ~0.3 ms wide and lost at
+high CUT OFF; without the leak a pattern's notes find their nodes still charged and click 4-7 dB
+under the units', which click as much in a pattern as on a single note. Not the chip's input
+offset turned into a step by I_ABC (the other way an OTA clicks): a TB-303's selected BA662A
+measures 30 µV (Open Music Labs), and even the data sheets' 3 mV maximum gives a burst 10 dB
+short and 1 ms late, after I_ABC's ~1 ms rise. The nodes don't move a note's timing or its attack
+(each note against its recording's, within 0.1 ms and 1 dB of the model without them); the CPU is ~4 % more.
 
 **The accent sweep.** Over an accent's first ~40 ms the resonant peak climbs as C13 charges
 through D24, R46 and VR4-B (circuit.md §5.5). On acidvoice.com's "303_60" (RESONANCE and ACCENT

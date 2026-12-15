@@ -61,6 +61,48 @@ void testThroughHost(const juce::MemoryBlock &rom, const juce::MemoryBlock &font
 	check(differences(hosted, direct) == 0, "the same bit for bit as the machine alone");
 }
 
+// A DAW that doesn't call the plugin while it's stopped (a user's Reaper: the panel did nothing until
+// Play): with the window open the firmware still runs, so the wheel and the keys work at once.
+void testHostStopped(const juce::MemoryBlock &rom, const juce::MemoryBlock &font)
+{
+	std::printf("\nQuadraVerb 2 with the host stopped\n");
+	const RomFolder folder;
+	folder.add("qv2_v201e.bin", rom);
+	folder.add("hd44780_a00.bin", font);
+	LemusProcessor p;
+	p.selectMachine("qv2");
+	auto *q = dynamic_cast<QV2Processor *>(p.machineProcessor());
+	if (q == nullptr)
+		return check(false, "the host loads it");
+	q->waitForBoot();
+	p.setRateAndBufferSizeDetails(kRate, 512);
+	p.prepareToPlay(kRate, 512);
+	std::unique_ptr<juce::AudioProcessorEditor> e(p.createEditorIfNeeded());
+	auto lcd = [&] {
+		const auto d = q->display();
+		juce::String s;
+		for (int i = 0; i < 32; ++i)
+			s << juce::String::charToString(juce::juce_wchar(d.text[i] >= 32 && d.text[i] < 127 ? d.text[i] : '.'));
+		return s;
+	};
+	pump(1500);
+	const auto before = lcd();
+	q->turnWheel(1);
+	bool moved = false; // the picked preset's name blinks
+	for (int i = 0; i < 20 && !moved; ++i) {
+		pump(100);
+		moved = lcd() != before && lcd().containsNonWhitespaceChars();
+	}
+	check(moved, "a detent of the wheel reaches the display: [" + before + "] to [" + lcd() + "]");
+	const auto leds = q->display();
+	q->setKey(qv2::Board::kKeyParameter, true);
+	pump(150);
+	q->setKey(qv2::Board::kKeyParameter, false);
+	pump(500);
+	const auto after = q->display();
+	check(after.u10 != leds.u10 || after.u11 != leds.u11 || after.u25 != leds.u25, "and PARAMETER is taken: its LED lights");
+}
+
 } // namespace
 
 LEMUS_HOST_TEST(qv2)
@@ -72,4 +114,5 @@ LEMUS_HOST_TEST(qv2)
 	}
 	testRom(rom, font);
 	testThroughHost(rom, font);
+	testHostStopped(rom, font);
 }

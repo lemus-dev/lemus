@@ -113,6 +113,12 @@ the filter's scale is in question.
 
 ## Done
 
+- 2026-12-15, the universal Device Inquiry reaches the firmware (editors look for the unit with it,
+  and timed out). The filter that keeps a DAW's tuning dumps out dropped it too. OS 1.11 answers it
+  itself, on any channel: F0 7E 00 06 02 10 06 00 02 00 20 31 31 31 F7 (OS 1.03 doesn't answer).
+  The lone F7 the firmware sends ahead of it no longer goes out as a message of its own. plugintest
+  checks the reply, and that nothing else is sent. No sound change.
+
 - 2026-12-13, CPU (0.1.1): the analog side at 2x the host rate instead of 4x. Asked after a crackle
   report on a 2014 i7 (chords, buffer 256): the cost was steady, not spiky (six CEM3396 solves at
   4x), so the lever was the rate. Instructions over the bench set -38 % (66.2 -> 40.8 G); chord6 15.3

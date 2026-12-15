@@ -53,15 +53,16 @@
    4.2
   ]
  },
+ "name": {
+  "mark": "name",
+  "box": [
+   73.15,
+   2.7,
+   41.9,
+   2.45
+  ]
+ },
  "texts": [
-  {
-   "text": "3630 COMPRESSOR",
-   "x0": 73.29,
-   "x1": 114.88,
-   "y": 3.93,
-   "cap": 2.07,
-   "bold": true
-  },
   {
    "text": "RMS/PEAK DUAL CHANNEL COMPRESSOR LIMITER WITH GATE",
    "x0": 117.95,

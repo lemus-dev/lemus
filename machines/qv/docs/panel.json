@@ -584,15 +584,30 @@
     "to": 254.2
    }
   ],
-  "logo": {
-   "mark": "alesis",
-   "box": [
-    375.5,
-    11.7,
-    69.8,
-    10.2
-   ]
-  },
+  "logos": [
+   {
+    "place": "maker",
+    "mark": "alesis",
+    "label": "Alesis logo",
+    "box": [
+     375.5,
+     11.7,
+     69.8,
+     10.2
+    ]
+   },
+   {
+    "place": "rear_maker",
+    "mark": "rear_maker",
+    "label": "ALESIS CORPORATION, LOS ANGELES (rear)",
+    "box": [
+     375.5,
+     24.35,
+     71.5,
+     2.75
+    ]
+   }
+  ],
   "texts": [
    {
     "text": "THIS PRODUCT MEETS THE",
@@ -665,16 +680,6 @@
      34.7,
      1.6
     ]
-   },
-   {
-    "text": "ALESIS CORPORATION, LOS ANGELES",
-    "box": [
-     375.5,
-     24.0,
-     71.5,
-     2.6
-    ],
-    "bold": true
    }
   ]
  }

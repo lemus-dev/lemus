@@ -65,6 +65,7 @@ HardwareView::HardwareView(ProteusProcessor &p) : m_proc(p)
 	setOpaque(true);
 	setWantsKeyboardFocus(true);
 	setSize(kWidth, kHeight);
+	m_proc.takeLedsLit(); // what flashed before the panel was open doesn't show
 	timerCallback();
 	startTimerHz(30);
 }
@@ -197,7 +198,11 @@ void HardwareView::load()
 // anything else the panel shows did. At rest nothing is.
 void HardwareView::timerCallback()
 {
-	const auto s = m_proc.panelState();
+	auto s = m_proc.panelState();
+	// an LED that flashed between two frames shows for one
+	const auto lit = m_proc.takeLedsLit();
+	if (s.powered)
+		s.leds |= lit;
 	const Shown shown{s.powered, s.lcdOn, s.leds, s.viewingAngle, param("volume"), m_proc.romsLoaded()};
 	const bool dots = std::memcmp(s.lcd, m_state.lcd, sizeof s.lcd) != 0;
 	m_state = s;

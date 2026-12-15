@@ -24,9 +24,9 @@ Each channel, at twice the host's rate (core/unit.h):
 
 ## Artwork
 
-The unit needs no ROM. Its maker's mark is an artwork place, filled from your own file when your
-ROM folder has it (the host's Artwork pop-up lists it): `artwork/a3630/maker` (the ALESIS logo), an
-SVG or a PNG drawn as it looks in the front's logo box and on the rear. Lemus ships none.
+The unit needs no ROM. The panel draws no brand marks of its own. Two places take your own files
+(SVG or PNG) when your ROM folder has them: `artwork/a3630/maker` (the ALESIS logo, 23.67 x 4.2 mm,
+on the front and the rear) and `artwork/a3630/name` (3630 COMPRESSOR, 41.9 x 2.45 mm).
 
 ## Using it
 

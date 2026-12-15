@@ -10,9 +10,10 @@ const MachineInfo &a3630()
 {
 	static const MachineInfo info{
 		"a3630", "Alesis 3630", "Compressor/limiter with gate (1991)", Kind::Effect, {},
-		// The brand mark (optional, from the user): one file in artwork/a3630/, drawn in the front's
-		// logo box (docs/panel.json "logo") and on the rear.
-		{"a3630.svg", nullptr, {{"maker", "maker", "ALESIS logo", a3630::HardwareView::kLogoWidth, a3630::HardwareView::kLogoHeight}}, 4 * a3630::HardwareView::kPxPerMm},
+		// The brand marks (optional, from the user): a file per place in artwork/a3630/, the maker's
+		// mark in the front's logo box (docs/panel.json "logo") and on the rear, the name in "name".
+		{"a3630.svg", nullptr, {{"maker", "maker", "ALESIS logo", a3630::HardwareView::kLogoWidth, a3630::HardwareView::kLogoHeight},
+		  {"name", "name", "3630 COMPRESSOR", 41.9f, 2.45f}}, 4 * a3630::HardwareView::kPxPerMm},
 		[](const RomSet &roms) { return std::make_unique<A3630Processor>(Artwork::load(roms, a3630().artwork)); },
 		{},
 		false,

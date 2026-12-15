@@ -34,6 +34,10 @@ agreed before it ships.
   (4.5 before ENV MOD's dial, 2026-12-05). Left over at full RESONANCE: the error depends on CUT OFF
   and DECAY as well (at ENV MOD 100 %: CUT OFF 25-50 % +2.5 semitones, 75 % −0.5, 100 % +1),
   which no single pot law gives. Only Din Sync's unit has these settings. A/B 909, 910.
+  On its row (2026-12-14, `units/tools/respeak.py`, each note tuned and at its phase) the peak
+  stands 150-210 cents high there and 2-5 dB under the fundamental's level against the unit's;
+  neither model 2's loss (`resLossI` 0: no change) nor moving the peak 50 cents changes the
+  height. Below 1 kHz both units' full-RESONANCE peaks match within ~1 dB.
 - **The top octave on Din Sync's unit:** 12.7-16 kHz 1.6-3.4 dB under the recording (0.2.8 +2.4 to
   +0.3). The other recordings stop below it, so one unit only; may be its recording chain.
 - **Brightness in the first 100 ms.** Against Din Sync's notes, mean over saw / square: 242 / 272
@@ -133,6 +137,10 @@ agreed before it ships.
   at the unit's frequency (model 3, Done 2026-12-11): a user's unit -3 %, Din Sync's -1 %, Adolf's
   -12 to +13 % from CUT OFF 0 to 8 (model 2: +5 %, +8 %, +9 to +41 %). What is left on Adolf's
   moves sign with CUT OFF and note: spread. Which part stops the real units short isn't known.
+  The peak's height over the passband (2026-12-15: plain notes 30-100 ms in, onsets aligned, the
+  harmonics against a saw's, the peak's against the first two) matches on all four units at every
+  CUT OFF measured, ENV MOD at 0 or half, ours if anything the less proud: acidvoice.com's within
+  0.3 dB, a user's 0.6, Din Sync's 1.1, Adolf's 2.6.
 - **The accent's level at its start, unit to unit.** With each unit's own VCA limit, an accent's
   first 60 ms (each 15 ms's RMS over the same take's plain note) stand 0.2 dB under ours on Din
   Sync's unit and 0.6 dB under on Adolf's; on a user's unit its first 30 ms stand 1.1 dB over ours
@@ -238,7 +246,7 @@ agreed before it ships.
 | acidvoice.com's RE-303 (a replica of the TB-303's boards; sent 2026-11-10) | `private/tb303/reference/acidvoice-re303/`; A/B scenes in `private/tb303/reference/scenes/acidvoice-re303/` | one 16-step pattern (A1-E3, three accents, four ties, no slides) at 130 BPM, at 16 knob settings, saw and square: 32 clips, 24-bit, 44.1 kHz | the five knobs from a drawing per setting (clock positions, good to about half a tick); TUNING read from the clips (10-32 cents flat, varying by clip); VOLUME unknown |
 | ADSR Sounds' TB-303 (YouTube, 2016) | `private/tb303/reference/shootout/adsr-303/` | 12 two-bar takes, cut and transcribed step by step; AAC 128 kb/s | knobs "closed", "half", "open" only; not compared yet |
 | Whittle's unit(s) (Devil Fish docs) | `private/tb303/docs/papers/forums/` (S10 in `docs/research.md`) | published figures: release ~16 ms, typical full CUT OFF ~2.5 kHz, 4 ms delay and 3 ms attack | as published |
-| Adolf's TB-303 (sent sent 2026-11-30; uncalibrated, no known mods) | `private/tb303/reference/owner-275000/` (`<take>-<bpm>.wav`); A/B scenes in `private/tb303/reference/scenes/owner-275000/` | lemusdev.org/ro-mono-303/record's 17 takes (L1-L7, E1-E2, A1-A7, S1), each at 120 and 40 BPM over DIN sync, 4 passes; 32-bit float, 44.1 kHz. The input gain moved twice (L1-L2, L3-A3, A4-S1: levels compare within a group); E1, L6 and L7 clip at the interface (negative peaks); no knob photos, no noise take | the page's knob ticks; TUNING at 5 (plays C2 −5 cents); VOLUME not stated |
+| Adolf's TB-303 (sent sent 2026-11-30; uncalibrated, no known mods) | `private/tb303/reference/owner-275000/` (`<take>-<bpm>.wav`); A/B scenes in `private/tb303/reference/scenes/owner-275000/` | lemusdev.org/ro-mono-303/record's 17 takes (L1-L7, E1-E2, A1-A7, S1), each at 120 and 40 BPM over DIN sync, 4 passes; 32-bit float, 44.1 kHz. The input gain moved twice (L1-L2, L3-A3, A4-S1: levels compare within a group); E1, L6 and L7 clip at the interface (negative peaks); no knob photos, no noise take. Its gates run longer than the 3-clock gate: notes held over 2 steps let go ~0.27 of a step later, over 4 steps ~0.19, at both tempos (the other units within a few ms of ours); the scenes carry the measured lengths since 2026-12-14 (`units/tools/gateoff.py`, `adolf_gates.py`) | the page's knob ticks; TUNING at 5 (plays C2 −5 cents); VOLUME not stated |
 | SPICE of the transcribed schematic | `tools/spice/` (community models in `private/tb303/reference/spice/`) | every block and the whole voice, typical parts and both ends of their spread | |
 | BA662 sources | `private/tb303/reference/ba662/` | Open Music Labs' reverse engineering, Alfa AS662 and Rohm BA6110 data | |
 
@@ -249,8 +257,8 @@ No paid sets, and no real unit here to measure.
 - **CPU:** `tb303bench`'s `midi` (the acid line from MIDI: three octaves, accents and slides) under
   13 % of a core at 48 kHz, and no other playing workload over it (proposed, to be confirmed): the last
   measured top plus about 10 %, under the ~15 % the README's Idle paragraph still states.
-  Last measured: `midi` 6.8 % of a core at 48 kHz, `sequencer` 6.5 %, `idle` 0.9 % (`tb303bench
-  time 3`, 2026-12-03; model 1 and 2 alike).
+  Last measured: `midi` 7.1 % of a core at 48 kHz, `sequencer` 7.0 %, `idle` 1.0 % (`tb303bench
+  time 3`, 2026-12-13, model 3 with the click; without it 6.8 / 6.7 / 1.0, models 1 and 2 as that).
 - **Check set baseline:** 2026-12-03, model 2. Golden renders `build/tb303-golden-10` (model 2) and
   `build/tb303-golden-2` (model 1, 0.2.8's sound: `TB303_MODEL=1 tb303bench check` bit-exact);
   `tb303corners` 0 of 226 cases failing at each of 44.1, 48 and 96 kHz; service checks 16 of 16
@@ -333,35 +341,105 @@ No paid sets, and no real unit here to measure.
     2026-12-05); ADSR Sounds' half takes +2-4.7 dB at 0.6-3.2 kHz, and the CUT OFF and DECAY
     dependence at full RESONANCE (Known inaccuracies, ENV MOD at 25-50 %). DECAY's law refitted with
     it helped Din Sync's plain notes a little and cost Adolf's (not taken).
-20. **The accent sweep** (accuracy): Adolf's A6-A7 at ENV MOD 0 still 1.5-4 semitones high in an
-    accent's first 50 ms; model how much of the MEG reaches C13, against A6-A7 and Din Sync's
-    RESONANCE 75-100 % accents. ACCENT's law (Done, 2026-12-09) brought Din Sync's accents at
-    ACCENT 75 % and a fourth unit's ACCENT sweep in line; A6-A7 didn't move (+0.6 / +1.8 semitones).
-    Adolf's unit fits C13 at 1.45 µF (printed 1 µF, model 3 1.2), a slower sweep.
+20. **The accent sweep** (accuracy; Adolf's done 2026-12-13, Din Sync's left as unit spread): the
+    resonant peak's path from each note's onset at RESONANCE 75-100 %, ours against the recording
+    (`private/tb303/reference/units/tools/sweepcmp.py`, each note at its recording's phase). Adolf's
+    A6-A7 at ENV MOD 0, once 1.5-4 semitones high in an accent's first 50 ms, are now within 0.3 on
+    its row (C13 1.452 µF): A6 -0.34, A7 0.00, A7 +0.45 / +0.79 at 50-100 / 100-150 ms. Din Sync's
+    68 accents -0.43 / 0.00 / +0.24 semitones (0-50 / 50-100 / 100-150 ms), but by group: ACCENT
+    75-100 % at CUT OFF 25-75 % -1.68 / -0.64 / -0.13 (its plain notes in the same scenes within
+    ±1), and at CUT OFF 100 % 0.00 / +0.93 / +1.30 (plain 0.00). C13 at the printed 1 µF on its row
+    would take the first group to -0.74 and all 68 to 0.00 / +0.10 / +0.10, but not by the
+    both-phases rule (Tried and dropped). The RE-303 pulls the other way (its mid-CUT OFF accents
+    +1.5 to +2.3, they want a larger C13; at CUT OFF 100 % a smaller one): C13 is each unit's own.
 21. **Decision: the VCA's swing's default** (accuracy): four units flatten their loud accents at
     ~0.6, ~0.7, ~0.95 V and not at all (Known inaccuracies); the plugin ships at the fitted 1.09 V.
     Which unit the default follows is open. (A SERVICE row reaching each was declined, 2026-12-12;
     SERVICE's UNIT row brings each measured unit's limit with the rest of it, docs/units.md.)
-22. **Accented notes open the VCA early** (accuracy): ACCENT and GATE come from the CPU together
-    (the firmware strobes the accent latch and raises GATE within 40 µs, tools/tb303seq); the MEG
-    fires on the gate edge at once, so the accent current reaches I_ABC ~5 ms before GATE_INT opens
-    the VEG. Ours lets most of it through: before GATE_INT, Din Sync's accented notes at ACCENT 50,
-    75 and 100 % stand -12, -9 and -7 dB under the note's body, and start 4.6 ms before its plain
-    ones. SPICE with data-sheet parts lets 10-20 µA through at half ACCENT (`env.cir`), so the
-    schematic as read does it too. Din Sync's unit doesn't (-61 to -66 dB, its floor; accented and
-    plain notes start together), nor do acidvoice.com's or the RE-303's; Adolf's starts its
-    accented notes 2.3 ms early and a user's 1.3 ms (2026-12-13, the recordings' onsets against
-    each note's place). How much of the accent current Q31's base-collector junction takes into
-    C42 (Q32 holding it near 0.05 V then) rests very steeply on pin 1's voltage against C42's;
-    the shift that gives plain notes the real attack (pin 1 80 mV low) lets the accent through.
-    The mechanism that holds it back on most units while plain notes open fast isn't found: the
-    real unit's pin 1, Q31's reverse gain, C42 at the gate.
-23. **The note-start click is weak** (accuracy): each note played at its recording's VCO phase
-    (docs/units.md), Din Sync's plain notes at CUT OFF 0-25 % come out 2-8 dB weak at 0.5-1 kHz
-    (c025, every other knob 0: the long-term spectrum 0.4 dB from the recording at the render's
-    own phases, 2.9 at the recording's). Ours opens the VCA more softly than the unit. Pin 1 lower
-    speeds it (the units' fits went 20 mV lower) but lets more accent through early (22): the two
-    want one mechanism.
+22. **Accented notes open the VCA early** (accuracy; parked 2026-12-13, waits on data, below): ACCENT and GATE come from the CPU together
+    (the firmware strobes the accent latch and raises GATE within 40 µs, tools/tb303seq; the
+    x0xb0x's firmware does the same within 10 µs); the MEG fires on the gate edge at once, so the
+    accent current reaches I_ABC ~5 ms before GATE_INT opens the VEG. Nothing diverts it while C42
+    still holds R123's charge from the last note (Q32 empties it in ~1.5 ms), and Q31's
+    base-collector junction takes at most ~20 dB of it after that (no parts give more without
+    slowing plain notes: a fit of Q31, Q32, the one-shot and pin 1, 2026-12-13). Ours and SPICE
+    (`env.cir`) both let it through. The units don't (2026-12-13): each Din Sync scene's accented
+    note lands within 0.3 ms of six beats after its plain one at every ACCENT (at ACCENT 0 too, so
+    the tempo is exact), where ours comes 3.7-4.8 ms early (but see the correction below: Adolf's
+    unit leads like ours); KT's and the RE-303's accented notes start 0-0.8 ms before their plain
+    ones; none of Din Sync's sounds before (-63 to -67 dB under
+    the note, the floor). Each note from its own onset, accented against plain notes in the same
+    scene, ours and the units agree within 2-4 dB. Two trials get the timing and keep that: R119's
+    current into C36 held back until GATE_INT, or the whole accented note 4.5 ms later (frames
+    3.13 to 2.88 dB on Din Sync, 10.35 to 10.16 on Adolf's). Neither is in either printing of the
+    service notes (1982, 1986): Q35's emitter is grounded, R139 pulls ACCENT up from the rail, D34
+    only feeds the GATE jack, and no part ties the accent path to GATE_INT. The RE-303, built to
+    the schematic, doesn't sound early either. Waits on the cause. The notes' shapes (2026-12-13,
+    `onsetcurve.py --shapes`, each from its own onset) allow another reading: the units' accented
+    notes step up 3-4 dB about 5 ms after their onset (ACCENT 50-79 %: -13 to -9 dB against the
+    body; 80 % and up: -7 to -4), as ours do when the VEG arrives 4.5 ms after the accent current,
+    and their plain notes rise from 4 to 8 ms (-8 to -4, item 23). So the accent may lead the VEG in
+    the units as in the schematic, the units' plain notes then sounding ~5 ms before their VEG (from
+    what isn't known); or the step is the VEG's own, in plain and accented notes alike. The step's
+    size against ACCENT would tell them apart (with the accent leading, about +2.7 dB at the
+    accent current 2.7 x the VEG's; the VEG's own rise, about +1.4): measured +3, but on medians of
+    18-84 notes. After gate-off Adolf's accented notes ring 13 ms longer than its plain ones, ours
+    1 ms longer (`onsetcurve.py --ends`).
+    Unit spread, not every unit (2026-12-13, later; corrects the paragraph's first version). Per
+    accented note against its own scene's plain notes
+    (`private/tb303/reference/units/tools/acclead.py`: phases.py's shifts, ours rendered at nominal
+    timing), after rests of 300 ms or more: Din Sync's unit +0.2 ms (ours -4.5), Adolf's -2.9 (ours
+    -4.3; A2-A7 at 40 and 120 BPM all -2.5 to -5.0, A1 at ACCENT 0 +0.1 to +0.7 as the control). So
+    Adolf's unit lets the accent through early about as drawn, and Din Sync's holds it. KT's (-0.5,
+    ours -1.5) and the RE-303's (-0.4, ours -0.1) patterns rest too briefly to tell; acidvoice.com's
+    clips hold one note each. The gate delay matches ours: KT's 22 clean slides (`slidetime.py`: a
+    slide's pitch moves at the strobe with no VCA event) put its plain notes' onsets within 0.4 ms
+    of ours against the strobe (10-90 %: -2.4 to +0.6), after ~60 ms rests. Din Sync's MEG fires
+    ~4.5 ms before its notes sound, as ours does: with our one-shot 4.5 ms late (`sweepcmp.py`), its
+    accents' resonant peak runs 0.8 semitones high 50-100 ms in (as is: within 0.1). Its raw
+    waveforms show plain notes opening in one step, like ours, with nothing before. So in Din Sync's
+    unit the accent's filter sweep starts at the gate edge but its VCA current waits for GATE_INT.
+    The hold sits between C36 and pin 1, where Q31 is the only part that sees GATE_INT. Nothing
+    drawn holds it: ACCENT is latched before GATE rises, the ACCENT line has no capacitor, and C54
+    hangs off Q37's collector as modelled. Its accented notes open with a transient ~20 units over
+    the wave's own level, peaking 1.1 ms in and gone by 3 ms (Din Sync, CUT OFF 0). D27 held shut
+    until GATE_INT and let go over its rise, with C36 charging meanwhile (`trialAccentWaitsGate`
+    6-11.6 V), gives that time and shape at half the size. Holding R119 instead gives no transient.
+    As a behaviour the hold scores mixed: frames 3.09 to 2.74 dB on Din Sync, 2.36 to 2.32 on KT's,
+    10.32 to 10.35 on Adolf's, 5.42 to 5.60 on the RE-303; spectrum 0.02-0.25 dB worse on all four.
+    With Adolf's unit leading as drawn, Factory keeps the schematic's timing; a unit trait for Din
+    Sync's needs the part that holds it. Would settle the cause: one unit recorded on three
+    channels, CV OUT, GATE OUT (GATE_INT through R137 and D34) and the audio, plain and accented
+    notes after a 1 s rest.
+23. **Notes open differently** (accuracy; the rows kept, by ear, 2026-12-14): the units' VCA opens over ~5 ms,
+    ours on their rows within 1 ms. Measured as an envelope
+    (`private/tb303/reference/units/tools/openenv.py`): ours at each note's recorded VCO phase and
+    timing (phases.py), each 0.5 ms window's gain against the same waveform phase 25 ms on, the
+    alignment free within 15 % of a period (so pitch settling can't fake it). The RE-303's 815 plain
+    notes -5.4 / -4.0 / -2.9 / -2.0 / -1.3 / -0.9 dB at 0.5 / 1 / 2 / 3 / 4 / 5 ms, smooth; ours
+    -3.9 / -0.8 / -0.5 / -0.4 / -0.3 / -0.2. Din Sync's and Adolf's alike (Din Sync's with a ~2 dB dip
+    at 2 ms); a user's opens as fast as ours. The schematic opens this way: Q31 starts each note
+    saturated (C42 near 0 V after Q32's reset), so pin 1 gets ~25 % of the VEG current at first and
+    the rest as C42 charges (`env.cir`: model and SPICE within 0.1 dB over the first 8 ms). The rows'
+    pin 1 (-0.11 to -0.135 V, fitted to the long-term spectrum) takes Q31 out of saturation; at the
+    Factory's -0.08 V the openings match (ours minus real, RMS over 0.5-8 ms: the RE-303 1.60 → 0.58
+    dB, Adolf's 1.53 → 0.74, Din Sync's 2.74 → 2.08; with C42 at 1.5 µF 0.54 / 0.52 / 1.81). But the
+    long-term spectrum then goes 0.15-0.2 dB further at both phases on all three (Tried and dropped),
+    all of it from the opening. Note by note it's the other way (`notespec.py`, `onsetspec.py`: five
+    bands per window, real / ours, medians): at -0.08 V plain and accented notes' first 5 ms come
+    within ~1 dB in every band on the RE-303 and Adolf's (the rows: 1-2.5 dB too bright in all of
+    them; at the RE-303's CUT OFF 0-0.2 the rows +1.7 to +3.5 dB in the first 2 ms, -0.08 V within
+    ±0.4 dB in four of five bands), and nothing after 5 ms moves. The long-term score's loss is in
+    the closed-filter scenes (the RE-303's CUT OFF 0, RESONANCE 0: +1.2 and +1.0 dB; CUT OFF 0.5 and
+    up mostly closer), whose 2.5-16 kHz bands sit ~60 dB under the note: the units' VCA-gated hiss
+    there, rising toward 16 kHz, 15 dB over the gaps; the rows' too-bright onsets filled those bands.
+    Refitting the rows with pin 1 held at -0.08 V (MEG peak and C62, DECAY, the dials, the VCA's
+    saturation, Q21, `rowrefit.py`) gets part of it back, not all (Tried and dropped); more hiss
+    helps both settings alike. Tried with the click in and reverted by ear (Tried and dropped, 2026-12-14):
+    plain notes sound the same either way, and Din Sync's accented note at CUT OFF 0 is closer with
+    the rows' faster opening. What could still move it: the accent parts (R119, R120, C13) refitted
+    around -0.08 V, then a blind listen. The earlier reading here (a ~3.5 dB sag at 2-3 ms) was each window's RMS, which
+    carries the waveform's shape. The click at the onset itself is model 3's (Done, 2026-12-13).
 
 The UNIT row's unit named after its owner for testing is renamed (KT's, ab0327ef). Sleep, the model version, artwork places and the plugin name
 are in, and the ship gate's checks (`tools/service/check.py`, `tb303bench time`) exist. Any item above that changes
@@ -378,9 +456,65 @@ Waits on data:
 - **The VCA's swing and pin 1:** an original BA662's output stage and pin 1 measured, or Rohm's
   data.
 - **TM1 and TM2's values, TM3's travel:** a clear photo of a board's trimmers.
+- **Why Din Sync's unit holds the accent until GATE_INT and Adolf's doesn't (plan 22, parked
+  2026-12-13):** a unit recorded with GATE
+  OUT (GATE_INT through R137 and D34) and the audio together, and CV OUT and the audio together,
+  plain and accented notes after a 1 s rest. Whether an accent sounds before GATE OUT rises says
+  where the hold is; CV OUT gives the CPU's strobe.
+- **Why Adolf's gates run long (2026-12-14):** measured from each note's steepest fall against ours,
+  his tied notes end 0.15-0.32 of a step after the 3-clock gate. KT's, acidvoice.com's and ADSR
+  Sounds' units and the RE-303 release 0.59-0.66 into the note's last step, as ours does. His
+  takes are the only ones clocked by DIN sync from a DAW. Another unit recorded the same way, or
+  his own unit on its internal clock, would tell the sync from the unit. Until then the
+  sequencer keeps the logic analysers' 3 of 6 clocks (`docs/sequencer.md` §8.1).
 
 ## Tried and dropped
 
+- 2026-12-14, voice model 4 (58309c07, reverted): **Din Sync's, Adolf's and the RE-303's rows at the
+  Factory's pin 1** (-0.08 V), so their VCA opens over ~5 ms as the units' does (plan 23). The
+  opening, ours minus real, RMS over 0.5-8 ms (`openenv.py`): 1.59 → 0.77 dB, 1.82 → 0.87, 1.50 →
+  0.47; unitscan at the recordings' phases, long-term / frame by frame: 1.624 → 1.812 / 3.094 →
+  3.081, 1.588 → 1.794 / 10.322 → 10.299, 1.101 → 1.259 / 5.418 → 5.393. The long-term loss is in
+  the closed-filter scenes, energy the recordings hold where ours has none (the RE-303's gaps, 22-34
+  % of its 0.9-3.5 kHz at CUT OFF 0, 10-15 dB over ours; Din Sync's recording floor), which the rows'
+  bright onsets filled. By ear, blind (the real unit, then both versions in a random order; nine
+  scenes, the low CUT OFF ones picked): seven no difference; Din Sync's accented note at CUT OFF 0
+  closer with the rows, in two orders (the first clipped), and to a second blind listener (Codex) the same, the new
+  opening's accented attack ~4 dB weaker at 500-1200 Hz than the real's; Din Sync's every knob at
+  50 % no difference. Reverted: the rows keep their pin 1 at model 4 too. Lesson: blind clips
+  matched to one RMS clip a loud accent (the first ones here did, 6-11 ms of it): one gain per scene,
+  the loudest peak at -1 dBFS.
+- 2026-12-14, for the units' slow opening (plan 23), on Din Sync's, Adolf's and the RE-303's rows:
+  pin 1 at -0.08 V, the long-term spectrum at the recordings' phases / the render's own 1.632 /
+  1.751 → 1.828 / 1.781 dB (Din Sync's), 1.609 / 1.721 → 1.832 / 1.882 (Adolf's), 1.112 / 1.091 →
+  1.297 / 1.256 (the RE-303), frames within 0.03 dB; -0.06 V further still; C42 at 1.5 µF with it
+  no better; Din Sync's VCA saturation refitted with it (0.75-1.1 V) 1.80 at best. A shape on the
+  VEG current alone (55 % at the start, the rest with a 4 ms time constant), which fits the
+  openings as well (0.48 / 0.59 / 1.17 dB), costs the spectrum the same, and at model 4 too: the
+  opening's speed is what moves it. The rows refitted with pin 1 held at -0.08 V (11 parts free:
+  MEG peak and C62, DECAY, ENV MOD's, CUT OFF's and RESONANCE's dials, the VCA's saturation, Q21),
+  long-term spectrum + 0.3 x frames at the recordings' phases against the rows': Din Sync's 2.571
+  → 2.621 (spectrum 1.705), Adolf's 4.713 → 4.847 (1.753), the RE-303 2.779 → 2.937 (1.258). The
+  BA662's noise at 22 or 30 nV (fit's top) helps both pin 1 settings by the same 0.03-0.1 dB
+  (Adolf's frames 10.35 → 9.88 at 30 nV: worth its own look).
+- 2026-12-13, for the units' VCA sag (plan 23), at Din Sync's plain notes: GATE_INT rising linearly
+  over 1-5 ms, or fast then slow (a power 0.2-0.5 over 4-8 ms): 3 dB too quiet at 0.5-1 ms and still
+  1-1.6 dB loud at 3-4 ms; pin 1 0.08-0.18 V higher (Q31's base-collector junction taking pin 1's
+  current until C42 charges): deepest at the onset, -5 to -22 dB, and gone in ~1.5 ms; Q32's β 5 or
+  30 (C42 isn't emptied before the onset, so Q31 never saturates): the same sag-less shape; the
+  BA662's mirror nodes 20-200 pF with a 0.1-10 GΩ leak: only the first 0.5 ms moves. (Judged by
+  each window's RMS, which carries the waveform's shape; plan 23 has the envelope.)
+- 2026-12-13, Din Sync's C13 at its printed 1 µF (plan 20): its accents' resonant peak in line
+  (above) and its 168 scenes at the recordings' phases a little closer (frames 3.094 → 3.088 dB,
+  spectrum 1.624 → 1.619), but at the render's own phase the spectrum further (1.750 → 1.811; 1.05,
+  1.1 and 1.15 µF: 1.792, 1.767, 1.754), so the row keeps the fit's 1.197.
+- 2026-12-13, for the click a note starts with (Done, model 4): the BA662's input offset turning
+  I_ABC's rise into a step (an OTA's control feedthrough): at the data sheets' 3 mV maximum the
+  burst came up 3-8 dB but 1 ms after the onset (I_ABC takes ~1 ms to rise) and ~10 dB short, and a
+  TB-303's selected BA662A measures 30 µV; the NPN mirror's node alone (15 pF): right at CUT OFF
+  0, ~0.3 ms wide and lost at high CUT OFF; the nodes without a leak: a pattern's notes find them
+  still charged and click 4-7 dB under the units' (Adolf's, the RE-303), which click as on a single
+  note.
 - 2026-12-13, four ways to bring the units' further scenes back (docs/units.md), scored on each unit's
   own scenes: the recording's own noise floor added to ours before comparing (abscan's 70 dB floor
   already sits above it: no change); the BA662's input offset (30-250 µV, docs/model.md) as a part
@@ -493,6 +627,172 @@ Waits on data:
 
 ## Done
 
+- 2026-12-15, by ear (unreleased): **model 3 heard against the units before release: all as the
+  real ones.** Five scenes (`private/tb303/reference/scenes/release-check/`), each the real
+  recording, then that unit's UNIT row, then Factory: KT's pattern at VOLUME 10 (the accents stand
+  out as much), ACCENT 10 at RESONANCE 10 (the accents' sweep), RESONANCE 10 (the whistle's
+  strength and length), Din Sync's unit at CUT OFF 0 (the tick at each note's start) and Adolf's S1
+  with every knob at 5 (overall). Each one's changes in this release were heard as on the unit.
+  This settles the listens the VOLUME, ACCENT, RESONANCE and click entries below waited on.
+
+- 2026-12-15, tooling (unreleased, bit-exact): **voice models 3 and 4 are one, model 3.** Model 3
+  was never released, so only the next release's sound needs a number: what was model 4 (model 3
+  and the VCA's turn-on click) is model 3 now, bit-exact (build/tb303-golden-19 for it, -19-m1 and
+  -19-m2 for models 1 and 2); a session saved by an unreleased build as model 4 loads as 3. In the
+  entries below dated before this one, "model 4" is today's model 3 and "model 3" is it without the
+  click.
+
+- 2026-12-15, UX (unreleased, bit-exact): **PATT.GROUP's numerals sit in their brackets.** Reported
+  by a user (GitHub #12: "the curve lines unifying 1 and 2 are offset"). On the unit each numeral
+  is about 2 mm tall and centred in a break in its bracket line, about 0.5 mm clear each side. Ours
+  had I at 1.3 mm, 0.5 mm low, on a line with almost no break; II and III at 1.5-1.6 mm, 0.2-0.4 mm
+  under their line, touching it. Measured again from the Sims top-down photo (dark-pixel extents
+  less the blur): I 1.90 mm at y 51.72, its line broken 50.10-53.20; II and III 2.08 mm, centred on
+  the line, the line stopping at 75.35/78.45 and 100.30/103.35 (docs/panel.json, PanelData.h
+  regenerated). IV was already right.
+
+- 2026-12-15, UX (unreleased, bit-exact): **UNIT on top; short names; what each unit is.** UNIT has
+  its own case at the top of SERVICE's right column, above the scope and WHAT DIFFERS (which unit is
+  on the bench comes before what's measured on it); the cases below moved down 32 px and the
+  trimmers' panel lost the row, so the trimmers stay where they were. The rows are named Din Sync,
+  Adolf, AV (acidvoice.com's), KT and AV-RE303, and each one's line under the screen says what the
+  unit is, not what was recorded. The list's second heading reads MEASURED UNITS. The names are the
+  Unit parameter's choices: a session keeps its unit (it stores the index). The measured units are
+  listed by name (Adolf, AV, AV-RE303, Din Sync, KT; kUnitOrder, which the arrows follow too), and
+  the AV rows' lines say "AV's", not the site's name.
+
+- 2026-12-15, UX (unreleased, bit-exact): **UNIT's list drawn in the panel.** A click on the
+  unit's name opened the system's stock menu, which looked nothing like SERVICE. The list now opens
+  under the row, drawn like the rest of the right-hand side: FACTORY (Factory, v2 with the versions
+  that had it, v1) and MEASURED (the five units), a dot on the unit on the bench; up/down go
+  through it, return or a click puts one on the bench, esc or a click outside closes it. The name
+  sits in a box with a caret, the arrows are one pair. WHAT DIFFERS puts Factory's values at the
+  right of each column so they line up, and its caption names the colours (the unit's, Factory).
+  Checks: a new SERVICE self-test (open, click, keys, esc, a click outside); `--unit-list` opens it
+  for a snapshot.
+
+- 2026-12-15, UX (unreleased, bit-exact): **Factory v1 and v2 in UNIT; the hidden model number
+  gone.** A session saved by an older version kept its sound through a model number nobody could
+  see or change. Factory as each released model had it is now a row in UNIT, after Factory: v1
+  (0.2.8 and earlier, TM3 at 2.5 ms) and v2 (0.3.0-0.3.1); model 3 never shipped, so it has no row
+  and a session saved with it loads with Factory. A session saved with Factory by an older version
+  loads with its row (one from before UNIT has no
+  unit: Factory), so it sounds as it did, now visibly, and Factory is one click away. The model a
+  unit plays on comes from the unit: Factory vN on model N, every other unit on the latest, so the
+  measured units follow refits and model changes (each is the closest fit we have). A change to
+  Factory's sound adds a row for the one it replaces, once that one has been released. The scope's list shows what each Factory row
+  differs in (v1 15 items: the knobs' tracks, the laws, C13, VR4-B, R72, the BA662's limit, which
+  followed VOLUME then, no hiss, no click, no whistle loss). The unit parameter's indices stay
+  (tb303render --unitfit, scenes by name); the list shows them in kUnitOrder. Renders of models 1-4
+  through old sessions bit-exact; plugin tests check that sessions saved by models 1 and 2 load as
+  Factory v1 and v2 and one with a real unit keeps it; SERVICE's self-test steps the list in order.
+  Model 3 is now reachable only through tb303render --model 3, so the bench's model 3 check goes
+  (models 1, 2 and 4 stay).
+- 2026-12-15, UX (unreleased, bit-exact): **SERVICE lists what a unit changes.** Picking a unit
+  in UNIT moved only TM3-TM5 and VR3 on screen, and the other parts its row sets (where each
+  knob's track lies in its turn, C13, VR4-B, R72, R119/R120, VR6, C62, the MEG's peak, the
+  BA662's limit and pin 1) showed nowhere. With UNIT picked, the scope's screen (which has nothing
+  to measure for it) lists the ones that differ from Factory's, the unit's value in orange beside
+  Factory's in grey, up to 15 in three columns (the most, the RE-303's, 14); Factory keeps the
+  scope. Kept out of SERVICE as controls: no real unit turns a knob's track, and the parts were
+  fitted together, so one turned alone moves away from every recording. SERVICE's self-test
+  checks the list (Din Sync's 12, Factory none, every unit's fits).
+- 2026-12-15, accuracy, UNIT rows (unreleased, no model change): **the other units checked as
+  acidvoice.com's was** (note by note, notes at their own times, onsets aligned, plain notes after
+  an accent apart from the rest). A user's unit: no fault of that kind (plain notes with no accent
+  before them -0.04 semitone at their start, -0.2 later; those after an accent within 0.2); row
+  unchanged. The RE-303: the same check found its CUT OFF law off in the middle of the turn (its
+  ENV MOD 0 saw clips: +0.7 semitone at CUT OFF 31 %, +2.3 at 50 %, -1.6 at 80 %, within 0.2 at 0
+  and 100). CUT OFF's law alone fixed those and cost the ENV MOD clips (32 clips 1.09 -> 1.21 dB),
+  so CUT OFF's and ENV MOD's laws were refitted together, to the resonance in the six ENV MOD 0 saw
+  clips and the long-term spectrum of all 16 saw clips: TM3 2.53 ms (FULL CUT OFF reads 2.63 kHz),
+  CUT OFF's track 13-93 % of the turn (12-96), ENV MOD's 23-86 % (17-89) with its own law at 24 %
+  of the track at mid. The six within 0.5 semitone; all 32 clips 1.09 -> 0.81 dB, frames 7.07 ->
+  6.95, 15 closer and 8 further (the worst, 16 saw: 0.41 -> 0.92). Model 3's VCA limit (1.09 V) was
+  fitted on Din Sync's notes and checked on a user's pattern, both on the grid, so the rounding
+  never reached it; acidvoice.com's own limit (0.61 V, fitted with its notes 9 ms early) holds with
+  them aligned: its accents' RMS over the plain notes within 0.2 dB on all three clips, any other
+  value further on at least one. Lesson: a resonant peak's height over the median harmonic reads
+  the recording's floor wherever most harmonics lie under it (a low CUT OFF), which made full
+  RESONANCE look 2-5 dB too proud on two units; against the passband (the first two harmonics) it
+  isn't.
+- 2026-12-14, accuracy, UNIT row (unreleased, no model change): **acidvoice.com's accent sweep**
+  (docs/units.md). Its CUT OFF 100 clip sounded wrong against the row, too high and not as wet: the
+  accent sweeps topped out at ~6 kHz where the clip's reach ~7.2 (3 semitones) and rang 7-10 dB less
+  proud, from C13 at 1.49 uF and RESONANCE's stop at 97.75 %, fitted to the long-term spectrum.
+  Refitted to the resonance's frequency and prominence through each note of the CUT OFF 60 and 100
+  clips: C13 1.09 uF, VR4-B 44.3k, R72 90.3k, the MEG's peak 9.64 V, the stop at 98.55 %, FULL CUT
+  OFF 2.86 kHz, the clips' DECAY 8.7 (unstated; from the plain notes' slide), TM3 2.91 ms (0.12
+  semitone under the fit's: by ear the first notes still sat a hair high). The first notes within
+  ~0.1 semitone, those an accent lifts 0.15-0.3 under, accents within ~0.5 from 20 ms on; long-term
+  spectrum 2.77 → 2.62. Left: the plain notes
+  at CUT OFF 60 ring 3-5 dB prouder than the clip's. It took four passes, each wrong in a way the ear
+  found: the scan rounded the clip's notes to the 32nd grid (9 ms early), so the fit read our notes
+  later into their sweep, which looked like a 2.4-semitone accent onset no part in spec could close;
+  frames compared without aligning onsets (ours 3-7 ms later) misread the prominence by 2 dB; DECAY
+  was a guess (6.5) and made the plain notes slide too steeply; and one median over all plain notes
+  let the base sit 0.3 semitones high to make up for the notes an accent's sweep still lifts, which
+  ours let go of too soon. Lessons: the long-term spectrum barely sees an accent sweep's top or how
+  proud it rings; measure the resonance's track at the notes' own times, onsets aligned, and keep
+  notes riding an accent's sweep apart from the rest; when a fit leaves a gap no part in spec
+  closes, check the measurement first.
+- 2026-12-14, accuracy, UNIT row (unreleased, no model change): **acidvoice.com's octave and
+  tuning measured** (docs/units.md). Its clips play A#1 to A#2 as 1225 cents in all three, an
+  octave 25 cents wide; the row kept the factory's TM5, so its A#1 played 22 cents sharp and
+  its A#2 4 cents flat. TM5 2.032 and TM4 -2.5 cents put both within 1.5 cents. A
+  scene check found what hid it: unitscan and the A/B pitch-matching tune by the median note, which
+  takes a wrong octave as a small offset. At the same time the A/B unit sets were tuned per version
+  (`units/tools/tune_unit_scenes.py`, called by `make_unit_scenes.py`): Din Sync's versions had
+  played ~6 cents flat and Adolf's row ~4 cents flat, because the scene's TUNING and the row's TM4
+  both carried his tuning. Adolf's S1 scenes now play his steps 9 and 14 as rests, as his takes
+  have them, not the page's ties. Models 1-4 bit-exact at Factory.
+- 2026-12-14, accuracy, UNIT row (unreleased, no model change): **Adolf's TM3 and CUT OFF's law
+  from his resonant peaks** (docs/units.md). Fitted to the long-term spectrum, his row's trims
+  (2.72 ms, full CUT OFF 1.57 kHz) put the resonant peak 2-2.5 semitones over his at CUT OFF 8-10
+  (L6, L7: +245 / +208 cents); his measured ones (2.80 ms, 1.42 kHz; `owner.py ring`) with the
+  rest refitted around them (`rowrefit.py`: MEG peak 9.87 → 10.12 V, DECAY's pot 800k → 899k,
+  ACCENT's track from 0.75 % to 0, CUT OFF's track end 97 % → the full turn) bring it to +52 /
+  +86, CUT OFF 0-5 within ±15 cents, heights within ~1 dB. Long-term spectrum 1.64 → 1.67 dB
+  (frames 4.48 → 4.54), 28 of 34 scenes closer than Factory; the clean L1-L2 0.89 → 0.35, A5-A6
+  at 120 BPM ~0.3 further. Blind (Astra, L7-120, L6-40, L1-120, A5-120) the two rows can't be told
+  apart (ABX 7-10 of 16); by measurement the new one rings at the real pitch. The plugin's loop
+  (unit-adolf, remade with the row's new trims): L7 +211 → +90 cents. Models 1-4 bit-exact at
+  Factory; plugin tests pass. The old row's loops are kept in
+  `private/tb303/reference/unit-adolf-before-2026-12-14/`.
+- 2026-12-14, reference data, no sound change: **Adolf's scenes hold each note as long as his unit
+  does** (Reference data above; Waits on data, "Why Adolf's gates run long"). Each take's offset
+  comes from its own notes where they measure tightly, else the median for its held length; S1's
+  one-step notes sit beside slides and take the 2-step figure. After the change the takes' ends
+  come within ±3 ms of the real ones (the installed plugin's loop: -5 ms median, from +38).
+  Against his recordings his row's frames go from 10.3 to 4.5 dB, Factory's from 11.4 to 6.7, and
+  the long-term spectrum stays put (1.59 → 1.64, Factory 3.82 → 3.78). Refitting the row on the
+  corrected scenes (`rowrefit.py`: MEG peak and C62, DECAY, the dials, the VCA's saturation, the
+  accent current) moved three dials by 0.015 or less for 0.018 dB, so the row was not leaning on
+  the short notes and stays. A blind check found the cause: with ours tuned to each recording
+  and at its notes' phases, the versions under test sounded alike in every scene, and the real
+  unit still apart. Lesson: tune ours to the recording before any A/B, or the pitch is all that
+  is heard.
+- 2026-12-13, accuracy, voice model 4: **the VCA's turn-on click** (plan 23, the click at the onset).
+  Every unit's plain notes open with a ~0.2 ms burst at 5-16 kHz, at every CUT OFF; model 3 had
+  none. The BA662's mirrors now turn on as the chip's do: a node on the lateral-PNP Wilson mirrors
+  (20 pF) and one on the NPN mirror (7 pF), each passing I_S(e^{V/2V_T} - 1), with a 1 GΩ leak
+  (docs/model.md, "The VCA's turn-on click"); Whittle's ECO-07 places the click in the chip, and
+  SPICE's transistor-level BA662 makes it at the same moment, about a tenth the size. The burst
+  against the note's whole band (`private/tb303/reference/units/tools/clickscan.py`), real / model 3
+  / model 4: Din Sync's CUT OFF 0 -41.6 / -55.8 / -40.7 dB, 50 % -44.2 / -54.4 / -42.4, 75-100 %
+  -38.9 / -57.0 / -40.2; Adolf's -44.8 / -55.9 / -42.6 at 0, -46.3 / -53.1 / -46.5 at 75-100 %; the
+  RE-303's -43.1 / -53.1 / -42.5 at 0, -40.4 / -49.0 / -43.5 at 75-100 %. Onset timing and attack
+  unchanged. Each unit's scenes at the recordings' phases (unitscan, long-term / frame by frame dB,
+  model 3 → 4): Din Sync's 168 2.220 → 2.201 / 3.241 → 3.196, Adolf's 34 2.511 → 2.463 / 10.359 →
+  10.328, a user's 23 1.586 → 1.558 / 2.688 → 2.481, the RE-303's 32 4.393 → 4.318 / 7.022 → 6.856.
+  The A/B scan through the plugin: no scene further, none with a worse band or a new anomaly;
+  frame by frame Din Sync's 168 6.07 → 6.04, a user's 23 4.78 → 4.59, the RE-303's 9 8.10 → 8.00.
+  CPU: `midi` +3.6 % (6.84 → 7.10 % of a core at 48 kHz). Factory and every unit change; models 1-3
+  bit-exact (golden-2, -14, -17), golden-18 is model 4's; corners 0 unconverged (the new solver
+  at most 7 iterations), plugintest, the host test and auval pass. A/B: the click scenes (Din Sync's
+  CUT OFF 0 and 25 %, saw and square; Adolf's A3; the RE-303's) against model 3 as recorded. Lesson:
+  a click a part makes at a note's start is a charge, so a band's energy over the burst, not its
+  peak, is what to size it by.
 - 2026-12-13, tooling and accuracy, **each note at its recording's VCO phase.** `tb303render` takes a
   note's `phase` (where the free-running VCO's cycle stands shortly before it, through
   `Voice::setVcoPhase`, a tools-only hook) and `shift` (ms); `phases.py` (private/tb303/reference/

@@ -157,11 +157,13 @@ juce::Point<float> cvJackMm()
 
 // ------------------------------------------------------------------ the right-hand side (view px)
 constexpr float kIx = 892, kIw = 1188 - 892;
-const juce::Rectangle<float> kScopeCase(kIx, 8, kIw, 170), kScopeScreen(kIx + 12, 32, kIw - 24, 104);
-const juce::Rectangle<float> kCounterCase(kIx, 186, 144, 56), kMeterCase(kIx + kIw - 144, 186, 144, 56);
-const juce::Rectangle<float> kTrimPanel(kIx, 250, kIw, 314);
-// UNIT at the top, its row; then TRIMMERS' heading and their rows.
-constexpr float kUnitRowY = 254, kUnitRowH = 24, kTrimHeadY = kUnitRowY + kUnitRowH + 2, kTrimRowsY = kTrimHeadY + 24;
+// UNIT at the top, in its own case: which unit is on the bench comes before what's measured on it.
+const juce::Rectangle<float> kUnitCase(kIx, 8, kIw, 26);
+const juce::Rectangle<float> kScopeCase(kIx, 40, kIw, 170), kScopeScreen(kIx + 12, 64, kIw - 24, 104);
+const juce::Rectangle<float> kCounterCase(kIx, 216, 144, 56), kMeterCase(kIx + kIw - 144, 216, 144, 56);
+const juce::Rectangle<float> kTrimPanel(kIx, 278, kIw, 286);
+// TRIMMERS' heading and their rows.
+constexpr float kTrimHeadY = 280, kTrimRowsY = kTrimHeadY + 24;
 constexpr float kRowH = 34;
 // PARTS, under the trimmers: a rule, its heading, then the part's row.
 constexpr float kPartsRuleY = kTrimRowsY + 6 * kRowH + 2, kPartRowY = kPartsRuleY + 20;
@@ -730,34 +732,56 @@ juce::Rectangle<float> HardwareView::trimTrack(int i) const
 	const auto r = trimRow(i);
 	return {r.getX() + 30, r.getY() + 23, r.getWidth() - 50, 4};
 }
-juce::Rectangle<float> HardwareView::unitRow() const { return {kIx + 4, kUnitRowY, kIw - 8, kUnitRowH}; }
+juce::Rectangle<float> HardwareView::unitRow() const { return kUnitCase; }
 juce::Rectangle<float> HardwareView::unitArrow(int dir) const
 {
 	const auto r = unitRow();
-	return {r.getRight() - (dir > 0 ? 26.0f : 50.0f), r.getY() + 2, 22, r.getHeight() - 4};
+	return {r.getRight() - (dir > 0 ? 27.0f : 50.0f), r.getY() + 3, 23, r.getHeight() - 6};
+}
+
+// The list: Factory's rows under one heading, the measured units under another.
+namespace {
+constexpr float kMenuPad = 4, kMenuHeadH = 19, kMenuItemH = 23, kMenuGap = 5;
+int firstMeasured()
+{
+	int i = 0;
+	while (i < tb303::kUnitCount && tb303::kUnitOrder[i] != tb303::Unit::FactoryV1)
+		++i;
+	return i + 1;
+}
+} // namespace
+
+juce::Rectangle<float> HardwareView::unitMenuArea() const
+{
+	const auto r = unitRow();
+	const float h = 2 * kMenuPad + 2 * kMenuHeadH + kMenuGap + float(tb303::kUnitCount) * kMenuItemH;
+	return {r.getX(), r.getBottom() + 3, r.getWidth(), h};
+}
+
+juce::Rectangle<float> HardwareView::unitMenuItem(int place) const
+{
+	const auto a = unitMenuArea();
+	const float y = a.getY() + kMenuPad + kMenuHeadH + float(place) * kMenuItemH + (place >= firstMeasured() ? kMenuGap + kMenuHeadH : 0.0f);
+	return {a.getX() + 4, y, a.getWidth() - 8, kMenuItemH};
 }
 
 void HardwareView::stepUnit(int dir)
 {
 	const int n = tb303::kUnitCount;
-	m_proc.chooseUnit(tb303::Unit((int(m_proc.unit()) + dir + n) % n));
+	int at = 0; // where the unit is in the list
+	while (at < n - 1 && tb303::kUnitOrder[at] != m_proc.unit())
+		++at;
+	m_proc.chooseUnit(tb303::kUnitOrder[(at + dir + n) % n]);
 	repaint();
 }
 
-void HardwareView::showUnitMenu()
+void HardwareView::showUnitMenu(bool open)
 {
-	juce::PopupMenu menu;
-	for (int u = 0; u < tb303::kUnitCount; ++u)
-		menu.addItem(u + 1, tb303::unitDef(tb303::Unit(u)).name, true, int(m_proc.unit()) == u);
-	juce::Component::SafePointer<HardwareView> self(this);
-	menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withTargetScreenArea(
-	                       localAreaToGlobal(unitRow().toNearestInt())),
-	                   [self](int r) {
-		                   if (self != nullptr && r > 0) {
-			                   self->m_proc.chooseUnit(tb303::Unit(r - 1));
-			                   self->repaint();
-		                   }
-	                   });
+	m_unitMenu = open;
+	m_unitMenuHot = 0; // on the unit that's on the bench
+	while (m_unitMenuHot < tb303::kUnitCount - 1 && tb303::kUnitOrder[m_unitMenuHot] != m_proc.unit())
+		++m_unitMenuHot;
+	repaint();
 }
 
 const char *HardwareView::pickId(int i) { return i == kPart ? "fullcutoff" : TB303Processor::kTrimIds[i]; }
@@ -767,6 +791,7 @@ void HardwareView::setService(bool on)
 	if (m_service != on)
 		releaseAllKeys();
 	m_service = on;
+	m_unitMenu = false;
 	m_proc.params().state.setProperty("service", on, nullptr);
 	m_proc.setScopeOn(on);
 	m_traces.clear();
@@ -778,6 +803,8 @@ void HardwareView::setService(bool on)
 void HardwareView::setServiceTrim(int trim)
 {
 	m_trim = juce::jlimit(0, kUnit, trim);
+	if (m_trim != kUnit)
+		m_unitMenu = false;
 	m_traces.clear();
 	m_scopeReading.clear();
 	m_proc.params().state.setProperty("serviceTrim", m_trim, nullptr);
@@ -845,6 +872,13 @@ juce::String HardwareView::trimmerText(int i) const
 
 HardwareView::Hit HardwareView::hitTestService(juce::Point<float> p) const
 {
+	if (m_unitMenu) {
+		for (int i = 0; i < tb303::kUnitCount; ++i)
+			if (unitMenuItem(i).contains(p))
+				return {HitKind::UnitItem, i};
+		if (unitMenuArea().contains(p))
+			return {HitKind::UnitList, 0};
+	}
 	for (int d : {-1, 1})
 		if (unitArrow(d).contains(p))
 			return {HitKind::UnitStep, d};
@@ -1347,7 +1381,7 @@ void HardwareView::renderServiceStatic(juce::Graphics &g)
 	}
 
 	// The instruments' cases and the trimmers' panel.
-	for (const auto &r : {kScopeCase, kCounterCase, kMeterCase}) {
+	for (const auto &r : {kUnitCase, kScopeCase, kCounterCase, kMeterCase}) {
 		juce::Path p;
 		p.addRoundedRectangle(r, 8);
 		juce::DropShadow(juce::Colours::black.withAlpha(0.55f), 10, {0, 3}).drawForPath(g, p);
@@ -1371,8 +1405,6 @@ void HardwareView::renderServiceStatic(juce::Graphics &g)
 		g.setColour(juce::Colour(0xff6f7884));
 		g.setFont(fonts::mono(10.0f));
 		g.drawText(juce::String::fromUTF8("green: in spec  \xc2\xb7  tick: factory"), trimHead, juce::Justification::centredRight);
-		g.setColour(juce::Colour(0xff2a2f37));
-		g.fillRect(juce::Rectangle<float>(kTrimPanel.getX() + 12, kTrimHeadY - 1, kTrimPanel.getWidth() - 24, 1));
 		// PARTS: where units differ, the part's printed value ticked.
 		g.setColour(juce::Colour(0xff2a2f37));
 		g.fillRect(juce::Rectangle<float>(kTrimPanel.getX() + 12, kPartsRuleY, kTrimPanel.getWidth() - 24, 1));
@@ -1915,49 +1947,215 @@ void HardwareView::drawTrimmerList(juce::Graphics &g)
 	}
 }
 
-// UNIT: which TB-303 is on the bench. Its name lists them all, the arrows step through them.
+// UNIT: which TB-303 is on the bench. Its name, in a box like a list's, opens the list; the arrows step through it.
 void HardwareView::drawUnitRow(juce::Graphics &g)
 {
 	const auto row = unitRow();
 	const bool picked = m_trim == kUnit;
 	const bool hover = m_hover.kind == HitKind::UnitRow || m_hover.kind == HitKind::UnitStep;
-	g.setColour(picked ? juce::Colour(0xff2b2620) : hover ? juce::Colour(0xff262a31) : juce::Colour(0xff21252b));
-	g.fillRoundedRectangle(row, 5);
+	if (picked || hover) { // the case itself is drawn with the instruments'
+		g.setColour(juce::Colour(picked ? 0xff2b2620 : 0xff2e3238));
+		g.fillRoundedRectangle(row, 8);
+	}
 	if (picked) {
 		g.setColour(kOrange.withAlpha(0.7f));
-		g.drawRoundedRectangle(row.reduced(0.5f), 5, 1);
+		g.drawRoundedRectangle(row.reduced(0.5f), 8, 1);
 		g.setColour(kOrange);
-		g.fillRoundedRectangle(row.withWidth(3).reduced(0, 5), 1.5f);
+		g.fillRoundedRectangle(row.withWidth(3).reduced(0, 6), 1.5f);
 	}
 	g.setFont(fonts::mono(11.0f, fonts::Weight::SemiBold));
 	g.setColour(juce::Colour(0xffc9cfd8));
-	g.drawText("UNIT", row.withTrimmedLeft(10).withWidth(44), juce::Justification::centredLeft);
+	g.drawText("UNIT", row.withTrimmedLeft(12).withWidth(44), juce::Justification::centredLeft);
+
+	// The name's box, a caret at its right end (up while the list is open).
+	const auto box = juce::Rectangle<float>(row.getX() + 58, row.getY() + 3, unitArrow(-1).getX() - row.getX() - 64, row.getHeight() - 6);
+	const bool boxHot = m_hover.kind == HitKind::UnitRow;
+	g.setColour(juce::Colour(boxHot || m_unitMenu ? 0xff1a1e23 : 0xff16191d));
+	g.fillRoundedRectangle(box, 3);
+	g.setColour(m_unitMenu ? kOrange.withAlpha(0.85f) : juce::Colour(boxHot ? 0xff505965 : 0xff363c46));
+	g.drawRoundedRectangle(box.reduced(0.5f), 3, 1);
 	const auto u = m_proc.unit();
-	const juce::String name = tb303::unitDef(u).name;
-	const auto nameArea = juce::Rectangle<float>(row.getX() + 60, row.getY(), unitArrow(-1).getX() - row.getX() - 66, row.getHeight());
 	g.setFont(fonts::mono(11.5f, fonts::Weight::SemiBold));
 	g.setColour(u == tb303::Unit::Factory ? juce::Colour(0xffeef1f5) : kOrange.brighter(0.3f));
-	g.drawText(name, nameArea, juce::Justification::centredLeft);
-	// A small caret after the name: it opens the list.
-	const float nameW = juce::GlyphArrangement::getStringWidth(g.getCurrentFont(), name);
-	const float cx = juce::jmin(nameArea.getX() + nameW + 10, nameArea.getRight() - 4), cy = row.getCentreY();
-	juce::Path caret;
-	caret.addTriangle(cx - 3.5f, cy - 2, cx + 3.5f, cy - 2, cx, cy + 2.5f);
-	g.setColour(juce::Colour(m_hover.kind == HitKind::UnitRow ? 0xffeef1f5 : 0xff8f98a5));
-	g.fillPath(caret);
+	g.drawText(tb303::unitDef(u).name, box.withTrimmedLeft(9).withTrimmedRight(24), juce::Justification::centredLeft, true);
+	{
+		const float cx = box.getRight() - 12, cy = box.getCentreY(), d = m_unitMenu ? -1.0f : 1.0f;
+		juce::Path caret;
+		caret.startNewSubPath(cx - 4, cy - 2 * d);
+		caret.lineTo(cx, cy + 2 * d);
+		caret.lineTo(cx + 4, cy - 2 * d);
+		g.setColour(m_unitMenu ? kOrange : juce::Colour(boxHot ? 0xffeef1f5 : 0xff8f98a5));
+		g.strokePath(caret, juce::PathStrokeType(1.6f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+	}
+
+	// The arrows, one pair: the one before, the next.
+	const auto pair = unitArrow(-1).getUnion(unitArrow(1));
+	g.setColour(juce::Colour(0xff2a2f37));
+	g.fillRoundedRectangle(pair, 3);
 	for (int d : {-1, 1}) {
 		const auto a = unitArrow(d);
 		const bool hot = m_hover.kind == HitKind::UnitStep && m_hover.index == d;
-		g.setColour(hot ? juce::Colour(0xff353b45) : juce::Colour(0xff2a2f37));
-		g.fillRoundedRectangle(a, 3);
-		juce::Path arrow;
+		if (hot) {
+			juce::Path half;
+			half.addRoundedRectangle(a.getX(), a.getY(), a.getWidth(), a.getHeight(), 3, 3, d < 0, d > 0, d < 0, d > 0);
+			g.setColour(juce::Colour(0xff3a414b));
+			g.fillPath(half);
+		}
 		const auto c = a.getCentre();
-		if (d < 0)
-			arrow.addTriangle(c.x + 3, c.y - 4.5f, c.x + 3, c.y + 4.5f, c.x - 3.5f, c.y);
-		else
-			arrow.addTriangle(c.x - 3, c.y - 4.5f, c.x - 3, c.y + 4.5f, c.x + 3.5f, c.y);
+		juce::Path chevron;
+		chevron.startNewSubPath(c.x + 1.5f * float(-d), c.y - 4);
+		chevron.lineTo(c.x - 2.5f * float(-d), c.y);
+		chevron.lineTo(c.x + 1.5f * float(-d), c.y + 4);
 		g.setColour(hot || picked ? kOrange : juce::Colour(0xffc9cfd8));
-		g.fillPath(arrow);
+		g.strokePath(chevron, juce::PathStrokeType(1.8f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+	}
+	g.setColour(juce::Colour(0xff1b1f24));
+	g.fillRect(juce::Rectangle<float>(unitArrow(1).getX() - 0.5f, pair.getY() + 3, 1, pair.getHeight() - 6));
+}
+
+// The list of units, open under the UNIT row: Factory as this version and the released ones had it, then
+// the units measured from recordings. The one on the bench has the dot; the arrow keys or the mouse light one.
+void HardwareView::drawUnitMenu(juce::Graphics &g)
+{
+	if (!m_unitMenu)
+		return;
+	const auto area = unitMenuArea();
+	juce::Path box;
+	box.addRoundedRectangle(area, 6);
+	juce::DropShadow(juce::Colours::black.withAlpha(0.6f), 16, {0, 6}).drawForPath(g, box);
+	g.setColour(juce::Colour(0xff1b1e23));
+	g.fillPath(box);
+	g.setColour(juce::Colour(0xff3d444e));
+	g.strokePath(box, juce::PathStrokeType(1));
+	const int split = firstMeasured();
+	auto heading = [&](int place, const char *text, const char *right) {
+		const auto r = unitMenuItem(place).withY(unitMenuItem(place).getY() - kMenuHeadH).withHeight(kMenuHeadH).reduced(8, 0);
+		g.setFont(fonts::mono(9.5f, fonts::Weight::SemiBold));
+		g.setColour(juce::Colour(0xff737b87));
+		g.drawText(text, r, juce::Justification::centredLeft);
+		g.setFont(fonts::mono(9.0f));
+		g.setColour(juce::Colour(0xff5d6570));
+		g.drawText(right, r, juce::Justification::centredRight);
+	};
+	heading(0, "FACTORY", "");
+	g.setColour(juce::Colour(0xff2c3139));
+	g.fillRect(juce::Rectangle<float>(area.getX() + 12, unitMenuItem(split).getY() - kMenuHeadH - kMenuGap / 2 - 0.5f, area.getWidth() - 24, 1));
+	heading(split, "MEASURED UNITS", "");
+	for (int i = 0; i < tb303::kUnitCount; ++i) {
+		const auto r = unitMenuItem(i);
+		const auto u = tb303::kUnitOrder[i];
+		const bool on = m_proc.unit() == u, hot = m_unitMenuHot == i;
+		if (hot) {
+			g.setColour(juce::Colour(0xff2b2620));
+			g.fillRoundedRectangle(r, 4);
+			g.setColour(kOrange);
+			g.fillRoundedRectangle(r.withWidth(3).reduced(0, 5), 1.5f);
+		}
+		if (on) {
+			g.setColour(kOrange);
+			g.fillEllipse(r.getX() + 10, r.getCentreY() - 3, 6, 6);
+		}
+		g.setFont(fonts::mono(11.5f, on ? fonts::Weight::SemiBold : fonts::Weight::Medium));
+		g.setColour(on ? kOrange.brighter(0.3f) : hot ? juce::Colour(0xffeef1f5) : juce::Colour(0xffc2c8d1));
+		g.drawText(tb303::unitDef(u).name, r.withTrimmedLeft(24).withTrimmedRight(8), juce::Justification::centredLeft, true);
+		// Factory's older rows: the versions that had them
+		const char *had = u == tb303::Unit::FactoryV2 ? "0.3.0, 0.3.1" : u == tb303::Unit::FactoryV1 ? "0.2.8 and earlier" : "";
+		g.setFont(fonts::mono(9.5f));
+		g.setColour(juce::Colour(0xff6f7884));
+		g.drawText(had, r.withTrimmedRight(10), juce::Justification::centredRight);
+	}
+}
+
+// UNIT: the parts a unit has off Factory's, as the scope's screen lists them while UNIT is picked. The
+// trimmers and VR3 show on their own rows; here is the rest of what applyUnitParts sets: where each
+// knob's track lies in its turn, and the part values. A part shows where it differs as written.
+std::vector<HardwareView::UnitPart> HardwareView::unitParts(tb303::Unit u)
+{
+	std::vector<UnitPart> out;
+	const tb303::Calibration f = tb303::unitCalibration(tb303::kLatestModel);
+	tb303::Calibration c = tb303::unitCalibration(tb303::unitModel(u));
+	tb303::applyUnitParts(u, tb303::unitModel(u), c);
+	// Three significant figures, no trailing zeros: 44.3, 866, 1.09, 1.2.
+	auto sig = [](double v) {
+		const double a = std::abs(v);
+		if (a >= 100)
+			return juce::String(juce::roundToInt(v));
+		juce::String s(v, a >= 10 ? 1 : 2);
+		if (s.containsChar('.'))
+			s = s.trimCharactersAtEnd("0").trimCharactersAtEnd(".");
+		return s;
+	};
+	auto add = [&](const char *name, const juce::String &mine, const juce::String &factory) {
+		if (mine != factory)
+			out.push_back({name, mine, factory});
+	};
+	auto pct = [](double v) { return juce::String(juce::roundToInt(100 * v)); };
+	auto track = [&](const char *name, double lo, double hi, double flo, double fhi) {
+		add(name, pct(lo) + "-" + pct(hi) + " %", pct(flo) + "-" + pct(fhi) + " %");
+	};
+	const juce::String minus = juce::String::fromUTF8("\xe2\x88\x92"), uF = juce::String::fromUTF8(" \xc2\xb5" "F");
+	auto mv = [&](double v) { const int m = juce::roundToInt(1e3 * v); return (m < 0 ? minus : juce::String()) + juce::String(std::abs(m)) + " mV"; };
+	track("CUT OFF", c.cutoffDialLow, c.cutoffDialHigh, f.cutoffDialLow, f.cutoffDialHigh);
+	track("RESONANCE", c.resDialLow, c.resDialHigh, f.resDialLow, f.resDialHigh);
+	add("RESONANCE stop", sig(100 * c.resTrackMax) + " %", sig(100 * f.resTrackMax) + " %");
+	track("ENV MOD", c.envModDialLow, c.envModDialHigh, f.envModDialLow, f.envModDialHigh);
+	// ENV MOD's law: its share of the track at mid rotation (its own, else CUT OFF's A law's)
+	auto envMid = [](const tb303::Calibration &k) { return k.envModTaperMid > 0 ? k.envModTaperMid : k.taperAMid; };
+	add("ENV MOD law", pct(envMid(c)) + " %", pct(envMid(f)) + " %");
+	track("DECAY", c.decayDialLow, c.decayDialHigh, f.decayDialLow, f.decayDialHigh);
+	add("DECAY law", pct(c.decayTaperMid) + " %", pct(f.decayTaperMid) + " %");
+	track("ACCENT", c.accentDialLow, c.accentDialHigh, f.accentDialLow, f.accentDialHigh);
+	add("VR6 DECAY", sig(c.decayPotOhms / 1e3) + "k", sig(f.decayPotOhms / 1e3) + "k");
+	add("C62", sig(c.megCapUF) + uF, sig(f.megCapUF) + uF);
+	add("MEG peak", sig(c.megPeakV) + " V", sig(f.megPeakV) + " V");
+	add("C13", sig(c.c13UF) + uF, sig(f.c13UF) + uF);
+	add("VR4-B", sig(c.vr4bOhms / 1e3) + "k", sig(f.vr4bOhms / 1e3) + "k");
+	add("R72", sig(c.r72Ohms / 1e3) + "k", sig(f.r72Ohms / 1e3) + "k");
+	add("R119", sig(c.r119Ohms / 1e3) + "k", sig(f.r119Ohms / 1e3) + "k");
+	add("R120", sig(c.r120Ohms / 1e3) + "k", sig(f.r120Ohms / 1e3) + "k");
+	// Where the BA662's output flattens the loud accents: models 1 and 2 had it follow VOLUME's load
+	// (vcaSwing of 5.4 V up to VOLUME 7, of 4.7 V at 10).
+	auto limit = [&](const tb303::Calibration &k) {
+		return k.vcaSatV > 0 ? sig(k.vcaSatV) + " V" : sig(k.vcaSwing * 4.7) + "-" + sig(k.vcaSwing * 5.4) + " V";
+	};
+	add("BA662 limit", limit(c), limit(f));
+	add("BA662 pin 1", mv(c.pin1ShiftV), mv(f.pin1ShiftV));
+	// The rest of what an older model had otherwise.
+	add("BA662 hiss", c.vcaNoiseNv > 0 ? sig(c.vcaNoiseNv) + " nV" : "none", f.vcaNoiseNv > 0 ? sig(f.vcaNoiseNv) + " nV" : "none");
+	add("Note-start click", c.vcaNpnNodePf > 0 ? "on" : "none", f.vcaNpnNodePf > 0 ? "on" : "none");
+	add("Whistle loss", c.resLossI > 0 ? "on" : "none", f.resLossI > 0 ? "on" : "none");
+	return out;
+}
+
+void HardwareView::drawUnitParts(juce::Graphics &g, juce::Rectangle<float> sc, const std::vector<UnitPart> &parts)
+{
+	g.setColour(juce::Colour(0xff111418));
+	g.fillRoundedRectangle(sc, 4);
+	g.setColour(juce::Colour(0xff2a2f37));
+	g.drawRoundedRectangle(sc, 4, 1);
+	// Three columns of five, top to bottom: each part's name, then the unit's value at the left and
+	// Factory's at the right, so Factory's line up down the column.
+	constexpr int kRows = 5;
+	const int cols = juce::jmin(3, int(parts.size() + kRows - 1) / kRows);
+	const float cw = (sc.getWidth() - 12) / 3, rh = (sc.getHeight() - 8) / kRows;
+	const auto mono = fonts::mono(10.0f, fonts::Weight::Medium), small = fonts::mono(9.0f);
+	g.setColour(juce::Colour(0xff22272e));
+	for (int c = 1; c < cols; ++c)
+		g.fillRect(juce::Rectangle<float>(sc.getX() + 6 + float(c) * cw - 4, sc.getY() + 7, 1, sc.getHeight() - 14));
+	for (size_t i = 0; i < parts.size() && i < 3 * kRows; ++i) {
+		const float x = sc.getX() + 8 + float(i / kRows) * cw, y = sc.getY() + 4 + float(i % kRows) * rh, w = cw - 12;
+		g.setFont(sans(9.5f));
+		g.setColour(juce::Colour(0xff8f98a5));
+		g.drawText(parts[i].name, juce::Rectangle<float>(x, y, w, 9.5f), juce::Justification::centredLeft);
+		g.setFont(mono);
+		g.setColour(kOrange);
+		g.drawText(parts[i].value, juce::Rectangle<float>(x, y + 9, w, 10), juce::Justification::centredLeft);
+		const float vw = juce::GlyphArrangement::getStringWidth(mono, parts[i].value);
+		g.setFont(small);
+		g.setColour(juce::Colour(0xff6f7884));
+		// Where both don't fit on the value's line, Factory's goes at the end of the name's
+		const bool fits = vw + 6 + juce::GlyphArrangement::getStringWidth(small, parts[i].factory) <= w;
+		g.drawText(parts[i].factory, juce::Rectangle<float>(x, fits ? y + 9 : y, w, fits ? 10.0f : 9.5f), juce::Justification::centredRight);
 	}
 }
 
@@ -1977,8 +2175,25 @@ void HardwareView::drawInstruments(juce::Graphics &g)
 	};
 	const juce::String perDiv = st.msPerDiv < 1 ? juce::String(st.msPerDiv, 1) : juce::String(int(st.msPerDiv));
 	const juce::String where = std::strcmp(st.probe, "S1") == 0 ? juce::String("VCO at S1") : juce::String(st.probe);
-	caption(kScopeCase, kProbe, "SCOPE  on " + where, perDiv + " ms/div");
-	drawScope(g, kScopeScreen);
+	// UNIT picked: the screen lists the unit's parts against Factory's (the scope has nothing to show for it).
+	const auto parts = m_trim == kUnit ? unitParts(m_proc.unit()) : std::vector<UnitPart>();
+	if (!parts.empty()) {
+		caption(kScopeCase, kOrange, "WHAT DIFFERS", "");
+		{ // the legend: the unit's colour, then Factory's
+			const juce::Rectangle<float> r(kScopeCase.getX() + 25, kScopeCase.getY() + 6, kScopeCase.getWidth() - 37, 14);
+			const auto f = fonts::mono(10.0f);
+			const juce::String them = juce::String::fromUTF8("  \xc2\xb7  Factory");
+			g.setFont(f);
+			g.setColour(juce::Colour(0xff6f7884));
+			g.drawText(them, r, juce::Justification::centredRight);
+			g.setColour(kOrange);
+			g.drawText(tb303::unitDef(m_proc.unit()).name, r.withTrimmedRight(juce::GlyphArrangement::getStringWidth(f, them)), juce::Justification::centredRight);
+		}
+		drawUnitParts(g, kScopeScreen, parts);
+	} else {
+		caption(kScopeCase, kProbe, "SCOPE  on " + where, perDiv + " ms/div");
+		drawScope(g, kScopeScreen);
+	}
 	g.setFont(sans(10.5f));
 	g.setColour(juce::Colour(0xffaab2bd));
 	if (m_trim == kUnit) // the unit: what it is and what was recorded
@@ -2009,6 +2224,7 @@ void HardwareView::drawInstruments(juce::Graphics &g)
 	readout(kMeterCase, juce::Colour(0xffb7c0a2), juce::Colour(0xff1d2218), juce::String(pr.cvVolts * m_snap.cvRef, 3), "V");
 	drawUnitRow(g);
 	drawTrimmerList(g);
+	drawUnitMenu(g);
 }
 
 void HardwareView::paintService(juce::Graphics &g)
@@ -2131,7 +2347,7 @@ juce::StringArray HardwareView::serviceSelfTest()
 		setServiceTrim(3);
 	}
 
-	// UNIT: up from TM1 picks it, its right arrow puts the next unit on the bench with its trims, left
+	// UNIT: up from TM1 picks it (round to the top), its right arrow puts the next unit on the bench with its trims, left
 	// goes back to Factory and the factory's trims; the dot on SERVICE follows it.
 	{
 		m_proc.chooseUnit(tb303::Unit::Factory); // not what the standalone app's saved state left
@@ -2141,12 +2357,49 @@ juce::StringArray HardwareView::serviceSelfTest()
 		const bool byKey = m_trim == kUnit;
 		setServiceTrim(3);
 		click(unitArrow(1).getCentre());
-		const auto want = TB303Processor::unitTrims(tb303::Unit(1), m_proc.modelVersion());
-		const bool next = m_trim == kUnit && m_proc.unit() == tb303::Unit(1) && approx(value("tm3"), float(want[0]), 1e-3f) && offFactory();
+		const auto want = TB303Processor::unitTrims(tb303::kUnitOrder[1]);
+		const bool next = m_trim == kUnit && m_proc.unit() == tb303::kUnitOrder[1] && approx(value("tm3"), float(want[0]), 1e-3f) && offFactory();
+		const size_t listed = unitParts(m_proc.unit()).size();
 		keyPressed(juce::KeyPress(juce::KeyPress::leftKey));
 		const bool back = m_proc.unit() == tb303::Unit::Factory && approx(value("tm3"), def("tm3")) && approx(value("fullcutoff"), def("fullcutoff")) && !offFactory();
-		check(clean && byKey && next && back, juce::String("UNIT: up from TM1 picks it, its right arrow puts ") + tb303::unitDef(tb303::Unit(1)).name +
-		                                          " on the bench with its trims, left brings Factory back (the dot on SERVICE with them)");
+		const bool none = unitParts(m_proc.unit()).empty();
+		check(clean && byKey && next && back && listed > 0 && listed <= 15 && none,
+		      juce::String("UNIT: up from TM1 picks it, its right arrow puts ") + tb303::unitDef(tb303::kUnitOrder[1]).name + " on the bench with its trims (" +
+		          juce::String(int(listed)) + (listed == 1 ? " part" : " parts") + " that differ listed on the scope's screen), left brings Factory back (none listed; the dot on SERVICE with them)");
+		bool fits = true; // every unit's list fits the screen's three columns of five
+		for (int u = 0; u < tb303::kUnitCount; ++u)
+			fits = fits && unitParts(tb303::Unit(u)).size() <= 15;
+		check(fits, "UNIT: every unit's parts that differ fit the scope's screen");
+		// The arrows go through the list in its order, every unit once, and round to Factory.
+		bool order = true;
+		for (int i = 1; i <= tb303::kUnitCount; ++i) {
+			stepUnit(1);
+			order = order && m_proc.unit() == tb303::kUnitOrder[i % tb303::kUnitCount] &&
+			        m_proc.modelVersion() == tb303::unitModel(tb303::kUnitOrder[i % tb303::kUnitCount]);
+		}
+		check(order, "UNIT: the arrows step through Factory, Factory v2, v1, then the real units, each on its model");
+		// The list: a click on the name opens it under the row, a click on a unit puts that on the bench and
+		// closes it; down then return take the next; esc, or a click outside it, closes it and changes nothing.
+		m_proc.chooseUnit(tb303::Unit::Factory);
+		setServiceTrim(3);
+		click(unitRow().getCentre());
+		const bool opened = m_unitMenu && m_trim == kUnit && unitMenuArea().getBottom() <= float(kPanelHeight);
+		click(unitMenuItem(3).getCentre());
+		const bool clicked = !m_unitMenu && m_proc.unit() == tb303::kUnitOrder[3];
+		click(unitRow().getCentre());
+		keyPressed(juce::KeyPress(juce::KeyPress::downKey));
+		keyPressed(juce::KeyPress(juce::KeyPress::returnKey));
+		const bool keyed = !m_unitMenu && m_proc.unit() == tb303::kUnitOrder[4];
+		click(unitRow().getCentre());
+		keyPressed(juce::KeyPress(juce::KeyPress::downKey));
+		keyPressed(juce::KeyPress(juce::KeyPress::escapeKey));
+		const bool esc = !m_unitMenu && m_proc.unit() == tb303::kUnitOrder[4];
+		click(unitRow().getCentre());
+		click(trimRow(kPart).getCentre());
+		const bool outside = !m_unitMenu && m_trim == kUnit && m_proc.unit() == tb303::kUnitOrder[4];
+		m_proc.chooseUnit(tb303::Unit::Factory);
+		check(opened && clicked && keyed && esc && outside,
+		      "UNIT: its name opens the list under the row; a click on a unit, or down and return, put it on the bench and close it; esc or a click outside close it");
 		setServiceTrim(3);
 	}
 

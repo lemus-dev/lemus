@@ -46,6 +46,15 @@ public:
 	bool isMidiEffect() const override { return JucePlugin_IsMidiEffect != 0; }
 	double getTailLengthSeconds() const override { return m_tail.load(); }
 
+	// An editor opened or closed (message thread). While one is open and the host has stopped calling
+	// (some hosts call a plugin only during playback, or not while it's silent), the machine runs
+	// here instead, on silence and with nothing heard, so its panel works as the unit's does: the
+	// firmware takes the keys and draws the display (IdleRunner).
+	void editorOpened();
+	void editorClosed();
+	// For tests: true while the machine runs here rather than in the host's calls.
+	bool idling() const { return m_idling.load(std::memory_order_relaxed); }
+
 	int getNumPrograms() override { return 1; }
 	int getCurrentProgram() override { return 0; }
 	void setCurrentProgram(int) override {}
@@ -134,6 +143,34 @@ private:
 	double m_rate = 44100.0;
 	int m_block = 512;
 	bool m_prepared = false;
+	bool m_configured = false; // the loaded machine was prepared: it can run, after a release too (a
+	                           // release does nothing in a machine; some hosts release a stopped plugin)
+
+	// The host's play head as the machine sees it, keeping the last position it was given. While the
+	// machine runs without the host it reads that position, stopped.
+	class PlayHead final : public juce::AudioPlayHead {
+	public:
+		juce::AudioPlayHead *host = nullptr; // null: without the host
+		juce::Optional<PositionInfo> getPosition() const override;
+		bool canControlTransport() override { return host != nullptr && host->canControlTransport(); }
+		void transportPlay(bool shouldStartPlaying) override;
+		void transportRecord(bool shouldStartRecording) override;
+		void transportRewind() override;
+		bool wasStopped() const { return m_last.hasValue() && !m_last->getIsPlaying(); }
+		bool hasPosition() const { return m_last.hasValue(); }
+
+	private:
+		mutable juce::Optional<PositionInfo> m_last;
+	};
+	class IdleRunner;
+	// One short block without the host, under the callback lock: the time it ran, in ms, or 0 if the
+	// host is calling or the machine can't run now.
+	double runIdle(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi);
+	PlayHead m_playHead;                // under the callback lock
+	std::atomic<uint32_t> m_hostCall{0}; // when the host last called (juce::Time::getMillisecondCounter)
+	std::atomic<bool> m_idling{false};
+	std::unique_ptr<IdleRunner> m_idleRunner; // while an editor is open
+	int m_editors = 0;
 	std::atomic<double> m_tail{0.0};
 
 	// The MIDI notes and sustain pedals the machine was sent and still holds (an instrument, audio

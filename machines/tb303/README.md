@@ -119,6 +119,12 @@ CLEAR leaves it (16 steps, all rest). Pattern memory is saved with the session.
     double-click goes back: about where the recorded units' own pots land once calibrated to the
     notes' 2 ms (2.0-2.7 kHz). A typical unit reaches ~2.5 kHz (Whittle). Raising it
     brightens the whole upper half of CUT OFF, not only the top. Saved with the session. With it picked, the scope stays on TM3's TP6, the filter.
+  - **UNIT**, at the top of the instruments: which TB-303 is on the bench. Factory; Factory v2 and
+    v1, as earlier versions had it (a session saved with Factory by one of them loads with its row);
+    or one of five measured units, Adolf, AV, AV-RE303, Din Sync and KT, each fitted to its own
+    recordings (`docs/units.md`). Choosing one turns the
+    trimmers and VR3 to where it has them, and with UNIT picked the scope's screen lists what else
+    differs from Factory, the unit's value beside Factory's.
 - **Power:** VOLUME is ganged with the POWER switch, as on the unit: turned to OFF, the 303 is
   off (silent, every LED dark, no keys or MIDI notes); turned back up, the CPU starts afresh,
   stopped, with its pattern memory kept (battery backed). Automating VOLUME to 0 does the same.
@@ -135,7 +141,7 @@ only runs the 303's own sequencer needs one note (e.g. a short note at the end) 
 
 **Idle.** Once a note has died away (gate closed, output under −120 dB for 100 ms, envelopes
 settled) the voice sleeps: it puts out exact zeros and skips the circuit model, about 0.1 % of a
-core instead of about 15 %. Any change on its lines (a note, from MIDI or the sequencer) or a
+core instead of about 7 % while it plays (M5 Max, 48 kHz). Any change on its lines (a note, from MIDI or the sequencer) or a
 knob wakes it. The CPU keeps running, so the sequencer and LEDs carry on. Its tail is 0.5 s
 (under −120 dB within 0.34 s). A host should leave it awake rather than suspend it: suspended,
 the 303 can't run its own sequencer.

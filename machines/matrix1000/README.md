@@ -53,7 +53,8 @@ peaks about -8 dBFS (Lemus's standard); the unit's levels between patches are ke
 patches played hard reach 0 dBFS.
 
 SysEx: Oberheim's own goes into the firmware as on the unit (patch dumps, parameter edits, requests
-answered on MIDI OUT); other SysEx, such as a DAW's tuning messages at Play, is left out.
+answered on MIDI OUT), and so does the universal Device Inquiry, which OS 1.11 answers; other SysEx,
+such as a DAW's tuning messages at Play, is left out.
 
 ## Known differences
 

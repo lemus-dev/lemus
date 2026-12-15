@@ -28,6 +28,7 @@
 #include <cstdint>
 #include <functional>
 #include <memory>
+#include <utility>
 #include <vector>
 
 namespace proteus {
@@ -69,6 +70,8 @@ public:
 
 	// the LED latch: bit 0 MASTER, 1 EDIT, 2 ENTER, 3 MIDI (lit = 1); the viewing angle -8..+7
 	uint8_t leds() const;
+	// the LEDs lit at any moment since the last call: the firmware lights MIDI for 1-3 ms a message
+	uint8_t takeLedsLit() { return uint8_t(std::exchange(m_ledsLit, uint8_t(0)) | leds()); }
 	int viewingAngle() const;
 	Hd44780 &lcd() { return m_lcd; }
 	const Hd44780 &lcd() const { return m_lcd; }
@@ -109,6 +112,7 @@ private:
 	std::vector<uint8_t> m_rom;   // 128 KB, big-endian words
 	std::array<uint8_t, 4096> m_font{};
 	uint8_t m_latch400 = 0, m_latchB00 = 0;
+	uint8_t m_ledsLit = 0;        // for the panel only (takeLedsLit): not in the state
 	uint8_t m_keys = 0;           // held keys (bit = Key)
 	uint8_t m_jacks = 0;
 	double m_volume = 1.0;

@@ -51,7 +51,7 @@ set(BBE362_PLUGIN_INCLUDES ${BBE362_DIR}/plugin ${LEMUS_ROOT_DIR})
 set_source_files_properties(${BBE362_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${BBE362_PLUGIN_INCLUDES}")
 
 lemus_machine(bbe362 fx)
-lemus_plugin(bbe362 NAME "bb-exciter-362" CODE B362 VERSION 0.1.0 STAGE beta
+lemus_plugin(bbe362 NAME "bb-exciter-362" CODE B362 VERSION 0.1.1 STAGE beta
   DESCRIPTION "Emulation of the BBE 362 Sonic Maximizer (1993). Not affiliated with BBE Sound.")
 function(lemus_add_bbe362 target)
   target_sources(${target} PRIVATE ${BBE362_DIR}/bbe362.cpp ${BBE362_PLUGIN_SOURCES})

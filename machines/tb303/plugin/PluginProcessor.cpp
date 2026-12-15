@@ -222,7 +222,7 @@ double TB303Processor::tempoBpm(double knob, double rScale)
 
 tb303::trims::Trims TB303Processor::trims() const
 {
-	const auto nominal = trimDefaults(m_modelVersion.load());
+	const auto nominal = trimDefaults(modelVersion());
 	const double def[6] = {nominal.tm1, nominal.tm2, nominal.tm3, nominal.tm4, nominal.tm5, nominal.tm6};
 	double v[6];
 	for (size_t i = 0; i < 6; ++i)
@@ -232,7 +232,7 @@ tb303::trims::Trims TB303Processor::trims() const
 
 bool TB303Processor::trimAtFactory(int i) const
 {
-	const auto nominal = trimDefaults(m_modelVersion.load());
+	const auto nominal = trimDefaults(modelVersion());
 	const double def[6] = {nominal.tm1, nominal.tm2, nominal.tm3, nominal.tm4, nominal.tm5, nominal.tm6};
 	return std::abs(double(m_trims[size_t(i)]->load()) - def[i]) < 1e-4;
 }
@@ -281,7 +281,7 @@ bool TB303Processor::calibrationChanged()
 {
 	bool changed = false;
 	for (size_t i = 0; i < m_lastCal.size(); ++i) {
-		const float v = i < 6 ? m_trims[i]->load() : i == 6 ? m_fullCutOff->load() : i == 7 ? float(m_modelVersion.load()) : m_unit->load();
+		const float v = i < 6 ? m_trims[i]->load() : i == 6 ? m_fullCutOff->load() : m_unit->load();
 		changed = changed || v != m_lastCal[i];
 		m_lastCal[i] = v;
 	}
@@ -290,7 +290,7 @@ bool TB303Processor::calibrationChanged()
 
 void TB303Processor::applyCalibration()
 {
-	const int model = m_modelVersion.load();
+	const int model = modelVersion();
 	tb303::Calibration c = tb303::unitCalibration(model);
 	tb303::applyUnitParts(unit(), model, c);
 	const auto t = trims();
@@ -305,11 +305,11 @@ void TB303Processor::applyCalibration()
 	m_machine.setIrqSeconds(tb303::trims::irqSeconds(t.tm2));
 }
 
-std::array<double, 4> TB303Processor::unitTrims(tb303::Unit u, int model)
+std::array<double, 4> TB303Processor::unitTrims(tb303::Unit u)
 {
 	namespace tr = tb303::trims;
-	const auto d = trimDefaults(model);
-	if (u == tb303::Unit::Factory)
+	const auto d = trimDefaults(tb303::unitModel(u));
+	if (u == tb303::Unit::Factory || u == tb303::factoryOfModel(tb303::unitModel(u))) // Factory, or as an older model had it
 		return {d.tm3, d.tm4, d.tm5, double(kTopDefaultHz)};
 	const auto &def = tb303::unitDef(u);
 	const double tm5 = std::abs(def.octave - 2) < 1e-9 ? d.tm5 : tr::tm5For(def.octave);
@@ -319,7 +319,7 @@ std::array<double, 4> TB303Processor::unitTrims(tb303::Unit u, int model)
 
 void TB303Processor::chooseUnit(tb303::Unit u)
 {
-	const auto t = unitTrims(u, m_modelVersion.load());
+	const auto t = unitTrims(u);
 	auto set = [this](const char *id, float v01) {
 		if (auto *p = m_params.getParameter(id)) {
 			p->beginChangeGesture();
@@ -679,7 +679,7 @@ juce::AudioProcessorEditor *TB303Processor::createEditor()
 void TB303Processor::getStateInformation(juce::MemoryBlock &destData)
 {
 	auto state = m_params.copyState();
-	state.setProperty("model", m_modelVersion.load(), nullptr);
+	state.setProperty("model", kModelVersion, nullptr);
 	// The board as it is: pattern RAM, the CPU and its own RAM (the selected pattern, the mode it
 	// is in), the latches. Without the ROM the CPU doesn't run: the board as the session left it.
 	const auto ram = [this] {
@@ -699,8 +699,21 @@ void TB303Processor::setStateInformation(const void *data, int sizeInBytes)
 		auto tree = juce::ValueTree::fromXml(*xml);
 		const juce::String machine = tree.getProperty("machine").toString();
 		tree.removeProperty("machine", nullptr);
-		m_modelVersion = juce::jlimit(1, kModelVersion, int(tree.getProperty("model", 1)));
+		const int model = juce::jlimit(1, kModelVersion, int(tree.getProperty("model", 1)));
 		tree.removeProperty("model", nullptr);
+		// Saved with Factory by an older model: that model's Factory row, so it keeps its sound (a
+		// session from before UNIT has no "unit": Factory).
+		if (model < kModelVersion) {
+			auto unit = tree.getChildWithProperty("id", "unit");
+			if (!unit.isValid()) {
+				unit = juce::ValueTree("PARAM");
+				unit.setProperty("id", "unit", nullptr);
+				unit.setProperty("value", 0, nullptr);
+				tree.appendChild(unit, nullptr);
+			}
+			if (juce::roundToInt(double(unit.getProperty("value", 0))) == int(tb303::Unit::Factory))
+				unit.setProperty("value", int(tb303::factoryOfModel(model)), nullptr);
+		}
 		m_params.replaceState(tree);
 		// A session loads switched on, as a 303 that has been on a while: the board as it was
 		// saved, CPU included, so it keeps its selected pattern. Only the POWER switch runs the

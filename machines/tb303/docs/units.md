@@ -6,13 +6,22 @@ one is on the bench:
 
 - **Factory** - the unit Lemus plays: model 3's unit (`core/voice.h`, `unitCalibration`) at the
   service notes' trims (TM3 2.0 ms, 110 Hz) and FULL CUT OFF 2.3 kHz.
-- **The measured units** - real TB-303s (and one replica) whose owners recorded them, each one
-  fitted to its own recordings (`core/units.h`).
+- **Factory v2 and v1** - Factory as the released models 2 and 1 had it: v1 as 0.2.8 and earlier
+  shipped it (TM3 at a 2.5 ms ring), v2 as 0.3.0 and 0.3.1 did.
+- **The measured units** - Adolf, AV (acidvoice.com's), AV-RE303 (acidvoice.com's RE-303), Din Sync
+  and KT, listed by name: real TB-303s (and one replica) whose owners recorded them, each one fitted to its own recordings (`core/units.h`), on model 3's circuit without the click a note starts
+  with; each has the factory's BA662 turn-on (that click) on top.
 
 Choosing one turns TM3, TM4, TM5 and FULL CUT OFF to where that unit has them, so they show on
-their rows and can be turned from there. The parts SERVICE doesn't show come with the unit. Factory
-puts the factory's trims back. A session keeps its unit, and a change to a fitted unit's parts
-goes in a new model version, as any change to the sound does.
+their rows and can be turned from there. The parts SERVICE doesn't show come with the unit, and
+with UNIT picked the scope's screen lists the ones that differ from Factory's. Factory puts the
+factory's trims back.
+
+A session keeps its unit. One saved with Factory by an older version loads with that version's
+Factory row, so it sounds as it did, and a change to Factory's sound adds a row for the Factory it
+replaces once it has been released (2026-12-15: the hidden model number became these rows; model
+3 never was, so a session saved with it loads with Factory). The measured units play on the
+latest model: each is the closest fit we have of that unit, so a refit or a model change moves it.
 
 ## How a unit is fitted
 
@@ -38,7 +47,7 @@ The values it moves, each held within its part's tolerance or its trimmer's trav
 - **VR7 and VR2 on the turn** - where ACCENT's and ENV MOD's tracks start and end under the knob.
 - **C13** - how fast the accent sweep charges.
 - **The MEG's peak, VR6** - the envelope's top and DECAY's pot.
-- **Pin 1 of the BA662** - how fast the VCA opens.
+- **Pin 1 of the BA662** - how fast the VCA opens (below, "How notes open").
 
 Two things are held rather than fitted:
 
@@ -56,11 +65,11 @@ Factory and with the unit on the bench:
 
 | Unit | Recordings | Scenes | Factory | Unit | Closer / further | What moved most |
 |---|---|---|---|---|---|---|
-| Din Sync's | every knob at 0, 25, 50, 75 and 100 %, note by note, saw and square | 168 | 3.75 | 1.63 | 135 / 6 | TM3 2.88 ms, CUT OFF's track 22-96 % of the turn, RESONANCE's 20-86 % |
-| Adolf's | the record set: bass lines, sweeps and accents at stated knobs | 34 | 3.84 | 1.61 | 30 / 0 | TM3 2.72 ms, its accent sweep slower, the MEG's peak higher |
-| acidvoice.com's | three clips: CUT OFF 0, 60 and 100 %, RESONANCE and ACCENT full | 3 | 3.70 | 2.63 | 3 / 0 | its loud accents flatten sooner, its accent sweep slower |
-| A user's | every RESONANCE and ACCENT position 0-10 (its CUT OFF range modded) | 23 | 4.20 | 0.43 | 23 / 0 | loud accents flatten later, RESONANCE's track from 8 %, its stop at 96 % |
-| acidvoice.com's RE-303 | one pattern at 16 knob settings, saw and square | 32 | 2.72 | 1.11 | 28 / 0 | CUT OFF's and RESONANCE's tracks 12-96 and 9-84 %, VR4-B 21 % under |
+| Din Sync | every knob at 0, 25, 50, 75 and 100 %, note by note, saw and square | 168 | 3.75 | 1.63 | 135 / 6 | TM3 2.88 ms, CUT OFF's track 22-96 % of the turn, RESONANCE's 20-86 % |
+| Adolf | the record set: bass lines, sweeps and accents at stated knobs | 34 | 3.78 | 1.67 | 28 / 1 | TM3 2.80 ms, its accent sweep slower, the MEG's peak higher |
+| AV | three clips: CUT OFF 0, 60 and 100 %, RESONANCE and ACCENT full | 3 | 3.70 | 2.62 | 3 / 0 | its octave 25 cents wide, its accent sweep reaching higher, its loud accents flattening sooner |
+| KT | every RESONANCE and ACCENT position 0-10 (its CUT OFF range modded) | 23 | 4.20 | 0.43 | 23 / 0 | loud accents flatten later, RESONANCE's track from 8 %, its stop at 96 % |
+| AV-RE303 | one pattern at 16 knob settings, saw and square | 32 | 2.65 | 0.81 | 31 / 1 | CUT OFF's and RESONANCE's tracks 13-93 and 9-84 %, ENV MOD's law its own, VR4-B 21 % under |
 
 (Each note at its recording's phase and timing, below, Factory as well; acidvoice.com's clips sit
 too far from their timeline for that, and are scored at the render's own phases. Closer or further:
@@ -71,6 +80,47 @@ with ENV MOD 100 % (+1.4 dB: its whistle at 2.5-6 kHz under the recording's), th
 1072-1111, through the plugin) the anomaly cells, where ours stands 10 dB over the recording, drop
 from 3942 to 235 on Din Sync's and from 4349 to 1609 on Adolf's. The rest sit at note starts,
 the same with and without a unit.
+
+Adolf's row (2026-12-14) is scored on his scenes with each note held as long as his unit holds it
+(his gates run 0.15-0.32 of a step past the 3-clock gate; the frames distance 10.3 → 4.5 dB). Its
+TM3 and CUT OFF's law are no longer fitted: they are the ones his full-RESONANCE notes measure, the
+resonant peak note by note (`private/tb303/reference/units/tools/respeak.py`: the loudest harmonic
+in 300 Hz-5 kHz, tuned to the take and at its notes' phases). Fitted with the rest, they put the
+peak 2-2.5 semitones over his at CUT OFF 8-10 (2.72 ms, full CUT OFF 1.57 kHz) for 0.035 dB of
+long-term spectrum; held at 2.80 ms and 1.42 kHz, with the rest refitted around them, the peak
+comes within ~90 cents at CUT OFF 0-10, and blind the two rows can't be told apart. Din Sync's
+row puts its peak 1.5-2 semitones high at CUT OFF 100 % with ENV MOD 25-50 % as well; with its
+measured trims that comes ~1 semitone closer and CUT OFF 50 % goes ~1 semitone further, so its
+row stays (improvements.md, "ENV MOD at 25-50 % with CUT OFF high").
+
+acidvoice.com's TM4 and TM5 (2026-12-14) are measured, not fitted: its clips play A#1 to A#2 as
+1225 cents in all three (an octave 25 cents wide), so TM5 is 2.032 and TM4 -2.5 cents; both notes
+then sit within 1.5 cents of its clips (they were 4 and 22 cents off). The score left them at the
+factory's because the scenes are tuned per note before scoring, which hides an octave error.
+Its C13, RESONANCE's stop, VR4-B, R72, TM3 and CUT OFF's law (2026-12-14) are refitted to the
+resonance's frequency and prominence through each note of its CUT OFF 60 and 100 clips, at the
+notes' own times with our onsets aligned to the clip's: the long-term spectrum had left its accent
+sweeps at CUT OFF 100 topping out 3 semitones under the clip's and ringing 7-10 dB less proud. The
+plain notes are taken in groups: those an accent's sweep still lifts (110, 220 and 330 ms after it)
+apart from those it doesn't (the first three). C13 1.09 uF, VR4-B 44.3k, R72 90.3k, the MEG's peak
+9.64 V, RESONANCE's wipers stopping at 98.55 % of the track (97.75 before), FULL CUT OFF 2.86 kHz,
+and the clips' DECAY, which they don't state, 8.7 (from the plain notes' slide); TM3 2.91 ms, 0.12
+semitone under the fit's, because by ear the first notes still sat a hair high. The first notes
+within ~0.1 semitone of the clip's, the ones an accent lifts 0.15-0.3 under, the accents within
+~0.5 from 20 ms on. Long-term spectrum 2.77 -> 2.62 dB. Left: at CUT OFF 60 the plain notes ring 3-5 dB prouder than the clip's, which RESONANCE's
+stop can't take without costing the CUT OFF 100 accents as much.
+
+Three first passes went wrong, each found by ear. The scan rounded the clip's notes to the 32nd
+grid (they start 0.02 beats in, 9 ms), so our notes were read 9 ms further into their sweep than
+the clip's; frames compared at the notes' times without aligning onsets (ours start 3-7 ms later)
+misread the prominence by 2 dB; and one median over all plain notes let the base sit 0.3 semitones
+high to make up for the accent's sweep letting go too soon on the notes after it.
+
+The RE-303's CUT OFF and ENV MOD laws (2026-12-15) are refitted together, to the resonance note by
+note (onsets aligned) in its six ENV MOD 0 saw clips, where at CUT OFF 31-80 % it sat 0.7-2.3
+semitones off (now within 0.5), and to the long-term spectrum of all 16 saw clips: TM3 2.53 ms,
+FULL CUT OFF 2.63 kHz, CUT OFF's track 13-93 % of the turn, ENV MOD's 23-86 % with 24 % of its track
+at mid. The same check on a user's unit found nothing to change.
 
 ### What the score can't see
 
@@ -107,7 +157,8 @@ With the phases matched the frame by frame distance halves on a user's unit (5.8
 drops on the RE-303's (7.2 → 5.6). Two faults show that a random phase had hidden:
 - **The click is weak.** At the recording's phase, Din Sync's plain notes at a low CUT OFF come out
   2-8 dB weak at 0.5-1 kHz: ours opens the VCA more softly. The render's own phases happened to
-  land on louder clicks.
+  land on louder clicks. Model 3 adds the click at the onset itself (the VCA chip's turn-on,
+  docs/model.md).
 - **Accents start early.** Accented notes open the VCA early (improvements.md).
 
 Refitted with the phases, Adolf's, a user's and the RE-303's units come closer both at the
@@ -115,6 +166,13 @@ recordings' phases and at the render's own. Din Sync's moved its accent parts to
 two faults: 0.05 dB closer at the recordings' phases, but 0.17 dB further at the render's own, 30
 accented scenes by over 0.5 dB. It was not kept. Pin 1 is held where it was: the fits pushed it
 20 mV lower, for the click, which lets more of the accent through early.
+
+**How notes open.** Measured as an envelope, note by note at each recording's phase (each 0.5 ms
+window's gain against the same point of the wave later in the note), Din Sync's, Adolf's and the
+RE-303's VCAs open over ~5 ms, as the schematic does: Q31 starts each note saturated, with C42 just
+emptied. Their rows' pin 1 (0.11-0.135 V low) opens ours at once. At the Factory's -0.08 V the
+note starts measure closer, but in a blind listen plain notes sound the same and Din Sync's
+accented note sounds closer with the rows' value, so the rows keep it (improvements.md, 23).
 
 Adolf's loud accents flatten at 0.7 V, measured on them. Left free, the fit took that to 0.5 V with
 20 % less accent current, 0.13 dB closer, which goes past both parts' tolerance.

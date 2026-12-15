@@ -307,6 +307,9 @@ int main(int argc, char **argv)
 		check(other == 0 && moved >= 9 && moved <= 13, "at rest only the firmware's cursor blinks (an underline, every 256 ms)");
 		const auto m = run(*a, 0.5, note(0.0, 0.2, 60));
 		check((a->panelState().leds & 8) == 0, "the MIDI LED is out once the notes have passed");
+		check((a->takeLedsLit() & 8) != 0, "its flash, shorter than a block, still reaches the panel");
+		run(*a, 0.5);
+		check((a->takeLedsLit() & 8) == 0, "once");
 		(void)m;
 	}
 	std::printf("\nSleep\n");

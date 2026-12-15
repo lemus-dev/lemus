@@ -119,6 +119,11 @@ apply: the unit has no sequencer.
 
 ## Done
 
+- 2026-12-15, the MIDI LED blinks (GitHub #12). The firmware lights it for 1.3-2.7 ms a message
+  (`proteusrun`), and the panel read the LEDs once a block, so it nearly always missed it. The board
+  now keeps which LEDs were lit since the panel last looked, and a flash shows for one frame.
+  plugintest checks that a note's flash reaches the panel, once. No sound change.
+
 - 2026-12-12, phases 0-5: firmware v2.30 on Moira, the MFP, LCD, panel and jacks as wired; MAME's
   LSI; the output stage from the schematic; plugin em-digital-p1 (Ep1d); level standard -18.0 dBFS
   (mean of 16 chord starts); plugintest, host test, auval pass.

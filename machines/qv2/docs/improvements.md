@@ -88,6 +88,12 @@ EPROM dump or factory preset bank, or a 2.x unit recorded on Concert Hall with a
 
 ## Done
 
+- 2026-12-15, the panel works while the host is stopped (a user in Reaper: nothing happened until
+  Play). The firmware ran only in the host's blocks, and the keys and the wheel waited for one. The
+  shell now runs the machine on silence while its window is open and the host isn't calling
+  (`LemusProcessor::runIdle`, every plugin). `lemustest_fx` turns the wheel and presses PARAMETER
+  with no host: the next preset's name shows and the LED lights. The rendered sound is unchanged.
+
 - 2026-12-12, POWER on with input playing (the qv and qvgt leaked their dry path for a few ms):
   not here. The dry signal is in DSP1's program, and the output amplifier's power-up mute (R116
   470K, C49 1 uF, sheet 2; service manual 2.10) opens about 0.07 s after reset, before the

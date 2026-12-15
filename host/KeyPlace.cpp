@@ -24,7 +24,9 @@
 #include <xkbcommon/xkbcommon-x11.h>
 #include <xkbcommon/xkbcommon.h>
 
+#include <algorithm>
 #include <dlfcn.h>
+#include <initializer_list>
 #include <mutex>
 #endif
 

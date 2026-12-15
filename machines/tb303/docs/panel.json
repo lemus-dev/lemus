@@ -2748,62 +2748,65 @@
   {
    "id": "label_group_I",
    "type": "text",
-   "x": 69.17,
-   "y": 52.22,
-   "w": 1.03,
-   "h": 1.29,
+   "x": 69.27,
+   "y": 51.72,
+   "w": 1.15,
+   "h": 1.9,
    "label": "I",
-   "cap_h": 1.29,
+   "cap_h": 1.9,
    "font": "Times Bold (serif Roman numerals)",
    "colour": "print_black",
    "bbox": [
-    68.66,
-    51.57,
-    69.69,
-    52.87
+    68.69,
+    50.77,
+    69.84,
+    52.67
    ],
-   "nx": 0.2306,
-   "ny": 0.3677
+   "nx": 0.2309,
+   "ny": 0.3642,
+   "measured": "2026-12-15 from the Sims top-down photo: centred in a break in its bracket line, ~0.5 mm clear each side"
   },
   {
    "id": "label_group_II",
    "type": "text",
-   "x": 77.1,
-   "y": 37.27,
-   "w": 2.04,
-   "h": 1.53,
+   "x": 77.07,
+   "y": 36.86,
+   "w": 1.7,
+   "h": 2.08,
    "label": "II",
-   "cap_h": 1.53,
+   "cap_h": 2.08,
    "font": "Times Bold (serif Roman numerals)",
    "colour": "print_black",
    "bbox": [
-    76.08,
-    36.51,
-    78.12,
-    38.04
+    76.22,
+    35.82,
+    77.92,
+    37.9
    ],
-   "nx": 0.257,
-   "ny": 0.2625
+   "nx": 0.2569,
+   "ny": 0.2596,
+   "measured": "2026-12-15 from the Sims top-down photo: centred in a break in its bracket line, ~0.5 mm clear each side"
   },
   {
    "id": "label_group_III",
    "type": "text",
-   "x": 101.79,
-   "y": 37.32,
-   "w": 2.8,
-   "h": 1.64,
+   "x": 101.75,
+   "y": 37.03,
+   "w": 2.3,
+   "h": 2.08,
    "label": "III",
-   "cap_h": 1.64,
+   "cap_h": 2.08,
    "font": "Times Bold (serif Roman numerals)",
    "colour": "print_black",
    "bbox": [
-    100.39,
-    36.5,
-    103.19,
-    38.14
+    100.6,
+    35.99,
+    102.9,
+    38.07
    ],
-   "nx": 0.3393,
-   "ny": 0.2628
+   "nx": 0.3392,
+   "ny": 0.2608,
+   "measured": "2026-12-15 from the Sims top-down photo: centred in a break in its bracket line, ~0.5 mm clear each side"
   },
   {
    "id": "label_group_IV",
@@ -2839,15 +2842,15 @@
     ],
     [
      69.34,
-     51.47
+     50.1
     ]
    ],
    "stroke": 0.28,
    "colour": "print_black",
    "x": 70.59,
-   "y": 49.81,
+   "y": 49.13,
    "nx": 0.2353,
-   "ny": 0.3508
+   "ny": 0.346
   },
   {
    "id": "bracket_group_I_bot",
@@ -2855,7 +2858,7 @@
    "points": [
     [
      69.34,
-     52.95
+     53.2
     ],
     [
      69.34,
@@ -2869,16 +2872,16 @@
    "stroke": 0.28,
    "colour": "print_black",
    "x": 70.59,
-   "y": 53.96,
+   "y": 54.09,
    "nx": 0.2353,
-   "ny": 0.38
+   "ny": 0.3809
   },
   {
    "id": "bracket_group_II",
    "type": "line",
    "points": [
     [
-     76.08,
+     75.35,
      36.85
     ],
     [
@@ -2896,9 +2899,9 @@
    ],
    "stroke": 0.28,
    "colour": "print_black",
-   "x": 74.5,
+   "x": 74.13,
    "y": 39.44,
-   "nx": 0.2483,
+   "nx": 0.2471,
    "ny": 0.2777
   },
   {
@@ -2906,7 +2909,7 @@
    "type": "line",
    "points": [
     [
-     78.12,
+     78.45,
      36.85
     ],
     [
@@ -2916,9 +2919,9 @@
    ],
    "stroke": 0.28,
    "colour": "print_black",
-   "x": 79.47,
+   "x": 79.64,
    "y": 36.85,
-   "nx": 0.2649,
+   "nx": 0.2655,
    "ny": 0.2595
   },
   {
@@ -2930,15 +2933,15 @@
      36.85
     ],
     [
-     100.39,
+     100.3,
      36.85
     ]
    ],
    "stroke": 0.28,
    "colour": "print_black",
-   "x": 98.9,
+   "x": 98.85,
    "y": 36.85,
-   "nx": 0.3297,
+   "nx": 0.3295,
    "ny": 0.2595
   },
   {
@@ -2946,7 +2949,7 @@
    "type": "line",
    "points": [
     [
-     103.19,
+     103.35,
      36.85
     ],
     [

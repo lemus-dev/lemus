@@ -148,7 +148,7 @@ PowerOn powerOn(QVProcessor &x, const juce::String &until, bool afterBanner, con
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI gui;
-	// --snapshot out.png [rear | --artwork FOLDER] [--hover X Y] [--help] [--scale S]: the panel (or the rear)
+	// --snapshot out.png [rear | --artwork FOLDER [--rear]] [--hover X Y] [--help] [--scale S]: the panel (or the rear)
 	// after boot, drawn headless, with the brand marks the ROM folder FOLDER has for the places
 	// panel.json lists, and nothing else; with the mouse over X, Y (view pixels) for a tooltip, or
 	// the key list (?) open
@@ -159,8 +159,10 @@ int main(int argc, char **argv)
 		lemus::ArtworkSpec spec;
 		spec.name = "qv.svg";
 		spec.plugin = "al-fx-quad";
-		for (const auto &l : *v["logos"].getArray())
-			spec.places.push_back({l["place"].toString(), l["mark"].toString(), l["label"].toString(), float(double(l["box"][2])), float(double(l["box"][3]))});
+		for (const auto *logos : {&v["logos"], &v["rear"]["logos"]})
+			for (const auto &l : *logos->getArray())
+				if (logos == &v["logos"] || l["place"].toString() != "maker") // the rear repeats the front's
+					spec.places.push_back({l["place"].toString(), l["mark"].toString(), l["label"].toString(), float(double(l["box"][2])), float(double(l["box"][3]))});
 		lemus::RomSet roms;
 		lemus::romfolder::addArtwork(roms, spec, lemus::romfolder::findAllArtwork(juce::File(argv[4]), spec));
 		artwork = lemus::Artwork::load(roms, spec);
@@ -186,7 +188,10 @@ int main(int argc, char **argv)
 		qv::HardwareView view(p);
 		view.setBounds(0, 0, qv::HardwareView::kWidth, qv::HardwareView::kHeight);
 		view.timerCallbackForTests();
-		view.showRear(argc > 3 && juce::String(argv[3]) == "rear");
+		bool rear = argc > 3 && juce::String(argv[3]) == "rear";
+		for (int i = 3; i < argc; ++i)
+			rear = rear || juce::String(argv[i]) == "--rear"; // with --artwork
+		view.showRear(rear);
 		for (int i = 3; i + 2 < argc; ++i) // --hover X Y: the mouse over that point (view pixels)
 			if (juce::String(argv[i]) == "--hover")
 				view.hoverForTests({juce::String(argv[i + 1]).getFloatValue(), juce::String(argv[i + 2]).getFloatValue()});

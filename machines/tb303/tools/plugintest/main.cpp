@@ -996,8 +996,8 @@ int main(int argc, char **argv)
 	          q.modelVersion() == TB303Processor::kModelVersion,
 	      "the session records the model version");
 	{
-		// A session saved by model 1 (to 0.2.8) keeps model 1, and the FULL CUT OFF it saved; a new
-		// instance is the latest model at the FULL CUT OFF it ships with.
+		// A session saved by model 1 (to 0.2.8) keeps model 1 as UNIT's Factory v1, and the FULL CUT OFF it
+		// saved; a new instance is the latest model at the FULL CUT OFF it ships with.
 		auto old = juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize()));
 		old->setAttribute("model", 1);
 		juce::MemoryBlock oldState;
@@ -1007,11 +1007,21 @@ int main(int argc, char **argv)
 		      "a new instance starts at FULL CUT OFF 2.3 kHz");
 		check(std::isinf(r.getTailLengthSeconds()), "an endless tail: hosts keep running its sequencer");
 		r.setStateInformation(oldState.getData(), int(oldState.getSize()));
-		check(r.modelVersion() == 1, "a session saved by model 1 stays model 1");
+		check(r.modelVersion() == 1 && r.unit() == tb303::Unit::FactoryV1, "a session saved by model 1 stays model 1: it loads with Factory v1");
 		old->removeAttribute("model");
 		juce::AudioProcessor::copyXmlToBinary(*old, oldState);
 		r.setStateInformation(oldState.getData(), int(oldState.getSize()));
-		check(r.modelVersion() == 1, "a session saved before model versions is model 1");
+		check(r.modelVersion() == 1 && r.unit() == tb303::Unit::FactoryV1, "a session saved before model versions is model 1 (Factory v1)");
+		// One with a real unit keeps it, on the latest model; one saved now keeps Factory.
+		old->setAttribute("model", 2);
+		if (auto *u = old->getChildByAttribute("id", "unit"))
+			u->setAttribute("value", int(tb303::Unit::DinSync));
+		juce::AudioProcessor::copyXmlToBinary(*old, oldState);
+		r.setStateInformation(oldState.getData(), int(oldState.getSize()));
+		const bool real = r.unit() == tb303::Unit::DinSync && r.modelVersion() == TB303Processor::kModelVersion;
+		r.setStateInformation(state.getData(), int(state.getSize()));
+		check(real && r.unit() == tb303::Unit::Factory && r.modelVersion() == TB303Processor::kModelVersion,
+		      "a session saved with a real unit keeps it, on the latest model; one saved now keeps Factory");
 	}
 	{
 		// Model 3: VOLUME doesn't move where the VCA saturates, so a full accent stands as far over a
@@ -1046,7 +1056,8 @@ int main(int argc, char **argv)
 		const auto now = saved(TB303Processor::kModelVersion), two = saved(2);
 		const double now7 = lift(*now, 0.7f), now10 = lift(*now, 1.0f), two7 = lift(*two, 0.7f), two10 = lift(*two, 1.0f);
 		std::printf("      a full accent's spikes over a plain note's at VOLUME 7 / 10: %+.2f / %+.2f dB (model 2: %+.2f / %+.2f)\n", now7, now10, two7, two10);
-		check(two->modelVersion() == 2 && two7 - two10 > 0.5, "a session saved by model 2 stays model 2 (its accents flatten sooner at full VOLUME)");
+		check(two->modelVersion() == 2 && two->unit() == tb303::Unit::FactoryV2 && two7 - two10 > 0.5,
+		      "a session saved by model 2 stays model 2, as Factory v2 (its accents flatten sooner at full VOLUME)");
 		check(std::abs(now7 - now10) < 0.2, "VOLUME doesn't move how far an accent stands over a plain note");
 	}
 	juce::MemoryBlock state2;

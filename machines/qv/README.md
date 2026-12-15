@@ -70,9 +70,10 @@ signal (service manual, software history 1.05); it isn't taken.
 
 ## Artwork
 
-The panel draws no brand marks of its own. Two places take the user's files (SVG or PNG) in
+The panel draws no brand marks of its own. Three places take the user's files (SVG or PNG) in
 `artwork/qv/` in the ROM folder, or named `al-fx-quad-<place>` anywhere in it: `maker` (the
-Alesis logo) and `name` (the QuadraVerb logo), sized as `docs/panel.json` measures them.
+Alesis logo), `name` (the QuadraVerb logo) and `rear_maker` (ALESIS CORPORATION, LOS ANGELES on the
+rear), sized as `docs/panel.json` measures them.
 
 ## What works
 

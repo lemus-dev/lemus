@@ -1961,13 +1961,13 @@
     "align": "centre"
    },
    {
-    "text": "USE LEXICON",
+    "text": "USE",
     "at": [
-     269.4,
+     261.54,
      33.6
     ],
     "cap": 2.0,
-    "align": "centre"
+    "align": "left"
    },
    {
     "text": "MSA AC ADAPTER",
@@ -1976,24 +1976,6 @@
      36.9
     ],
     "cap": 2.0,
-    "align": "centre"
-   },
-   {
-    "text": "VORTEX",
-    "at": [
-     303.4,
-     9.7
-    ],
-    "cap": 3.6,
-    "align": "centre"
-   },
-   {
-    "text": "LEXICON, INC.",
-    "at": [
-     303.4,
-     13.7
-    ],
-    "cap": 1.8,
     "align": "centre"
    },
    {
@@ -2277,6 +2259,26 @@
      16.7,
      33.5,
      11.0
+    ]
+   },
+   {
+    "place": "rear_name",
+    "mark": "rear_name",
+    "box": [
+     294.8,
+     8.4,
+     17.1,
+     6.55
+    ]
+   },
+   {
+    "place": "rear_adapter",
+    "mark": "rear_adapter",
+    "box": [
+     267.0,
+     32.88,
+     10.2,
+     1.75
     ]
    }
   ]

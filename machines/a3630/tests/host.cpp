@@ -169,18 +169,21 @@ juce::MemoryBlock pngOf(int w, int h)
 	return out.getMemoryBlock();
 }
 
-// The maker's mark: one file, drawn as it looks in the front's logo box (and on the rear).
+// The maker's mark, drawn as it looks in the front's logo box (and on the rear), and the name: a file each.
 void testArtwork()
 {
 	std::printf("\nArtwork place\n");
 	const auto &spec = drivers::a3630().artwork;
 	{
 		const auto panel = juce::JSON::parse(juce::String::fromUTF8(A3630Panel::panel_json, A3630Panel::panel_jsonSize));
-		const auto box = panel["logo"]["box"];
-		check(spec.places.size() == 1 && spec.places[0].id == "maker" && spec.places[0].mark == "maker" &&
-		          std::abs(spec.places[0].width - float(double(box[2]))) < 0.01f && std::abs(spec.places[0].height - float(double(box[3]))) < 0.01f &&
+		auto is = [&](size_t i, const char *id, const char *key) {
+			const auto box = panel[key]["box"];
+			return spec.places[i].id == id && panel[key]["mark"].toString() == spec.places[i].mark &&
+			       std::abs(spec.places[i].width - float(double(box[2]))) < 0.01f && std::abs(spec.places[i].height - float(double(box[3]))) < 0.01f;
+		};
+		check(spec.places.size() == 2 && is(0, "maker", "logo") && is(1, "name", "name") &&
 		          std::abs(spec.sharpPxPerMm - 4 * a3630::HardwareView::kPxPerMm) < 0.001f,
-		      "one place, maker, the panel's logo box, sharp in the largest window on a Retina screen");
+		      "two places, maker and name, in the panel's boxes, sharp in the largest window on a Retina screen");
 	}
 	auto artOf = [](LemusProcessor &p) -> const Artwork & { return dynamic_cast<A3630Processor &>(*p.machineProcessor()).artwork(); };
 	const RomFolder folder;
@@ -190,11 +193,13 @@ void testArtwork()
 	      "and nothing is written into the ROM folder");
 
 	folder.add("artwork/a3630/maker.png", pngOf(500, 90));
-	check(romfolder::findAllArtwork(folder.dir, spec).places.size() == 1, "it is found in the ROM folder");
+	folder.add("artwork/a3630/name.png", pngOf(1710, 100));
+	check(romfolder::findAllArtwork(folder.dir, spec).places.size() == 2, "they are found in the ROM folder");
 	LemusProcessor p;
 	const bool loaded = p.selectMachine("a3630");
-	check(loaded && artOf(p).marks().size() == 1 && artOf(p).find("maker") != nullptr && artOf(p).find("maker")->picture != nullptr,
-	      "the place takes its file from artwork/a3630/ in the ROM folder");
+	check(loaded && artOf(p).marks().size() == 2 && artOf(p).find("maker") != nullptr && artOf(p).find("maker")->picture != nullptr &&
+	          artOf(p).find("name") != nullptr && artOf(p).find("name")->picture != nullptr,
+	      "each place takes its file from artwork/a3630/ in the ROM folder");
 
 	// A3630_VIEW_PNG=out.png: the view, for a look.
 	if (const auto out = juce::SystemStats::getEnvironmentVariable("A3630_VIEW_PNG", {}); out.isNotEmpty()) {

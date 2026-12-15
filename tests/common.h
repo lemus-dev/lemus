@@ -171,7 +171,7 @@ inline int snapshot(const juce::String &machine, const juce::String &png, const 
 				f.copyFileTo(empty.getChildFile(f.getFileName()));
 	lemus::romfolder::setOverride(noRoms || noArt ? empty : juce::File(juce::String(LEMUS_PRIVATE_DIR) + "/roms"));
 	LemusProcessor p;
-	if (machine != "picker" && !p.selectMachine(machine))
+	if (machine != "picker" && !p.selectMachine(machine) && !noRoms) // without its required ROMs: the picker
 		return 1;
 	lemus::setRomPromptAnswered(machine, open != "prompt"); // kept in memory: the ROM folder is overridden
 	for (const auto &pair : juce::StringArray::fromTokens(juce::SystemStats::getEnvironmentVariable("LEMUS_SNAPSHOT_PARAMS", {}), ",", "")) {

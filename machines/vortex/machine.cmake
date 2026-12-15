@@ -24,7 +24,7 @@ set(VORTEX_PLUGIN_INCLUDES ${VORTEX_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHIN
 set_source_files_properties(${VORTEX_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${VORTEX_PLUGIN_INCLUDES}")
 
 lemus_machine(vortex fx)
-lemus_plugin(vortex NAME "lx-fx-v" CODE Lvfx VERSION 0.1.0 STAGE beta
+lemus_plugin(vortex NAME "lx-fx-v" CODE Lvfx VERSION 0.1.1 STAGE beta
   DESCRIPTION "Emulation of the Lexicon Vortex. Not affiliated with Lexicon.")
 function(lemus_add_vortex target)
   target_sources(${target} PRIVATE ${VORTEX_DIR}/vortex.cpp ${VORTEX_PLUGIN_SOURCES})

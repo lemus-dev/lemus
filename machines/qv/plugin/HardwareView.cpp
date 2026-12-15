@@ -417,12 +417,10 @@ void HardwareView::paintRear(juce::Graphics &g)
 		g.drawLine((mid + tw / 2) * kPx, y * kPx, x1 * kPx, y * kPx, w);
 		drawLegend(g, text, mid, y, cap, legend, true, false, juce::Justification::horizontallyCentred);
 	}
-	// the maker's mark (the user's artwork, as on the front), the FCC notice
-	if (const auto it = m_logos.find(rear["logo"]["mark"].toString()); it != m_logos.end()) {
-		const auto lb = toView(boxOf(rear["logo"]["box"]));
-		if (it->second.picture != nullptr)
-			it->second.picture->drawWithin(g, lb);
-	}
+	// the maker's mark (the user's artwork, as on the front) and its name and city, the FCC notice
+	for (const auto &l : *rear["logos"].getArray())
+		if (const auto it = m_logos.find(l["mark"].toString()); it != m_logos.end() && it->second.picture != nullptr)
+			it->second.picture->drawWithin(g, toView(boxOf(l["box"])));
 	for (const auto &t : *rear["texts"].getArray()) {
 		const auto b = boxOf(t["box"]);
 		drawLegend(g, t["text"].toString(), b.getX(), b.getCentreY(), b.getHeight(), legend, true, false, juce::Justification::left, b.getWidth());

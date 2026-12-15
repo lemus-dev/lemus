@@ -34,11 +34,11 @@ const thumb = {panelShot: await small(panelShot), rearShot: await small(rearShot
 <div><dt class="lbl">ROM images</dt><dd><span class="mono">qvgtv103.bin</span> (or <span class="mono">qvgtv100.bin</span>) and <span class="mono">hd44780_a00.bin</span>, not included</dd></div>
 <div><dt class="lbl">Inputs</dt><dd>INPUT L and R (or mono)</dd></div>
 <div><dt class="lbl">Outputs</dt><dd>OUTPUT L and R (or mono: the two mixed, as one jack plugged gets them)</dd></div>
-<div><dt class="lbl">CPU</dt><dd>15 % of one core at 48 kHz, a sweep through program 30. Apple M5 Max. After 1.6 s of silence the DSP and the preamp sleep; the whole idle run takes under 4 %.</dd></div>
+<div><dt class="lbl">CPU</dt><dd>15 % of one core at 48 kHz, a sweep through program 30. Apple M5 Max. After 1.6 s of silence the DSP and the preamp sleep, and the hiss carries on; the whole idle run takes under 4 %.</dd></div>
 </Fragment>
 </PluginTop>
 
-<Panel src={panel.src} thumb={thumb.panelShot} alt="al-fx-quadgt: the QuadraVerb GT's 1U front panel with the signal LEDs, INPUT and OUTPUT, the display showing PROGRAM 00 GUITARBYALESIS, PAGE and VALUE, the edit keys and POWER, its brand marks' places left blank, and the bar with HISS and REAR" width={1255} height={154} caption={"The QuadraVerb GT's front panel on program 00, GUITARBYALESIS."} views={[
+<Panel src={panel.src} thumb={thumb.panelShot} alt="al-fx-quadgt: the QuadraVerb GT's 1U front panel with the signal LEDs, INPUT and OUTPUT, the display showing PROGRAM 05 WATERFALLS, PAGE and VALUE, the edit keys and POWER, its brand marks' places left blank, and the bar with REAR" width={1255} height={154} caption={"The QuadraVerb GT's front panel on program 05, WATERFALLS."} views={[
   { label: 'Back', src: rear.src, thumb: thumb.rearShot, alt: 'al-fx-quadgt with REAR on: the QuadraVerb GT\'s back panel with POWER, ADVANCE and BYPASS, MIDI, the outputs, the effects loop and the input', width: 2510, height: 308, caption: "REAR on the plugin's bar turns the QuadraVerb GT round, to its input, outputs, effects loop, MIDI and footswitch jacks." },
 ]} />
 
@@ -111,7 +111,7 @@ const thumb = {panelShot: await small(panelShot), rearShot: await small(rearShot
 <div><dt>The DSP's arithmetic</dt><dd>A 24-bit accumulator, 20-bit memory and truncation: the decode of the original QuadraVerb's DSP, which runs every program as it should, but no unit has been measured against it. Whether it saturates or wraps on overflow isn't known; programs 02, 04 and 08 overflow on a hot guitar at INPUT 7.</dd></div>
 <div><dt>The 20 kHz filter</dt><dd>The A/D's filter module has no parts on the schematic: a filter flat to 18.75 kHz stands in for it. The sample-and-hold's window, which sets the D/A's de-emphasis, is taken as the one that undoes the pre-emphasis.</dd></div>
 <div><dt>The preamp's rate</dt><dd>The preamp runs at 167 kHz. On the distorted programs the top octaves (8–24 kHz) come out 0.2–0.6 dB under the same at four times that rate; below 4 kHz, within 0.02 dB. Chosen by ear for a third less CPU.</dd></div>
-<div><dt>Hiss</dt><dd>HISS on the bar (on by default) adds the parts' own noise, from their data sheets: about −79 to −91 dBu at the output by program. No unit's idle output has been measured.</dd></div>
+<div><dt>Hiss</dt><dd>The parts' own noise, always on, from their data sheets: about −79 to −91 dBu at the output by program. No unit's idle output has been measured.</dd></div>
 <div><dt>Ring modulator</dt><dd>It shifts by 0.71 of the displayed SPECTRUM SHIFT (100 Hz gives 71 Hz): the firmware's timer can't keep up on this CPU, so a unit should do the same. No recording settles it.</dd></div>
 <div><dt>Signal LEDs</dt><dd>They light at −24, −14, −6.6 dB and clip, where the panel prints −18, −12, −6 and CLIP: the rev B board's ladder, as drawn. Earlier boards may differ.</dd></div>
 <div><dt>Pots</dt><dd>INPUT is taken as linear and OUTPUT as a standard audio taper.</dd></div>

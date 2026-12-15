@@ -25,7 +25,7 @@ set(QV2_PLUGIN_INCLUDES ${QV2_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHINES_DIR
 set_source_files_properties(${QV2_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${QV2_PLUGIN_INCLUDES}")
 
 lemus_machine(qv2 fx)
-lemus_plugin(qv2 NAME "al-fx-quad2" CODE Aqub VERSION 0.1.0 STAGE beta MIDI_OUT
+lemus_plugin(qv2 NAME "al-fx-quad2" CODE Aqub VERSION 0.1.1 STAGE beta MIDI_OUT
   DESCRIPTION "Emulation of the Alesis QuadraVerb 2. Not affiliated with Alesis.")
 function(lemus_add_qv2 target)
   target_sources(${target} PRIVATE ${QV2_DIR}/qv2.cpp ${QV2_PLUGIN_SOURCES})

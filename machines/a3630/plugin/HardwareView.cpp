@@ -292,16 +292,16 @@ void HardwareView::paintFront(juce::Graphics &g)
 			g.drawRoundedRectangle(r, r.getHeight() / 2, 1.0f);
 		}
 
-	// the maker's mark: the user's artwork, or none
-	if (const auto it = m_logos.find(v["logo"]["mark"].toString()); it != m_logos.end()) {
-		const auto box = toView(boxOf(v["logo"]["box"]));
-		if (it->second.picture != nullptr) {
-			it->second.picture->drawWithin(g, box);
-		} else {
-			g.setColour(legend);
-			g.fillPath(it->second.outline, juce::AffineTransform::scale(kPx));
+	// the maker's mark and the name: the user's artwork, or none
+	for (const char *place : {"logo", "name"})
+		if (const auto it = m_logos.find(v[place]["mark"].toString()); it != m_logos.end()) {
+			if (it->second.picture != nullptr) {
+				it->second.picture->drawWithin(g, toView(boxOf(v[place]["box"])));
+			} else {
+				g.setColour(legend);
+				g.fillPath(it->second.outline, juce::AffineTransform::scale(kPx));
+			}
 		}
-	}
 	for (const auto &t : *v["texts"].getArray()) {
 		const float x0 = num(t["x0"]), x1 = num(t["x1"]);
 		drawLegend(g, t["text"].toString(), x0, num(t["y"]), num(t["cap"]), legend, juce::Justification::left, x1 - x0, bool(t["bold"]), true);

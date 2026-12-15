@@ -90,8 +90,9 @@ panel = {
     },
     "ears": {"left": [0, out["ear"][0]], "right": [out["ear"][1], 482.6], "slot_x": [2.0, 17.0], "slot_y": [[2.1, 10.3], [32.5, 40.7]]},
     "logo": {"mark": "maker", "box": [out["logo"][0], 1.0, round(out["logo"][1] - out["logo"][0], 2), 4.2]},
+    # 3630 COMPRESSOR, not drawn: an artwork place, the ink's box (the letters' strokes 0.14 mm past the measured ends)
+    "name": {"mark": "name", "box": [round(out["title"][0] - 0.14, 2), 2.7, round(out["title"][1] - out["title"][0] + 0.31, 2), 2.45]},
     "texts": [
-        {"text": "3630 COMPRESSOR", "x0": out["title"][0], "x1": out["title"][1], "y": 3.93, "cap": 2.07, "bold": True},
         {"text": "RMS/PEAK DUAL CHANNEL COMPRESSOR LIMITER WITH GATE", "x0": out["title"][2], "x1": out["title"][3], "y": 3.93, "cap": 2.07},
         {"text": "POWER", "x0": out["power"][0], "x1": out["power"][1], "y": 7.86, "cap": 1.65},
     ],

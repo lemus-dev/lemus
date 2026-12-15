@@ -72,6 +72,9 @@ public:
 		bool powered = true;
 	};
 	PanelState panelState() const;
+	// the LEDs lit at any moment since the last call, for the view: the MIDI LED's flashes are
+	// shorter than a block (Board::takeLedsLit)
+	uint8_t takeLedsLit() { return m_ledsLit.exchange(0); }
 	// the LCD's line (0, 1) as text, for tests and the status line
 	juce::String lcdLine(int line) const;
 	// the panel's switches (proteus::Board::Key) and the DATA ENTRY knob (detents, + clockwise),
@@ -110,6 +113,7 @@ private:
 
 	mutable juce::SpinLock m_panelLock;
 	PanelState m_panel;
+	std::atomic<uint8_t> m_ledsLit{0};
 	std::atomic<uint8_t> m_keys{0};
 	std::atomic<int> m_knob{0};
 	uint8_t m_outStatus = 0;

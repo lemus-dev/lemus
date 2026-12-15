@@ -136,6 +136,10 @@ filter shape past 0.45 Fs (a sweep through a real unit).
 
 ## Done
 
+- 2026-12-15, ux: **no maker's or model names drawn.** VORTEX, LEXICON, INC. and the LEXICON of
+  USE LEXICON MSA AC ADAPTER on the rear are no longer lettered by the panel but left for the
+  user's artwork (`rear_name` and `rear_adapter`), as the logos are. The places' boxes are the
+  ink the panel drew.
 - 2026-12-03, phases 0-5: firmware v1.1 on the ADSP-2105 (MAME's instruction set, the multiplier
   fixed; the chip's peripherals from the User's Manual), the board as drawn, the CS4216, the analog
   stages at 125 kHz from sheet 1, the panel measured from photos (`docs/panel.json`), the rear's

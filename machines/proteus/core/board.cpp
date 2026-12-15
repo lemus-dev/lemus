@@ -273,6 +273,7 @@ void Board::ioWrite8(uint32_t a, uint8_t v)
 	if (a == 0xb00001)
 	{
 		m_latchB00 = v;
+		m_ledsLit |= leds();
 		return;
 	}
 }

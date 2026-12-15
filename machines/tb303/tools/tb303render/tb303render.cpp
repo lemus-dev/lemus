@@ -238,6 +238,9 @@ int main(int argc, char **argv)
 		const auto key = kv.upToFirstOccurrenceOf("=", false, false);
 		const double v = kv.fromFirstOccurrenceOf("=", false, false).getDoubleValue();
 		if (key == "vcfRingHz") g_cal.vcfRingHz = v;
+		else if (key == "vcaPnpNodePf") g_cal.vcaPnpNodePf = v;
+		else if (key == "vcaNpnNodePf") g_cal.vcaNpnNodePf = v;
+		else if (key == "vcaNodeLeakGOhm") g_cal.vcaNodeLeakGOhm = v;
 		else if (key == "q21Beta") g_cal.q21Beta = v;
 		else if (key == "q21TailmA") g_cal.q21TailmA = v;
 		else if (key == "tuningRangeCents") g_cal.tuningRangeCents = v;

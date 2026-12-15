@@ -71,6 +71,13 @@ Entry: **the bug.** What to do, and the plugins it hit. Check: how to find it in
   good (ro-mono-303, a user in Bitwig; ro-drums-606).
   Check: every machine with its own sequencer or arpeggiator returns infinity from
   `getTailLengthSeconds()` through the shell.
+- **A panel that does nothing until Play.** Some hosts don't call a plugin while they're stopped or
+  while it's silent, and a panel whose keys wait for the next block is dead meanwhile (al-fx-quad2 in
+  Reaper; every machine whose panel needs its firmware or sequencer to run). While an editor is open
+  and the host isn't calling, the shell runs the machine itself, on silence
+  (`LemusProcessor::runIdle`), so a machine's `processBlock` is called from a thread of the shell's
+  too, never at the same time as the host's.
+  Check: the machine's own plugin test (`tests/plugin.cpp`, "The host stops calling").
 
 ## Circuits
 
@@ -116,6 +123,13 @@ Entry: **the bug.** What to do, and the plugins it hit. Check: how to find it in
   break only there (ko-mono-20's vco.h, em-drums-d's analog.h, GitHub #9 and #10).
   Check: none automatic (the Linux release build uses clang, where it passes): a gcc build, or each
   file includes the headers for what it uses.
+- **A Mac VST3 that Live doesn't list.** A bundle is signed last: a file that goes in after the
+  signature (the licence, the notices, JUCE's moduleinfo.json) breaks it, and Ableton Live skips a
+  VST3 whose signature is broken ("a sealed resource is missing or invalid" in its PluginScanner.txt)
+  while the AU still loads. macOS and most hosts load it, so nothing here showed it (nearly every Mac
+  release up to 2026-12-13).
+  Check: `codesign --verify --strict` passes on each bundle in the .pkg (`pkgutil --expand-full`);
+  `tools/release/mac.sh` stops if one doesn't.
 - **A tagged source that doesn't build.** Several sessions share one working tree, so a path commit
   (`git commit -- machines/<id>`) takes in whatever else is uncommitted in those files, such as
   another session's include of a header that isn't in git yet (bb-exciter-362 and ap-exciter-104

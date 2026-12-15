@@ -55,12 +55,14 @@ public:
 	bool romLoaded() const { return m_romOk; }
 	bool voiceAsleep() const { return m_asleep; } // idle: the circuit model is skipped
 	// The model version a session is saved with (the state's "model"), so old projects keep their
-	// sound: a change to the model that changes the sound bumps kModelVersion and keeps the old
-	// behaviour for sessions saved with an older version. Sessions saved before there was one are 1.
+	// sound: a change to the model that changes the sound bumps kModelVersion and adds a Factory row
+	// to UNIT for the Factory it replaces (core/units.h). A session saved with Factory by an older
+	// version loads with that version's Factory row. Sessions saved before there was one are 1.
 	// 2 (2026-12): the knobs against their dials, the unit refitted with them (tb303::unitCalibration),
 	// TM3 at the service notes' 2.0 ms and FULL CUT OFF 2.3 kHz (a session saved before it keeps the
 	// 2.5 ms and 2.3 kHz it saved). 3 (2026-12): VOLUME no longer moves where the VCA saturates (loud
-	// accents flattened ~1 dB sooner at full VOLUME).
+	// accents flattened ~1 dB sooner at full VOLUME), ACCENT's and RESONANCE's tracks refitted, and the
+	// VCA's turn-on click at each note's start.
 	static constexpr int kModelVersion = 3;
 	static_assert(kModelVersion == tb303::kLatestModel);
 	// With SYNC, the sequencer's gate rises about 1.6 ms after the host's grid on average: the
@@ -68,7 +70,7 @@ public:
 	// plugin reports that as its latency, so the host lines the steps up with its grid, and holds
 	// MIDI back by as much (it skips the CPU), so notes stay on theirs.
 	static constexpr double kLatencySeconds = 0.0016;
-	int modelVersion() const { return m_modelVersion.load(); }
+	int modelVersion() const { return tb303::unitModel(unit()); } // the model the unit on the bench plays on
 	const lemus::Artwork &artwork() const { return m_artwork; }
 	void setArtwork(lemus::Artwork artwork) override { m_artwork = std::move(artwork); } // the view reads it when it's built
 
@@ -117,7 +119,7 @@ public:
 	tb303::Unit unit() const { return tb303::Unit(juce::jlimit(0, tb303::kUnitCount - 1, juce::roundToInt(m_unit->load()))); }
 	void chooseUnit(tb303::Unit u);
 	// The trims and FULL CUT OFF a unit is found with: TM3, TM4, TM5 rotations and the FULL CUT OFF Hz.
-	static std::array<double, 4> unitTrims(tb303::Unit u, int model = kModelVersion);
+	static std::array<double, 4> unitTrims(tb303::Unit u);
 
 	// SERVICE view's instruments: the check points' signals, one frame per host sample, kept
 	// while the view shows them (setScopeOn). The voice stays awake meanwhile, as the real
@@ -158,8 +160,7 @@ private:
 	bool m_romOk = false;
 	lemus::Artwork m_artwork;
 	double m_rate = 44100;
-	std::atomic<int> m_modelVersion{kModelVersion}; // set on load (message thread), read by the audio thread
-	std::array<float, 9> m_lastCal{}; // the trims, FULL CUT OFF, the model version and the unit as last applied
+	std::array<float, 8> m_lastCal{}; // the trims, FULL CUT OFF and the unit as last applied
 	bool calibrationChanged();
 
 	// Clock generation

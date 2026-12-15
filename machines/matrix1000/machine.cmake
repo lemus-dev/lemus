@@ -26,7 +26,7 @@ set(MATRIX1000_PLUGIN_INCLUDES ${MATRIX1000_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMU
 set_source_files_properties(${MATRIX1000_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${MATRIX1000_PLUGIN_INCLUDES}")
 
 lemus_machine(matrix1000 instrument)
-lemus_plugin(matrix1000 NAME "ob-poly-1000" CODE O100 VERSION 0.1.1 STAGE beta STANDALONE MIDI_OUT
+lemus_plugin(matrix1000 NAME "ob-poly-1000" CODE O100 VERSION 0.1.2 STAGE beta STANDALONE MIDI_OUT
   DESCRIPTION "Emulation of the Oberheim Matrix-1000. Not affiliated with Oberheim.")
 function(lemus_add_matrix1000 target)
   target_sources(${target} PRIVATE ${MATRIX1000_DIR}/matrix1000.cpp ${MATRIX1000_PLUGIN_SOURCES})

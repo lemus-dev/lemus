@@ -286,6 +286,24 @@ int main(int argc, char **argv)
 			}
 		}
 		check(replies == 1, "Oberheim's SysEx still reaches the firmware: a patch request is answered (" + juce::String(replies) + " dump)");
+		// An editor looks for the unit with the universal Device Inquiry: OS 1.11 answers it itself
+		// (Oberheim 10, family 06 00, member 02 00, version " 111"), and nothing else goes out.
+		const uint8_t inquiry[] = {0x7e, 0x7f, 0x06, 0x01};
+		const uint8_t identity[] = {0x7e, 0x00, 0x06, 0x02, 0x10, 0x06, 0x00, 0x02, 0x00, 0x20, 0x31, 0x31, 0x31};
+		int identities = 0, others = 0;
+		for (int b = 0; b < int(0.5 * kRate / kBlock); ++b) {
+			juce::MidiBuffer midi;
+			if (b == 0)
+				midi.addEvent(juce::MidiMessage::createSysExMessage(inquiry, int(sizeof inquiry)), 0);
+			buf.clear();
+			u.p->processBlock(buf, midi);
+			for (const auto meta : midi) {
+				const auto m = meta.getMessage();
+				const bool is = m.isSysEx() && m.getSysExDataSize() == int(sizeof identity) && std::memcmp(m.getSysExData(), identity, sizeof identity) == 0;
+				(is ? identities : others) += 1;
+			}
+		}
+		check(identities == 1 && others == 0, "the Device Inquiry is answered with the firmware's identity (" + juce::String(identities) + " reply, " + juce::String(others) + " other messages)");
 	}
 
 	// The panel's keys: Select steps the modes (Channel next), Bank Lock returns to the patch.

@@ -38,9 +38,11 @@ enum Solver {
 	kSolverD27,
 	kSolverD35,
 	kSolverD36,
+	kSolverVcaNodes, // the BA662's mirror nodes (model 3), per internal sample
 	kSolverCount
 };
 inline constexpr const char *kSolverNames[kSolverCount] = {"ladder", "shaper", "accent", "pin1", "gate", "c41",
-                                                           "c42",    "expo",   "D24",    "D27",  "D35",  "D36"};
+                                                           "c42",    "expo",   "D24",    "D27",  "D35",  "D36",
+                                                           "vcanodes"};
 
 } // namespace tb303

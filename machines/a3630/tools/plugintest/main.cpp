@@ -567,10 +567,11 @@ int main(int argc, char **argv)
 	if (outDir != juce::File()) {
 		lemus::Artwork artwork;
 		if (argc > 2) {
-			// the driver's place (a3630.cpp)
+			// the driver's places (a3630.cpp)
 			lemus::ArtworkSpec spec;
 			spec.name = "a3630.svg";
 			spec.places.push_back({"maker", "maker", "ALESIS logo", a3630::HardwareView::kLogoWidth, a3630::HardwareView::kLogoHeight});
+			spec.places.push_back({"name", "name", "3630 COMPRESSOR", 41.9f, 2.45f});
 			lemus::RomSet roms;
 			lemus::romfolder::addArtwork(roms, spec, lemus::romfolder::findAllArtwork(juce::File(argv[2]), spec));
 			artwork = lemus::Artwork::load(roms, spec);

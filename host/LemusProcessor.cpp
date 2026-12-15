@@ -16,6 +16,70 @@ constexpr int kStateVersion = 1;
 
 } // namespace
 
+// Runs the machine in real time, in short blocks, while an editor is open and the host isn't
+// calling (LemusProcessor::runIdle). The host's calls come first: the callback lock is held for one
+// short block at a time, so a host that starts again waits for that at most.
+class LemusProcessor::IdleRunner final : public juce::Thread {
+public:
+	explicit IdleRunner(LemusProcessor &p) : juce::Thread("Lemus panel"), m_proc(p) { startThread(juce::Thread::Priority::high); }
+	~IdleRunner() override { stopThread(-1); }
+
+	void run() override
+	{
+		juce::AudioBuffer<float> buffer;
+		juce::MidiBuffer midi;
+		double due = 0; // the time the machine has run to, in ms
+		while (!threadShouldExit()) {
+			const double now = juce::Time::getMillisecondCounterHiRes();
+			if (due < now - 100.0)
+				due = now; // just started, or the computer is too slow: the time is let go
+			while (due < now + 5.0 && !threadShouldExit()) {
+				const double ran = m_proc.runIdle(buffer, midi);
+				due = ran > 0 ? due + ran : 0;
+				if (ran <= 0)
+					break;
+			}
+			wait(due == 0 ? 50 : 5);
+		}
+		m_proc.m_idling.store(false, std::memory_order_relaxed);
+	}
+
+private:
+	LemusProcessor &m_proc;
+};
+
+juce::Optional<juce::AudioPlayHead::PositionInfo> LemusProcessor::PlayHead::getPosition() const
+{
+	if (host != nullptr) {
+		m_last = host->getPosition();
+		return m_last;
+	}
+	auto stopped = m_last;
+	if (stopped.hasValue()) {
+		stopped->setIsPlaying(false);
+		stopped->setIsRecording(false);
+	}
+	return stopped;
+}
+
+void LemusProcessor::PlayHead::transportPlay(bool shouldStartPlaying)
+{
+	if (host != nullptr)
+		host->transportPlay(shouldStartPlaying);
+}
+
+void LemusProcessor::PlayHead::transportRecord(bool shouldStartRecording)
+{
+	if (host != nullptr)
+		host->transportRecord(shouldStartRecording);
+}
+
+void LemusProcessor::PlayHead::transportRewind()
+{
+	if (host != nullptr)
+		host->transportRewind();
+}
+
 juce::AudioProcessor::BusesProperties LemusProcessor::buses()
 {
 	const auto stereo = juce::AudioChannelSet::stereo();
@@ -65,6 +129,7 @@ LemusProcessor::LemusProcessor() : AudioProcessor(buses())
 
 LemusProcessor::~LemusProcessor()
 {
+	m_idleRunner.reset();
 	if (m_machine != nullptr)
 		m_machine->removeListener(this);
 }
@@ -114,15 +179,20 @@ void LemusProcessor::configure(juce::AudioProcessor &machine)
 
 void LemusProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
+	const juce::ScopedLock sl(getCallbackLock()); // against the machine running without the host (runIdle)
+	m_hostCall.store(juce::Time::getMillisecondCounter(), std::memory_order_relaxed);
 	m_rate = sampleRate;
 	m_block = samplesPerBlock;
 	m_prepared = true;
-	if (m_machine != nullptr)
+	if (m_machine != nullptr) {
 		configure(*m_machine);
+		m_configured = true;
+	}
 }
 
 void LemusProcessor::releaseResources()
 {
+	const juce::ScopedLock sl(getCallbackLock());
 	m_prepared = false;
 	if (m_machine != nullptr)
 		m_machine->releaseResources();
@@ -138,9 +208,13 @@ void LemusProcessor::setNonRealtime(bool isNonRealtime) noexcept
 
 void LemusProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
 {
-	// The wrapper holds the callback lock around this call; machines are swapped under it.
+	// The wrapper holds the callback lock around this call; machines are swapped under it. (Taken
+	// here too, for a caller that doesn't.)
+	const juce::ScopedLock sl(getCallbackLock());
+	m_hostCall.store(juce::Time::getMillisecondCounter(), std::memory_order_relaxed);
 	if (auto *m = m_machine.get()) {
-		m->setPlayHead(getPlayHead());
+		m_playHead.host = getPlayHead();
+		m->setPlayHead(m_playHead.host != nullptr ? &m_playHead : nullptr);
 		if (kInstrument) {
 			if (std::exchange(m_bypassed, false))
 				releaseHeld(midi);
@@ -162,8 +236,49 @@ void LemusProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 
 void LemusProcessor::processBlockBypassed(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
 {
+	m_hostCall.store(juce::Time::getMillisecondCounter(), std::memory_order_relaxed);
 	m_bypassed = true;
 	AudioProcessor::processBlockBypassed(buffer, midi);
+}
+
+void LemusProcessor::editorOpened()
+{
+	JUCE_ASSERT_MESSAGE_THREAD
+	if (m_editors++ == 0)
+		m_idleRunner = std::make_unique<IdleRunner>(*this);
+}
+
+void LemusProcessor::editorClosed()
+{
+	JUCE_ASSERT_MESSAGE_THREAD
+	if (--m_editors == 0)
+		m_idleRunner.reset();
+}
+
+double LemusProcessor::runIdle(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
+{
+	// Tried, not waited for: the host has it while it calls, and the message thread may hold it.
+	const juce::ScopedTryLock sl(getCallbackLock());
+	if (!sl.isLocked())
+		return 0;
+	auto *m = m_machine.get();
+	// A host that renders offline, or fills a long buffer ahead while it plays, calls in bursts: the
+	// machine's time is the host's then. So never offline, and sooner after a block that was stopped.
+	const uint32_t since = juce::Time::getMillisecondCounter() - m_hostCall.load(std::memory_order_relaxed);
+	const bool run = m != nullptr && m_configured && !isNonRealtime() && !isSuspended() && !m->isSuspended() && m_rate > 0 &&
+	                 since > (m_playHead.wasStopped() ? 300u : 1000u);
+	m_idling.store(run, std::memory_order_relaxed);
+	if (!run)
+		return 0;
+	buffer.setSize(juce::jmax(1, getTotalNumInputChannels(), getTotalNumOutputChannels()), juce::jlimit(1, 128, m_block), false, false, true);
+	buffer.clear();
+	midi.clear();
+	m_playHead.host = nullptr;
+	m->setPlayHead(m_playHead.hasPosition() ? &m_playHead : nullptr);
+	if (kInstrument && std::exchange(m_bypassed, false))
+		releaseHeld(midi);
+	m->processBlock(buffer, midi);
+	return 1000.0 * buffer.getNumSamples() / m_rate;
 }
 
 void LemusProcessor::trackMidi(const juce::MidiBuffer &midi)
@@ -381,6 +496,7 @@ void LemusProcessor::install(const lemus::MachineInfo &info, std::unique_ptr<juc
 		for (int i = 0; i < kSlots; ++i)
 			m_slots[size_t(i)]->setTarget(i < params.size() ? params[i] : nullptr);
 		old = std::exchange(m_machine, std::move(machine));
+		m_configured = m_prepared;
 		m_info = &info;
 		m_heldNotes = {}; // the new machine holds no notes
 		m_sustained = 0;

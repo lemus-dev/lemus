@@ -17,7 +17,8 @@ const MachineInfo &qv()
 		 {"hd44780_a00.bin", 4096, "65cf075a988cdcbb316b9afdd0529b374a1a65ec", "e459877c", false, {}, "LCD font ROM"}},
 		// The panel's brand marks (optional, from the user): a file per place in artwork/qv/, each the
 		// box docs/panel.json measures for it. The panel is drawn at up to 10.4 px/mm.
-		{"qv.svg", nullptr, {{"maker", "alesis", "Alesis logo", 24.1f, 4.2f}, {"name", "quadraverb", "QuadraVerb logo", 61.3f, 8.6f}}, 10.4f,
+		{"qv.svg", nullptr, {{"maker", "alesis", "Alesis logo", 24.1f, 4.2f}, {"name", "quadraverb", "QuadraVerb logo", 61.3f, 8.6f},
+		  {"rear_maker", "rear_maker", "ALESIS CORPORATION, LOS ANGELES (rear)", 71.5f, 2.75f}}, 10.4f,
 		 "al-fx-quad"},
 		[](const RomSet &roms) { return std::make_unique<QVProcessor>(roms.find("qvv203.bin"), roms.find("hd44780_a00.bin"), Artwork::load(roms, qv().artwork)); },
 		// no other outputs, no side-chain; mono in, stereo out besides stereo: the rear's R (MONO)

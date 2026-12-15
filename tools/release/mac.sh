@@ -62,14 +62,17 @@ package() { # id
 		cp "$ROOT/LICENSE" "$b/Contents/Resources/LICENSE.txt"
 	done
 
-	if [[ -n ${LEMUS_SIGN_APP:-} ]]; then
-		for b in "${bundles[@]}"; do
+	# Signed last, with everything in the bundle: the build signs the VST3 before the files above and
+	# moduleinfo.json go in, and a file added after signing breaks the signature, so a host that checks
+	# it leaves the plugin out of its list. Without a Developer ID the signature is ad hoc.
+	for b in "${bundles[@]}"; do
+		if [[ -n ${LEMUS_SIGN_APP:-} ]]; then
 			codesign --force --options runtime --timestamp --sign "$LEMUS_SIGN_APP" "$b"
-			codesign --verify --strict "$b"
-		done
-	else
-		echo "warning: LEMUS_SIGN_APP isn't set: $name is unsigned"
-	fi
+		else
+			codesign --force --sign - "$b"
+		fi
+	done
+	[[ -z ${LEMUS_SIGN_APP:-} ]] && echo "warning: LEMUS_SIGN_APP isn't set: $name is signed ad hoc only"
 
 	local stage=$BUILD/stage/$id
 	rm -rf "$stage" && mkdir -p "$stage"/{au,vst3,app,pkgs}
@@ -85,6 +88,9 @@ package() { # id
 		component "$stage" "$id" app app /Applications
 		pkgs+=(--package "$stage/pkgs/app.pkg")
 	fi
+	for b in "$stage"/{au,vst3,app}/*; do # what the packages carry
+		if [[ -e $b ]]; then codesign --verify --strict "$b"; fi
+	done
 
 	mkdir -p "$DIST"
 	local pkg=$DIST/$name-$VERSION-mac.pkg

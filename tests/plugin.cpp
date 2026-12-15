@@ -229,6 +229,49 @@ void testSysExAtPlay()
 	          ", after the SysEx " + ms(after) + ")");
 }
 
+// Some hosts call a plugin only while they play, or not while it's silent. With its window open the
+// machine then runs in the plugin itself (LemusProcessor::runIdle), so the panel still works; with
+// the window closed, in an offline render, or while the host calls, it doesn't.
+void testHostStopped()
+{
+	std::printf("\nThe host stops calling\n");
+	lemus::romfolder::setOverride(juce::File(juce::String(LEMUS_PRIVATE_DIR) + "/roms"));
+	LemusProcessor p;
+	if (p.machine() == nullptr) {
+		std::printf("  (skipped: no ROMs for %s in the private folder)\n", kId.toRawUTF8());
+		return;
+	}
+	p.setRateAndBufferSizeDetails(kRate, 512);
+	p.prepareToPlay(kRate, 512);
+	pump(1300);
+	check(!p.idling(), "with the window closed the machine doesn't run");
+	std::unique_ptr<LemusEditor> e(dynamic_cast<LemusEditor *>(p.createEditorIfNeeded()));
+	pump(300);
+	check(p.idling(), "with the window open it runs without the host");
+	juce::AudioBuffer<float> buf(juce::jmax(p.getTotalNumInputChannels(), p.getTotalNumOutputChannels()), 512);
+	juce::MidiBuffer midi;
+	bool ran = false;
+	for (int i = 0; i < 50; ++i) {
+		buf.clear();
+		midi.clear();
+		p.processBlock(buf, midi);
+		pump(10);
+		ran = ran || (i > 10 && p.idling());
+	}
+	check(!ran, "the host calls again: only the host runs it");
+	p.setNonRealtime(true);
+	pump(1500);
+	check(!p.idling(), "a gap in an offline render isn't filled");
+	p.setNonRealtime(false);
+	pump(300);
+	check(p.idling(), "back in real time, it is");
+	p.releaseResources();
+	pump(300);
+	check(p.idling(), "and after the host releases it");
+	e.reset();
+	check(!p.idling(), "the window closes: it stops");
+}
+
 // The host closes the window with a call-out open (About, State, ROMs or Artwork) the way JUCE's AU wrapper
 // does: its holder deletes every component still in it, the editor and anything else. A call-out
 // launched into that window with launchAsynchronously is a member of its callback, not a heap object
@@ -287,7 +330,8 @@ int main(int argc, char **argv)
 	testRomTexts();
 	testOutputs();
 	testSessions();
-	testSysExAtPlay();      // it and the next point the ROM folder at the private one
+	testSysExAtPlay();      // it and the next two point the ROM folder at the private one
+	testHostStopped();
 	testCloseWithCallOut(); // last: it points the ROM folder at the private one
 	finish();
 	return g_failures == 0 ? 0 : 1;

@@ -261,6 +261,13 @@ struct Voice::Impl {
 
 	// ------------------------------------------------------------------ VCA / output (§6-7)
 	double c21 = 0, c22 = 0; // VCA input coupling caps (relative)
+	// The BA662's mirror nodes (Calibration::vcaPnpNodePf, vcaNpnNodePf): the voltage, and whether the node
+	// follows its current at once (its time constant far under a sample), so it needn't be solved.
+	struct MirrorNode {
+		double v = 0, iIn = 0;
+		bool follows = false;
+	};
+	MirrorNode vcaPnp, vcaNpn;
 	// The BA662's input noise (Calibration::vcaNoiseNv): Gaussian, from a fixed seed (renders repeat).
 	uint64_t noiseState = 0x9E3779B97F4A7C15ull;
 	double noiseSigma = 0; // volts per sample at the internal rate
@@ -1087,7 +1094,10 @@ struct Voice::Impl {
 		// R124/R125 and its emitter resistance attenuate the input more as I_ABC rises (-0.15 dB
 		// at 48 uA, -0.6 dB at 170 uA), and the output saturates at 98.5 % of I_ABC (SPICE).
 		const double vEff = vin / (1 + iAbc / 2.5e-3);
-		const double v = 0.985 * iAbc * std::tanh(vEff / (2 * kVt)) * 52.5e3;
+		const double t = std::tanh(vEff / (2 * kVt));
+		double v = 0.985 * iAbc * t * 52.5e3;
+		if (cal.vcaNpnNodePf > 0)
+			v = turnOn(0.985 * iAbc, t) * 52.5e3;
 		// Swing about the ~5.3 V bias at pin 8: down to ~0.8 V, where the OTA's NPN mirror and
 		// the buffer's current sink saturate; up as far as the buffer's 10k pull-up from the rail
 		// can lift pin 8 against its load through C38 (VOLUME, R155 and the mixer): 4.7 V at full
@@ -1097,6 +1107,75 @@ struct Voice::Impl {
 		if (cal.vcaSatV > 0)
 			return sharpLimit(v, v >= 0 ? std::min(vcaTop, cal.vcaSatV) : 4.5 * cal.vcaSwing);
 		return sharpLimit(v, (v >= 0 ? vcaTop : 4.5) * cal.vcaSwing);
+	}
+
+	// The OTA's output current with its mirrors' turn-on (model 3): the pair's halves, I (1 -+ t) / 2, through
+	// the lateral-PNP Wilson mirrors (alike, so one node for both), the -IN side's on through the NPN Wilson
+	// mirror, which sinks what the +IN side sources. Each mirror's input node (capacitance C, two V_BE while
+	// it conducts, a leak G) passes I_S (exp(V / 2V_T) - 1) and keeps the rest: C dV/dt = i - that - G V.
+	// At rest the nodes have leaked to near 0 V; at a note's start they fill, and while the -IN side's do
+	// the +IN side's current goes to pin 6 alone. Steady, the output is I t, as without them.
+	double turnOn(double i, double t)
+	{
+		constexpr double isN = 5e-16, n2vt = 2 * kVt;
+		const double gl = cal.vcaNodeLeakGOhm > 0 ? 1e-9 / cal.vcaNodeLeakGOhm : 0.0;
+		// Backward Euler: c (x - x0) - in + I_S (exp(x / 2V_T) - 1) + G x = 0, convex in x, so Newton from
+		// the right of the root (the larger of x0 and where the node would sit) falls straight onto it.
+		// A shortcut with the same result to well under a nanoamp: a node whose time constant (C 2V_T / in)
+		// is under a twentieth of a sample, caught up with its current, passes that current as it is.
+		const auto node = [&](MirrorNode &m, double pf, double in) {
+			const double c = pf * 1e-12 / h;
+			if (in > 20 * c * n2vt) {
+				if (m.follows) {
+					m.iIn = in;
+					return in;
+				}
+			} else if (m.follows) {
+				m.follows = false; // leaving: from where it sat with the last current
+				m.v = n2vt * std::log1p(m.iIn / isN);
+			}
+			const double x0 = m.v;
+			// Under 0.25 V the junctions pass under a tenth of a picoamp (I_S e^{V/2V_T}): the node is a
+			// capacitor and its leak, solved in closed form.
+			if (x0 < 0.25) {
+				const double x = (c * x0 + std::max(0.0, in)) / (c + gl);
+				if (x < 0.25) {
+					m.v = x;
+					return isN * x / n2vt;
+				}
+			}
+			// Newton, from x0 if that is right of the root already (the node falling or holding), else from
+			// where the node would sit with this current.
+			double e = isN * std::exp(x0 / n2vt);
+			double x = x0;
+			if (e - isN + gl * x0 - in < 0) {
+				x = std::max(x0, n2vt * std::log1p(std::max(0.0, in) / isN));
+				e = isN * std::exp(x / n2vt);
+			}
+			int it = 0;
+			bool converged = false;
+			for (; it < 60; ++it) {
+				const double step = (c * (x - x0) - in + e - isN + gl * x) / (c + e / n2vt + gl);
+				x -= step;
+				if (step < 1e-9) {
+					converged = true;
+					break;
+				}
+				e = isN * std::exp(x / n2vt);
+			}
+			tally(stats[kSolverVcaNodes], converged, converged ? it + 1 : it);
+			m.v = x;
+			const double out = in - c * (x - x0) - gl * x; // what the node passes: its current less what it keeps
+			if (in > 20 * c * n2vt && std::abs(in - out) < 1e-2 * in) { // caught up: what's left to fill is fC, the click pC
+				m.follows = true;
+				m.iIn = in;
+			}
+			return out;
+		};
+		const double half = 0.5 * i;
+		const double ip = cal.vcaPnpNodePf > 0 ? node(vcaPnp, cal.vcaPnpNodePf, half) : half;
+		const double in = node(vcaNpn, cal.vcaNpnNodePf, ip * (1 - t));
+		return ip * (1 + t) - in;
 	}
 
 	// VOLUME (VR8 50k A, pin 1 to ground) with R155 47k and Q34's emitter (~3.4k) on its wiper:

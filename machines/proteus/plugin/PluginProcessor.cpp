@@ -271,6 +271,7 @@ void ProteusProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
 		m_panel.lcdOn = lcd.displayOn();
 		m_panel.leds = m.board().leds();
 		m_panel.viewingAngle = m.board().viewingAngle();
+		m_ledsLit.fetch_or(m.board().takeLedsLit());
 	}
 }
 

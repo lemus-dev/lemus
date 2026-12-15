@@ -19,10 +19,12 @@ Needed, not included:
 
 ## Artwork
 
-The panel draws no brand marks of its own. Three places take the user's files (SVG or PNG) in
+The panel draws no brand marks of its own. Five places take the user's files (SVG or PNG) in
 `artwork/vortex/` in the ROM folder, or named `lx-fx-v-<place>` anywhere in it: `maker` (the
 Lexicon logo, 29.1 x 10.4 mm), `name` (the VORTEX logo with AUDIO MORPHING PROCESSOR, 37.2 x
-31.0 mm) and `rear_maker` (the Lexicon logo on the rear, 33.5 x 11.0 mm).
+31.0 mm), `rear_maker` (the Lexicon logo on the rear, 33.5 x 11.0 mm), `rear_name` (VORTEX over
+LEXICON, INC. on the rear, 17.1 x 6.55 mm) and `rear_adapter` (LEXICON in USE LEXICON MSA AC
+ADAPTER, 10.2 x 1.75 mm).
 
 ## Use
 

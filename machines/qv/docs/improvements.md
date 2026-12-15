@@ -102,6 +102,9 @@ login to download).
 
 ## Done
 
+- 2026-12-15, ux: **no maker's or model names drawn.** ALESIS CORPORATION, LOS ANGELES on the
+  rear is no longer lettered by the panel but left for the user's artwork (`rear_maker`), as the
+  logos are. The places' boxes are the ink the panel drew.
 - 2026-12-12, POWER boots in real time (ux): POWER on reused the load's path, which runs 3.2 s of
   the boot ahead on a thread, so the unit came back at once. It now only resets the unit and the
   audio thread runs the boot: the banner from 0.09 s, the copyright at 1.36 s, the program at

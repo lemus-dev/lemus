@@ -71,8 +71,9 @@ private:
 		tb303::Machine::Led led;
 	};
 	// TrimRow and TrimSlider: index 0-5 a trimmer's control, kPart the part's (PARTS, under them).
-	// UnitRow: the UNIT row's name (the list of units), UnitStep: its arrows (index -1 and +1).
-	enum class HitKind { None, Knob, Switch, Key, Waveform, Trimmer, TrimRow, TrimSlider, UnitRow, UnitStep, BarSync, BarService, BarHelp };
+	// UnitRow: the UNIT row's name (the list of units), UnitStep: its arrows (index -1 and +1),
+	// UnitItem: a unit in the open list (index: its place in kUnitOrder), UnitList: the list elsewhere.
+	enum class HitKind { None, Knob, Switch, Key, Waveform, Trimmer, TrimRow, TrimSlider, UnitRow, UnitStep, UnitItem, UnitList, BarSync, BarService, BarHelp };
 	// The bar's items, left to right.
 	enum class BarItem { Sync, Service, Help };
 	juce::Rectangle<float> barRect(BarItem) const;
@@ -109,11 +110,12 @@ public:
 	// OFF reaches ("fullcutoff"; units differ in it). With the part picked the instruments stay as
 	// for TM3, on the filter.
 	static constexpr int kPart = 6;
-	// kUnit: the UNIT row above the trimmers, which unit is on the bench (core/units.h): left/right
+	// kUnit: the UNIT row at the top of the instruments, which unit is on the bench (core/units.h): left/right
 	// step through them, a click on its name lists them.
 	static constexpr int kUnit = 7;
 	void setServiceTrim(int trim);
 	int serviceTrim() const { return m_trim; }
+	void openUnitList() { setServiceTrim(kUnit); showUnitMenu(true); } // for the snapshot (--unit-list)
 	juce::String scopeReading() const { return m_scopeReading; }
 private:
 	void renderServiceStatic(juce::Graphics &);
@@ -131,13 +133,22 @@ private:
 	juce::Rectangle<float> unitArrow(int dir) const;     // its arrows: -1 the one before, +1 the next
 	void drawUnitRow(juce::Graphics &);
 	void stepUnit(int dir);
-	void showUnitMenu();
+	// The list of units, opened by a click on the UNIT row's name: drawn under the row, over the instruments.
+	void showUnitMenu(bool open = true);
+	juce::Rectangle<float> unitMenuArea() const;
+	juce::Rectangle<float> unitMenuItem(int place) const; // the unit at kUnitOrder[place]
+	void drawUnitMenu(juce::Graphics &);
 	void drawServiceParts(juce::Graphics &);
 	void drawTrimmer(juce::Graphics &, int index);
 	void drawPicked(juce::Graphics &);
 	void drawProbes(juce::Graphics &);
 	void drawInstruments(juce::Graphics &);
 	void drawScope(juce::Graphics &, juce::Rectangle<float> screen);
+	struct UnitPart {
+		juce::String name, value, factory;
+	};
+	static std::vector<UnitPart> unitParts(tb303::Unit); // what UNIT's unit has off Factory's
+	void drawUnitParts(juce::Graphics &, juce::Rectangle<float> screen, const std::vector<UnitPart> &);
 	void drawTrimmerList(juce::Graphics &);
 	void updateScope();
 	juce::String trimmerText(int index) const;
@@ -181,6 +192,8 @@ private:
 	// Service
 	bool m_service = false;
 	int m_trim = 3;          // what's picked: TM1-TM6 as 0-5, kPart or kUnit
+	bool m_unitMenu = false; // the list of units is open
+	int m_unitMenuHot = 0;   // the unit the arrow keys or the mouse are on in it (its place in kUnitOrder)
 	std::array<std::vector<std::pair<float, float>>, 6> m_specBands; // each trimmer's travel in spec, 0-1
 	std::array<double, 6> m_specBandsFor{};                           // the trims they were worked out for
 	juce::Image m_serviceStatic;

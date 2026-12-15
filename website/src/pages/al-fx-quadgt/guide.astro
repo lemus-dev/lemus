@@ -62,7 +62,7 @@ const toc: Entry[] = [
   ] },
 ];
 ---
-<Base title="al-fx-quadgt user guide · Lemus" description="How to use al-fx-quadgt: the ROMs, panel artwork, programs and memory, the keys' force, INPUT and the signal LEDs, the rear's jacks and footswitches, HISS, MIDI and your DAW." current="al-fx-quadgt">
+<Base title="al-fx-quadgt user guide · Lemus" description="How to use al-fx-quadgt: the ROMs, panel artwork, programs and memory, the keys' force, INPUT and the signal LEDs, the rear's jacks and footswitches, MIDI and your DAW." current="al-fx-quadgt">
 
 <div class="sheet">
 <div class="col guide">
@@ -139,7 +139,7 @@ const toc: Entry[] = [
 <p>The plain names (<span class="mono">maker.svg</span>…) in <span class="path">artwork/qvgt/</span> or <span class="mono">artwork/qvgt.zip</span> work too, and win over these.</p>
 
 <h3 id="first-sound">Your first sound</h3>
-<Shot src={panel} base={base} alt="INPUT, the display, VALUE and PROG outlined" crop={{ x: 120, y: 0, w: 680, h: 114 }} marks={[{ ...at.input, n: 1 }, { ...at.lcd, n: 2 }, { ...at.value, n: 3 }, { ...at.prog, n: 4 }]} />
+<Shot src={panel} base={base} alt="INPUT, the display, VALUE and PROG outlined" crop={{ x: 120, y: 0, w: 680, h: 114 }} marks={[{ ...at.input, n: 1 }, { ...at.lcd, n: 2 }, { ...at.value, n: 3 }, { ...at.prog, n: 4 }]} caption="On program 05, WATERFALLS." />
 <ul>
 <li>Play audio through the track: a new instance is on program 00, GUITARBYALESIS.</li>
 <li>Turn INPUT <Num n="1" /> until the −6 dB LED lights on the loudest notes, as the owner's manual sets it. INPUT is the unit's own knob: it drives the preamp, so it changes the sound, not only the level.</li>
@@ -166,7 +166,7 @@ const toc: Entry[] = [
 <p>The unit's keys sense how hard they're pressed: the firmware scrolls VALUE faster the harder it's held. A click or a computer key is a light press; with Shift held it's a hard one.</p>
 
 <h3 id="levels">INPUT and the LEDs</h3>
-<p>Levels are volts at the unit's jacks: 0 dBFS in the DAW is +4 dBu, a hot line level. A guitar recorded direct usually needs INPUT well up. The four LEDs follow the preamp's input as the unit's do; all four light when the DSP overflows. HISS on the bottom bar adds the parts' own noise, as a unit has.</p>
+<p>Levels are volts at the unit's jacks: 0 dBFS in the DAW is +4 dBu, a hot line level. A guitar recorded direct usually needs INPUT well up. The four LEDs follow the preamp's input as the unit's do; all four light when the DSP overflows. The parts' own noise is always on, as on the unit.</p>
 
 <h3 id="power">POWER</h3>
 <p>The POWER switch turns the unit off and on. Off, it's silent and dark, and its memory is kept; on, it boots from it, as the unit does. A new instance or a session load doesn't need it: the plugin starts on.</p>
@@ -207,14 +207,13 @@ const toc: Entry[] = [
 
 <h3 id="state">State</h3>
 <ul>
-<li><span class="k">Save to file…</span> saves the instance: the knobs, HISS and the battery RAM (every program, the edits, the global settings).</li>
+<li><span class="k">Save to file…</span> saves the instance: the knobs and the battery RAM (every program, the edits, the global settings).</li>
 <li><span class="k">Load from file…</span> loads one. The standalone app's Options menu saves and loads the same files.</li>
 <li><span class="k">Reset…</span> makes it a new instance: the factory programs, every knob at its default.</li>
 </ul>
 
 <h3 id="bottom-bar">The bottom bar</h3>
 <dl class="legend">
-<div><dt>HISS</dt><dd>The parts' own noise, as on a unit: the op-amps', the VCAs' and the converter's (on by default). Off, the plugin is noiseless and settles to exact zeros.</dd></div>
 <div><dt>REAR</dt><dd>The rear panel: <a href="#rear">The rear</a>.</dd></div>
 <div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
 </dl>
@@ -232,9 +231,9 @@ const toc: Entry[] = [
 <p>What the unit sends from MIDI OUT comes out of the plugin's MIDI output, such as the dumps its MIDI page sends. Route it to another track to record it.</p>
 
 <h3 id="automation">Automation and sessions</h3>
-<p>Three parameters can be automated: Input and Output, the panel's knobs, and Hiss. Everything else goes by the panel or MIDI.</p>
+<p>Two parameters can be automated: Input and Output, the panel's knobs. Everything else goes by the panel or MIDI.</p>
 <p>A session saves them and the battery RAM, as <a href="#state">State</a> does; the instance boots from them when the session opens.</p>
-<p>After 1.6 s of silence the DSP and the preamp sleep; the 80C31 keeps running, so the display and LEDs carry on. Sound at the input, a key or MIDI wakes it. With HISS on, the hiss goes on while it sleeps. al-fx-quadgt reports a 30 s tail.</p>
+<p>After 1.6 s of silence the DSP and the preamp sleep; the 80C31 keeps running, so the display and LEDs carry on. Sound at the input, a key or MIDI wakes it. The hiss goes on while it sleeps. al-fx-quadgt reports a 30 s tail.</p>
 </section>
 
 <!-- ===================================================================== -->

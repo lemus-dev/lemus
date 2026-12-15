@@ -868,7 +868,8 @@ juce::String HardwareView::statusText() const
 	if (!held.isEmpty() && !m_service)
 		status = lp::heldStatus(held);
 	if (m_service)
-		status = m_trim == kUnit ? juce::String::fromUTF8("PANEL OFF  UNIT: \xe2\x86\x90\xe2\x86\x92 the TB-303 on the bench, click its name for the list \xc2\xb7 \xe2\x86\x91\xe2\x86\x93 pick \xc2\xb7 the keys play")
+		status = m_unitMenu ? juce::String::fromUTF8("PANEL OFF  UNIT: \xe2\x86\x91\xe2\x86\x93 go through the list, return or a click puts it on the bench \xc2\xb7 esc closes it")
+		       : m_trim == kUnit ? juce::String::fromUTF8("PANEL OFF  UNIT: \xe2\x86\x90\xe2\x86\x92 the TB-303 on the bench, click its name for the list \xc2\xb7 \xe2\x86\x91\xe2\x86\x93 pick \xc2\xb7 the keys play")
 		       : m_trim == kPart ? juce::String::fromUTF8("PANEL OFF  VR3 CUT OFF: \xe2\x86\x90\xe2\x86\x92 turn, double-click: 2.30 kHz, a typical unit's \xc2\xb7 \xe2\x86\x91\xe2\x86\x93 pick \xc2\xb7 the keys play")
 		                         : juce::String::fromUTF8("PANEL OFF  pick a trimmer or part on the right \xc2\xb7 \xe2\x86\x91\xe2\x86\x93 pick, \xe2\x86\x90\xe2\x86\x92 turn \xc2\xb7 the keys play");
 	return status;
@@ -1054,7 +1055,9 @@ void HardwareView::mouseMove(const juce::MouseEvent &e)
 	const Hit h = hitTest(e.position);
 	if (h.kind != m_hover.kind || h.index != m_hover.index) {
 		m_hover = h;
-		setMouseCursor(h.kind == HitKind::None ? juce::MouseCursor::NormalCursor : juce::MouseCursor::PointingHandCursor);
+		if (h.kind == HitKind::UnitItem)
+			m_unitMenuHot = h.index;
+		setMouseCursor(h.kind == HitKind::None || h.kind == HitKind::UnitList ? juce::MouseCursor::NormalCursor : juce::MouseCursor::PointingHandCursor);
 		repaint();
 	}
 }
@@ -1071,6 +1074,18 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 	if (m_showHelp) {
 		m_showHelp = false;
 		repaint();
+		return;
+	}
+	if (m_unitMenu) {
+		// The list of units is open: a unit in it goes on the bench; any other click closes it, and does
+		// nothing else (a click on its headings leaves it open).
+		const Hit h = hitTest(e.position);
+		m_drag = {};
+		if (h.kind == HitKind::UnitList)
+			return;
+		if (h.kind == HitKind::UnitItem)
+			m_proc.chooseUnit(tb303::kUnitOrder[h.index]);
+		showUnitMenu(false);
 		return;
 	}
 	m_drag = hitTest(e.position);
@@ -1248,6 +1263,10 @@ bool HardwareView::keyPressed(const juce::KeyPress &k)
 		repaint();
 		return true;
 	case lemus::panel::Common::Escape:
+		if (m_unitMenu) { // closes the list of units, and only that
+			showUnitMenu(false);
+			return true;
+		}
 		m_showHelp = false;
 		m_held.releaseAll(true);
 		repaint();
@@ -1258,6 +1277,18 @@ bool HardwareView::keyPressed(const juce::KeyPress &k)
 	if (m_service) {
 		// Up/down pick the unit, a trimmer or the part, left/right turn it (shift: a tenth as far) or step the unit.
 		const int code = k.getKeyCode();
+		if (m_unitMenu) { // the list of units open: up/down go through it, return puts the one lit on the bench
+			if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey) {
+				m_unitMenuHot = (m_unitMenuHot + (code == juce::KeyPress::upKey ? tb303::kUnitCount - 1 : 1)) % tb303::kUnitCount;
+				repaint();
+				return true;
+			}
+			if (code == juce::KeyPress::returnKey) {
+				m_proc.chooseUnit(tb303::kUnitOrder[m_unitMenuHot]);
+				showUnitMenu(false);
+				return true;
+			}
+		}
 		if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey) {
 			setServiceTrim((m_trim + (code == juce::KeyPress::upKey ? kUnit : 1)) % (kUnit + 1));
 			return true;
