@@ -41,8 +41,23 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '303 bass acid sequencer roland',
     nav: true,
-    release: { version: '0.3.1', tag: 'ro-mono-303-v0.3.1', stage: 'beta', mac: 'ro-mono-303-0.3.1-mac.pkg', windows: 'ro-mono-303-0.3.1-windows.zip', linux: 'ro-mono-303-0.3.1-linux.tar.gz' },
+    release: { version: '0.4.0', tag: 'ro-mono-303-v0.4.0', stage: 'beta', mac: 'ro-mono-303-0.4.0-mac.pkg', windows: 'ro-mono-303-0.4.0-windows.zip', linux: 'ro-mono-303-0.4.0-linux.tar.gz' },
     changes: [
+      {
+        version: '0.4.0',
+        notes: [
+          'Accents hit as hard at full VOLUME as they do lower down. They used to flatten a bit with VOLUME all the way up.',
+          'ACCENT keeps rising to the top of its turn, as on real units. It used to top out at about 8 and a half.',
+          'Full RESONANCE rings a little less long, as on real units.',
+          'Notes start with the faint click real 303s have.',
+          'SERVICE has UNIT, where you pick which 303 is on the bench: Factory, or one of five measured units (four TB-303s and an RE-303), each fitted to recordings of it. WHAT DIFFERS lists the parts it has off Factory.',
+          'Projects saved with an earlier version keep their sound, and UNIT shows them as Factory v1 or v2.',
+          'The numerals in TRACK/PATT.GROUP sit in the gaps in their bracket lines, as on the unit.',
+          'An open window uses less CPU, because the panel only redraws what changed.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.3.1',
         notes: [
@@ -175,8 +190,16 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '909 drums drum machine rhythm composer roland',
     nav: true,
-    release: { version: '0.2.13', tag: 'ro-drums-909-v0.2.13', stage: 'beta', mac: 'ro-drums-909-0.2.13-mac.pkg', windows: 'ro-drums-909-0.2.13-windows.zip', linux: 'ro-drums-909-0.2.13-linux.tar.gz' },
+    release: { version: '0.2.14', tag: 'ro-drums-909-v0.2.14', stage: 'beta', mac: 'ro-drums-909-0.2.14-mac.pkg', windows: 'ro-drums-909-0.2.14-windows.zip', linux: 'ro-drums-909-0.2.14-linux.tar.gz' },
     changes: [
+      {
+        version: '0.2.14',
+        notes: [
+          'An open window uses less CPU, because the panel only redraws what changed.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.2.13',
         notes: [
@@ -281,8 +304,16 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '808 drums drum machine rhythm composer roland',
     nav: true,
-    release: { version: '0.1.11', tag: 'ro-drums-808-v0.1.11', stage: 'beta', mac: 'ro-drums-808-0.1.11-mac.pkg', windows: 'ro-drums-808-0.1.11-windows.zip', linux: 'ro-drums-808-0.1.11-linux.tar.gz' },
+    release: { version: '0.1.12', tag: 'ro-drums-808-v0.1.12', stage: 'beta', mac: 'ro-drums-808-0.1.12-mac.pkg', windows: 'ro-drums-808-0.1.12-windows.zip', linux: 'ro-drums-808-0.1.12-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.12',
+        notes: [
+          'An open window uses less CPU, because the panel only redraws what changed.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.1.11',
         notes: [
@@ -361,8 +392,17 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'virus c access virtual analog va synth dsp osirus',
     nav: true,
-    release: { version: '0.1.4', tag: 'ac-digital-vc-v0.1.4', stage: 'beta', mac: 'ac-digital-vc-0.1.4-mac.pkg', windows: 'ac-digital-vc-0.1.4-windows.zip', linux: 'ac-digital-vc-0.1.4-linux.tar.gz' },
+    release: { version: '0.1.5', tag: 'ac-digital-vc-v0.1.5', stage: 'beta', mac: 'ac-digital-vc-0.1.5-mac.pkg', windows: 'ac-digital-vc-0.1.5-windows.zip', linux: 'ac-digital-vc-0.1.5-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.5',
+        notes: [
+          'POWER boots the firmware in real time, so it takes about 7 seconds to come back on. It used to come straight back on.',
+          'An open window uses less CPU, because the panel only redraws what changed.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.1.4',
         notes: [
@@ -404,8 +444,18 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'quadraverb quadgt gt alesis guitar preamp amp distortion overdrive cabinet reverb delay chorus multi effects',
     nav: true,
-    release: { version: '0.1.4', tag: 'al-fx-quadgt-v0.1.4', stage: 'beta', mac: 'al-fx-quadgt-0.1.4-mac.pkg', windows: 'al-fx-quadgt-0.1.4-windows.zip', linux: 'al-fx-quadgt-0.1.4-linux.tar.gz' },
+    release: { version: '0.1.5', tag: 'al-fx-quadgt-v0.1.5', stage: 'beta', mac: 'al-fx-quadgt-0.1.5-mac.pkg', windows: 'al-fx-quadgt-0.1.5-windows.zip', linux: 'al-fx-quadgt-0.1.5-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.5',
+        notes: [
+          'POWER boots the firmware in real time, so it takes about 3 seconds to come back on. It used to come straight back on.',
+          'An open window uses less CPU, because the panel only redraws what changed.',
+          'A white PNG as your own artwork comes out white. It used to come out dark grey.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.1.4',
         notes: [
@@ -452,8 +502,16 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '101 sh101 sh-101 mono synth bass lead arpeggio sequencer roland',
     nav: true,
-    release: { version: '0.1.7', tag: 'ro-mono-101-v0.1.7', stage: 'beta', mac: 'ro-mono-101-0.1.7-mac.pkg', windows: 'ro-mono-101-0.1.7-windows.zip', linux: 'ro-mono-101-0.1.7-linux.tar.gz' },
+    release: { version: '0.1.8', tag: 'ro-mono-101-v0.1.8', stage: 'beta', mac: 'ro-mono-101-0.1.8-mac.pkg', windows: 'ro-mono-101-0.1.8-windows.zip', linux: 'ro-mono-101-0.1.8-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.8',
+        notes: [
+          'An open window uses less CPU, because the panel only redraws what changed.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.1.7',
         notes: [
@@ -515,8 +573,15 @@ export const machines: Machine[] = [
     standalone: false,
     keywords: 'rat proco pro co distortion pedal white face lm308 guitar 303 acid fuzz overdrive effect',
     nav: true,
-    release: { version: '0.1.2', tag: 'pr-dist-r-v0.1.2', stage: 'beta', mac: 'pr-dist-r-0.1.2-mac.pkg', windows: 'pr-dist-r-0.1.2-windows.zip', linux: 'pr-dist-r-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'pr-dist-r-v0.1.3', stage: 'beta', mac: 'pr-dist-r-0.1.3-mac.pkg', windows: 'pr-dist-r-0.1.3-windows.zip', linux: 'pr-dist-r-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          'A white PNG as your own artwork comes out white. It used to come out dark grey.',
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.1.2',
         notes: [
@@ -547,8 +612,19 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'xpander oberheim matrix-12 matrix 12 poly polyphonic analog six voice module cem3372 cem3374 filter modes fm modulation',
     nav: true,
-    release: { version: '0.1.2', tag: 'ob-poly-xp-v0.1.2', stage: 'beta', mac: 'ob-poly-xp-0.1.2-mac.pkg', windows: 'ob-poly-xp-0.1.2-windows.zip', linux: 'ob-poly-xp-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'ob-poly-xp-v0.1.3', stage: 'beta', mac: 'ob-poly-xp-0.1.3-mac.pkg', windows: 'ob-poly-xp-0.1.3-windows.zip', linux: 'ob-poly-xp-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          "Logic and GarageBand send a tuning dump at every Play, and it held the first note back about 130 ms. It doesn't any more.",
+          'POWER boots the firmware in real time, so it takes about 2 seconds to come back on. It used to come straight back on.',
+          'A white PNG as your own artwork comes out white. It used to come out dark grey.',
+          'When ROMs are missing, the list of what it needs scrolls, so you can see all of them.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.1.2',
         notes: [
@@ -575,8 +651,17 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'bass station rack novation bassstation analogue mono monophonic bass dco 24db 12db filter 1u module mn1880',
     nav: true,
-    release: { version: '0.1.2', tag: 'no-mono-bsr-v0.1.2', stage: 'beta', mac: 'no-mono-bsr-0.1.2-mac.pkg', windows: 'no-mono-bsr-0.1.2-windows.zip', linux: 'no-mono-bsr-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'no-mono-bsr-v0.1.3', stage: 'beta', mac: 'no-mono-bsr-0.1.3-mac.pkg', windows: 'no-mono-bsr-0.1.3-windows.zip', linux: 'no-mono-bsr-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          "Logic and GarageBand send a tuning dump at every Play, and it held the first note back about 120 ms. It doesn't any more.",
+          'A white PNG as your own artwork comes out white. It used to come out dark grey.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.1.2',
         notes: [
@@ -604,8 +689,16 @@ export const machines: Machine[] = [
     withoutRom: 'not-needed',
     keywords: 'ms20 ms-20 korg korg35 klm-307 lm13600 rev 1 rev 2 semi-modular patch analogue mono monophonic filter scream esp external signal processor',
     nav: true,
-    release: { version: '0.1.3', tag: 'ko-mono-20-v0.1.3', stage: 'beta', mac: 'ko-mono-20-0.1.3-mac.pkg', windows: 'ko-mono-20-0.1.3-windows.zip', linux: 'ko-mono-20-0.1.3-linux.tar.gz' },
+    release: { version: '0.1.4', tag: 'ko-mono-20-v0.1.4', stage: 'beta', mac: 'ko-mono-20-0.1.4-mac.pkg', windows: 'ko-mono-20-0.1.4-windows.zip', linux: 'ko-mono-20-0.1.4-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.4',
+        notes: [
+          'An open window uses less CPU, because the panel only redraws what changed.',
+          'A white PNG as your own artwork comes out white. It used to come out dark grey.',
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.1.3',
         notes: [
@@ -638,8 +731,19 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'quadraverb quadraverb plus quad qv alesis reverb delay chorus flange leslie eq ring modulator resonator sampler multi effects',
     nav: true,
-    release: { version: '0.1.1', tag: 'al-fx-quad-v0.1.1', stage: 'beta', mac: 'al-fx-quad-0.1.1-mac.pkg', windows: 'al-fx-quad-0.1.1-windows.zip', linux: 'al-fx-quad-0.1.1-linux.tar.gz' },
+    release: { version: '0.1.2', tag: 'al-fx-quad-v0.1.2', stage: 'beta', mac: 'al-fx-quad-0.1.2-mac.pkg', windows: 'al-fx-quad-0.1.2-windows.zip', linux: 'al-fx-quad-0.1.2-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.2',
+        notes: [
+          'POWER boots the firmware in real time, so it takes about 3 seconds to come back on. It used to come straight back on.',
+          'An open window uses less CPU, because the panel only redraws what changed.',
+          'A white PNG as your own artwork comes out white. It used to come out dark grey.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'The rear leaves ALESIS CORPORATION, LOS ANGELES for your own artwork, as it does the logo.',
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.1.1',
         notes: [
@@ -663,8 +767,15 @@ export const machines: Machine[] = [
     standalone: false,
     keywords: 'quadraverb 2 quadraverb2 qv2 q2 alesis reverb delay chorus flange pitch shifter leslie eq overdrive multi effects adat',
     nav: true,
-    release: { version: '0.1.0', tag: 'al-fx-quad2-v0.1.0', stage: 'beta', mac: 'al-fx-quad2-0.1.0-mac.pkg', windows: 'al-fx-quad2-0.1.0-windows.zip', linux: 'al-fx-quad2-0.1.0-linux.tar.gz' },
+    release: { version: '0.1.1', tag: 'al-fx-quad2-v0.1.1', stage: 'beta', mac: 'al-fx-quad2-0.1.1-mac.pkg', windows: 'al-fx-quad2-0.1.1-windows.zip', linux: 'al-fx-quad2-0.1.1-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.1',
+        notes: [
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       { version: '0.1.0', notes: ['The first release, a beta.'] },
     ],
   },
@@ -678,8 +789,16 @@ export const machines: Machine[] = [
     standalone: false,
     keywords: 'vortex lexicon audio morphing processor morph a/b delay echo tap tempo chorus flanger rotary resonator looper envelope pedal multi effects',
     nav: true,
-    release: { version: '0.1.0', tag: 'lx-fx-v-v0.1.0', stage: 'beta', mac: 'lx-fx-v-0.1.0-mac.pkg', windows: 'lx-fx-v-0.1.0-windows.zip', linux: 'lx-fx-v-0.1.0-linux.tar.gz' },
+    release: { version: '0.1.1', tag: 'lx-fx-v-v0.1.1', stage: 'beta', mac: 'lx-fx-v-0.1.1-mac.pkg', windows: 'lx-fx-v-0.1.1-windows.zip', linux: 'lx-fx-v-0.1.1-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.1',
+        notes: [
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'The rear leaves the Vortex and Lexicon names for your own artwork, as it does the logo.',
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       { version: '0.1.0', notes: ['The first release, a beta.'] },
     ],
   },
@@ -693,8 +812,14 @@ export const machines: Machine[] = [
     standalone: false,
     keywords: 'bbe 362 sonic maximizer exciter enhancer xr-1071 lo contour process rack effect',
     nav: true,
-    release: { version: '0.1.0', tag: 'bb-exciter-362-v0.1.0', stage: 'beta', mac: 'bb-exciter-362-0.1.0-mac.pkg', windows: 'bb-exciter-362-0.1.0-windows.zip', linux: 'bb-exciter-362-0.1.0-linux.tar.gz' },
+    release: { version: '0.1.1', tag: 'bb-exciter-362-v0.1.1', stage: 'beta', mac: 'bb-exciter-362-0.1.1-mac.pkg', windows: 'bb-exciter-362-0.1.1-windows.zip', linux: 'bb-exciter-362-0.1.1-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.1',
+        notes: [
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       { version: '0.1.0', notes: ['The first release, a beta.'] },
     ],
   },
@@ -708,8 +833,15 @@ export const machines: Machine[] = [
     standalone: false,
     keywords: 'alesis 3630 compressor limiter gate expander rms peak side chain sidechain dynamics rack effect',
     nav: true,
-    release: { version: '0.1.0', tag: 'al-comp-3630-v0.1.0', stage: 'beta', mac: 'al-comp-3630-0.1.0-mac.pkg', windows: 'al-comp-3630-0.1.0-windows.zip', linux: 'al-comp-3630-0.1.0-linux.tar.gz' },
+    release: { version: '0.1.1', tag: 'al-comp-3630-v0.1.1', stage: 'beta', mac: 'al-comp-3630-0.1.1-mac.pkg', windows: 'al-comp-3630-0.1.1-windows.zip', linux: 'al-comp-3630-0.1.1-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.1',
+        notes: [
+          'The front leaves 3630 COMPRESSOR for your own artwork, as it does the logo.',
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       { version: '0.1.0', notes: ['The first release, a beta.'] },
     ],
   },
@@ -722,8 +854,17 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: 'drumulator emu e-mu drum machine drums sampled 8-bit z80 ssm2044 1983',
     nav: true,
-    release: { version: '0.1.2', tag: 'em-drums-d-v0.1.2', stage: 'beta', mac: 'em-drums-d-0.1.2-mac.pkg', windows: 'em-drums-d-0.1.2-windows.zip', linux: 'em-drums-d-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'em-drums-d-v0.1.3', stage: 'beta', mac: 'em-drums-d-0.1.3-mac.pkg', windows: 'em-drums-d-0.1.3-windows.zip', linux: 'em-drums-d-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          'An open window uses less CPU, because the panel only redraws what changed.',
+          'When ROMs are missing, the list of what it needs scrolls, so you can see all of them.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.1.2',
         notes: [
@@ -750,8 +891,21 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'm1 korg workstation digital rompler pcm ai synthesis v50 mde universe piano organ 2 house 1988',
     nav: true,
-    release: { version: '0.1.0', tag: 'ko-digital-1-v0.1.0', stage: 'beta', mac: 'ko-digital-1-0.1.0-mac.pkg', windows: 'ko-digital-1-0.1.0-windows.zip', linux: 'ko-digital-1-0.1.0-linux.tar.gz' },
-    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
+    release: { version: '0.1.1', tag: 'ko-digital-1-v0.1.1', stage: 'beta', mac: 'ko-digital-1-0.1.1-mac.pkg', windows: 'ko-digital-1-0.1.1-windows.zip', linux: 'ko-digital-1-0.1.1-linux.tar.gz' },
+    changes: [
+      {
+        version: '0.1.1',
+        notes: [
+          'POWER boots the firmware in real time, so it takes about 2 seconds to come back on. It used to come straight back on.',
+          'A white PNG as your own artwork comes out white. It used to come out dark grey.',
+          'The panel follows a control the DAW automates.',
+          'When ROMs are missing, the list of what it needs scrolls, so you can see all of them.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
+      { version: '0.1.0', notes: ['The first release, a beta.'] },
+    ],
   },
   {
     slug: 'al-drums-16',
@@ -762,8 +916,17 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'hr16 hr-16 alesis drum machine drums sampled 16-bit 80c31 dm3ag 1987',
     nav: true,
-    release: { version: '0.1.1', tag: 'al-drums-16-v0.1.1', stage: 'beta', mac: 'al-drums-16-0.1.1-mac.pkg', windows: 'al-drums-16-0.1.1-windows.zip', linux: 'al-drums-16-0.1.1-linux.tar.gz' },
+    release: { version: '0.1.2', tag: 'al-drums-16-v0.1.2', stage: 'beta', mac: 'al-drums-16-0.1.2-mac.pkg', windows: 'al-drums-16-0.1.2-windows.zip', linux: 'al-drums-16-0.1.2-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.2',
+        notes: [
+          'An open window uses less CPU, because the panel only redraws what changed.',
+          'When ROMs are missing, the list of what it needs scrolls, so you can see all of them.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.1.1',
         notes: [
@@ -785,8 +948,17 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'hr16b hr-16b hr-16:b alesis drum machine drums sampled 16-bit 80c31 dm3ag 1989',
     nav: true,
-    release: { version: '0.1.1', tag: 'al-drums-16b-v0.1.1', stage: 'beta', mac: 'al-drums-16b-0.1.1-mac.pkg', windows: 'al-drums-16b-0.1.1-windows.zip', linux: 'al-drums-16b-0.1.1-linux.tar.gz' },
+    release: { version: '0.1.2', tag: 'al-drums-16b-v0.1.2', stage: 'beta', mac: 'al-drums-16b-0.1.2-mac.pkg', windows: 'al-drums-16b-0.1.2-windows.zip', linux: 'al-drums-16b-0.1.2-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.2',
+        notes: [
+          'An open window uses less CPU, because the panel only redraws what changed.',
+          'When ROMs are missing, the list of what it needs scrolls, so you can see all of them.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.1.1',
         notes: [
@@ -808,8 +980,16 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: 'tr606 tr-606 606 drumatix roland drum machine drums analog sequencer upd650c 1981',
     nav: true,
-    release: { version: '0.1.1', tag: 'ro-drums-606-v0.1.1', stage: 'beta', mac: 'ro-drums-606-0.1.1-mac.pkg', windows: 'ro-drums-606-0.1.1-windows.zip', linux: 'ro-drums-606-0.1.1-linux.tar.gz' },
+    release: { version: '0.1.2', tag: 'ro-drums-606-v0.1.2', stage: 'beta', mac: 'ro-drums-606-0.1.2-mac.pkg', windows: 'ro-drums-606-0.1.2-windows.zip', linux: 'ro-drums-606-0.1.2-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.2',
+        notes: [
+          'An open window uses less CPU, because the panel only redraws what changed.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.1.1',
         notes: [
@@ -832,8 +1012,14 @@ export const machines: Machine[] = [
     withoutRom: 'not-needed',
     keywords: 'minimoog mini moog model d moog ladder filter analogue analog mono monophonic bass lead glide feedback overdrive external input',
     nav: true,
-    release: { version: '0.1.0', tag: 'mo-mono-mmd-v0.1.0', stage: 'beta', mac: 'mo-mono-mmd-0.1.0-mac.pkg', windows: 'mo-mono-mmd-0.1.0-windows.zip', linux: 'mo-mono-mmd-0.1.0-linux.tar.gz' },
+    release: { version: '0.1.1', tag: 'mo-mono-mmd-v0.1.1', stage: 'beta', mac: 'mo-mono-mmd-0.1.1-mac.pkg', windows: 'mo-mono-mmd-0.1.1-windows.zip', linux: 'mo-mono-mmd-0.1.1-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.1',
+        notes: [
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.1.0',
         notes: ['The first release, a beta.'],
@@ -849,8 +1035,15 @@ export const machines: Machine[] = [
     withoutRom: 'not-needed',
     keywords: 'pro-one pro one sequential circuits sci prophet curtis cem3340 cem3320 analogue analog mono monophonic bass lead arpeggiator sequencer',
     nav: true,
-    release: { version: '0.1.0', tag: 'se-mono-p1-v0.1.0', stage: 'beta', mac: 'se-mono-p1-0.1.0-mac.pkg', windows: 'se-mono-p1-0.1.0-windows.zip', linux: 'se-mono-p1-0.1.0-linux.tar.gz' },
+    release: { version: '0.1.1', tag: 'se-mono-p1-v0.1.1', stage: 'beta', mac: 'se-mono-p1-0.1.1-mac.pkg', windows: 'se-mono-p1-0.1.1-windows.zip', linux: 'se-mono-p1-0.1.1-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.1',
+        notes: [
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
       {
         version: '0.1.0',
         notes: ['The first release, a beta.'],
@@ -866,8 +1059,20 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'proteus proteus/1 proteus 1 xr emu e-mu rompler sample pcm multi-timbral 68000 rack 1u stereo piano pop rock 1989',
     nav: true,
-    release: { version: '0.1.1', tag: 'em-digital-p1-v0.1.1', stage: 'beta', mac: 'em-digital-p1-0.1.1-mac.pkg', windows: 'em-digital-p1-0.1.1-windows.zip', linux: 'em-digital-p1-0.1.1-linux.tar.gz' },
-    changes: [{ version: '0.1.1', notes: ['The About box thanks EPREP for their Proteus research.'] }, { version: '0.1.0', notes: ['The first release, a beta.'] }],
+    release: { version: '0.1.2', tag: 'em-digital-p1-v0.1.2', stage: 'beta', mac: 'em-digital-p1-0.1.2-mac.pkg', windows: 'em-digital-p1-0.1.2-windows.zip', linux: 'em-digital-p1-0.1.2-linux.tar.gz' },
+    changes: [
+      {
+        version: '0.1.2',
+        notes: [
+          'The MIDI LED blinks when MIDI comes in. Its flashes were too short for the panel to catch.',
+          'When ROMs are missing, the list of what it needs scrolls, so you can see all of them.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
+      { version: '0.1.1', notes: ['The About box thanks EPREP for their Proteus research.'] },
+      { version: '0.1.0', notes: ['The first release, a beta.'] },
+    ],
   },
   {
     slug: 'ob-poly-1000',
@@ -878,8 +1083,19 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'matrix-1000 matrix 1000 oberheim matrix-6 matrix 6 poly polyphonic analog six voice module rack 1u cem3396 dco 1000 patches 6809 1988',
     nav: true,
-    release: { version: '0.1.1', tag: 'ob-poly-1000-v0.1.1', stage: 'beta', mac: 'ob-poly-1000-0.1.1-mac.pkg', windows: 'ob-poly-1000-0.1.1-windows.zip', linux: 'ob-poly-1000-0.1.1-linux.tar.gz' },
-    changes: [{ version: '0.1.1', notes: ['It uses about 40 % less CPU, so chords crackle far less on older computers.', 'The voices run at twice the sample rate now, not four times, and sound the same.'] }, { version: '0.1.0', notes: ['The first release, a beta.'] }],
+    release: { version: '0.1.2', tag: 'ob-poly-1000-v0.1.2', stage: 'beta', mac: 'ob-poly-1000-0.1.2-mac.pkg', windows: 'ob-poly-1000-0.1.2-windows.zip', linux: 'ob-poly-1000-0.1.2-linux.tar.gz' },
+    changes: [
+      {
+        version: '0.1.2',
+        notes: [
+          'It answers the Device Inquiry that editors like Matrix-Control start with. It used to ignore it, so they timed out.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
+      { version: '0.1.1', notes: ['It uses about 40 % less CPU, so chords crackle far less on older computers.', 'The voices run at twice the sample rate now, not four times, and sound the same.'] },
+      { version: '0.1.0', notes: ['The first release, a beta.'] },
+    ],
   },
   {
     slug: 'em-drums-12',
@@ -890,8 +1106,18 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: 'sp-12 sp12 sp 12 turbo emu e-mu drum machine drums sampler sampling sampled 12-bit z80 ssm2044 hip hop boom bap 1985',
     nav: true,
-    release: { version: '0.1.0', tag: 'em-drums-12-v0.1.0', stage: 'beta', mac: 'em-drums-12-0.1.0-mac.pkg', windows: 'em-drums-12-0.1.0-windows.zip', linux: 'em-drums-12-0.1.0-linux.tar.gz' },
-    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
+    release: { version: '0.1.1', tag: 'em-drums-12-v0.1.1', stage: 'beta', mac: 'em-drums-12-0.1.1-mac.pkg', windows: 'em-drums-12-0.1.1-windows.zip', linux: 'em-drums-12-0.1.1-linux.tar.gz' },
+    changes: [
+      {
+        version: '0.1.1',
+        notes: [
+          'When ROMs are missing, the list of what it needs scrolls, so you can see all of them.',
+          "The panel works while the DAW is stopped. Some DAWs don't run a plugin until you press Play, so the keys and the display did nothing until then.",
+          'Mac: Ableton Live lists the VST3 now. Our installer broke its signature, and Live leaves out a plugin like that without saying so.',
+        ],
+      },
+      { version: '0.1.0', notes: ['The first release, a beta.'] },
+    ],
   },
 ];
 

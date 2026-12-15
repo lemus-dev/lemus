@@ -1,0 +1,8 @@
+* A 10 H inductor from a gyrator (two VCCS, 1 mS) and a capacitor of L g^2 = 10 uF, in an RL low-pass.
+Vin in 0 input in
+R1 in a 1k
+G1 a 0 n 0 1m
+G2 0 n a 0 1m
+Cg n 0 10u
+R2 a 0 10k
+.output va a

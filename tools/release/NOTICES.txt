@@ -216,10 +216,11 @@ Copyright (c) 2012 Red Hat, Inc.
 	with Reserved Font Name Liberation.
 
 
-Panel legends that stand in for Helvetica and Palatino use URW++'s base 35
-fonts (the ProCo RAT's: Nimbus Sans Bold; the Oberheim Xpander's: Nimbus Sans
-Narrow Regular and Bold; the Korg MS-20's: Nimbus Sans Narrow Regular; the
-E-mu SP-12's: Nimbus Sans Regular and Bold, and P052 for its section titles), from
+Panel legends that stand in for Helvetica, Palatino and ITC Avant Garde Gothic
+use URW++'s base 35 fonts (the ProCo RAT's: Nimbus Sans Bold; the Oberheim
+Xpander's: Nimbus Sans Narrow Regular and Bold; the Korg MS-20's: Nimbus Sans
+Narrow Regular; the E-mu SP-12's: Nimbus Sans Regular and Bold, and P052 for its
+section titles; the Teletronix LA-2A's: URW Gothic Book and Demi), from
 https://github.com/ArtifexSoftware/urw-base35-fonts (tag 20200910),
 unmodified. They are licensed under the AGPLv3, Lemus's own licence (its text
 is in LICENSE.txt), with this exception from their LICENSE file: "As a special

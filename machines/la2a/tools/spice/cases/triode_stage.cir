@@ -1,0 +1,16 @@
+* One 12AX7 stage, V1a's values (docs/circuit.md), driven through a coupling capacitor.
+.model 12ax7 triode(mu=100 ex=1.4 kg1=1060 kp=600 kvb=300)
+.model dgrid d(is=1e-9 n=1.5 rs=2000)
+Vbplus bp 0 205
+Vin in 0 input in
+Cin in g 0.1u
+Rg g 0 1meg
+T1 p g k 12ax7
+Dg g k dgrid
+R9 bp p 220k
+R10 k 0 1.5k
+Cgp g p 1.7p
+Cgk g k 1.6p
+Cpk p k 0.46p
+.output vp p
+.output vk k

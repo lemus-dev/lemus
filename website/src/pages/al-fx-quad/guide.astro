@@ -15,6 +15,7 @@ const key = (cx: number, top: number) => mm(cx - 7.55, top, 15.1, 5.7);
 const at = {
   maker: mm(40.9, 2.5, 24.1, 4.2),
   name: mm(71.0, 2.4, 61.3, 8.6),
+  rearMaker: mm(375.5, 24.35, 71.5, 2.75),
   input: mm(75.3 - 7.9, 24.2 - 7.9, 15.8, 15.8),
   lcd: mm(136.8, 10.9, 67.1, 19.8),
   value: mm(257.5 - 7.55, 15.0, 15.1, 21.0),
@@ -125,14 +126,16 @@ const toc: Entry[] = [
 <p>Firmware older than v1.07 (v1.03 and before) ran on the boards before rev F, which had a VCA on the wet signal, so it isn't taken.</p>
 
 <h3 id="artwork">Panel artwork</h3>
-<p>The two blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
-<Shot src={panel} base={base} alt="The panel with the two blank artwork places outlined at the top left: maker, then name beside it" marks={[{ ...at.maker, n: 'maker' }, { ...at.name, n: 'name' }]} caption="The two places." />
+<p>The three blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). Two are on the front and one on the rear. <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={panel} base={base} alt="The panel with the two blank artwork places outlined at the top left: maker, then name beside it" marks={[{ ...at.maker, n: 'maker' }, { ...at.name, n: 'name' }]} caption="The front's two places." />
+<Shot src={rear} base={base} alt="The right end of the rear panel with its blank artwork place outlined, below the Alesis logo's" crop={{ x: 760, y: 0, w: 495, h: 114 }} marks={[{ ...at.rearMaker, n: 'rear_maker' }]} caption="The rear's place." />
 <div class="scroll">
 <table>
 <thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
 <tbody>
 <tr><td class="mono">al-fx-quad-maker.svg or .png</td><td>Alesis logo</td><td>24.1 × 4.2 mm</td></tr>
 <tr><td class="mono">al-fx-quad-name.svg or .png</td><td>QuadraVerb logo</td><td>61.3 × 8.6 mm</td></tr>
+<tr><td class="mono">al-fx-quad-rear_maker.svg or .png</td><td>ALESIS CORPORATION, LOS ANGELES on the rear</td><td>71.5 × 2.75 mm</td></tr>
 </tbody>
 </table>
 </div>

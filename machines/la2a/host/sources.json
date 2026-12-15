@@ -1,0 +1,7 @@
+{
+  "la2a.lemus": {
+    "label": "lemus",
+    "plugin": "te-comp-2a",
+    "names": {"gain": "Gain", "peak": "Peak Reduction", "input": "Input", "mode": "Compress/Limit (rear)"}
+  }
+}

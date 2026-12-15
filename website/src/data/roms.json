@@ -185,6 +185,10 @@
         {
           "id": "name",
           "label": "QuadraVerb logo"
+        },
+        {
+          "id": "rear_maker",
+          "label": "ALESIS CORPORATION, LOS ANGELES (rear)"
         }
       ]
     },
@@ -712,6 +716,14 @@
         {
           "id": "rear_maker",
           "label": "Lexicon logo (rear)"
+        },
+        {
+          "id": "rear_name",
+          "label": "VORTEX, LEXICON, INC. (rear)"
+        },
+        {
+          "id": "rear_adapter",
+          "label": "LEXICON, by the POWER socket (rear)"
         }
       ]
     },
@@ -1138,6 +1150,10 @@
         {
           "id": "maker",
           "label": "ALESIS logo"
+        },
+        {
+          "id": "name",
+          "label": "3630 COMPRESSOR"
         }
       ]
     }

@@ -13,6 +13,7 @@ const base = { w: 1255, h: 156 };
 const mm = (x0: number, y0: number, x1: number, y1: number) => ({ x: x0 * 2.6, y: y0 * 2.6, w: (x1 - x0) * 2.6, h: (y1 - y0) * 2.6 });
 const at = {
   logo: mm(46.2, 1.0, 69.9, 5.2),
+  name: mm(73.15, 2.7, 115.05, 5.15),
   power: mm(29.0, 7.0, 40.5, 34.0),
   knobs: mm(45.8, 6.4, 165.6, 30.3),
   switches: mm(166.6, 10.6, 192.4, 37.4),
@@ -109,17 +110,18 @@ const toc: Entry[] = [
 <p>al-comp-3630 is a circuit with no firmware, so it needs no ROM. It's an effect, so insert it on a track or bus. A new instance has THRESHOLD fully clockwise on both channels, so nothing is compressed until you turn it down.</p>
 
 <h3 id="artwork">Panel artwork</h3>
-<p>The ALESIS logo's place is blank. It takes an SVG or PNG of your own, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>), and the same file fills the logo on the rear. <span class="k">ROMs</span> in the top bar lists it, opens the folder with Show its folder, and reads it again with Rescan.</p>
-<Shot src={panel} base={base} alt="The front's left end with the logo's blank place outlined, above the THRESHOLD and RATIO knobs" crop={{ x: 0, y: 0, w: 670, h: 116 }} marks={[{ ...at.logo, n: 'maker' }]} caption="The logo's place on the front." />
+<p>The two blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). The logo's file fills the one on the rear too. <span class="k">ROMs</span> in the top bar lists them, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={panel} base={base} alt="The front's left end with its two blank places outlined: the logo's above the THRESHOLD knob, then the name's beside it" crop={{ x: 0, y: 0, w: 670, h: 116 }} marks={[{ ...at.logo, n: 'maker' }, { ...at.name, n: 'name' }]} caption="The front's two places." />
 <div class="scroll">
 <table>
 <thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
 <tbody>
 <tr><td class="mono">al-comp-3630-maker.svg or .png</td><td>The ALESIS logo, over the left of the front and on the rear between the channels</td><td>23.7 × 4.2 mm on the front, 48.1 × 8.8 mm on the rear</td></tr>
+<tr><td class="mono">al-comp-3630-name.svg or .png</td><td>3630 COMPRESSOR, beside the logo on the front</td><td>41.9 × 2.45 mm</td></tr>
 </tbody>
 </table>
 </div>
-<p>The plain name (<span class="mono">maker.svg</span>) in <span class="path">artwork/a3630/</span> or <span class="mono">artwork/a3630.zip</span> works too. Without it the place is plain.</p>
+<p>The plain names (<span class="mono">maker.svg</span>…) in <span class="path">artwork/a3630/</span> or <span class="mono">artwork/a3630.zip</span> work too.</p>
 </section>
 
 <!-- ===================================================================== -->

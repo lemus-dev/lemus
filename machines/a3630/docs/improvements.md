@@ -103,6 +103,12 @@ what is planned. "Real" is a recording of a real unit; there is no unit to measu
 
 ## Plan, in order
 
+Planned, not started: INPUT on the bar (decided 2026-12-15), the RAT's: a gain in front of the unit,
+-12 to +24 dB, default 0 (bit-exact at 0), the output not made up for it, as te-comp-2a,
+ap-exciter-104 and bb-exciter-362 have it. In a studio the send level into the unit is set and is part
+of its sound (where it sits against the threshold, the VCA's headroom and the hiss); a DAW track comes
+in at whatever level it has. The rear's -10dBV/+4dBu switch stays.
+
 Nothing the data allows. Waits on data:
 - A pair where the whole signal goes through the unit with the knobs readable. None in the free
   recordings (2026-12-03): Bad Gear's drums put only the kick and snare through it, its French
@@ -119,6 +125,9 @@ Nothing the data allows. Waits on data:
 
 ## Done
 
+- 2026-12-15, ux: **no maker's or model names drawn.** 3630 COMPRESSOR on the front is no longer
+  lettered by the panel but left for the user's artwork (`name`), as the logos are. The places'
+  boxes are the ink the panel drew.
 - 2026-12-13, ship gate: no open bugs. `common_gotchas.md` walked: NaN and infinity from the host
   (input and side-chain) are now taken as silence before the oversamplers, where one would have
   silenced the unit until reset; plugintest feeds NaN, +inf and -inf mid-tone and gets the same

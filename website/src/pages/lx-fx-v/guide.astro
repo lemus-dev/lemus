@@ -18,6 +18,8 @@ const at = {
   maker: mm(424.0, 8.0, 29.1, 10.4),
   name: mm(29.1, 12.3, 37.2, 31.0),
   rearMaker: mm(157.0, 16.7, 33.5, 11.0),
+  rearName: mm(294.8, 8.4, 17.1, 6.55),
+  rearAdapter: mm(267.0, 32.88, 10.2, 1.75),
   input: knob(83.0, 23.5, 22.4),
   leds: mm(59.6, 9.3, 12.4, 4.6),
   pedal: mm(95.8, 9.3, 23.3, 8.1),
@@ -132,9 +134,9 @@ const toc: Entry[] = [
 </div>
 
 <h3 id="artwork">Panel artwork</h3>
-<p>The three blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). Two are on the front and one on the rear. <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<p>The five blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). Two are on the front and three on the rear. <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
 <Shot src={panel} base={base} alt="The front panel with its two blank artwork places outlined: name at the far left, maker at the right after the effect names" marks={[{ ...at.name, n: 'name' }, { ...at.maker, n: 'maker' }]} caption="The front's two places." />
-<Shot src={rear} base={base} alt="The rear panel with its blank artwork place outlined, between FOOTPEDAL and the FCC box" crop={{ x: 0, y: 0, w: 700, h: 114 }} marks={[{ ...at.rearMaker, n: 'rear_maker' }]} caption="The rear's place." />
+<Shot src={rear} base={base} alt="The rear panel with its three blank artwork places outlined: rear_maker between FOOTPEDAL and the FCC box, rear_adapter under the POWER socket, rear_name over WALTHAM, MA" crop={{ x: 380, y: 0, w: 480, h: 114 }} marks={[{ ...at.rearMaker, n: 'rear_maker' }, { ...at.rearAdapter, n: 'rear_adapter' }, { ...at.rearName, n: 'rear_name' }]} caption="The rear's three places." />
 <div class="scroll">
 <table>
 <thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
@@ -142,6 +144,8 @@ const toc: Entry[] = [
 <tr><td class="mono">lx-fx-v-maker.svg or .png</td><td>Lexicon logo</td><td>29.1 × 10.4 mm</td></tr>
 <tr><td class="mono">lx-fx-v-name.svg or .png</td><td>VORTEX logo, AUDIO MORPHING PROCESSOR</td><td>37.2 × 31.0 mm</td></tr>
 <tr><td class="mono">lx-fx-v-rear_maker.svg or .png</td><td>Lexicon logo on the rear</td><td>33.5 × 11.0 mm</td></tr>
+<tr><td class="mono">lx-fx-v-rear_name.svg or .png</td><td>VORTEX, LEXICON, INC. on the rear</td><td>17.1 × 6.55 mm</td></tr>
+<tr><td class="mono">lx-fx-v-rear_adapter.svg or .png</td><td>LEXICON, by the POWER socket</td><td>10.2 × 1.75 mm</td></tr>
 </tbody>
 </table>
 </div>

@@ -1,0 +1,190 @@
+* Teletronix LA-2A, drawing S-1014-1J (12-21-65, rev 3-18-66): the whole unit but the meter, as
+* docs/circuit.md transcribes it, designators as on the drawing. The two transformers are referred to
+* their tube sides (T1 to its secondary, T2 to its primary), so their turns ratios are the source's
+* scaling here and the output's in the plugin. The photocell's conductance is an input (g, in uS), set
+* each sample by the cell model (core/t4.h) from the EL panel's voltage (.output el).
+*
+* Tubes: Koren's equations, parameters fitted to the data sheets (tools/models/fit_tubes.py); grid
+* current a diode and resistor, capacitances from the sheets. Transformers: docs/research.md.
+
+.param rsrc1=66470 rload2=250k
+* rsrc1: the source (600 ohm, the manual's test) and T1's primary (64.7 ohm) times 100 on T1's
+* secondary side; rload2: the load on TB2 (10k, a modern input) times 25 on T2's primary side.
+* T1, UTC HA-100X: 900:9000 turns, primary 64.7 ohm, secondary 3.04k (docs/research.md); inductance
+* and leakage fitted (research.md)
+.param lm1=330 ll1=0.5 cs1=100p rc1=10meg
+* rc1, rc2: the cores' losses, a resistor across each magnetising inductance (eddy currents and
+* hysteresis; without them C5 and T2's 1560 H ring at 1.3 Hz, Q about 7)
+* T2, UTC A-24: 5800:1160 turns (5:1), primary 1430 ohm, secondary 85 ohm (2125 ohm on this side);
+* 97 H, what UTC's own curve gives (Sowter's replacement says the same); an LCR meter read 1560 H at
+* 100 Hz, which rang with C5 at 1.3 Hz each time the cell let go (research.md); rc2 provisional
+.param lm2=97 ll2=0.5 cw2=200p rc2=200k
+* C4, the feedback trimmer (50-380 pF): set for a flat top, 15 kHz level with 1 kHz (tools/service/calibrate.py)
+.param c4=203.4p
+* the EL panel's capacitance (T4A, not published; research.md)
+.param cel=2n
+* the photocell's non-ohmic rise, 1 + wcubic V^2 (CdS conducts slightly more at higher fields): fitted
+* to Moore's LA-2A4 (a Teletronix), its 3rd harmonic at 1 kHz at 6 dB of reduction with +4 dBu in
+* (tools/fit/moore_thd.py; research.md, improvements.md)
+.param wcubic=0.064
+* PEAK REDUCTION's taper: a carbon track of three films (an audio taper built from straight
+* segments): nothing up to 23 % of rotation, 0.111 of the track at 66 %, 0.277 at 80 %. Not on the
+* drawing; measured from the real unit's recordings at its 21 Limit settings (tools/fit/knob.py: the
+* rotation each recording matches on the model, accuracy round 8), within 0.3 dB rms over the
+* settings 40-95 (100 is the top). Rounds 5-7's log law (0.0604 at half rotation) missed them by 1.6 dB
+* rms: 2 dB too little drive at 40-50, 1.5-2.5 dB too much at 60-80, 1.5 dB too little at 90-95.
+.param px0=0.2325 pa1=0.6613 ps1=0.1106 pa2=0.8035 ps2=0.277
+* GAIN's taper: a log law at round 5's fit of PEAK REDUCTION's (both 100k, side by side on the panel).
+* PEAK REDUCTION's own track is measured since round 8; GAIN's can't be (SignalTrain recorded one GAIN,
+* and the fits set it on this law). Not on the drawing (research.md, open questions)
+.param gtaper=0.0547704
+* the raw B+ before R29, set so that C7B reads the drawing's 275 V at rest
+.param vraw=341
+
+* isat: each cathode's emission when warm, which limits it only while it warms up (core/unit.cpp):
+* oxide cathodes at roughly 0.3 A/cm2, by cathode size; provisional
+.model 12ax7a triode(mu=110.7 ex=1.175 kg1=861.8 kp=744.8 kvb=12830 isat=0.08)
+.model 12bh7a triode(mu=20 ex=1.041 kg1=471 kp=119.1 kvb=300 isat=0.3)
+.model 6aq5a pentode(mu=9.245 ex=1.467 kg1=3326 kg2=11230 kp=48.74 kvb=32.96 isat=0.6)
+.model dg12ax7 d(is=1e-8 n=1.5 rs=1.3k)
+.model dg12bh7 d(is=3e-8 n=1.5 rs=500)
+.model dg6aq5 d(is=5e-8 n=1.5 rs=300)
+
+* --- power supply: C7A's raw B+ (an input: its mean and the full-wave ripple, core/unit.cpp) through
+* R29 into C7B
+Vraw raw 0 input raw
+R29 raw bplus 4.7k
+C7B bplus 0 40u
+R16 bplus n205 68k
+C7C n205 0 10u
+
+* --- input: the source across TB1 1-5, T1 on its secondary side
+Vin inp 0 input in
+Ein emf 0 inp 0 10
+Rsrc emf t1a {rsrc1}
+* the source's and the primary's thermal noise, the secondary's side (an input each: core/unit.cpp)
+Insrc emf t1a input nsrc
+Lm1 t1a 0 {lm1}
+Rc1 t1a 0 {rc1}
+Ll1 t1a t1b {ll1}
+Rs1 t1b t1s 3.04k
+Cs1 t1s 0 {cs1}
+R5 t1s 0 68k
+In5 t1s 0 input n5
+
+* --- the optical attenuator: R6, R7 and the T4A photocell across node B
+R6 t1s na 68k
+In6 t1s na input n6
+R7 na nb 2.7k
+* later units' Compress switch across R7 (not on this drawing: closed only for the fit to
+* SignalTrain's Compress recordings, research.md)
+S7 na nb comp 0.1 1e12
+Wcell nb 0 gcell 0 1u cubic={wcubic}
+Vgcell gcell 0 input g
+P1 nb v1gw 0 100k gain l{gtaper}
+In1 nb 0 input n1
+* V1a's own noise, in series with its grid (the 12AX7A's 1.8 uV over 25 Hz-10 kHz, RCA and GE)
+Vng1 v1g2 v1gw input ng1
+
+* --- V1, 12AX7A: two stages, the feedback from the output stage into V1a's cathode through R11
+T1a v1p1 v1g2 v1k3 12ax7a
+Dg1a v1g2 v1k3 dg12ax7
+C1a_gp v1g2 v1p1 1.7p
+C1a_gk v1g2 v1k3 1.6p
+C1a_pk v1p1 v1k3 0.46p
+R9 n205 v1p1 220k
+R10 v1k3 0 1.5k
+R11 v1k3 f 68k
+C1 v1p1 v1g7 0.02u
+R12 v1g7 0 470k
+T1b v1p6 v1g7 v1k8 12ax7a
+Dg1b v1g7 v1k8 dg12ax7
+C1b_gp v1g7 v1p6 1.7p
+C1b_gk v1g7 v1k8 1.6p
+C1b_pk v1p6 v1k8 0.34p
+R13 n205 v1p6 220k
+R14 v1k8 0 2.7k
+
+* --- V2, 12BH7A: the totem pole (double cathode follower)
+C2 v1p6 v2g7 0.1u
+R15 v2g7 x 470k
+T2a v2p6 v2g7 v2k8 12bh7a
+Dg2a v2g7 v2k8 dg12bh7
+C2a_gp v2g7 v2p6 2.6p
+C2a_gk v2g7 v2k8 3.2p
+C2a_pk v2p6 v2k8 0.5p
+R17 bplus v2p6 10k
+R18 v2k8 x 1k
+C3 v2p6 v2g2 0.1u
+R19 v2g2 0 470k
+T2b x v2g2 v2k3 12bh7a
+Dg2b v2g2 v2k3 dg12bh7
+C2b_gp v2g2 x 2.6p
+C2b_gk v2g2 v2k3 3.2p
+C2b_pk x v2k3 0.4p
+R20 v2k3 0 1k
+
+* --- overall feedback: R21, R22 and C4 into R11
+R21 x f 100k
+R22 f 0 33k
+C4 f 0 {c4}
+
+* --- output: C5 into T2, on its primary side, into the load (times 25)
+C5 x t2p 10u
+Rp2 t2p t2a 1430
+Lm2 t2a 0 {lm2}
+Rc2 t2a 0 {rc2}
+Cw2 t2a 0 {cw2}
+Ll2 t2a t2b {ll2}
+Rs2 t2b t2c 2125
+Rl2 t2c 0 {rload2}
+
+* --- side chain: R37 (rheostat, its wiper on its top) and C12 into R2 PEAK REDUCTION
+P37 na ns ns 1meg r37
+C12 na ns 0.001u
+P2 ns v3g7 0 100k peak j{px0}/{pa1}/{ps1}/{pa2}/{ps2}
+
+* --- V3, 12AX7A, both halves in parallel
+T3b v3p v3g7 v3k 12ax7a
+Dg3b v3g7 v3k dg12ax7
+R32 v3g7 v3g2 1k
+T3a v3p v3g2 v3k 12ax7a
+Dg3a v3g2 v3k dg12ax7
+C3a_gp v3g2 v3p 1.7p
+C3b_gp v3g7 v3p 1.7p
+C3_gk v3g7 v3k 3.2p
+C3_pk v3p v3k 0.8p
+R33 bplus v3p 220k
+R31 v3k 0 1k
+C8 v3k 0 0.03u
+C9 v3p q 0.02u
+C6 q q6 0.01u
+R30 q6 0 47k
+P3 q v4g 0 1meg stereo
+
+* --- V4, 6AQ5A: drives the EL panels through C11
+U4 v4p v4s v4g v4k 6aq5a
+Dg4 v4g v4k dg6aq5
+C4_gp v4g v4p 0.4p
+C4_in v4g v4k 8p
+C4_out v4p v4k 8.5p
+R34 bplus v4p 22k
+R35 bplus v4s 220k
+C7D v4s 0 30u
+R36 v4k 0 1k
+C10 v4k 0 50u
+C11 v4p el 0.01u
+Cel el 0 {cel}
+R8 el 0 2.2meg
+
+.control gain 0.5
+.control peak 0
+.control r37 1
+.control stereo 1
+.control comp 0
+
+.output out t2c
+.output el el
+.output nb nb
+.output x x
+.output bplus bplus
