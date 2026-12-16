@@ -1,0 +1,359 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shot from '../../components/Shot.astro';
+import Num from '../../components/Num.astro';
+import panel from '../../assets/te-comp-2a/panel.webp';
+import rear from '../../assets/te-comp-2a/rear.webp';
+
+// The plugin's view at its default size, 966 × 308: the panel y 0–268 (2 px a millimetre, the
+// 19-inch plate), the bottom bar y 268–308. The top bar is the host's, above it, and isn't in the shot.
+const base = { w: 966, h: 308 };
+// A box in panel millimetres (machines/la2a/plugin/PanelData.h) as view pixels.
+const mm = (x0: number, y0: number, x1: number, y1: number) => ({ x: x0 * 2, y: y0 * 2, w: (x1 - x0) * 2, h: (y1 - y0) * 2 });
+const at = {
+  maker: mm(47.5, 22.3, 118.5, 45.6),
+  model: mm(123.0, 37.0, 156.0, 41.8),
+  meterLogo: mm(222.9, 64.1, 259.8, 74.9),
+  gain: mm(112.0, 51.0, 166.0, 119.5),
+  peak: mm(315.0, 51.0, 369.0, 119.5),
+  meter: mm(191.0, 27.3, 290.4, 85.2),
+  selector: mm(366.0, 16.5, 450.0, 57.5),
+  power: mm(395.0, 73.5, 419.5, 109.0),
+  rearModel: mm(146.6, 22.9, 166.9, 27.2),
+  rearMaker: mm(288.6, 14.2, 365.3, 36.3),
+  utcUpper: mm(286.2, 51.6, 309.9, 75.3),
+  utcLower: mm(398.9, 83.3, 432.1, 116.5),
+  r3: mm(219.5, 52.5, 237.0, 73.5),
+  r37: mm(218.5, 77.5, 244.0, 109.0),
+  link: mm(261.0, 17.5, 272.5, 43.0),
+  mode: mm(382.0, 47.5, 412.5, 68.5),
+  input: { x: 10, y: 275, w: 196, h: 26 },
+  rearButton: { x: 214, y: 275, w: 64, h: 26 },
+};
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'first-start', title: 'The first start' },
+    { id: 'artwork', title: 'Panel artwork' },
+  ] },
+  { id: 'unit', title: 'The front panel', sub: [
+    { id: 'gain', title: 'GAIN' },
+    { id: 'peak-reduction', title: 'PEAK REDUCTION' },
+    { id: 'meter', title: 'The meter' },
+    { id: 'power', title: 'POWER' },
+  ] },
+  { id: 'rear', title: 'The rear', sub: [
+    { id: 'comp-lim', title: 'COMP / LIM' },
+    { id: 'r37', title: 'R37' },
+    { id: 'stereo', title: 'The stereo link and R3' },
+  ] },
+  { id: 'bars', title: 'The bars', sub: [
+    { id: 'top-bar', title: 'The top bar' },
+    { id: 'state', title: 'State' },
+    { id: 'bottom-bar', title: 'The bottom bar' },
+  ] },
+  { id: 'daw', title: 'Your DAW', sub: [
+    { id: 'level', title: 'Level' },
+    { id: 'automation', title: 'Automation and sessions' },
+  ] },
+  { id: 'keyboard', title: 'Keyboard and mouse' },
+];
+---
+<Base title="te-comp-2a user guide · Lemus" description="How to use te-comp-2a: panel artwork, GAIN, PEAK REDUCTION, the meter and POWER, the rear's COMP / LIM switch, R37, R3 and stereo link, levels, automation and sessions." current="te-comp-2a">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/te-comp-2a">te-comp-2a</a> / User guide</nav>
+<h1><span class="nowrap">te-comp-2a</span> user guide</h1>
+<p class="lede">te-comp-2a is the Teletronix LA-2A, with the unit's own knobs, meter and rear adjustments, and what you know from an LA-2A applies. This guide covers what the plugin adds. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+
+<h3 id="first-start">The first start</h3>
+<p>te-comp-2a is a circuit with no firmware, so it needs no ROM. It's an effect, so insert it on a track or bus. A new instance has PEAK REDUCTION at 0 and GAIN where a −18 dBFS signal comes out at the same level, so nothing is compressed until you turn PEAK REDUCTION up.</p>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The places for the logos and the model are blank. Each takes an SVG or PNG of your own, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">Artwork</span> in the top bar lists them, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={panel} base={base} alt="The left and middle of the front with three blank places outlined: the maker's logo, the model beside it, and the logo on the meter's face" crop={{ x: 0, y: 0, w: 620, h: 190 }} marks={[{ ...at.maker, n: 'maker' }, { ...at.model, n: 'model' }, { ...at.meterLogo, n: 'meter' }]} caption="The places on the front." />
+<Shot src={rear} base={base} alt="The rear with four blank places outlined: the model on the type plate, the maker's plate and the two transformer cans" crop={{ x: 240, y: 0, w: 680, h: 268 }} marks={[{ ...at.rearModel, n: 'rear_model' }, { ...at.rearMaker, n: 'rear_maker' }, { ...at.utcUpper, n: 'utc' }, { ...at.utcLower, n: 'utc' }]} caption="The places on the rear." />
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">te-comp-2a-maker.svg or .png</td><td>The maker's logo and its stripes, on the left of the front</td><td>117.4 × 23.3 mm</td></tr>
+<tr><td class="mono">te-comp-2a-model.svg or .png</td><td>The model, under LEVELING AMPLIFIER</td><td>31.1 × 3.2 mm</td></tr>
+<tr><td class="mono">te-comp-2a-meter.svg or .png</td><td>The logo on the meter's face</td><td>36.9 × 10.8 mm</td></tr>
+<tr><td class="mono">te-comp-2a-rear_maker.svg or .png</td><td>The maker's plate on the rear</td><td>61.0 × 20.8 mm</td></tr>
+<tr><td class="mono">te-comp-2a-rear_model.svg or .png</td><td>The model on the rear's type plate</td><td>11.0 × 3.3 mm</td></tr>
+<tr><td class="mono">te-comp-2a-utc.svg or .png</td><td>The mark on the rear's two transformer cans</td><td>23.7 and 33.2 mm across</td></tr>
+</tbody>
+</table>
+</div>
+<p>The plain name (<span class="mono">maker.svg</span>) in <span class="path">artwork/la2a/</span> or <span class="mono">artwork/la2a.zip</span> works too. Without a file the place is plain.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="unit">
+<div class="eyebrow">2</div>
+<h2>The front panel</h2>
+<p>The front of a grey Teletronix unit, measured from photos. On a stereo track there are two units, one on each side, and these controls set both.</p>
+<Shot src={panel} base={base} alt="The front with its controls outlined: GAIN, PEAK REDUCTION, the VU meter, the meter selector and POWER" crop={{ x: 0, y: 0, w: 966, h: 268 }} marks={[{ ...at.gain, n: 1 }, { ...at.peak, n: 2 }, { ...at.meter, n: 3 }, { ...at.selector, n: 4 }, { ...at.power, n: 5 }]} />
+
+<h3 id="gain">GAIN</h3>
+<p><Num n="1" /> The level after the compression, so use it to bring back what PEAK REDUCTION takes away. It reads 0 to 100, as the panel does, and a new instance has it at 29.75. It comes before the tube amplifier, so turning it up with a loud signal drives the tubes harder too.</p>
+
+<h3 id="peak-reduction">PEAK REDUCTION</h3>
+<p><Num n="2" /> How much the unit compresses. There are no attack, release or ratio knobs, because the light cell decides those from the music. With a signal around −18 dBFS it starts at about 29 and takes off about 4 dB at 40 and 7 dB at 50, and louder signals are reduced more.</p>
+
+<h3 id="meter">The meter</h3>
+<p><Num n="3" /> <Num n="4" /> The selector picks what the needle shows. Click to its left or right to turn it, or drag or scroll.</p>
+<ul>
+<li><span class="k">GAIN REDUCTION</span> - how far the level is being turned down. The needle rests at 0 and falls to the left. A new instance has it here.</li>
+<li><span class="k">OUTPUT +10</span> and <span class="k">OUTPUT +4</span> - the output level, with 0 VU at +10 or +4 dBm.</li>
+</ul>
+
+<h3 id="power">POWER</h3>
+<p><Num n="5" /> The tubes have to warm up, so after switching on it's silent for about 5 seconds. A new instance starts on and already warm (<a href="#automation">why</a>).</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="rear">
+<div class="eyebrow">3</div>
+<h2>The rear</h2>
+<p><span class="k">REAR</span> on the bottom bar turns the unit round, and <span class="k">REAR</span> again turns it back. Two screwdriver pots, the stereo terminal and one switch work, and the rest is drawn as the unit has it.</p>
+<Shot src={rear} base={base} alt="The right of the rear with the stereo link's terminal 6, R3, R37 and the COMP / LIM switch outlined" crop={{ x: 340, y: 0, w: 590, h: 268 }} marks={[{ ...at.mode, n: 1 }, { ...at.r37, n: 2 }, { ...at.link, n: 3 }, { ...at.r3, n: 4 }]} />
+
+<h3 id="comp-lim">COMP / LIM</h3>
+<p><Num n="1" /> LIM reduces loud parts harder, and COMP is gentler at the top. Later units have this switch, and the 1966 schematic we built doesn't, so a new instance has it at LIM, which is how the schematic is wired.</p>
+
+<h3 id="r37">R37</h3>
+<p><Num n="2" /> How the reduction treats lows and highs. At FLAT, fully clockwise, it's the same for both. Turn it back and the lows count for less, so a bass drum pulls the rest of the track down less and the highs are reduced more.</p>
+
+<h3 id="stereo">The stereo link and R3</h3>
+<p><Num n="3" /> Terminal 6 joins the two sides, so both are reduced together and the stereo picture stays put. Click it to join them and again to part them. A new instance has them apart.</p>
+<p><Num n="4" /> <span class="k">R3</span> is the level into the light cell's driver. It's fully up as shipped, and turning it down makes the unit compress less for the same PEAK REDUCTION.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="bars">
+<div class="eyebrow">4</div>
+<h2>The bars</h2>
+
+<h3 id="top-bar">The top bar</h3>
+<ul>
+<li><span class="k">BETA</span> after the name means this version is a beta. About shows the version.</li>
+<li><span class="k">Artwork</span> - the ROM folder and the <a href="#artwork">artwork</a>, with their full paths, and Show, Change… and Rescan for the folder.</li>
+<li><span class="k">State</span> - see <a href="#state">State</a>.</li>
+<li><span class="k">About</span> - the version, the ROM folder and artwork in use, the <a href="/support#updates">update check</a>, and links to this guide, the site and the forum. A newer version shows as a button in the bar.</li>
+</ul>
+
+<h3 id="state">State</h3>
+<ul>
+<li><span class="k">Save to file…</span> saves the instance, which is every control on the front and rear, and INPUT.</li>
+<li><span class="k">Load from file…</span> loads one.</li>
+<li><span class="k">Reset…</span> makes it a new instance, with every control at its default.</li>
+</ul>
+
+<h3 id="bottom-bar">The bottom bar</h3>
+<Shot src={panel} base={base} alt="The bottom bar: INPUT, REAR, the status and ?" crop={{ x: 0, y: 264, w: 966, h: 44 }} marks={[{ ...at.input, n: 1 }, { ...at.rearButton, n: 2 }]} />
+<dl class="legend">
+<div><dt>INPUT <Num n="1" /></dt><dd>A gain in front of the unit, −12 to +24 dB, to hit it harder or softer. The output isn't turned down to match. Double-click goes back to 0 dB.</dd></div>
+<div><dt>REAR <Num n="2" /></dt><dd>Turns the unit round to <a href="#rear">the rear</a> and back.</dd></div>
+<div><dt>The status</dt><dd>The gain reduction in dB, or what POWER is doing.</dd></div>
+<div><dt>?</dt><dd>Shows what each control does, over the panel. Any click, ? or Escape closes it.</dd></div>
+</dl>
+</section>
+
+<!-- ===================================================================== -->
+<section id="daw">
+<div class="eyebrow">5</div>
+<h2>Your DAW</h2>
+<p>An effect, mono or stereo.</p>
+
+<h3 id="level">Level</h3>
+<p>0 dBFS is +18 dBu at the unit's jacks, so a track mixed around −18 dBFS hits it at a normal studio level. How hard you hit an LA-2A changes how much it compresses, so if PEAK REDUCTION has to go very high on a quiet track, turn INPUT up. In most DAWs the fader comes after the plugin, so it doesn't change that.</p>
+
+<h3 id="automation">Automation and sessions</h3>
+<p>9 parameters can be automated: Gain, Peak Reduction, Meter, Power, R37 (rear), R3 Stereo Adj (rear), Stereo Parallel (TB2-6), Compress/Limit (rear) and Input.</p>
+<p>A session saves them, as <a href="#state">State</a> does. Loading a plugin isn't switching a unit on, so a new instance or a session starts warm, and only POWER plays the warm-up.</p>
+<p>On silent input the circuit sleeps and costs almost nothing, though its hiss and hum play on, and any sound or control move wakes it. te-comp-2a reports a 1 s tail.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="keyboard">
+<div class="eyebrow">6</div>
+<h2>Keyboard and mouse</h2>
+<ul>
+<li><span class="k">Knobs, R3, R37 and INPUT</span> - drag, or scroll. Shift is finer, and double-click goes back to the default. Hovering shows the value.</li>
+<li><span class="k">POWER, the stereo terminal and COMP / LIM</span> - click.</li>
+<li><span class="k">?</span> shows the list, and <span class="k">Escape</span> closes it. Click the panel first.</li>
+<li><span class="k">Window</span> - drag the bottom-right corner to resize it.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.narrow { max-width: 560px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.card { border: 2px solid var(--ink); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

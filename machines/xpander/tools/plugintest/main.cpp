@@ -292,6 +292,78 @@ static int sitePicture(const juce::File &dir)
 	return 0;
 }
 
+// The level standard (RULES.md): the default patch's (factory patch 00) C4 E4 G4 C5 at velocity 100 is about -18 dBFS RMS
+// over its first second.
+void testLevel()
+{
+	if (rom("FACTORY1.SYX").getSize() > 0) {
+		Rig r(true); // patch 00, as most of the factory patches
+		r.p->waitForWarmUp();
+		r.run(0.3);
+		double sum = 0;
+		constexpr int kChords = 6;
+		for (int k = 0; k < kChords; ++k) { // the oscillators run free: the mean of a few
+			std::vector<juce::MidiMessage> on, off;
+			for (int n : {60, 64, 67, 72}) {
+				on.push_back(juce::MidiMessage::noteOn(1, n, juce::uint8(100)));
+				off.push_back(juce::MidiMessage::noteOff(1, n));
+			}
+			juce::AudioBuffer<float> buf(2, kBlock);
+			double s[2] = {};
+			int count = 0;
+			for (int b = 0; b < int(kRate / kBlock); ++b) {
+				juce::MidiBuffer midi;
+				if (b == 0)
+					for (const auto &m : on)
+						midi.addEvent(m, 0);
+				buf.clear();
+				r.p->processBlock(buf, midi);
+				for (int ch = 0; ch < 2; ++ch)
+					for (int i = 0; i < kBlock; ++i)
+						s[ch] += double(buf.getSample(ch, i)) * buf.getSample(ch, i);
+				count += kBlock;
+			}
+			sum += 10 * std::log10(std::max(s[0], s[1]) / count);
+			r.run(2.5, off);
+		}
+		const double db = sum / kChords;
+		check(std::fabs(db + 18) < 1, "factory patch 00's chord is at " + juce::String(db, 2) + " dBFS RMS");
+	}
+	// a session saved with model 1 keeps model 1's level, and is model 1 when saved again
+	juce::MemoryBlock now, old;
+	{
+		auto p = std::make_unique<Rig>();
+		p->p->waitForWarmUp();
+		p->p->getStateInformation(now);
+	}
+	auto xml = juce::AudioProcessor::getXmlFromBinary(now.getData(), int(now.getSize()));
+	check(xml != nullptr && xml->getIntAttribute("model") == 2, "a new instance is saved as model 2");
+	xml->setAttribute("model", 1);
+	juce::AudioProcessor::copyXmlToBinary(*xml, old);
+	auto play = [&](const juce::MemoryBlock &state, int &savedAs) {
+		auto p = std::make_unique<Rig>();
+		p->p->waitForWarmUp();
+		p->p->setStateInformation(state.getData(), int(state.getSize()));
+		p->run(0.3);
+		const auto out = p->run(1.0, {juce::MidiMessage::noteOn(1, 60, juce::uint8(100))});
+		juce::MemoryBlock again;
+		p->p->getStateInformation(again);
+		const auto x = juce::AudioProcessor::getXmlFromBinary(again.getData(), int(again.getSize()));
+		savedAs = x != nullptr ? x->getIntAttribute("model") : 0;
+		return out;
+	};
+	int newModel = 0, oldModel = 0;
+	const auto a = play(now, newModel), b = play(old, oldModel);
+	const float gain = juce::Decibels::decibelsToGain(float(XpanderProcessor::kLevelDb));
+	float diff = 0, top = 0;
+	for (size_t i = 0; i < std::min(a.size(), b.size()); ++i) {
+		diff = std::max(diff, std::fabs(a[i] - gain * b[i]));
+		top = std::max(top, std::fabs(a[i]));
+	}
+	check(top > 0.01f && diff <= top * 1e-5f, "a model 1 session plays " + juce::String(XpanderProcessor::kLevelDb, 2) + " dB under a new one, the same otherwise");
+	check(newModel == 2 && oldModel == 1, "and each is saved again as what it was");
+}
+
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI gui;
@@ -430,6 +502,8 @@ int main(int argc, char **argv)
 			check(pk > 0.001f, "which plays (peak " + juce::String(20 * std::log10(std::max(pk, 1e-9f)), 1) + " dBFS)");
 		}
 	}
+
+	testLevel();
 
 	if (argc > 2 && std::strcmp(argv[1], "--panel") == 0)
 		testPanel(rig, juce::File::getCurrentWorkingDirectory().getChildFile(argv[2]));

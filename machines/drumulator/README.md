@@ -39,7 +39,9 @@ below, and `docs/improvements.md` has the details.
   (8D) hasn't been dumped.
 - **The hiss** comes from the parts' data sheets, not from a real unit, because in every recording
   we have the noise of the gear it went through is louder than the Drumulator's. Ours is about
-  -116 dBFS at the default MIX VOLUME.
+  -107 dBFS at the default MIX VOLUME.
+- **The output level** is Lemus's standard: the kit's loudest sound peaks around -6 dBFS at the
+  default MIX VOLUME. A project saved before 0.1.4 keeps its old level, 8.9 dB lower.
 - **The panel's size** rests on a guess. We couldn't find a published dimension, so we took the keys
   as 0.9 in apart, and everything on the panel scales with that.
 

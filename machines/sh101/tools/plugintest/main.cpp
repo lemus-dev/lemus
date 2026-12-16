@@ -1184,6 +1184,60 @@ int panelShot(const char *path, float scale, const std::string &mode, const char
 	return 0;
 }
 
+// The level standard (RULES.md): the default sound's C4 at velocity 100 is about -18 dBFS RMS over its
+// first second.
+void testLevel()
+{
+	std::printf("Level\n");
+	bool sent = false;
+	const auto c4 = [&sent](juce::MidiBuffer &midi, double, int) {
+		if (!sent)
+			midi.addEvent(juce::MidiMessage::noteOn(1, 60, juce::uint8(100)), 0);
+		sent = true;
+	};
+	{
+		SH101Processor p(&sh101Rom());
+		Runner r(p);
+		r.run(0.3);
+		const auto x = r.run(1.02, c4);
+		const double db = 20 * std::log10(rms(x, size_t(0.01 * r.rate), size_t(r.rate)));
+		check(std::fabs(db + 18) < 0.5, ("the default sound's C4 is at " + juce::String(db, 2) + " dBFS RMS").toRawUTF8());
+	}
+	// a session saved with model 1 keeps model 1's level, and is model 1 when saved again
+	juce::MemoryBlock now, old;
+	{
+		auto p = std::make_unique<SH101Processor>(&sh101Rom());
+		p->getStateInformation(now);
+	}
+	auto xml = juce::AudioProcessor::getXmlFromBinary(now.getData(), int(now.getSize()));
+	check(xml != nullptr && xml->getIntAttribute("model") == 2, "a new instance is saved as model 2");
+	xml->setAttribute("model", 1);
+	juce::AudioProcessor::copyXmlToBinary(*xml, old);
+	auto play = [&](const juce::MemoryBlock &state, int &savedAs) {
+		auto p = std::make_unique<SH101Processor>(&sh101Rom());
+		p->setStateInformation(state.getData(), int(state.getSize()));
+		Runner r(*p);
+		r.run(0.3);
+		sent = false;
+		const auto out = r.run(1.0, c4);
+		juce::MemoryBlock again;
+		p->getStateInformation(again);
+		const auto x = juce::AudioProcessor::getXmlFromBinary(again.getData(), int(again.getSize()));
+		savedAs = x != nullptr ? x->getIntAttribute("model") : 0;
+		return out;
+	};
+	int newModel = 0, oldModel = 0;
+	const auto a = play(now, newModel), b = play(old, oldModel);
+	const float gain = juce::Decibels::decibelsToGain(float(SH101Processor::kLevelDb));
+	float diff = 0, top = 0;
+	for (size_t i = 0; i < std::min(a.size(), b.size()); ++i) {
+		diff = std::max(diff, std::fabs(a[i] - gain * b[i]));
+		top = std::max(top, std::fabs(a[i]));
+	}
+	check(top > 0.01f && diff <= top * 1e-5f, ("a model 1 session plays " + juce::String(SH101Processor::kLevelDb, 2) + " dB under a new one, the same otherwise").toRawUTF8());
+	check(newModel == 2 && oldModel == 1, "and each is saved again as what it was");
+}
+
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI juceInit;
@@ -1222,6 +1276,7 @@ int main(int argc, char **argv)
 	testVoiceMode();
 	testIdle();
 	testState();
+	testLevel();
 	testRatesAndBlocks();
 	testStability();
 	testStress();

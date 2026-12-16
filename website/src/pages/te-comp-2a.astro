@@ -1,0 +1,195 @@
+---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../layouts/Base.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
+import { bySlug } from '../data/machines';
+import panelShot from '../assets/te-comp-2a/panel.webp';
+import rearShot from '../assets/te-comp-2a/rear.webp';
+
+const m = bySlug('te-comp-2a');
+const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
+const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
+// Small copies for the view thumbnails.
+const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
+const thumb = { panelShot: await small(panelShot), rearShot: await small(rearShot) };
+
+const clips = [
+  { file: 'pocket-change', title: 'Pocket Change', detail: 'Bass: COMPRESS, PEAK REDUCTION 40, GAIN 41, about 5 dB' },
+  { file: 'paper-kites', title: 'Paper Kites', detail: 'Guitar: COMPRESS, PEAK REDUCTION 36, GAIN 36, about 3 dB' },
+  { file: 'underpass', title: 'Underpass', detail: 'Acid line: LIMIT, PEAK REDUCTION 76, GAIN 50, about 10 dB' },
+  { file: 'after-hours', title: 'After Hours', detail: 'Bass: LIMIT, PEAK REDUCTION 53, GAIN 52, about 11 dB' },
+  { file: 'backbeat', title: 'Backbeat', detail: 'Guitar: COMPRESS, PEAK REDUCTION 47, GAIN 41, about 5 dB' },
+  { file: 'loose-bolts', title: 'Loose Bolts', detail: 'Drums: LIMIT, PEAK REDUCTION 57, GAIN 45, about 4 dB' },
+  { file: 'fireflies', title: 'Fireflies', detail: 'Synth: COMPRESS, PEAK REDUCTION 35, GAIN 38, about 4 dB' },
+  { file: 'tide-pools', title: 'Tide Pools', detail: 'Guitar: COMPRESS, PEAK REDUCTION 38, GAIN 37, about 3 dB' },
+  { file: 'pocket-change-dry', title: 'Pocket Change, dry', detail: 'mo-mono-mmd, what goes in' },
+  { file: 'paper-kites-dry', title: 'Paper Kites, dry', detail: 'a direct-recorded guitar, what goes in' },
+  { file: 'underpass-dry', title: 'Underpass, dry', detail: 'ro-mono-303, what goes in' },
+  { file: 'after-hours-dry', title: 'After Hours, dry', detail: 'se-mono-p1, what goes in' },
+  { file: 'backbeat-dry', title: 'Backbeat, dry', detail: 'a direct-recorded guitar, what goes in' },
+  { file: 'loose-bolts-dry', title: 'Loose Bolts, dry', detail: 'ro-drums-909, what goes in' },
+  { file: 'fireflies-dry', title: 'Fireflies, dry', detail: 'ro-mono-101, what goes in' },
+  { file: 'tide-pools-dry', title: 'Tide Pools, dry', detail: 'a direct-recorded guitar, what goes in' },
+];
+---
+<Base title="te-comp-2a · Lemus" description="te-comp-2a emulates the Teletronix LA-2A leveling amplifier, part by part from its 1966 schematic, checked against ngspice, the manual's specifications and recordings of a real LA-2A. Free for macOS, Windows and Linux." current="te-comp-2a">
+<PluginTop machine={m}>
+<Fragment slot="data">
+<div><dt class="lbl">Unit</dt><dd>The grey Teletronix LA-2A, as its 1966 manual's schematic S-1014-1J draws it</dd></div>
+<div><dt class="lbl">Controls</dt><dd>GAIN, PEAK REDUCTION, the meter selector and POWER, and on the rear R37, R3, the stereo link and the COMP/LIM switch</dd></div>
+<div><dt class="lbl">Channels</dt><dd>Mono, or stereo as two units side by side, which you can link</dd></div>
+<div><dt class="lbl">Level</dt><dd>0 dBFS is a sine of +18 dBu, and a new instance passes a −18 dBFS signal at the same level.</dd></div>
+<div><dt class="lbl">CPU</dt><dd>17 % of one core for a mono vocal under heavy reduction at 48 kHz, and up to twice that in stereo. Apple M5 Max. On silent input it sleeps, and its hiss and hum play on.</dd></div>
+</Fragment>
+</PluginTop>
+
+<Panel src={panel.src} thumb={thumb.panelShot} alt="te-comp-2a: the LA-2A's grey front with GAIN and PEAK REDUCTION, the VU meter between them, the meter selector and POWER on the right, the logo's and the model's places left blank, and the bar with INPUT and REAR" width={966} height={308} caption={"The LA-2A's front, as a new instance opens."} views={[
+  { label: 'Back', src: rear.src, thumb: thumb.rearShot, alt: 'te-comp-2a with REAR on: the LA-2A\'s back with the fuse, the power transformer, the tubes, the T4A cell, the two terminal strips, R3, R37 and the COMP/LIM switch', width: 1932, height: 616, caption: "REAR on the plugin's bar turns the LA-2A round. R37 and R3 turn, and the stereo link and COMP/LIM take a click." },
+]} />
+
+<section id="hear" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="te-comp-2a" tracks={clips.map((c) => ({ src: `/media/te-comp-2a/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
+<p class="note">The clips are one part each, from our own plugins (mo-mono-mmd, ro-mono-303, se-mono-p1, ro-drums-909 and ro-mono-101) and a direct-recorded guitar (Freepats' Electric Guitar FSBS, CC0), through one te-comp-2a and nothing else, and then each one dry. The dB is the average gain reduction, and each clip's gain alone is set so it peaks at −1 dBFS.</p>
+</div>
+</section>
+
+<section id="made" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">We built it part by part from the schematic in Teletronix's 1966 manual. Then we checked it against ngspice running the same circuit, ran the manual's specifications on it, and fitted its light cell to recordings of a real LA-2A.</p>
+
+<div class="numbers">
+<div class="measure">
+<div class="figure">
+<div class="big">0.26 %</div>
+<div class="what">the most our circuit differs from ngspice</div>
+<div class="dim small">The whole unit as one circuit, as a share of each output's range, with both running at 384 kHz.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">14 of 15</div>
+<div class="what">checks from the manual and the schematic pass</div>
+<div class="dim small">The one that misses is the voltage at one tube's cathode, 0.87 V against the 0.75 V on the drawing.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">0.83 dB</div>
+<div class="what">our level against a real LA-2A's, rms over five pieces of music and test sounds</div>
+<div class="dim small">Every 10 ms in LIMIT, with PEAK REDUCTION from 40 to 100. The real unit is a Universal Audio reissue, and we fitted the light cell to these recordings.</div>
+</div>
+</div>
+</div>
+
+<ol class="steps">
+<li>
+<div class="step-n">01</div>
+<div class="step">
+<h3 class="h3">The circuit</h3>
+<p class="dim">The whole LA-2A is one circuit, and we solve it at twice the host's rate. That covers both transformers, the amplifier's 12AX7A and 12BH7A tubes, the side chain with its 6AQ5A, and the power supply with its sag, hiss and hum. The tubes warm up after POWER, so it's silent for about 5 seconds from cold.</p>
+</div>
+</li>
+<li>
+<div class="step-n">02</div>
+<div class="step">
+<h3 class="h3">The T4A cell</h3>
+<p class="dim">The gain reduction comes from a glowing panel shining on a photocell. We model the panel's light from the voltage across it, and the photocell's charge, which gives the fast and slow parts of the release and makes it remember how hard it was just working. The schematic can't say how the cell behaves, so we fitted it to 20-minute recordings of a real unit from the SignalTrain dataset (Colburn and Hawley, CC BY 4.0), and its distortion to published measurements of a vintage Teletronix.</p>
+</div>
+</li>
+<li>
+<div class="step-n">03</div>
+<div class="step">
+<h3 class="h3">Against SPICE</h3>
+<p class="dim">We run the same schematic in ngspice with tone bursts at several settings of GAIN and PEAK REDUCTION, and compare what comes out.</p>
+</div>
+</li>
+<li>
+<div class="step-n">04</div>
+<div class="step">
+<h3 class="h3">The manual</h3>
+<p class="dim">We measure the gain, distortion, noise, frequency response and release the way the manual gives them, and the voltages printed on the schematic. GAIN fully up gives 40.7 dB, and the manual says 40.</p>
+</div>
+</li>
+<li>
+<div class="step-n">05</div>
+<div class="step">
+<h3 class="h3">The panel</h3>
+<p class="dim">We measured the front and the rear from straight-on photos of one grey Teletronix unit.</p>
+</div>
+</li>
+</ol>
+</div>
+</section>
+
+<Fold id="accuracy" heading="Accuracy" summary="We know of 6 places where ours still differs from a real one." open big>
+<dl class="diffs">
+<div><dt>Hits at full PEAK REDUCTION</dt><dd>At 100 the real cell grabs a hit in about 4 ms and ours takes about 10. In a snare roll each of our hits comes out about 2.5 dB louder, and at 70 and below they match much better.</dd></div>
+<div><dt>The release after loud passages</dt><dd>With PEAK REDUCTION near the top, ours can be up to about 1.4 dB off for the first half second after a long loud passage, and it goes either way depending on the music.</dd></div>
+<div><dt>COMPRESS</dt><dd>In COMPRESS we're within 1.26 dB of the recordings. Our switch does what the Teletronix schematic's resistor gives, and it changes the sound about twice as much as the switch on the reissue we compared with.</dd></div>
+<div><dt>The top octave</dt><dd>The recorded unit rises by up to 0.7 dB above 8 kHz. Ours stays flat to 10 kHz and is 0.3 dB down at 20, closer to what the manual says.</dd></div>
+<div><dt>How hard you hit it</dt><dd>The recordings don't say what level they were made at, so our PEAK REDUCTION could need a few dB more or less than a real unit's for the same reduction.</dd></div>
+<div><dt>POWER and the transformers</dt><dd>How fast the tubes warm up, GAIN's taper and some of the transformers' values are our estimates, because the manual doesn't give them.</dd></div>
+</dl>
+<div class="not">
+<h3 class="h3">Not emulated</h3>
+<p class="dim">The meter's own photocell (our meter reads the one in the signal path), the transformers' cores saturating, and the way a real cell slowly changes over minutes of use.</p>
+</div>
+<div id="help" class="help">
+<div class="help-text">
+<h3 class="h3">Own an LA-2A?</h3>
+<p>A vintage Teletronix or UREI would help the most, because the unit we compared with is a reissue. A dry track and the same track through the unit, with the knob settings and the level you sent, would show us how its cell differs. A recording of one warming up from cold would replace our guess at that too.</p>
+</div>
+<a href="https://lemus.discourse.group" class="btn red">The forum</a>
+</div>
+</Fold>
+
+<RomArtwork machine={m}>
+<p>te-comp-2a is a circuit with no firmware, so it needs no ROM.</p>
+</RomArtwork>
+
+<Changes machine={m} />
+</Base>
+
+<style>
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
+.small { font-size: 15px; }
+
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
+.measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
+.measure + .measure { border-top: 1px solid var(--rule); }
+.figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.big { font: 700 56px/1 var(--display); font-variant-numeric: tabular-nums; }
+.what { font-weight: 500; }
+
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
+.steps > li + li { border-top: 1px solid var(--rule); }
+.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
+.step p { margin: 0; max-width: 52em; }
+
+.diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
+.diffs > div + div { border-top: 1px solid var(--rule); }
+.diffs > div::before { content: '≠'; grid-row: span 2; font: 700 24px/1.05 var(--mono); color: var(--red); }
+.diffs dt { font-family: var(--display); font-weight: 600; font-size: 23px; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; }
+.diffs dd { margin: 0; color: var(--ink2); font-size: 16px; }
+.not { max-width: 62em; display: flex; flex-direction: column; gap: 8px; }
+.not .h3 { font-size: 26px; letter-spacing: 0.02em; }
+.not p { margin: 0; font-size: 16px; }
+.help { max-width: 62em; box-sizing: border-box; border: 2px dashed var(--red); padding: 24px 26px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
+.help-text { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.help .h3 { font-size: 28px; font-weight: 700; letter-spacing: 0; }
+.help p { margin: 0; font-size: 16px; }
+</style>

@@ -7,9 +7,14 @@ import drumulator from '../assets/em-drums-d/panel.webp';
 
 export type Group = 'synth' | 'drums' | 'fx';
 export const groups: [Group, string][] = [['synth', 'Synths'], ['drums', 'Drum machines'], ['fx', 'Effects']];
+// A type none of the groups knows stops the build, so a new kind of machine can't land under Synths.
+const unknownType = (m: Machine): never => { throw new Error(`cards.ts: no group for ${m.slug}'s type "${m.type}"`); };
 
 export const groupOf = (m: Machine): Group =>
-  /drum/.test(m.type) ? 'drums' : /effect|pedal|preamp|reverb|delay|compressor|distortion|exciter/.test(m.type) ? 'fx' : 'synth';
+  /drum/.test(m.type) ? 'drums'
+  : /effect|pedal|preamp|reverb|delay|compressor|leveling|distortion|exciter/.test(m.type) ? 'fx'
+  : /synth|workstation|sound module/.test(m.type) ? 'synth'
+  : unknownType(m);
 
 // The panel each card shows: the picture at the top of the machine's page.
 export const cardImages: Record<string, ImageMetadata | string> = { ...shareImages, 'em-drums-d': drumulator };
@@ -30,6 +35,7 @@ export const cardClips: Record<string, { src: string; title: string }> = {
   'al-fx-quad2': { src: '/media/al-fx-quad2/p00.m4a', title: 'Concert Hall' },
   'lx-fx-v': { src: '/media/lx-fx-v/p01.m4a', title: 'Reflexion A' },
   'bb-exciter-362': { src: '/media/bb-exciter-362/both-7.m4a', title: 'Both at 7' },
+  'te-comp-2a': { src: '/media/te-comp-2a/pocket-change.m4a', title: 'Pocket Change' },
   'al-comp-3630': { src: '/media/al-comp-3630/drums-bus.m4a', title: 'Drum bus' },
   'em-drums-d': { src: '/media/em-drums-d/seg45.m4a', title: 'Segment 45' },
   'ko-digital-1': { src: '/media/ko-digital-1/piano.m4a', title: "Piano 8'" },

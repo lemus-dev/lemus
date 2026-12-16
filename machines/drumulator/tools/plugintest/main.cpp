@@ -530,6 +530,56 @@ void testFactoryTape()
 	check(peak(c) < 0.01f, "with a tape cut short, the memory is cleared (the firmware's LOAD failed)");
 }
 
+// The level standard (RULES.md): the default kit's loudest sound peaks around -6 dBFS.
+void testLevel()
+{
+	std::printf("Level\n");
+	{
+		auto p = make();
+		p->prepareToPlay(kRate, kBlock);
+		run(*p, 0.3);
+		float top = 0;
+		for (int note = 35; note <= 81; ++note) {
+			top = std::max(top, peak(run(*p, 0.8, {{0.01, on(note, 127)}})));
+		}
+		const float db = juce::Decibels::gainToDecibels(top);
+		check(std::fabs(db + 6) < 0.5f, ("the kit's loudest sound peaks at " + juce::String(db, 2) + " dBFS").toRawUTF8());
+	}
+	// a session saved with model 1 keeps model 1's level, and is model 1 when saved again
+	juce::MemoryBlock now, old;
+	{
+		auto p = make();
+		p->prepareToPlay(kRate, kBlock);
+		p->getStateInformation(now);
+	}
+	auto xml = juce::AudioProcessor::getXmlFromBinary(now.getData(), int(now.getSize()));
+	check(xml != nullptr && xml->getIntAttribute("model") == 2, "a new instance is saved as model 2");
+	xml->setAttribute("model", 1);
+	juce::AudioProcessor::copyXmlToBinary(*xml, old);
+	auto play = [&](const juce::MemoryBlock &state, int &savedAs) {
+		auto p = make();
+		p->prepareToPlay(kRate, kBlock);
+		p->setStateInformation(state.getData(), int(state.getSize()));
+		run(*p, 0.3);
+		const auto out = run(*p, 0.8, {{0.05, on(36, 127)}});
+		juce::MemoryBlock again;
+		p->getStateInformation(again);
+		const auto x = juce::AudioProcessor::getXmlFromBinary(again.getData(), int(again.getSize()));
+		savedAs = x != nullptr ? x->getIntAttribute("model") : 0;
+		return out;
+	};
+	int newModel = 0, oldModel = 0;
+	const auto a = play(now, newModel), b = play(old, oldModel);
+	const float gain = juce::Decibels::decibelsToGain(float(DrumulatorProcessor::kLevelDb));
+	float diff = 0, top = 0;
+	for (size_t i = 0; i < std::min(a.size(), b.size()); ++i) {
+		diff = std::max(diff, std::fabs(a[i] - gain * b[i]));
+		top = std::max(top, std::fabs(a[i]));
+	}
+	check(top > 0.01f && diff <= top * 1e-5f, ("a model 1 session plays " + juce::String(DrumulatorProcessor::kLevelDb, 2) + " dB under a new one, the same otherwise").toRawUTF8());
+	check(newModel == 2 && oldModel == 1, "and each is saved again as what it was");
+}
+
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI gui;
@@ -548,6 +598,7 @@ int main(int argc, char **argv)
 	testPanel();
 	testSleep();
 	testState();
+	testLevel();
 	testText();
 	testPower();
 	testJacks();

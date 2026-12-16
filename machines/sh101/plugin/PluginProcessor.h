@@ -73,8 +73,12 @@ public:
 	// The model version a session is saved with (the state's "model"), so old projects keep their
 	// sound: a change to the model that changes the sound bumps kModelVersion and keeps the old
 	// behaviour for sessions saved with an older version. Sessions saved before there was one are 1.
-	static constexpr int kModelVersion = 1;
-	int modelVersion() const { return m_modelVersion; }
+	// Model 2 raised the output to Lemus's level standard (RULES.md): 10.75 dB over model 1's, on every
+	// output. A session saved with model 1 keeps its level.
+	static constexpr int kModelVersion = 2;
+	static constexpr double kLevelDb = 10.75;
+	int modelVersion() const { return m_modelVersion.load(); }
+	float outputGain() const { return modelVersion() < 2 ? 1.0f : juce::Decibels::decibelsToGain(float(kLevelDb)); }
 	// POWER (S1, on the panel). Not saved: a session always loads switched on. Any thread; it
 	// takes effect at the next block.
 	void setPower(bool on) { m_powered = on; }
@@ -163,7 +167,7 @@ private:
 	sh101::KeyboardDriver m_keyboard;
 	sh101::VoiceKeys m_voiceKeys; // voice mode
 	bool m_romOk = false;
-	int m_modelVersion = kModelVersion;
+	std::atomic<int> m_modelVersion{kModelVersion};
 	std::atomic<bool> m_powered{true};
 	bool m_on = true; // POWER as the audio thread last applied it
 	lemus::Artwork m_artwork;

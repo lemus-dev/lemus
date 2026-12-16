@@ -66,8 +66,12 @@ public:
 
 	// The model version a session is saved with, so old projects keep their sound: a change that
 	// changes the sound bumps it and keeps the old behaviour for older sessions.
-	static constexpr int kModelVersion = 1;
-	int modelVersion() const { return m_modelVersion; }
+	// Model 2 raised the output to Lemus's level standard (RULES.md): 16.3 dB over model 1's, on every
+	// output. A session saved with model 1 keeps its level.
+	static constexpr int kModelVersion = 2;
+	static constexpr double kLevelDb = 16.3;
+	int modelVersion() const { return m_modelVersion.load(); }
+	float outputGain() const { return modelVersion() < 2 ? 1.0f : juce::Decibels::decibelsToGain(float(kLevelDb)); }
 	juce::AudioProcessorValueTreeState &params() { return m_params; }
 	hr16::Model model() const { return m_model; }
 	bool romLoaded() const { return m_machine != nullptr && m_machine->board().hasProgram() && m_lcdFont.size() == 4096; }
@@ -118,7 +122,7 @@ private:
 	hr16::Model m_model;
 	lemus::Artwork m_artwork;
 	juce::AudioProcessorValueTreeState m_params;
-	int m_modelVersion = kModelVersion;
+	std::atomic<int> m_modelVersion{kModelVersion};
 	std::unique_ptr<hr16::Machine> m_machine;
 	std::vector<uint8_t> m_lcdFont;
 	juce::String m_firmware;

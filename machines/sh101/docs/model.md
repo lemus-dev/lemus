@@ -29,7 +29,8 @@ also the CPU's clock.
 - Sliders and knobs are travel 0–1 (the panel's 0–10). Each pot has its marked law: B is linear,
   and A is an exponential law that passes 15 % at mid-travel.
 - **Output level:** OUTPUT jack volts × `Voice::kOutputScale`; 0 dBFS = 2.2 V peak. A full saw at
-  VOLUME 10 peaks near −5 dBFS. VOLUME is a 100k A pot.
+  VOLUME 10 peaks near −5 dBFS. VOLUME is a 100k A pot. The plugin adds 10.75 dB after the voice
+  (`kLevelDb`), Lemus's level standard, except in sessions saved with model 1.
 
 ## Calibrations
 

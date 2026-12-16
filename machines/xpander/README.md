@@ -143,8 +143,9 @@ What works:
   extrapolated below.
 - **Chosen values, with no source to pin them:**
   - the resonance VCA's CV law (linear);
-  - the output level (0 dBFS = 10 V at the outputs; one voice of the default patch peaks near
-    -29 dBFS);
+  - the output level (Lemus's standard: factory patch 00's C4 E4 G4 C5 at velocity 100 is about
+    -18 dBFS RMS over its first second, and 0 dBFS is 0.71 V at the outputs; a project saved before
+    0.1.4 keeps its old level, 23 dB lower);
   - VOLUME's taper.
 - **Fitted to pitch:** the CEM3374's comparator delay (0.5 us) and its converter's bulk resistance
   (10 ohm). Above C8, where there is no data, the pitch sits about +1.9 cents between the tune's

@@ -99,7 +99,7 @@ every Lemus machine (the top README, "Machine panels").
 - **POWER** switches the unit off (every LED dark, keys and notes ignored, the CPU stopped; the
   battery keeps the sequence) and on. Switching off, the rails fall: within a millisecond jack
   board A's power-off mute (TR8, C14) shunts the output, and IC1a's fall to ground leaves a faint
-  thump (about −41 dBFS, over the next 20 ms); after half a second the output is exact zeros. Switched on, the CPU boots and jack board A
+  thump (about −30 dBFS, over the next 20 ms); after half a second the output is exact zeros. Switched on, the CPU boots and jack board A
   mutes the output while C13 charges: a note is held about 30 dB down for the first quarter
   second, its negative half comes back first, and the output is open after about 1.4 s (the bar
   says MUTED meanwhile). A new instance is a unit that has been on a while, as on every Lemus
@@ -288,7 +288,7 @@ with the plan, in `docs/improvements.md`.
   them); the schematic gives neither.
 - Switched off, +9 V is taken to fall with a 12 ms time constant (the 1 W rating's current from
   the rail's capacitors), and the rest of the voice to stop once the +15 V regulator drops out.
-  The thump's level depends on that fall: −30 dBFS at 5 ms, −41 at 12, under −45 at 25.
+  The thump's level depends on that fall: −19 dBFS at 5 ms, −30 at 12, under −34 at 25.
 - Jack board A's mute, as drawn, also limits loud negative peaks once switched on: TR7's
   base-collector junction conducts through R35, D4 and D3 (or R36) when the output swings below
   about −1 V, so a 1 V peak sine loses 0.6 dB on its negative half and a 2 V one 2.4 dB, through

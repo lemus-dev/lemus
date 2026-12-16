@@ -1156,6 +1156,37 @@
           "label": "3630 COMPRESSOR"
         }
       ]
+    },
+    "te-comp-2a": {
+      "machine": "la2a",
+      "roms": [],
+      "artwork": "la2a.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "TELETRONIX logo and stripes"
+        },
+        {
+          "id": "model",
+          "label": "Model legend"
+        },
+        {
+          "id": "meter",
+          "label": "Logo on the meter"
+        },
+        {
+          "id": "rear_maker",
+          "label": "Maker's plate on the rear"
+        },
+        {
+          "id": "rear_model",
+          "label": "Model on the rear's type plate"
+        },
+        {
+          "id": "utc",
+          "label": "UTC's mark on the rear's transformer cans"
+        }
+      ]
     }
   }
 }

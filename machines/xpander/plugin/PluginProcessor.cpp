@@ -356,6 +356,14 @@ void XpanderProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
 	if (right == nullptr)
 		for (int i = 0; i < n; ++i)
 			left[i] = 0.5f * (left[i] + scratchR[i]);
+	// the level standard, on what was written: the mix and the voices' own outputs
+	const float gain = outputGain();
+	juce::FloatVectorOperations::multiply(left, gain, n);
+	if (right != nullptr)
+		juce::FloatVectorOperations::multiply(right, gain, n);
+	if (anyVoice)
+		for (float *v : voices)
+			juce::FloatVectorOperations::multiply(v, gain, n);
 
 	const juce::SpinLock::ScopedTryLockType l(m_displayLock);
 	if (l.isLocked()) {
@@ -421,7 +429,7 @@ void XpanderProcessor::setRam(const std::vector<uint8_t> &ram)
 void XpanderProcessor::getStateInformation(juce::MemoryBlock &destData)
 {
 	auto state = m_params.copyState();
-	state.setProperty("model", m_modelVersion, nullptr);
+	state.setProperty("model", modelVersion(), nullptr);
 	state.setProperty("protect", m_protect.load(), nullptr);
 	state.setProperty("power", m_powered.load(), nullptr);
 	const auto r = ram();
@@ -437,7 +445,7 @@ void XpanderProcessor::setStateInformation(const void *data, int sizeInBytes)
 	if (xml == nullptr || !xml->hasTagName(m_params.state.getType()))
 		return;
 	auto state = juce::ValueTree::fromXml(*xml);
-	m_modelVersion = int(state.getProperty("model", kModelVersion));
+	m_modelVersion = juce::jlimit(1, kModelVersion, int(state.getProperty("model", 1)));
 	m_protect = bool(state.getProperty("protect", false));
 	m_powered = bool(state.getProperty("power", true));
 	juce::MemoryBlock block;

@@ -20,17 +20,28 @@ const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + 
 <PluginTop machine={m}>
 <Fragment slot="data">
 <div><dt class="lbl">ROM image</dt><dd><span class="mono">d650c-133.ic8</span>, not included</dd></div>
-<div><dt class="lbl">SERVICE</dt><dd>The main board and switch board, every part where the service notes draw it, with the six trimmers and a scope, frequency counter and meter on each one's test point, and the part units differ in (CUT OFF's pot). <a href="/ro-mono-303/guide#service">SERVICE in the guide</a></dd></div>
+<div><dt class="lbl">SERVICE</dt><dd>The main board and switch board, every part where the service notes draw it, with the six trimmers and a scope, frequency counter and meter on each one's test point, and the part units differ in (CUT OFF's pot). UNIT picks which 303 is on the bench: Factory or one of five measured units. <a href="/ro-mono-303/guide#service">SERVICE in the guide</a></dd></div>
 </Fragment>
 </PluginTop>
 
 <Panel src="/media/ro-mono-303/voice-mode.png" alt="ro-mono-303 in voice mode: the TB-303 panel with knobs, switches and keys, its brand marks' places left blank, and the plugin bar with SYNC and SERVICE" width={1200} height={640} caption={"ro-mono-303 as it opens without its ROM image, in voice mode."} views={[
-  { label: 'Inside', src: '/media/ro-mono-303/service.webp', alt: 'ro-mono-303 with SERVICE on: the TB-303\'s main board and switch board, TM3 FREQ highlighted, the scope on TP6 with the service notes\' adjustment under it, a frequency counter on the VCO, a meter on CV OUT, the six trimmers, all green: in spec, and under them the PARTS row, VR3 CUT OFF', width: 2400, height: 1216, caption: "SERVICE on the plugin's bar takes the panel off. Here <span class=\"mono\">TM3</span> FREQ is selected, so the scope is on <span class=\"mono\">TP6</span>, the filter, with the service notes' adjustment under it. Green on a trimmer's track means it's in spec, and PARTS under the trimmers has CUT OFF's pot, where units differ." },
+  { label: 'Inside', src: '/media/ro-mono-303/service.webp', alt: 'ro-mono-303 with SERVICE on: the TB-303\'s main board and switch board, the UNIT list open over the scope, with Factory, Factory v2 and v1, and the measured units Adolf, AV, AV-RE303, Din Sync and KT, and under it the six trimmers, all green: in spec, and the PARTS row, VR3 CUT OFF', width: 2400, height: 1216, caption: "SERVICE on the plugin's bar takes the panel off. Here the UNIT list is open: Factory and the five measured units. Green on a trimmer's track means it's in spec, and PARTS under the trimmers has CUT OFF's pot, where units differ." },
 ]} />
 
 <section id="hear" class="sheet">
 <div class="col sec">
 <h2 class="h2 tap">Hear it</h2>
+<h3 class="h3">One pattern, five real units</h3>
+<Player plugin="ro-mono-303" tracks={[
+  { src: '/media/ro-mono-303/unit-factory.m4a', title: 'Factory', detail: 'A TB-303 trimmed as the service notes say' },
+  { src: '/media/ro-mono-303/unit-adolf.m4a', title: 'Adolf', detail: 'TB-303: darker, its accent sweep builds more slowly' },
+  { src: '/media/ro-mono-303/unit-av.m4a', title: 'AV', detail: 'TB-303: octaves 25 cents wide, accents sweep higher' },
+  { src: '/media/ro-mono-303/unit-av-re303.m4a', title: 'AV-RE303', detail: 'RE-303, a replica of the TB-303\'s boards' },
+  { src: '/media/ro-mono-303/unit-din-sync.m4a', title: 'Din Sync', detail: 'TB-303: darker' },
+  { src: '/media/ro-mono-303/unit-kt.m4a', title: 'KT', detail: 'TB-303: its CUT OFF range modded lower' },
+]} />
+<p class="note">UNIT in SERVICE picks which 303 is on the bench, and only UNIT changes between these: the same notes and the same knobs, with CUT OFF swept from 3 to 8 and back, and no effects. Each unit's trimmers and parts are fitted to recordings of it. Each clip's gain alone is set so it peaks at −1 dBFS.</p>
+<h3 class="h3">Against a real unit</h3>
 <Player plugin="ro-mono-303" link={{ href: 'https://www.acidvoice.com/tb-3-vs-tb-303.htm', text: 'The real TB-303 on acidvoice.com' }} tracks={[
   { src: '/media/ro-mono-303/acidvoice-303_100.m4a', title: 'Cut off 100 %', detail: 'RESONANCE 100 %, ACCENT 100 %' },
   { src: '/media/ro-mono-303/acidvoice-303_60.m4a', title: 'Cut off 60 %', detail: 'RESONANCE 100 %, ACCENT 100 %' },
@@ -145,7 +156,7 @@ const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + 
 <div><dt>Accents with CUT OFF down</dt><dd>With CUT OFF right down, the first 15 ms of an accent comes out darker than on both real units we measured.</dd></div>
 <div><dt>Loud accents</dt><dd>Both real units flatten their loudest accents; the BA662 VCA chip, as reverse engineered, doesn't. Its output is limited to match, but why the real chip does this isn't known.</dd></div>
 <div><dt>The start of a note</dt><dd>Against Din Sync's unit, brightness in the first 0.1 s is about 11 % off. Two takes of that unit differ by about 3 %.</dd></div>
-<div><dt>Units differ</dt><dd>Every real 303 we've compared is trimmed darker than Roland's service notes say. Ours ships the way the notes say, and TM3 and VR3 CUT OFF in SERVICE (1.2 to 3 kHz, 2.3 kHz by default) cover the spread.</dd></div>
+<div><dt>Units differ</dt><dd>Every real 303 we've compared is trimmed darker than Roland's service notes say. Ours ships the way the notes say, and UNIT in SERVICE has five measured units to pick from. TM3 and VR3 CUT OFF (1.2 to 3 kHz, 2.3 kHz by default) cover the spread.</dd></div>
 </dl>
 <div id="help" class="help">
 <div class="help-text">

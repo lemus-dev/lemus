@@ -57,8 +57,12 @@ public:
 	void setArtwork(lemus::Artwork artwork) override { m_artwork = std::move(artwork); }
 	const lemus::Artwork &artwork() const { return m_artwork; }
 
-	static constexpr int kModelVersion = 1;
-	int modelVersion() const { return m_modelVersion; }
+	// Model 2 raised the output to Lemus's level standard (RULES.md): 23 dB over model 1's, on every
+	// output. A session saved with model 1 keeps its level.
+	static constexpr int kModelVersion = 2;
+	static constexpr double kLevelDb = 23.0;
+	int modelVersion() const { return m_modelVersion.load(); }
+	float outputGain() const { return modelVersion() < 2 ? 1.0f : juce::Decibels::decibelsToGain(float(kLevelDb)); }
 	juce::AudioProcessorValueTreeState &params() { return m_params; }
 	bool romsLoaded() const { return m_romOk; }
 
@@ -116,7 +120,7 @@ private:
 	lemus::Artwork m_artwork;
 	std::vector<uint8_t> m_mainRom, m_voiceRom, m_patches;
 	bool m_romOk = false;
-	int m_modelVersion = kModelVersion;
+	std::atomic<int> m_modelVersion{kModelVersion};
 	double m_rate = 48000;
 
 	std::unique_ptr<xpander::Machine> m_machine;

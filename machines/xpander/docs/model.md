@@ -132,7 +132,8 @@ of the next analog sample with their exact connection times.
 - VCA input through 2.2 uF + 33K, output through 33K (ECO 602) and 2.2 uF into the pan network [R].
 - Pan muxes: the eight resistor pairs into the U101 summers; channel 7 to the voice's own jack;
   MUTE from AUTO* [R]. VOLUME: 50K dual audio-taper pot [C: 10 % at mid]. 0 dBFS = 10 V at the
-  outputs [C].
+  outputs [C]; the plugin adds 23 dB after it (`kLevelDb`), Lemus's level standard, except in
+  sessions saved with model 1.
 - U108: the six voices through 10K with 4.7K to ground (ECO 602) against 47K; 100 nA bias and 2 mV
   offset [D: typical], no hysteresis [R].
 

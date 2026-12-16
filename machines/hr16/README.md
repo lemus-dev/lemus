@@ -37,8 +37,9 @@ below, and `docs/improvements.md` has the details.
   HR-16:B's TUNE run, though that recording clips.
 - **The levels** follow the firmware, but we haven't compared them with a real unit because the one
   level run we found doesn't show its settings.
-- **The output level** is the unit's own as the circuit gives it, about -19 dBFS for one voice at
-  full level, so the plugin is quieter than most. No calibrated recording has checked it.
+- **The output level** is Lemus's standard, not the unit's: the default kit's loudest sound peaks
+  around -6 dBFS at the default VOLUME. No calibrated recording gives the unit's own. A project saved
+  before 0.1.3 keeps its old level, 16.3 dB lower.
 - **The panel's size** rests on the LCD, taking its characters at the standard 3.55 mm apart, and
   everything on the panel scales with that.
 

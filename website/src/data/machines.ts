@@ -824,6 +824,21 @@ export const machines: Machine[] = [
     ],
   },
   {
+    slug: 'te-comp-2a',
+    emulates: 'Teletronix LA-2A',
+    year: 1966,
+    type: 'leveling amplifier',
+    status: 'working',
+    withoutRom: 'not-needed',
+    standalone: false,
+    keywords: 'teletronix la-2a la2a ua urei compressor limiter optical opto leveling levelling amplifier tube valve t4 dynamics rack effect',
+    nav: true,
+    release: { version: '0.1.0', tag: 'te-comp-2a-v0.1.0', stage: 'beta', mac: 'te-comp-2a-0.1.0-mac.pkg', windows: 'te-comp-2a-0.1.0-windows.zip', linux: 'te-comp-2a-0.1.0-linux.tar.gz' },
+    changes: [
+      { version: '0.1.0', notes: ['The first release, a beta.'] },
+    ],
+  },
+  {
     slug: 'al-comp-3630',
     emulates: 'Alesis 3630',
     year: 1991,

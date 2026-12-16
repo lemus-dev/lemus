@@ -6,6 +6,7 @@ import quad from '../assets/al-fx-quad/panel.webp';
 import quad2 from '../assets/al-fx-quad2/panel.webp';
 import vortex from '../assets/lx-fx-v/panel.webp';
 import bbe362 from '../assets/bb-exciter-362/panel.webp';
+import la2a from '../assets/te-comp-2a/panel.webp';
 import a3630 from '../assets/al-comp-3630/panel.webp';
 import proteus from '../assets/em-digital-p1/panel.webp';
 import matrix1000 from '../assets/ob-poly-1000/panel.webp';
@@ -26,6 +27,7 @@ export const shareImages: Record<string, ImageMetadata | string> = {
   'al-fx-quad2': quad2,
   'lx-fx-v': vortex,
   'bb-exciter-362': bbe362,
+  'te-comp-2a': la2a,
   'al-comp-3630': a3630,
   'al-fx-quadgt': quadgt,
   'pr-dist-r': rat,

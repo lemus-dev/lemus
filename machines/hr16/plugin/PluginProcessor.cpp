@@ -288,6 +288,7 @@ void Hr16Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 			for (int ch = 0; ch < b.getNumChannels(); ++ch)
 				b.copyFrom(ch, 0, m_bufs[size_t(2 + (ch & 1))].data(), n);
 	}
+	buffer.applyGain(0, n, outputGain()); // the level standard
 	m_asleep.store(m_machine->asleep(), std::memory_order_relaxed);
 
 	midi.clear();
@@ -378,7 +379,7 @@ juce::AudioProcessorEditor *Hr16Processor::createEditor() { return new Hr16Edito
 void Hr16Processor::getStateInformation(juce::MemoryBlock &destData)
 {
 	auto state = m_params.copyState();
-	state.setProperty("model", kModelVersion, nullptr);
+	state.setProperty("model", modelVersion(), nullptr);
 	state.setProperty("powered", m_powered.load(), nullptr);
 	std::vector<uint8_t> unit;
 	{
@@ -400,7 +401,7 @@ void Hr16Processor::setStateInformation(const void *data, int sizeInBytes)
 	if (xml == nullptr || !xml->hasTagName(m_params.state.getType()))
 		return;
 	auto state = juce::ValueTree::fromXml(*xml);
-	m_modelVersion = state.getProperty("model", kModelVersion);
+	m_modelVersion = juce::jlimit(1, kModelVersion, int(state.getProperty("model", 1)));
 	const bool powered = state.getProperty("powered", true);
 	std::vector<uint8_t> unit, ram;
 	if (auto *block = state.getProperty("unit").getBinaryData(); block != nullptr) {

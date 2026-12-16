@@ -82,6 +82,7 @@ const toc: Entry[] = [
     { id: 'top-bar', title: 'The top bar' },
     { id: 'bottom-bar', title: 'The bottom bar' },
     { id: 'service', title: 'SERVICE: the trimmers and the part' },
+    { id: 'unit', title: 'UNIT: which 303 is on the bench' },
   ] },
   { id: 'midi', title: 'MIDI and your DAW', sub: [
     { id: 'midi-notes', title: 'MIDI notes' },
@@ -434,14 +435,15 @@ const toc: Entry[] = [
 </dl>
 
 <h3 id="service">SERVICE: the boards, the trimmers and the part</h3>
-<Shot src={service} base={{ w: 1200, h: 608 }} alt="SERVICE view: the main board and the switch board where the panel was, TM3 picked and ringed on the board, and on the right the scope on TP6 with the service notes' adjustment under it, the counter, the meter, the six trimmer rows and the PARTS row, VR3 CUT OFF" marks={[{ x: 438, y: 150, w: 32, h: 32, n: 1 }, { x: 890, y: 6, w: 300, h: 186, n: 2 }, { x: 890, y: 196, w: 300, h: 60, n: 3 }, { x: 890, y: 262, w: 300, h: 238, n: 4 }, { x: 890, y: 504, w: 300, h: 56, n: 5 }]} caption="SERVICE with TM3 picked: the scope is on test point TP6, waiting for a note." />
-<p>The main board and switch board where the panel was, every part where the service notes draw it, with a scope, a frequency counter, a meter, the six trimmers and the part units differ in on the right.</p>
+<Shot src={service} base={{ w: 1200, h: 608 }} alt="SERVICE view: the main board and the switch board where the panel was, TM3 picked and ringed on the board, and on the right the UNIT row at Factory, the scope on TP6 with the service notes' adjustment under it, the counter, the meter, the six trimmer rows and the PARTS row, VR3 CUT OFF" marks={[{ x: 437, y: 149, w: 32, h: 32, n: 1 }, { x: 890, y: 38, w: 300, h: 174, n: 2 }, { x: 890, y: 214, w: 300, h: 60, n: 3 }, { x: 890, y: 276, w: 300, h: 232, n: 4 }, { x: 890, y: 510, w: 300, h: 56, n: 5 }, { x: 890, y: 6, w: 300, h: 30, n: 6 }]} caption="SERVICE with TM3 picked: the scope is on test point TP6." />
+<p>The main board and switch board where the panel was, every part where the service notes draw it, with UNIT, a scope, a frequency counter, a meter, the six trimmers and the part units differ in on the right.</p>
 <ul>
 <li><span class="k">Pick a trimmer</span> by its row, on the board <Num n="1" />, or with ↑ ↓. The scope <Num n="2" /> moves to its test point, with the service notes' adjustment under the screen.</li>
 <li><span class="k">The counter and the meter</span> <Num n="3" /> read the VCO's frequency and the CV output's voltage.</li>
 <li><span class="k">Turn it</span> by dragging its row <Num n="4" /> or on the board, with ← →, or the wheel; shift is finer. Green is in spec; the white tick is the factory setting.</li>
 <li><span class="k">Reset</span> one by double-clicking it. State: Reset in the top bar puts back the whole instance.</li>
 <li><span class="k">The part</span> <Num n="5" />: where units differ. VR3 CUT OFF is CUT OFF FREQ's pot, and its law sets how high full CUT OFF reaches (with RESONANCE full and ENV MOD down), 1.2 to 3 kHz. It ships at 2.3 kHz, a typical unit's. The tick marks the printed part's 2.4 kHz and the caret the measured unit's pot, 1.85 kHz. Raising it brightens the whole upper half of CUT OFF, not only the top. Pick it and turn it as a trimmer, and a double-click goes back to 2.3 kHz. Picked, VR3 is ringed on the board and the scope's caption says what it does. Sessions from before 0.2.7 keep their CUT OFF MAX setting here.</li>
+<li><span class="k">UNIT</span> <Num n="6" /> picks which 303 is on the bench. It turns TM3, TM4, TM5 and VR3 to where that unit has them, and brings its other parts with it. See <a href="#unit">UNIT</a>.</li>
 </ul>
 <div class="scroll">
 <table>
@@ -456,7 +458,25 @@ const toc: Entry[] = [
 </tbody>
 </table>
 </div>
-<p>Factory settings are in spec; TM3 is at 2 ms, as the service notes set it (the units we measured sit at 2.65 to 3 ms). Set WIDTH before TUNE. The trimmers and the part are saved with the session.</p>
+<p>Factory settings are in spec; TM3 is at 2 ms, as the service notes set it (the units we measured sit at 2.4 to 2.9 ms). Set WIDTH before TUNE. UNIT, the trimmers and the part are saved with the session.</p>
+
+<h3 id="unit">UNIT: which 303 is on the bench</h3>
+<p>No two 303s sound quite the same. Open the list, or step through it with the arrows beside it. With UNIT picked, the scope's screen lists the parts the unit has off Factory. <a href="/ro-mono-303#hear">Hear them</a> on one pattern.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Unit</th><th scope="col">What it is</th><th scope="col">What differs most</th></tr></thead>
+<tbody>
+<tr><th scope="row">Factory</th><td>A TB-303 as the service notes trim it</td><td></td></tr>
+<tr><th scope="row">Factory v2, v1</th><td>Factory as 0.3.0 and 0.3.1 had it, and as 0.2.8 and earlier did</td><td>Projects saved with those versions load with them, so they keep their sound</td></tr>
+<tr><th scope="row">Adolf</th><td>A TB-303</td><td>Darker, and its accent sweep builds more slowly</td></tr>
+<tr><th scope="row">AV</th><td>A TB-303</td><td>Octaves 25 cents wide, and accents sweep higher</td></tr>
+<tr><th scope="row">AV-RE303</th><td>An RE-303, a replica of the TB-303's boards</td><td>Where CUT OFF, RESONANCE and ENV MOD start and stop in their turns</td></tr>
+<tr><th scope="row">Din Sync</th><td>A TB-303</td><td>Darker</td></tr>
+<tr><th scope="row">KT</th><td>A TB-303, its CUT OFF range modded lower</td><td>Loud accents flatten later</td></tr>
+</tbody>
+</table>
+</div>
+<p>The five measured units are each fitted to recordings of that unit. A later version may bring one closer, so its sound can change; Factory's stays with your project.</p>
 </section>
 
 <!-- ===================================================================== -->

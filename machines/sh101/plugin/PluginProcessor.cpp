@@ -429,6 +429,7 @@ void SH101Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	if (n > done)
 		renderVoice(out + done, n - done, m_mod.data() + done);
 	m_samples += n;
+	buffer.applyGain(0, 0, n, outputGain()); // the level standard
 	for (int ch = 1; ch < channels; ++ch)
 		buffer.copyFrom(ch, 0, buffer, 0, 0, n);
 
@@ -504,6 +505,7 @@ void SH101Processor::processSwitchedOff(juce::AudioBuffer<float> &buffer, const 
 		}
 		m_voice.setControls(currentControls());
 		renderVoice(buffer.getWritePointer(0), n, m_mod.data());
+		buffer.applyGain(0, 0, n, outputGain());
 		for (int ch = 1; ch < buffer.getNumChannels(); ++ch)
 			buffer.copyFrom(ch, 0, buffer, 0, 0, n);
 	}
@@ -561,7 +563,7 @@ juce::AudioProcessorEditor *SH101Processor::createEditor()
 void SH101Processor::getStateInformation(juce::MemoryBlock &destData)
 {
 	auto state = m_params.copyState();
-	state.setProperty("model", m_modelVersion, nullptr);
+	state.setProperty("model", modelVersion(), nullptr);
 	// The whole board (Machine::snapshot): the CPU with its RAM (the sequence, and ARPEGGIO, HOLD,
 	// the held keys and KEY TRANSPOSE as the firmware keeps them), the latches, the
 	// sample-and-holds. Without the ROM the CPU doesn't run: the board as the session left it.

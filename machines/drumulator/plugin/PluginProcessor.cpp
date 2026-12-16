@@ -344,15 +344,16 @@ void DrumulatorProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
 	m_samples += n;
 	m_wasPlaying = playing;
 
-	// MIX OUT on the main output's channels; the jacks on theirs
+	// MIX OUT on the main output's channels; the jacks on theirs; all at the level standard
+	const float gain = outputGain();
 	auto mainBus = getBusBuffer(buffer, false, 0);
 	for (int ch = 0; ch < mainBus.getNumChannels(); ++ch)
-		mainBus.copyFrom(ch, 0, m_mixBuf.data(), n);
+		mainBus.copyFrom(ch, 0, m_mixBuf.data(), n, gain);
 	for (int j = 0; j < drumulator::kJacks; ++j)
 		if (on[j]) {
 			auto b = getBusBuffer(buffer, false, j + 1);
 			for (int ch = 0; ch < b.getNumChannels(); ++ch)
-				b.copyFrom(ch, 0, jacks[j], n);
+				b.copyFrom(ch, 0, jacks[j], n, gain);
 		}
 	m_asleep.store(m_machine.asleep(), std::memory_order_relaxed);
 	if (probe >= 0 && probe <= drumulator::kJacks) {
@@ -402,7 +403,7 @@ bool DrumulatorProcessor::outputOn(int jack) const
 void DrumulatorProcessor::getStateInformation(juce::MemoryBlock &destData)
 {
 	auto state = m_params.copyState();
-	state.setProperty("model", kModelVersion, nullptr);
+	state.setProperty("model", modelVersion(), nullptr);
 	state.setProperty("powered", m_powered.load(), nullptr);
 	std::vector<uint8_t> unit;
 	{
@@ -422,7 +423,7 @@ void DrumulatorProcessor::setStateInformation(const void *data, int sizeInBytes)
 	if (xml == nullptr || !xml->hasTagName(m_params.state.getType()))
 		return;
 	auto state = juce::ValueTree::fromXml(*xml);
-	m_modelVersion = state.getProperty("model", kModelVersion);
+	m_modelVersion = juce::jlimit(1, kModelVersion, int(state.getProperty("model", 1)));
 	const bool powered = state.getProperty("powered", true);
 	std::vector<uint8_t> unit;
 	if (auto *block = state.getProperty("unit").getBinaryData(); block != nullptr) {

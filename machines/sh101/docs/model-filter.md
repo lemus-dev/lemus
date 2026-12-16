@@ -26,7 +26,8 @@ that circuit (`tools/spice/filter/`) and against the service notes; the numbers 
   5.015 V and peaks at 10.11 V, and is the voltage the PWM switch's ENV position sees.
 - Output: the OUTPUT jack's voltage into a 47k load. `Voice::kOutputScale` makes **0 dBFS = 2.2 V
   peak**. A full saw at VOLUME 10 (the spec's 0 dBm maximum)
-  peaks near −5 dBFS; only IC1a's own clipping (+2.6/−3.6 V at the jack) passes full scale.
+  peaks near −5 dBFS; only IC1a's own clipping (+2.6/−3.6 V at the jack) passes full scale (before
+  the plugin's 10.75 dB, model.md).
 
 ## 2. VCF (`Ir3109Vcf`)
 
