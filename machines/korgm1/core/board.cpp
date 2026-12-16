@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cstring>
+#include <utility>
 
 namespace korgm1 {
 
@@ -139,17 +140,29 @@ void Board::finish(const std::array<int32_t, ToneGenerator::kVoices> &v, float o
 	constexpr float kBusScale = 0.125f / 32768.0f;
 	for (int i = 0; i < ToneGenerator::kVoices; i++)
 	{
-		// The VDF chips step at twice the output rate, each TG sample held for two steps (fit to
-		// the real recordings: TubaFlugel and Harpsicord; improvements.md, "Reference units").
 		const float in = v[i] * kBusScale;
-		m_vdf2.process(i, m_vdf1.process(i, in));
-		const float x = m_vdf2.process(i, m_vdf1.process(i, in)) * m_vdf2.amplitude(i);
+		float x;
+		if (m_model >= 2)
+			x = m_vdf2.process(i, 2.0f * m_vdf1.process(i, in));   // x2: VDF I's coefficients halve the signal (vdf.h)
+		else
+		{
+			m_vdf2.processModel1(i, m_vdf1.processModel1(i, in));
+			x = m_vdf2.processModel1(i, m_vdf1.processModel1(i, in));
+		}
+		x *= m_vdf2.amplitude(i);
 		const uint16_t pan = m_vdf2.pan(i);
 		bus[0] += x * (pan & 63) / 63.0f;
 		bus[1] += x * ((pan >> 6) & 63) / 63.0f;
 		if (pan & 0x1000) bus[2] += x;
 		if (pan & 0x2000) bus[3] += x;
 	}
+	// The MDE takes bus A (left) one sample later than bus B, whichever word reads it: effects that mix
+	// the two lose treble by it (-4.8 dB at 9.5 kHz). Measured on real M1s, not derived: nine of nine
+	// recordings have the dry left 1.24-1.28 samples behind the right (the rest is the DAC's, dac.h), and
+	// a hall or early reflections fed by both lose that treble, as effect 1 and as effect 2 (docs/mde.md,
+	// "Bus A a frame late"). C and D are taken as level: no recording has them.
+	if (m_model >= 2)
+		std::swap(bus[0], m_busA);
 	// Out 1/L, 2/R, 3, 4 as the MDE's output strobes leave them
 	m_mde.sample(bus, out);
 	if (m_dry)
@@ -320,7 +333,7 @@ void Board::io_write_word(offs_t a, u16 v)
 
 namespace {
 constexpr uint32_t kStateMagic = 0x53314d4b;   // "KM1S"
-constexpr uint32_t kStateVersion = 2;   // 2: MUTE; version 1 loads with the outputs on
+constexpr uint32_t kStateVersion = 3;   // 2: MUTE (version 1 loads with the outputs on); 3: bus A's last sample
 }
 
 std::vector<uint8_t> Board::saveState()
@@ -336,7 +349,7 @@ std::vector<uint8_t> Board::saveState()
 	m_vdf2.serialize(io);
 	m_mde.serialize(io);
 	m_lcd.serialize(io);
-	io.all(m_pio_latch, m_pio_dir, m_lcd_e, m_lcd_rd, m_adc_sel, switches, adc, tg, vdf, mde_port, mde_prog, m_asleep, m_mute);
+	io.all(m_pio_latch, m_pio_dir, m_lcd_e, m_lcd_rd, m_adc_sel, switches, adc, tg, vdf, mde_port, mde_prog, m_asleep, m_mute, m_busA);
 	return out;
 }
 
@@ -364,6 +377,9 @@ bool Board::loadState(const std::vector<uint8_t> &state)
 	m_mute = false;
 	if (version >= 2)
 		io.all(m_mute);
+	m_busA = 0;
+	if (version >= 3)
+		io.all(m_busA);
 	return io.ok();
 }
 

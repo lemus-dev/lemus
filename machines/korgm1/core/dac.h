@@ -18,7 +18,13 @@
 // the 31.25 kHz stream is zero-stuffed to 62.5 kHz, which makes the first image band (15.6-31.25
 // kHz), and filtered by an FIR whose response over 0-31.25 kHz is the board's: the hold's sinc and
 // half-sample delay times the two filters, magnitude and phase. The host's resampler then takes it
-// from 62.5 kHz. The output stage's gain is not applied: the outputs' level stays the DACs' full
+// from 62.5 kHz.
+//
+// The one converter serves the outputs in turn, a quarter of a sample each: the MDE's Q field names
+// both the output and its quarter of the frame (docs/mde.md), Out 4 in the first, then Out 3, Out 2/R
+// and Out 1/L. So the left comes out a quarter of a sample (8 us) after the right, as it does on the
+// recordings (0.18-0.31 samples). Here each is early or late against the middle of outputs 1 and 2, so
+// the latency is the same with and without it (model 1 has all four at once). The output stage's gain is not applied: the outputs' level stays the DACs' full
 // scale at 0 dBFS.
 #ifndef LEMUS_KORGM1_DAC_H
 #define LEMUS_KORGM1_DAC_H
@@ -40,7 +46,10 @@ public:
 	static constexpr int kTaps = 32;
 	static constexpr int kDelay = 4;
 
-	DacBoard() { design(); }
+	// slot: when the converter serves this output, in samples against the middle of outputs 1 and 2
+	explicit DacBoard(double slot = 0) : m_slot(slot) { design(); }
+	// output: 0..3 for Out 1/L, 2/R, 3, 4
+	static constexpr double slotOf(int output) { return 0.25 * (3 - output) - 0.625; }
 
 	// The converter's output for the MDE's value x (full scale 1).
 	static float convert(float x)
@@ -102,7 +111,7 @@ private:
 			for (int k = 0; k <= kGrid / 2; ++k)
 			{
 				const double f = fs2 * k / kGrid;
-				const std::complex<double> g = response(f) * std::exp(std::complex<double>(0, -2 * kPi * f * kDelay / fs2));
+				const std::complex<double> g = response(f) * std::exp(std::complex<double>(0, -2 * kPi * f * (kDelay + 2 * m_slot) / fs2));
 				const double w = (k == 0 || k == kGrid / 2) ? 1.0 : 2.0;
 				acc += w * (g * std::exp(std::complex<double>(0, 2 * kPi * k * t / double(kGrid)))).real();
 			}
@@ -125,6 +134,7 @@ private:
 
 	std::array<float, kTaps / 2> m_even{}, m_odd{}, m_hist{};
 	int m_pos = 0;
+	double m_slot = 0;
 };
 
 } // namespace korgm1

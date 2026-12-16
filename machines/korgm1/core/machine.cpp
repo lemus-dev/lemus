@@ -15,6 +15,14 @@ Machine::Machine(std::vector<uint8_t> os, std::vector<int16_t> pcm, std::vector<
 	m_board.setSoundRoms(std::move(pcm), std::move(tables));
 	m_midiOut.reserve(4096);
 	m_midiOutTaken.reserve(4096);
+	setModel(m_board.model());
+}
+
+void Machine::setModel(int model)
+{
+	m_board.setModel(model);
+	for (int c = 0; c < 4; ++c)
+		m_dac[c] = DacBoard(model >= 2 ? DacBoard::slotOf(c) : 0.0);
 }
 
 void Machine::boot()

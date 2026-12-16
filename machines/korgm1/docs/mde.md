@@ -141,6 +141,24 @@ bit 4 = serial; the OS changes words 1, 27, 29, 56, 115, 117, 123, 127 between t
   The buses' scale is not drawn: `core/board.cpp`'s kBusScale (an eighth of a voice, with the
   TG II's 1226/2048) is inferred from Korg's demo songs (improvements.md, "Level").
 
+**The converter's turn is Q (2026-12-16, measured).** One converter serves the four outputs, a quarter of
+a frame each, and Q is that quarter: Out 4, Out 3, Out 2/R, Out 1/L. So the left comes out a quarter of
+a sample after the right. Measured on eight real recordings, with bus A's frame (below) taken out:
+0.18-0.31 samples. `core/dac.h` has it.
+
+**Bus A a frame late (2026-12-16, measured, not derived).** On the same recordings the dry left is
+1.20-1.28 samples behind the right (Harpsicord, in its reverb, 0.97): the quarter above and one whole
+frame. The frame is at the effects' input, not after them:
+- a hall or early reflections sum the buses, so a left one frame late costs them treble, cos(pi f /
+  31250): -1.2 dB at 5 kHz, -4.8 dB at 9.5 kHz. The closed hi-hat's hall (effect 2) is short of ours by
+  that, and within 0.4 dB above 3 kHz with it.
+- Drop's early reflections are effect 1. Short of ours by 0.6, 1.1 and 2.5 dB at 4, 5 and 7 kHz (the sum
+  costs 0.7, 1.2 and 2.4), and within 0.4 dB with the left late at the input; late only between the
+  effects, its left channel keeps the error.
+- It's late whichever word reads it (58, 100 and 106 read A; 59, 79, 86 and 112 read B), so no single
+  latch between two words explains it. Which of the chip's input slots carries A isn't known.
+Buses C and D are taken as level with B: no recording has them. `core/board.cpp` has the frame.
+
 **Effect 1 stays in its half.** Offsets 8000-FFFF are effect 1's ring and 0000-7FFF effect 2's.
 Stratos (Stereo Flanger 1 into Large Room, serial) ran away: the behavioural LFO takes MOD to
 about -0.03, the flanger's modulated read (AR 8008) falls nine cells below 8000 into effect 2's

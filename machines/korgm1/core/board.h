@@ -65,6 +65,10 @@ public:
 	// left out (what the M1 plays with both effects switched off).
 	void setDry(bool on) { m_dry = on; }
 	void setAsleep(bool on) { m_asleep = on; }
+	// The sound a session was saved with: 1 is 0.1.0 and 0.1.1's (the VDF's old filter, bus A level
+	// with bus B), 2 the one since. Not in the board's state: the session says it.
+	void setModel(int model) { m_model = model; }
+	int model() const { return m_model; }
 	bool asleep() const { return m_asleep; }
 	bool voicesSilent() const;
 	float effectPeak() const { return m_mde.peak(); }
@@ -121,6 +125,8 @@ private:
 	ToneGenerator m_tg;
 	Vdf m_vdf1, m_vdf2;
 	Mde m_mde;
+	int m_model = 2;
+	float m_busA = 0;   // bus A's last sample: the MDE takes it a frame late (board.cpp, finish)
 	bool m_asleep = false;
 	bool m_mute = true;
 	bool m_dry = false;

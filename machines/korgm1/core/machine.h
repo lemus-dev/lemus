@@ -49,6 +49,8 @@ public:
 		return m_midiOutTaken;
 	}
 	Board &board() { return m_board; }
+	// Board::setModel, and the converter's turns with it
+	void setModel(int model);
 	const Hd44780 &lcd() const { return m_board.lcd(); }
 	double latencySamples() const;
 	// The whole board (CPU, chips, LCD, RAM) for a session, and a unit carrying on from it without a

@@ -76,10 +76,26 @@ float Vdf::process(int voice, float x)
 	const int idx = std::clamp(int(v.cutoff.value) >> 1, 0, 4095);
 	const float k = m_k[idx];
 	const float p = m_pole[idx];
-	v.s1 += k * (x - v.s1);
-	const float y = -p * v.s2 + (1.0f + p) * 0.5f * (v.s1 + v.x2);
-	v.x2 = v.s1;
-	v.s2 = y;
+	const float a = k * (x + v.x1) - p * v.y1;
+	const float b = k * (a + v.y1) - p * v.y2;
+	v.x1 = x;
+	v.y1 = a;
+	v.y2 = b;
+	return b;
+}
+
+float Vdf::processModel1(int voice, float x)
+{
+	Voice &v = m_v[voice];
+	if (m_k.empty())
+		return x;
+	const int idx = std::clamp(int(v.cutoff.value) >> 1, 0, 4095);
+	const float k = m_k[idx];
+	const float p = m_pole[idx];
+	v.x1 += k * (x - v.x1);
+	const float y = -p * v.y1 + (1.0f + p) * 0.5f * (v.x1 + v.y2);
+	v.y2 = v.x1;
+	v.y1 = y;
 	return y;
 }
 

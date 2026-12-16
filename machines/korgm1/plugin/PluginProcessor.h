@@ -53,8 +53,12 @@ public:
 	void setArtwork(lemus::Artwork artwork) override { m_artwork = std::move(artwork); }
 	const lemus::Artwork &artwork() const { return m_artwork; }
 
-	static constexpr int kModelVersion = 1;
+	// 2: the VDF's filter from its ROM, the left a sample late into the effects (0.1.2). A session keeps
+	// the sound it was saved with (korgm1::Board::setModel).
+	static constexpr int kModelVersion = 2;
 	int modelVersion() const { return m_modelVersion; }
+	// whether the host has OUTPUT 3's (0) or 4's (1) bus on; off, what the M1 sends there isn't heard
+	bool outputOn(int jack) const;
 	juce::AudioProcessorValueTreeState &params() { return m_params; }
 	bool romsLoaded() const { return m_machine != nullptr; }
 	bool factoryPrograms() const { return !m_factory.empty(); }

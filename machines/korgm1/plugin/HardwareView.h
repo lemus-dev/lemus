@@ -12,6 +12,7 @@
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
+#include <array>
 #include <map>
 #include <vector>
 
@@ -41,6 +42,14 @@ public:
 	void focusLost(FocusChangeType) override;
 	// the panel as the processor has it now (the timer does this 30 times a second)
 	void refreshForSnapshot() { timerCallback(); }
+	// the rear's cables, left to right: the jack each is in, its tag's text and place (view pixels)
+	struct RearCable {
+		juce::Point<float> jack;
+		juce::String text;
+		bool main = false, on = true;   // on: the host has that output on
+		juce::Rectangle<float> tag;
+	};
+	std::vector<RearCable> rearCables() const;
 	void showRear(bool on) { m_rear = on; repaint(); }   // tools: the rear, as REAR shows it
 	void showWhole(bool on) { m_whole = on; repaint(); } // tools: the whole unit, as WHOLE UNIT shows it
 
@@ -110,6 +119,7 @@ private:
 	void drawKeyboard(juce::Graphics &g);
 	void drawBar(juce::Graphics &g);
 	void drawRear(juce::Graphics &g);
+	void drawRearCables(juce::Graphics &g);
 	float rearTop() const { return (float(kPanelHeight) - m_rearH * kPxPerMm) / 2; }   // px
 
 	// the keyboard: note i's outline (mm) and whether it's black
@@ -142,6 +152,7 @@ private:
 	// area's proportions (1058 x 356)
 	juce::Rectangle<float> m_closeUp{122.0f, 76.0f, 675.0f, 227.1f};
 	float m_rearH = 98, m_contrastD = 5.4f;
+	std::array<bool, 2> m_outputsShown{};   // OUTPUT 3 and 4 on in the host, as last drawn
 	std::vector<RearJack> m_jacks;
 	std::vector<Legend> m_rearTexts;
 	std::vector<std::pair<juce::Point<float>, juce::Point<float>>> m_rearLines;

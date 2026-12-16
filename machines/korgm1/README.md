@@ -13,8 +13,10 @@ We think it's really close. Single notes sit close to recordings of a real M1. T
 - **The service manual** has no checks for the M1's digital parts, so there are none to pass. We
   built the DAC board's converter, sample-and-holds and filters from its schematic.
 - **Against a real M1** we only have free recordings, since there's no unit here. On single notes
-  from seven factory programs the harmonics sit within 0.6-2.5 dB of the real ones on five of them,
-  4.7 dB on Drop and 5.3 dB on Nimbus (two voices with their own filters and vibrato).
+  from seven factory programs the harmonics sit within 0.3-2.6 dB of the real ones on five of them,
+  3.7 dB on Nimbus (two voices with their own filters and vibrato) and 5.2 dB on Drop. Three drum
+  hits are within 0.3-0.5 dB from 300 Hz to 12 kHz. How hard those keys were played isn't known, so
+  each is compared at the velocity that fits best.
   Every one of those recordings has its effects on.
 - **CPU.** We measure at 48 kHz on an M-series Mac (`korgm1bench`), on one thread. Sixteen voices
   take about 2.9 % of a core. With nothing playing the OS and the effects still run, at 1.6 %,
@@ -23,9 +25,9 @@ We think it's really close. Single notes sit close to recordings of a real M1. T
 
 ### Known differences
 
-- **The VDF's filter** is our best guess at how the chip is built. We know what the OS writes to the
-  two chips and the tables they hold, and two one-pole stages per chip, run at twice the output
-  rate, fit the recordings. It would take dry recordings across the cutoff range to settle it.
+- **The VDF's filter** is worked out from the tables in the two chips' ROMs: one low-pass stage,
+  run twice a sample in each chip. That it runs twice is inferred from the tables, and it fits the
+  recordings. How fast the cutoff moves between the OS's updates is still our guess.
 - **The output level** comes from Korg's demo songs, which we set to play just under the point
   where the converter clips, because there's no real M1 here to measure. It could be a few dB off.
 - **Overdrive and Distortion** run the effects chip's own program, but how hard it drives them

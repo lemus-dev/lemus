@@ -3,7 +3,7 @@
 // give the same output, POWER boots it in real time (timed; a load is warm), and random MIDI leaves
 // it finite and bounded. Needs the ROMs from the private folder.
 //
-//   korgm1plugintest [--snapshot out.png [--rear | --whole] [--scale S] [--clean]]
+//   korgm1plugintest [--snapshot out.png [--rear | --whole] [--scale S] [--clean] [--out3] [--out4]]
 //   korgm1plugintest --save-state PROGRAM FILE   a new unit's state on factory program PROGRAM
 //                                                (for scenes: private, as it holds Korg's programs)
 #include "ArtworkPlaces.h"
@@ -206,6 +206,34 @@ int main(int argc, char **argv)
 		          std::abs(con->getValueForText("2.50") - 0.25f) < 1e-6f && con->getText(con->getValueForText("2.50"), 16) == "2.50",
 		      "parameter text round-trips (\"5.00\" is MASTER VOLUME half way, \"2.50\" CONTRAST a quarter)");
 	}
+	{
+		// REAR's cables: a tag a jack, named as the host lists the outputs, in view and none overlapping
+		auto u = make();
+		korgm1::HardwareView view(*u);
+		view.setBounds(0, 0, korgm1::HardwareView::kWidth, korgm1::HardwareView::kHeight);
+		auto tags = [&] {
+			juce::StringArray names;
+			const auto cables = view.rearCables();
+			bool clear = true;
+			for (size_t i = 0; i < cables.size(); ++i)
+			{
+				names.add(cables[i].text);
+				clear = clear && juce::Rectangle<float>(0, 0, float(korgm1::HardwareView::kWidth), float(korgm1::HardwareView::kPanelHeight)).contains(cables[i].tag);
+				for (size_t k = 0; k < i; ++k)
+					clear = clear && !cables[i].tag.intersects(cables[k].tag);
+			}
+			return clear ? names.joinIntoString(", ") : juce::String("overlap");
+		};
+		const auto off = tags();
+		u->getBus(false, 1)->enable(true);
+		const auto three = tags();
+		u->getBus(false, 2)->enable(true);
+		const auto both = tags();
+		std::printf("    REAR: [%s] [%s] [%s]\n", off.toRawUTF8(), three.toRawUTF8(), both.toRawUTF8());
+		check(off == "Out 4: off in DAW, Out 3: off in DAW, Main R out, Main L out" && three == "Out 4: off in DAW, Out 3 output, Main R out, Main L out" &&
+		          both == "Out 4 output, Out 3 output, Main R out, Main L out",
+		      "REAR's cables name the outputs, and which the host has off");
+	}
 	if (argc > 2 && juce::String(argv[1]) == "--snapshot") {
 		// --clean: the brand marks' places left blank, as the plugin draws them without artwork (the
 		// website's shots)
@@ -213,6 +241,9 @@ int main(int argc, char **argv)
 		for (int i = 3; i < argc; ++i)
 			clean = clean || juce::String(argv[i]) == "--clean";
 		auto shown = make(true, clean ? lemus::Artwork{} : privateArtwork());
+		for (int i = 3; i < argc; ++i)   // the host has that output on
+			if (juce::String(argv[i]) == "--out3" || juce::String(argv[i]) == "--out4")
+				shown->getBus(false, juce::String(argv[i]) == "--out3" ? 1 : 2)->enable(true);
 		run(*shown, 0.5);
 		korgm1::HardwareView view(*shown);
 		view.setBounds(0, 0, korgm1::HardwareView::kWidth, korgm1::HardwareView::kHeight);
@@ -326,6 +357,45 @@ int main(int argc, char **argv)
 		std::printf("    LCD after load: [%s] [%s]\n", b->lcdLine(0).c_str(), b->lcdLine(1).c_str());
 		check(b->lcdLine(0).find("Strings") != std::string::npos || b->lcdLine(1).find("Strings") != std::string::npos,
 		      "and the program it was on (27 Strings)");
+		// a session saved with model 1 (0.1.0, 0.1.1) keeps that sound, and is model 1 when saved again
+		auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize()));
+		check(xml != nullptr && xml->getIntAttribute("modelVersion") == 2, "a new instance is saved as model 2");
+		juce::MemoryBlock old, oldRam;
+		xml->setAttribute("modelVersion", 1);
+		juce::AudioProcessor::copyXmlToBinary(*xml, old);
+		xml->removeAttribute("board");   // a state from another version of the board boots from its RAM
+		juce::AudioProcessor::copyXmlToBinary(*xml, oldRam);
+		auto play = [&](const juce::MemoryBlock &s, int &savedAs, bool power) {
+			auto u = make();
+			u->setStateInformation(s.getData(), int(s.getSize()));
+			if (power)
+			{
+				u->setPower(false);
+				u->setPower(true);
+				run(*u, 3.0);
+			}
+			juce::MemoryBlock again;
+			u->getStateInformation(again);
+			const auto x = juce::AudioProcessor::getXmlFromBinary(again.getData(), int(again.getSize()));
+			savedAs = x != nullptr ? x->getIntAttribute("modelVersion") : 0;
+			return run(*u, 1.5, note(0.2, 1.0, 57));
+		};
+		auto differ = [](const juce::AudioBuffer<float> &x, const juce::AudioBuffer<float> &y) {
+			float d = 0, top = 0;
+			for (int ch = 0; ch < 2; ++ch)
+				for (int i = 0; i < x.getNumSamples(); ++i)
+				{
+					d = std::max(d, std::abs(x.getSample(ch, i) - y.getSample(ch, i)));
+					top = std::max(top, std::abs(x.getSample(ch, i)));
+				}
+			return top > 0.001f ? d / top : 0.0f;
+		};
+		int m2 = 0, m1 = 0, m1ram = 0, m1power = 0;
+		const auto now = play(state, m2, false), was = play(old, m1, false);
+		play(oldRam, m1ram, false);
+		play(old, m1power, true);
+		check(m2 == 2 && m1 == 1 && m1ram == 1 && m1power == 1, "each is saved again as what it was, through its RAM alone and POWER too");
+		check(differ(now, was) > 0.01f, "and a model 1 session doesn't play the new sound");
 	}
 	std::printf("\nMIDI OUT\n");
 	{

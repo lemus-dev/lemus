@@ -39,7 +39,7 @@ set(KORGM1_PLUGIN_INCLUDES ${KORGM1_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHIN
 set_source_files_properties(${KORGM1_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${KORGM1_PLUGIN_INCLUDES}")
 
 lemus_machine(korgm1 instrument)
-lemus_plugin(korgm1 NAME "ko-digital-1" CODE K1di VERSION 0.1.1 STAGE beta STANDALONE MIDI_OUT
+lemus_plugin(korgm1 NAME "ko-digital-1" CODE K1di VERSION 0.1.2 STAGE beta STANDALONE MIDI_OUT
   DESCRIPTION "Emulation of the Korg M1 music workstation (1988). Not affiliated with Korg.")
 function(lemus_add_korgm1 target)
   target_sources(${target} PRIVATE ${KORGM1_DIR}/korgm1.cpp ${KORGM1_PLUGIN_SOURCES})

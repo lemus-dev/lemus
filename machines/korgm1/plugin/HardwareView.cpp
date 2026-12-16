@@ -3,6 +3,7 @@
 
 #include <KorgM1Panel.h>
 
+#include <algorithm>
 #include <cmath>
 
 namespace korgm1 {
@@ -194,6 +195,9 @@ void HardwareView::timerCallback()
 		m_shownParams[size_t(i)] = pv;
 	}
 	m_shownParamsValid = true;
+	const std::array<bool, 2> outputs{m_proc.outputOn(0), m_proc.outputOn(1)};
+	power = power || (m_rear && outputs != m_outputsShown);   // the host turned OUTPUT 3 or 4 on or off
+	m_outputsShown = outputs;
 	if (power)
 	{
 		repaint();
@@ -625,6 +629,92 @@ void HardwareView::drawRear(juce::Graphics &g)
 		if (it != m_marks.end() && it->second.picture != nullptr)
 			it->second.picture->drawWithin(g, v(l.box));
 	}
+	drawRearCables(g);
+}
+
+std::vector<HardwareView::RearCable> HardwareView::rearCables() const
+{
+	std::vector<RearCable> cables;
+	for (const auto &jk : m_jacks)
+	{
+		RearCable c;
+		c.jack = v(jk.c) + juce::Point<float>(0, rearTop());
+		if (jk.id == "OUTPUT 1/L" || jk.id == "OUTPUT 2/R")
+		{
+			c.main = true;
+			c.text = jk.id == "OUTPUT 1/L" ? "Main L out" : "Main R out";
+		}
+		else if (jk.id == "OUTPUT 3" || jk.id == "OUTPUT 4")
+		{
+			const int out = jk.id == "OUTPUT 3" ? 0 : 1;
+			c.on = m_proc.outputOn(out);
+			c.text = "Out " + juce::String(3 + out) + (c.on ? " output" : ": off in DAW");
+		}
+		else
+			continue;
+		cables.push_back(c);
+	}
+	std::sort(cables.begin(), cables.end(), [](const RearCable &a, const RearCable &b) { return a.jack.x < b.jack.x; });
+	// the tags in a row under the panel, from the right edge leftwards, so they never overlap
+	const auto font = barMono()(11.0f, 0);
+	const float y = rearTop() + m_rearH * kPxPerMm + 92.0f;
+	float right = float(kWidth) - 10.0f;
+	for (auto c = cables.rbegin(); c != cables.rend(); ++c)
+	{
+		const float w = juce::jmax(104.0f, juce::GlyphArrangement::getStringWidth(font, c->text) + 18.0f);
+		c->tag = {right - w, y, w, 27.0f};
+		right -= w + 10.0f;
+	}
+	return cables;
+}
+
+// The four outputs' cables, as ro-drums-909's REAR draws them: each plug end on over its jack, its
+// cable hanging below the panel to a tag naming the plugin output it reaches (dashed when the host
+// has that output off).
+void HardwareView::drawRearCables(juce::Graphics &g)
+{
+	juce::Graphics::ScopedSaveState s(g);
+	g.addTransform(juce::AffineTransform::translation(0, -rearTop()));   // rearCables is in view pixels
+	const auto cables = rearCables();
+	for (const auto &c : cables)
+	{
+		const float tx = c.tag.getCentreX(), ty = c.tag.getY(), drop = ty - c.jack.y;
+		juce::Path p;
+		p.startNewSubPath(c.jack);
+		p.cubicTo(c.jack.x, c.jack.y + drop * 0.75f, tx, ty - drop * 0.45f, tx, ty);
+		g.setColour(juce::Colour(0xff34353b));   // lighter than the panel and the view behind it, so it shows
+		g.strokePath(p, juce::PathStrokeType(4.0f, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
+		g.setColour(juce::Colour(0xff64666e));
+		g.strokePath(p, juce::PathStrokeType(0.9f), juce::AffineTransform::translation(-0.8f, 0));
+	}
+	for (const auto &c : cables)
+	{
+		const auto disc = [&](juce::uint32 colour, float mm) {
+			g.setColour(juce::Colour(colour));
+			g.fillEllipse(juce::Rectangle<float>(mm * kPxPerMm, mm * kPxPerMm).withCentre(c.jack));
+		};
+		disc(0xff8e9095, 12.4f);   // the knurled ring
+		disc(0xffb9bbbf, 9.6f);
+		disc(0xff161618, 6.7f);    // the boot
+	}
+	g.setFont(barMono()(11.0f, 0));
+	for (const auto &c : cables)
+	{
+		g.setColour(juce::Colour(0xff1b1d21));
+		g.fillRoundedRectangle(c.tag, 6.0f);
+		g.setColour(c.main ? juce::Colour(0xff7aa2f7) : c.on ? pf::col::accent : juce::Colour(0xff9aa4b1));
+		juce::Path outline;
+		outline.addRoundedRectangle(c.tag.reduced(0.75f), 6.0f);
+		if (!c.on)
+		{
+			const float dash[] = {4.0f, 2.5f};
+			juce::PathStrokeType(1.5f).createDashedStroke(outline, juce::Path(outline), dash, 2);
+			g.fillPath(outline);
+		}
+		else
+			g.strokePath(outline, juce::PathStrokeType(1.5f));
+		g.drawText(c.text, c.tag, juce::Justification::centred, false);
+	}
 }
 
 void HardwareView::drawBar(juce::Graphics &g)
@@ -662,7 +752,8 @@ void HardwareView::paint(juce::Graphics &g)
 		if (m_help)
 			pf::drawHelp(g, getLocalBounds().toFloat().withTrimmedBottom(kBarHeight), "M1",
 			             {"POWER: click it. Off, the M1 stops; on, it boots from its memory, as the real one does.",
-			              "CONTRAST (the LCD's): drag up or down. The jacks: hover for what each is connected to."},
+			              "CONTRAST (the LCD's): drag up or down. The jacks: hover for what each is connected to.",
+			              "The cables: each tag names the output it reaches in your DAW. OUTPUT 3 and 4 play once the DAW has them on."},
 			             barMono());
 		else if (m_hover.kind != HitKind::None && m_drag.kind == HitKind::None)
 			pf::drawTooltip(g, tipFor(m_hover), getMouseXYRelative().toFloat(), getLocalBounds().toFloat().withTrimmedBottom(kBarHeight), barMono());
@@ -782,7 +873,12 @@ juce::String HardwareView::tipFor(const Hit &h) const
 	case HitKind::Note: return juce::MidiMessage::getMidiNoteName(m_firstNote + h.index, true, true, 4);
 	case HitKind::Power: return m_proc.powered() ? "POWER: ON (click: off)" : "POWER: OFF (click: on, and the M1 boots)";
 	case HitKind::Contrast: return "CONTRAST (the LCD's)  " + juce::String(m_proc.params().getParameter("contrast")->getValue() * 10, 2) + "/10";
-	case HitKind::Jack: return m_jacks[size_t(h.index)].tip;
+	case HitKind::Jack:
+	{
+		const auto &jk = m_jacks[size_t(h.index)];
+		const int out = jk.id == "OUTPUT 3" ? 0 : jk.id == "OUTPUT 4" ? 1 : -1;
+		return out >= 0 && !m_proc.outputOn(out) ? jk.tip + ". It's off in your DAW, so nothing sent there is heard" : jk.tip;
+	}
 	case HitKind::None: break;
 	}
 	return {};

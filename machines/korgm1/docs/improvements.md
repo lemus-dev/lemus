@@ -19,8 +19,8 @@ M1 keyboard, OS Rev 19, the stock 2 M-word PCM, main board KLM-1266 with DAC boa
   weights 1,1,2,8,8,2,1,1 a hypothesis, backed by every phase summing to 1226): a windowed-sinc
   lowpass, -1.5 dB at 6 kHz, -2.8 dB at 12.5 kHz, -10.5 dB at Nyquist, -70 dB at 0.6 fs.
 - **VDF I/II** (`core/vdf.*`): the cutoff and amplitude ramps and the pan word (verified against the
-  OS's pan table); the filter (hypothesis: two one-pole stages per chip from the chip's two tables),
-  stepped twice per output sample, the chips at 62.5 kHz (fit to the real recordings).
+  OS's pan table); the filter from the chips' tables: a first-order section, run twice a sample in each
+  chip (the two passes inferred from VDF I's table; they fit the real recordings).
 - **MDE** (`core/mde.*`, `docs/mde.md`): the instruction set decoded from the OS. Verified by
   behaviour: EQ shelves ±12 dB exact, Hall RT60 tracking its parameter, Stereo Delay times and
   feedback, tremolo depth and rate. The frame (from word 126), the four output strobes and the
@@ -44,23 +44,12 @@ M1 keyboard, OS Rev 19, the stock 2 M-word PCM, main board KLM-1266 with DAC boa
 
 ## Gaps (sound)
 
-1. **VDF topology**: the two-stage filter per chip is a hypothesis; corner frequencies and the ramp
-   step rate (128 steps per 650 samples) are open. The chips' rate (twice the output rate) is a fit
-   to the recordings ("Reference units"), not a measurement of the chip.
-   Known: the OS writes the same cutoff to both chips (two stages of one filter); tables 0/1 (the
-   same in both chips) have the shape of a bilinear one-pole's coefficient, sweeping about 0-15 kHz
-   at 31.25 kHz (0-30 kHz at 62.5 kHz); tables 2/3 differ between the chips. Against TubaFlugel C3
-   (the one clean single-oscillator recording) the topology candidates differ by under 1 dB up to
-   1.7 kHz, where its harmonics end: it settles the rate, not the topology. Waits on data: dry recordings of a real unit across the cutoff range.
-   2026-12-16: three drum hits from one source (Free Wave Samples: open hi-hat Drums #1 key 54, closed
-   hi-hat Drums #1 key 53, clap Drum #3 key 39), each channel on its own, levels against the hit's loudest
-   band: ours is 5 to 8 dB over them at 9-14 kHz. Their recording chain or our filter: not known. (The two
-   channels are 2 samples apart: summed to mono they notch at 11 kHz, which first read as 12 to 24 dB.)
-   **The reverb's treble**: at 400-5000 Hz ours follows them to 0.4 dB (open hi-hat, 0.75 s), 1.4 dB (closed)
-   and 2 dB (clap), but above 5 kHz ours loses less from the hit to its reverb: by 4 to 10 dB on the
-   clap, 2 to 6 dB on the closed hi-hat (150-250 ms after the hit). A recording chain can't do that, so it's
-   the reverb's damping or its input. Not looked at yet. The files are faded out by whoever cut them (from
-   0.80, 0.22 and 0.40 s after the hit): they say nothing about how long the reverb lasts.
+1. **VDF**: the ramp step rate (128 steps per 650 samples) is open, and so are the word widths. The filter
+   is in the tables ("Done", 2026-12-16): VDF II's tables 2/3 are (1 + p) / 2 of its tables 0/1, the gain of
+   a first-order bilinear section, in 4095 of 4096 entries to one step; VDF I's are that over the square
+   root of 2 to two steps. Left over on the recordings: Angels, whose filter is fully open, is 1 to 5 dB over
+   the real one at 6-13 kHz, and Drop fits no better than before. Waits on data: dry recordings of a real
+   unit at known velocities.
 2. **MDE LFO unit**: the program interpolates a coarse table itself ((1-f) T[i] + f T[i+1], the
    coefficient register carrying f), and the speed (A = byte + 1, f = A x 31250 / 2^20) and depth
    match the OS's parameters. Open: H bits 3 and 4, word 71's value in the flanger, and the
@@ -114,14 +103,24 @@ Digital 5, Harpsicord, WindBells) the key played was an octave above the name. T
 comparison played the named key, and those four came out "darker" (centroid 163-1938 Hz against
 278-4183) because the OS picks the zone an octave down there.
 
-Since accuracy round 2 (2026-11-25), at the right keys, as the rms difference of the energy around
-harmonics 2-16 (dB, at the velocity of 40/64/100/127 that fits best), with the VDF stepped once /
-twice per output sample: TubaFlugel 2.5 / 0.6, Harpsicord 7.7 / 0.8, Drop 6.2 / 4.7, Digital 5
-2.6 / 2.5, Angels 0.6 / 0.8, WindBells 1.8 / 1.9, Nimbus 4.2 / 5.3 (two voices with their own
-cutoffs and a +-20 cent vibrato). Pitch: TubaFlugel +0.8, Drop -0.5, Angels -0.3, Harpsicord +0.1,
-Digital 5 -7.4 (its detuned second oscillator), WindBells -2.0, Nimbus +20 cents (the tracker takes
-one oscillator of a double program with vibrato). An independent fit (picofacem1's notes, against
-recordings of Pan Wave and RockGuitar) also found the VDF at twice the output rate.
+At the right keys, as the rms difference of the energy around harmonics 2-16 (dB, at the velocity from
+40 to 127 that fits best), before and after the filter of 2026-12-16: Angels 0.8 / 0.7, Digital 5 2.5 /
+2.6, Harpsicord 0.8 / 0.3, Nimbus 5.6 / 3.7 (two voices with their own cutoffs and a +-20 cent
+vibrato), TubaFlugel 0.6 / 0.6, WindBells 1.5 / 0.8, Drop 4.9 / 5.2. Pitch: TubaFlugel +0.8, Drop -0.5,
+Angels -0.3, Harpsicord +0.1, Digital 5 -7.4 (its detuned second oscillator), WindBells -2.0, Nimbus
++20 cents (the tracker takes one oscillator of a double program with vibrato).
+
+Over the first second in third octaves from 250 Hz to 16 kHz (dB rms, best velocity, before / after):
+Digital 5 3.6 / 1.9, Harpsicord 1.4 / 1.3, Nimbus 1.5 / 0.9, WindBells 2.2 / 2.1, Angels 1.5 / 1.7. The
+velocity matters: at 100 Digital 5 and Harpsicord come out 10 to 15 dB short at the top, at 118 and 121
+they don't.
+
+The drum hits (Free Wave Samples) say more, being broadband: energy in 19 bands from 300 Hz to 12 kHz, at
+the best velocity, before / after: open hi-hat (Drums #1 key 54) 1.75 / 0.29 dB rms, closed hi-hat (key
+53) 2.14 / 0.30, clap (Drum #3 key 39) 1.77 / 0.47. Both hi-hats fit at velocity 62, found separately. The
+clap was recorded through Drums #1's effects, not its own program's: its hall has that program's 30 ms
+pre-delay and HIGH EQ -06. The recordings were faded out by whoever cut them (from 0.80, 0.22 and 0.40 s
+after the hit), so they say nothing about how long a reverb lasts.
 
 Free recordings of real units (factory programs, all with effects) are listed in the private
 research notes.
@@ -155,6 +154,29 @@ machines with a sequencer got the endless tail then): either with the cost, or o
 
 ## Done
 
+- 2026-12-16, the filter, and the left a sample late (accuracy; unreleased). From the
+  reverb's treble on three real drum hits, which no setting explained:
+  - **Bus A (left) reaches the effects one sample after bus B**, and the one converter serves Out 1/L a
+    quarter of a sample after Out 2/R (mde.md). The plugin's left/right offset against four real
+    recordings: 1.06-1.33 samples before, 0.00-0.04 now. Reverbs fed by both lose the treble the real
+    ones do.
+  - **The VDF's filter is the one its ROM holds** (gap 1, "Reference units"): y = k (x + x1) - p y1, twice a
+    sample per chip. It was a one-pole and a bilinear one-pole stepped twice at 62.5 kHz, which read
+    tables 2/3 as a filter of their own.
+  - Level within 0.06 dB on the golden cases, octaves within 1 dB but p01-chord6's top one (8-16 kHz, -5.6
+    dB). CPU 2.2-2.7 % of a core against 2.3-2.8. State version 3 (bus A's last sample); 1 and 2 load.
+  - `kModelVersion` 2: a session saved with 0.1.0 or 0.1.1 keeps model 1's sound (the old filter, both
+    sides level), bit for bit on every golden case, and is saved again as model 1. The drum samples' end
+    is a fix for both.
+  - Chris listened and approved it the same day (Lemus AB 1361-1368, 1372-1374).
+- 2026-12-16, ux: REAR's cables as ro-drums-909 draws them (`common_gotchas.md`, "A cable you can't
+  see"). Each of the four outputs has its plug end on over the jack and its cable hanging to a tag
+  naming the plugin output: "Main L out", "Main R out", "Out 3 output", "Out 4 output"; "Out 3: off in
+  DAW", dashed, when the host has that bus off, and the jack's tooltip says so too. The plugs are always
+  in, since the M1 has no switched jacks: what its programs pan to 3 and 4 plays only there. Plugintest
+  checks the tags' names in each state and that none overlap (`--rear --out3 --out4` for snapshots).
+  Sound unchanged (the view only).
+    Checks: plugintest, corners at every rate, host tests, auval.
 - 2026-12-16, two faults a user reported (GitHub #16), accuracy:
   - A held key of a drum program ran on into the samples after its own. Seven of the PCM's drum
     samples have their loop start 16 to 199 words after their end (Drums #1 on 22 of the 73 keys from

@@ -84,6 +84,7 @@ KorgM1Processor::KorgM1Processor(const juce::MemoryBlock *osLow, const juce::Mem
 std::unique_ptr<korgm1::Machine> KorgM1Processor::newMachine(const std::vector<uint8_t> *ram, bool live) const
 {
 	auto m = std::make_unique<korgm1::Machine>(m_os, m_pcm, m_tables);
+	m->setModel(m_modelVersion);
 	const bool kept = ram != nullptr && ram->size() == size_t(kRamSize);
 	if (kept)
 		std::copy(ram->begin(), ram->end(), m->board().ram().begin());
@@ -112,6 +113,12 @@ bool KorgM1Processor::isBusesLayoutSupported(const BusesLayout &layouts) const
 			return false;   // a jack is mono: on a stereo bus, the same on both sides
 	}
 	return true;
+}
+
+bool KorgM1Processor::outputOn(int jack) const
+{
+	const auto *bus = getBus(false, 1 + jack);
+	return bus != nullptr && bus->isEnabled() && bus->getNumberOfChannels() > 0;
 }
 
 void KorgM1Processor::prepareToPlay(double sampleRate, int maxBlock)
@@ -164,7 +171,7 @@ void KorgM1Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 	float *jack[2] = {nullptr, nullptr};
 	int jackCh[2] = {-1, -1};
 	for (int j = 0; j < 2; ++j)
-		if (auto *bus = getBus(false, 1 + j); bus != nullptr && bus->isEnabled() && bus->getNumberOfChannels() > 0)
+		if (outputOn(j))
 		{
 			jackCh[j] = getChannelIndexInProcessBlockBuffer(false, 1 + j, 0);
 			if (jackCh[j] < buffer.getNumChannels())
@@ -360,6 +367,7 @@ bool KorgM1Processor::restoreBoard(const std::vector<uint8_t> &state)
 	if (m_os.empty())
 		return false;
 	auto m = std::make_unique<korgm1::Machine>(m_os, m_pcm, m_tables);
+	m->setModel(m_modelVersion);
 	if (!m->restore(state))
 		return false;
 	m->prepare(m_rate);
@@ -371,7 +379,7 @@ bool KorgM1Processor::restoreBoard(const std::vector<uint8_t> &state)
 void KorgM1Processor::getStateInformation(juce::MemoryBlock &destData)
 {
 	auto state = m_params.copyState();
-	state.setProperty("modelVersion", kModelVersion, nullptr);
+	state.setProperty("modelVersion", modelVersion(), nullptr);   // what it was saved with, not this build's
 	state.setProperty("power", m_powered.load(), nullptr);
 	// the whole board (a load carries on where the unit was), and the battery RAM on its own (a
 	// state from another version of the board boots from that)
@@ -391,7 +399,7 @@ void KorgM1Processor::setStateInformation(const void *data, int sizeInBytes)
 	if (!xml || !xml->hasTagName(m_params.state.getType()))
 		return;
 	auto state = juce::ValueTree::fromXml(*xml);
-	m_modelVersion = state.getProperty("modelVersion", kModelVersion);
+	m_modelVersion = juce::jlimit(1, kModelVersion, int(state.getProperty("modelVersion", 1)));
 	m_powered = bool(state.getProperty("power", true));
 	state.removeProperty("power", nullptr);
 	juce::MemoryOutputStream boardBytes, ramBytes;
@@ -405,6 +413,14 @@ void KorgM1Processor::setStateInformation(const void *data, int sizeInBytes)
 	{
 		const auto *p = static_cast<const uint8_t *>(ramBytes.getData());
 		setRam(std::vector<uint8_t>(p, p + kRamSize));
+		restored = true;
+	}
+	if (!restored)
+	{
+		// nothing of a unit in it: the one that's there, with the session's sound
+		const juce::SpinLock::ScopedLockType l(m_machineLock);
+		if (m_machine)
+			m_machine->setModel(m_modelVersion);
 	}
 	state.removeProperty("board", nullptr);
 	state.removeProperty("ram", nullptr);
