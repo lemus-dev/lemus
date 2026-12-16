@@ -335,6 +335,11 @@ Waits on data:
 
 ## Done
 
+- 2026-12-16, 0.1.9 (ro-mono-101): **the output at the level standard** (RULES.md), Chris's go.
+  The plugin adds 10.75 dB after the machine (`kLevelDb`), on every output: the default sound's C4 at velocity 100 is now -18.0 dBFS RMS over its first second (it was
+  -28.8).
+  This is model 2; a session saved with model 1 keeps its level exactly, and is saved again as model 1
+  (plugintest checks both).
 - 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel draws nothing
   at rest** but the RATE LED, which blinks with the LFO as on the unit. Its timer repainted the
   whole editor 30 times a second: CPU on the message thread in every open window. It now repaints

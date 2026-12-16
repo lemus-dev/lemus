@@ -114,6 +114,10 @@ panel dimension.
 
 ## Done
 
+- 2026-12-16, 0.1.4 (em-drums-d): **the output at the level standard** (RULES.md), Chris's go.
+  The plugin adds 8.9 dB after the machine (`kLevelDb`), on every output: the kit's loudest sound now peaks at -6.0 dBFS (it was -14.9).
+  This is model 2; a session saved with model 1 keeps its level exactly, and is saved again as model 1
+  (plugintest checks both).
 - 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel draws nothing
   at rest.** Its timer repainted the whole editor 30 times a second: CPU on the message thread in
   every open window. It now repaints a display, an LED, a key and the bar on their own, and the

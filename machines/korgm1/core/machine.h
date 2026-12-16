@@ -51,8 +51,6 @@ public:
 	Board &board() { return m_board; }
 	const Hd44780 &lcd() const { return m_board.lcd(); }
 	double latencySamples() const;
-	// a 143-byte program per slot into battery RAM (as a program dump leaves it)
-	void loadPrograms(const std::vector<uint8_t> &programs);
 	// The whole board (CPU, chips, LCD, RAM) for a session, and a unit carrying on from it without a
 	// boot; false if the state is not one this version wrote.
 	std::vector<uint8_t> saveState() { return m_board.saveState(); }

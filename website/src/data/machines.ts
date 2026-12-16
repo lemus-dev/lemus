@@ -502,8 +502,15 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '101 sh101 sh-101 mono synth bass lead arpeggio sequencer roland',
     nav: true,
-    release: { version: '0.1.8', tag: 'ro-mono-101-v0.1.8', stage: 'beta', mac: 'ro-mono-101-0.1.8-mac.pkg', windows: 'ro-mono-101-0.1.8-windows.zip', linux: 'ro-mono-101-0.1.8-linux.tar.gz' },
+    release: { version: '0.1.9', tag: 'ro-mono-101-v0.1.9', stage: 'beta', mac: 'ro-mono-101-0.1.9-mac.pkg', windows: 'ro-mono-101-0.1.9-windows.zip', linux: 'ro-mono-101-0.1.9-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.9',
+        notes: [
+          'About 11 dB louder, in line with our newer plugins: the default sound sits at about -18 dBFS.',
+          'Projects saved with an earlier version keep their old level.',
+        ],
+      },
       {
         version: '0.1.8',
         notes: [
@@ -612,8 +619,15 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'xpander oberheim matrix-12 matrix 12 poly polyphonic analog six voice module cem3372 cem3374 filter modes fm modulation',
     nav: true,
-    release: { version: '0.1.3', tag: 'ob-poly-xp-v0.1.3', stage: 'beta', mac: 'ob-poly-xp-0.1.3-mac.pkg', windows: 'ob-poly-xp-0.1.3-windows.zip', linux: 'ob-poly-xp-0.1.3-linux.tar.gz' },
+    release: { version: '0.1.4', tag: 'ob-poly-xp-v0.1.4', stage: 'beta', mac: 'ob-poly-xp-0.1.4-mac.pkg', windows: 'ob-poly-xp-0.1.4-windows.zip', linux: 'ob-poly-xp-0.1.4-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.4',
+        notes: [
+          'About 23 dB louder, in line with our newer plugins: a chord on patch 00 sits at about -18 dBFS.',
+          'Projects saved with an earlier version keep their old level.',
+        ],
+      },
       {
         version: '0.1.3',
         notes: [
@@ -869,8 +883,15 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: 'drumulator emu e-mu drum machine drums sampled 8-bit z80 ssm2044 1983',
     nav: true,
-    release: { version: '0.1.3', tag: 'em-drums-d-v0.1.3', stage: 'beta', mac: 'em-drums-d-0.1.3-mac.pkg', windows: 'em-drums-d-0.1.3-windows.zip', linux: 'em-drums-d-0.1.3-linux.tar.gz' },
+    release: { version: '0.1.4', tag: 'em-drums-d-v0.1.4', stage: 'beta', mac: 'em-drums-d-0.1.4-mac.pkg', windows: 'em-drums-d-0.1.4-windows.zip', linux: 'em-drums-d-0.1.4-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.4',
+        notes: [
+          "About 9 dB louder, in line with our newer drum machines: the kit's loudest sound peaks at about -6 dBFS.",
+          'Projects saved with an earlier version keep their old level.',
+        ],
+      },
       {
         version: '0.1.3',
         notes: [
@@ -931,8 +952,15 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'hr16 hr-16 alesis drum machine drums sampled 16-bit 80c31 dm3ag 1987',
     nav: true,
-    release: { version: '0.1.2', tag: 'al-drums-16-v0.1.2', stage: 'beta', mac: 'al-drums-16-0.1.2-mac.pkg', windows: 'al-drums-16-0.1.2-windows.zip', linux: 'al-drums-16-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'al-drums-16-v0.1.3', stage: 'beta', mac: 'al-drums-16-0.1.3-mac.pkg', windows: 'al-drums-16-0.1.3-windows.zip', linux: 'al-drums-16-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          "About 16 dB louder, in line with our newer drum machines: the default kit's loudest sound peaks at about -6 dBFS.",
+          'Projects saved with an earlier version keep their old level.',
+        ],
+      },
       {
         version: '0.1.2',
         notes: [
@@ -963,8 +991,15 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'hr16b hr-16b hr-16:b alesis drum machine drums sampled 16-bit 80c31 dm3ag 1989',
     nav: true,
-    release: { version: '0.1.2', tag: 'al-drums-16b-v0.1.2', stage: 'beta', mac: 'al-drums-16b-0.1.2-mac.pkg', windows: 'al-drums-16b-0.1.2-windows.zip', linux: 'al-drums-16b-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'al-drums-16b-v0.1.3', stage: 'beta', mac: 'al-drums-16b-0.1.3-mac.pkg', windows: 'al-drums-16b-0.1.3-windows.zip', linux: 'al-drums-16b-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          "About 16 dB louder, in line with our newer drum machines: the default kit's loudest sound peaks at about -6 dBFS.",
+          'Projects saved with an earlier version keep their old level.',
+        ],
+      },
       {
         version: '0.1.2',
         notes: [

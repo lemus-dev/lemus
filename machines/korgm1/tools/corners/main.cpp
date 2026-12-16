@@ -4,7 +4,9 @@
 //   - every factory program under a 16-voice chord at velocity 127, the lowest and highest MIDI
 //     notes and velocity 1, then its tail;
 //   - pitch bend and the joystick (both axes) at both ends, the VALUE slider at both ends;
-//   - a program change every 50 ms while notes play.
+//   - a program change every 50 ms while notes play;
+//   - every key of the factory drum programs held for 2.4 s, effects off: one hit, not the samples
+//     after it in the PCM too (a drum sample whose loop start is past its end plays once).
 #include "korgm1/tools/common/roms.h"
 
 #include <algorithm>
@@ -156,6 +158,43 @@ int main(int argc, char **argv)
 			}
 			run(*m, rate, 1.0, r);
 			report("a program change every 50 ms while playing", r);
+		}
+		{
+			int more = 0, keys = 0;
+			Result r;
+			for (const int program : {9, 29, 49})
+			{
+				auto m = roms.newMachine(rate);
+				m->board().setDry(true);
+				midi(*m, {0xc0, program});
+				run(*m, rate, 0.5, r);
+				for (int key = 24; key <= 96; ++key)
+				{
+					std::vector<float> out;
+					midi(*m, {0x90, key, 100});
+					run(*m, rate, 2.4, r, &out);
+					midi(*m, {0x80, key, 64});
+					run(*m, rate, 0.6, r);
+					// a second hit: 5 ms peaks, one 8 dB over the four before it, 80 ms or more in
+					const size_t w = size_t(0.005 * rate) * 2;
+					std::vector<float> pk;
+					for (size_t at = 0; at + w <= out.size(); at += w)
+					{
+						float v = 0;
+						for (size_t i = at; i < at + w; ++i)
+							v = std::max(v, std::abs(out[i]));
+						pk.push_back(v);
+					}
+					bool hit = false;
+					for (size_t i = 16; i < pk.size(); ++i)
+						hit = hit || (pk[i] > 0.01f && pk[i] > 2.5f * *std::max_element(&pk[i - 4], &pk[i]));
+					more += hit;
+					++keys;
+				}
+			}
+			const std::string what = "drum programs 9, 29, 49, each key held: " + std::to_string(more) + " of " + std::to_string(keys) + " play on past their sample";
+			report(what, r);
+			failed += more > 0;
 		}
 		{
 			auto m = roms.newMachine(rate);

@@ -43,10 +43,11 @@ const MachineInfo &korgm1()
 		 // it a new unit has the OS's own initialised programs.
 		 {"M1preld.syx", 49791, "e806bfdd9f4e6e29101414ef74a15172a32fd06c", "a0d79d18", true,
 		  "the programs as the OS initialises them", "Factory programs", "Init programs",
-		  "Korg's 100 factory programs (Universe to Surprise!!) a new unit held in its battery-backed RAM "
-		  "(ICs: the main board's two uPD43256 SRAMs), as the preload dump Korg publishes for reloading an "
-		  "M1. Korg's work, not included: Lemus uses your own dump.",
-		  {"Sound, panel and MIDI: the same"}, {"Factory programs: 100 x Init Prog"}, {}}},
+		  "Korg's 100 factory programs (Universe to Surprise!!), 100 combinations, drum kits and songs a new "
+		  "unit held in its battery-backed RAM (ICs: the main board's two uPD43256 SRAMs), as the preload dump "
+		  "Korg publishes for reloading an M1. Korg's work, not included: Lemus uses your own dump.",
+		  {"Sound, panel and MIDI: the same"},
+		  {"Factory programs: 100 x Init Prog", "Combinations: 100 x Init Combi", "Drum kits: the OS's plain ones", "Songs: none"}, {}}},
 		// The panel's brand marks (optional, from the user; plugin/ArtworkPlaces.h).
 		korgm1::artworkSpec(),
 		[](const RomSet &roms) {

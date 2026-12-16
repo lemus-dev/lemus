@@ -1,0 +1,28 @@
+{
+  "tr707.lemus": {
+    "label": "ro-drums-707",
+    "plugin": "ro-drums-707",
+    "channel": 10,
+    "names": {
+      "accent": "Accent",
+      "total_accent": "Accent",
+      "bd_level": "BD Level",
+      "sd_level": "SD Level",
+      "lt_level": "LT Level",
+      "mt_level": "MT Level",
+      "ht_level": "HT Level",
+      "rs_level": "RIM/COW Level",
+      "rim_level": "RIM/COW Level",
+      "hc_level": "HCP/TAMB Level",
+      "hcp_level": "HCP/TAMB Level",
+      "hh_level": "HH Level",
+      "cr_level": "Crash Level",
+      "crash_level": "Crash Level",
+      "rd_level": "Ride Level",
+      "ride_level": "Ride Level",
+      "volume": "Volume",
+      "tempo": "Tempo",
+      "sync": "Sync to Host"
+    }
+  }
+}

@@ -54,8 +54,8 @@ Rev D) unless it says otherwise; Matrix-12 recordings are named as such (the sam
   typical 3 % untrimmed HF error at 10 kHz would be 0.75 us of delay alone (4 delays a period), and
   it also holds the exponential converter's bulk resistance (now 10 ohm [F]). Waits on data: a single
   VCO near 50 % pulse width, and real pitch above 4 kHz.
-- **Output level**: 0 dBFS = 10 V at the outputs [C]; one voice of the factory patch peaks at about
-  -29 dBFS. To check against the recordings' levels once comparisons are in.
+- **Output level**: Lemus's level standard since 2026-12-16 (the core's 0 dBFS = 10 V at the outputs
+  [C], then 23 dB in the plugin). No recording gives the unit's own.
 - **Sample-rate lock**: a narrow plateau remains at exactly rate/18 (10666.67 Hz at 192 kHz) in
   hard self-oscillation, about 8 cents wide; clear of the tune's E9 target.
 - **The DAC's held voltages** are near enough, not exact [C] (firmware.md, model.md):
@@ -248,6 +248,12 @@ Waits on data: the RES 62/63 pitch, the input taper, the comparator delay, the R
 
 ## Done
 
+- 2026-12-16, 0.1.4 (ob-poly-xp): **the output at the level standard** (RULES.md), Chris's go.
+  The plugin adds 23 dB after the machine (`kLevelDb`), on every output: factory patch 00's C4 E4 G4 C5 at velocity 100 is now -18.2 dBFS RMS over its first
+  second (it was -41). The loudest of the 100 factory patches measured before peaked at -13.5 dBFS,
+  so it can pass full scale now, which the standard allows.
+  This is model 2; a session saved with model 1 keeps its level exactly, and is saved again as model 1
+  (plugintest checks both).
 - 2026-12-12, POWER boots in real time (ux): POWER on reused the load's path, which runs the
   firmware's start (`boot` in core/warm.cpp, 3 s with the voices off) before the unit is handed
   over, so the unit came back at once on its patch page. POWER now only resets it, and the audio

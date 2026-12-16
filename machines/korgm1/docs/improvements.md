@@ -52,6 +52,15 @@ M1 keyboard, OS Rev 19, the stock 2 M-word PCM, main board KLM-1266 with DAC boa
    at 31.25 kHz (0-30 kHz at 62.5 kHz); tables 2/3 differ between the chips. Against TubaFlugel C3
    (the one clean single-oscillator recording) the topology candidates differ by under 1 dB up to
    1.7 kHz, where its harmonics end: it settles the rate, not the topology. Waits on data: dry recordings of a real unit across the cutoff range.
+   2026-12-16: three drum hits from one source (Free Wave Samples: open hi-hat Drums #1 key 54, closed
+   hi-hat Drums #1 key 53, clap Drum #3 key 39), each channel on its own, levels against the hit's loudest
+   band: ours is 5 to 8 dB over them at 9-14 kHz. Their recording chain or our filter: not known. (The two
+   channels are 2 samples apart: summed to mono they notch at 11 kHz, which first read as 12 to 24 dB.)
+   **The reverb's treble**: at 400-5000 Hz ours follows them to 0.4 dB (open hi-hat, 0.75 s), 1.4 dB (closed)
+   and 2 dB (clap), but above 5 kHz ours loses less from the hit to its reverb: by 4 to 10 dB on the
+   clap, 2 to 6 dB on the closed hi-hat (150-250 ms after the hit). A recording chain can't do that, so it's
+   the reverb's damping or its input. Not looked at yet. The files are faded out by whoever cut them (from
+   0.80, 0.22 and 0.40 s after the hit): they say nothing about how long the reverb lasts.
 2. **MDE LFO unit**: the program interpolates a coarse table itself ((1-f) T[i] + f T[i+1], the
    coefficient register carrying f), and the speed (A = byte + 1, f = A x 31250 / 2^20) and depth
    match the OS's parameters. Open: H bits 3 and 4, word 71's value in the flanger, and the
@@ -145,6 +154,26 @@ machines with a sequencer got the endless tail then): either with the cost, or o
    - TG II, 8 %.
 
 ## Done
+
+- 2026-12-16, two faults a user reported (GitHub #16), accuracy:
+  - A held key of a drum program ran on into the samples after its own. Seven of the PCM's drum
+    samples have their loop start 16 to 199 words after their end (Drums #1 on 22 of the 73 keys from
+    24 to 96, Drums #2 on 24, Drum #3 on 11), and the TG took the end only with the loop start before
+    it. A voice now stops there (`ToneGenerator::pastEnd`). Inferred, not measured: those ends are cut
+    back to a zero crossing, the loop start has the five held words every other one-shot loops on, and
+    the next sample follows; no recording we have plays one of the seven to its end. None of the other
+    97 factory programs uses one (seven keys of each). `korgm1corners` holds every key of the three:
+    64 of 219 played on before, none now. Golden renders exact.
+  - A new unit took only the 100 programs out of Korg's dump. The combinations stayed Init Combi, the
+    songs empty, and the drum kits the OS's plain ones, so the three drum programs had other drums
+    than Korg's on every key. Now the unit's own OS takes the whole dump in (`core/preload.cpp`,
+    `factoryRam`: 0.2 s, once for all instances in a process), and a new unit boots with that RAM: the
+    same as the dump over MIDI IN, byte for byte (programs, combinations, kits, songs), but for EXCL,
+    which goes back off. Saved sessions keep what they have. Real recordings agree with the kits: an M1's
+    open hi-hat is Drums #1 key 54, its clap Drum #3 key 39. Golden renders move (the effects start at
+    another phase; level and octave bands within 0.2 dB on single programs), p09-drums by its kit.
+    Checks: plugintest, corners, host tests.
+  - Not done: ko-digital-1's guide says what a new instance holds, to be updated at the release.
 
 - 2026-12-12, POWER boots in real time (ux): POWER on reused the load's path, which runs the OS's
   start-up (`Machine::boot`, 2.6 s) before the unit is handed over, so the unit came back at once on

@@ -141,7 +141,7 @@ const video = (id: string) => `https://www.youtube.com/watch?v=${id}`;
 <div><dt>Units differ</dt><dd>In FREQ and RES. The service notes trim the filter's keyboard tracking, not where its cutoff sits. Once Upon a Synth's unit is about 1.2 octaves brighter than ro-mono-101 at the same settings, loopop's lower and more resonant. AutomaticGainsay's FREQ reads 5–8 % steeper per division, and its top RES reading sits 0.4 division past ours.</dd></div>
 <div><dt>The filter chip</dt><dd>The IR3109 has no maker's data. It is modelled from Open Music Labs' decode and the AS3109 data sheet, with its law end to end from one Juno-106 voice. Its expo current is fitted to a real unit, at 1.7 times the decode's; its buffers' gain, 0.89–0.96, is uncertain by a few percent.</dd></div>
 <div><dt>Noise</dt><dd>The schematic gives neither its level nor its colour. Both are set from real units, whose levels spread 2.7 dB.</dd></div>
-<div><dt>Switching off and on</dt><dd>At POWER off, +9 V is taken to fall with a 12 ms time constant, an estimate. The thump follows it: −41 dBFS, −30 for a 5 ms fall, under −45 for 25 ms. The mute at POWER on is the circuit's. Neither has been compared with a recording.</dd></div>
+<div><dt>Switching off and on</dt><dd>At POWER off, +9 V is taken to fall with a 12 ms time constant, an estimate. The thump follows it: −30 dBFS, −19 for a 5 ms fall, under −34 for 25 ms. The mute at POWER on is the circuit's. Neither has been compared with a recording.</dd></div>
 </dl>
 <div class="not">
 <h3 class="h3">Not emulated</h3>

@@ -61,9 +61,10 @@ korgm1p1 sets work as they are.
 | `ic43.bin` | 524288 | `bf87f16fa6af1a3076c19c12901b02cbefac3fce` | `77c39278` | PCM (MAME korgm1p1) |
 | `ic30.bin` | 65536 | `4759e8918961f080f2607d8213a789c7a81228d0` | `8b23ba0f` | TG II's kernel and the VDF's tables (MAME korgm1p1, IC26 and IC20 hold the same) |
 | `hd44780_a00.bin` | 4096 | `65cf075a988cdcbb316b9afdd0529b374a1a65ec` | `e459877c` | the LCD's character ROM (MAME's hd44780 device) |
-| `M1preld.syx` | 49791 | `e806bfdd9f4e6e29101414ef74a15172a32fd06c` | `a0d79d18` | the factory programs, Korg's own dump for reloading an M1 (optional) |
+| `M1preld.syx` | 49791 | `e806bfdd9f4e6e29101414ef74a15172a32fd06c` | `a0d79d18` | the factory programs, combinations, drum kits and songs, Korg's own dump for reloading an M1 (optional) |
 
-Without `M1preld.syx` a new unit starts with the plain programs the OS sets up itself.
+With `M1preld.syx` a new unit starts as Korg reloads one, with its programs, combinations, drum kits
+and songs. Without it, it starts with the plain programs the OS sets up itself.
 
 ## Artwork
 
@@ -102,12 +103,13 @@ Page Up and Page Down are PAGE + and -. Press ? to see them all.
 ## Tools
 
 - `korgm1plugintest [--snapshot out.png [--rear | --whole]]`: the processor headless. It boots with
-  the factory programs, plays from MIDI, keeps a session, sleeps and wakes, and stays bounded under
+  the factory data, plays from MIDI, keeps a session, sleeps and wakes, and stays bounded under
   random MIDI.
 - `korgm1bench ROMDIR time | golden DIR | check DIR`: each workload's cost, and the golden renders
   every CPU and UX change has to match bit for bit.
 - `korgm1corners ROMDIR`: every factory program at the extremes (16-voice chords at velocity 127,
-  the end keys, pitch bend, the joystick and VALUE at both ends, fast program changes).
+  the end keys, pitch bend, the joystick and VALUE at both ends, fast program changes), and every key
+  of the drum programs held.
 - `korgm1run`: the M1 headless from the command line, for renders and the OS's own state.
 - `korgm1mdegain WORDS`: an effects program's gain from each bus to each output.
 - `tools/compare/notes.py`: ours against the real recordings, note by note.

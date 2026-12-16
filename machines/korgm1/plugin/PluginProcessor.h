@@ -1,7 +1,7 @@
 // The Korg M1 as a plugin: the machine (core/machine.h) with its own OS; host MIDI into MIDI IN as
 // a serial stream; the battery RAM (programs, combinations, songs, global data) is the session's
-// state. A new instance is a unit with Korg's factory programs if the user has the preload dump,
-// else with the OS's own initialised programs.
+// state. A new instance is a unit with Korg's factory data (programs, combinations, drum kits, songs)
+// if the user has the preload dump, else with the OS's own initialised programs.
 #pragma once
 
 #include "korgm1/core/machine.h"
@@ -57,7 +57,7 @@ public:
 	int modelVersion() const { return m_modelVersion; }
 	juce::AudioProcessorValueTreeState &params() { return m_params; }
 	bool romsLoaded() const { return m_machine != nullptr; }
-	bool factoryPrograms() const { return !m_programs.empty(); }
+	bool factoryPrograms() const { return !m_factory.empty(); }
 	bool asleep() const
 	{
 		const juce::SpinLock::ScopedLockType l(m_machineLock);
@@ -96,18 +96,19 @@ public:
 
 private:
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
-	// A unit with this battery RAM (none: a new unit, Korg's factory programs in and program 00
-	// selected once booted). Warm (a plugin load, a session: not a power-on): the OS's start-up (2.6 s)
+	// A unit with this battery RAM (none: a new unit, with Korg's factory data in it if the user has
+	// the dump, else blank, which the OS fills with its own programs). Warm (a plugin load, a session: not a power-on): the OS's start-up (2.6 s)
 	// run ahead here. Live (POWER, which always has the battery RAM): only reset; the audio thread
-	// runs the start-up in real time, as the unit does. A new unit always boots warm: its programs go
-	// in after the OS has started, and only a load makes one.
+	// runs the start-up in real time, as the unit does. A new unit always boots warm: only a load
+	// makes one.
 	std::unique_ptr<korgm1::Machine> newMachine(const std::vector<uint8_t> *ram, bool live = false) const;
 
 	juce::AudioProcessorValueTreeState m_params;
 	std::atomic<float> *m_volume = nullptr;
 	std::atomic<bool> m_powered{true};
 	lemus::Artwork m_artwork;
-	std::vector<uint8_t> m_os, m_tables, m_programs, m_lcdFont;
+	std::vector<uint8_t> m_os, m_tables, m_lcdFont;
+	std::vector<uint8_t> m_factory;   // a new unit's battery RAM with Korg's preload dump in; empty without it
 	std::vector<int16_t> m_pcm;
 	std::unique_ptr<korgm1::Machine> m_machine;
 	mutable juce::SpinLock m_machineLock;

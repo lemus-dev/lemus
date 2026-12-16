@@ -269,6 +269,19 @@ int main(int argc, char **argv)
 		std::printf("    first note at %.1f ms; after a 420-byte tuning SysEx at %.1f ms\n", plain * 1000.0 / kRate, after * 1000.0 / kRate);
 		check(plain >= 0 && after == plain, "a host's tuning SysEx doesn't delay the first note");
 	}
+	std::printf("\nFactory data\n");
+	{
+		const auto ram = make()->ram();
+		auto text = [&](int at) { return std::string(ram.begin() + at, ram.begin() + at + 10); };
+		std::printf("    program 00 [%s], combination 00 [%s], 99 [%s]\n", text(0xc820).c_str(), text(0x97b0).c_str(), text(0x97b0 + 99 * 124).c_str());
+		check(text(0x97b0) == "FilmScore " && text(0x97b0 + 124) == "Pankala   ", "a new unit has Korg's combinations, not Init Combi");
+		// drum kit 1's first keys (10 bytes an entry, the key first): the OS's plain kit has 24 26 28 2A
+		check(ram[0x1c0c] == 0x18 && ram[0x1c16] == 0x1a && ram[0x1c20] == 0x1c && ram[0x1c2a] == 0x1d, "and Korg's drum kits");
+		check((ram[0x1447] & 8) == 0, "EXCL on GLOBAL's MIDI FILTERING page is off, as the OS starts it");
+		const double t0 = threadSeconds();
+		auto again = make();
+		std::printf("    another instance takes %.0f ms\n", 1000 * (threadSeconds() - t0));
+	}
 	std::printf("\nSleep\n");
 	{
 		auto q = make();

@@ -10,8 +10,8 @@
 //   korgm1bench ROMDIR run NAME          one workload, for /usr/bin/time -l's instruction count
 //
 // ROMDIR holds the M1's ROMs by their names (private/roms/korgm1) and, for the factory programs
-// every workload uses, M1preld.syx. Each workload is a new unit as the plugin makes one (booted,
-// programs in, program 00), then a program change and MIDI, in 512-sample blocks split at each
+// every workload uses, M1preld.syx. Each workload is a new unit as the plugin makes one (Korg's
+// factory data in, booted, program 00), then a program change and MIDI, in 512-sample blocks split at each
 // event.
 #include "korgm1/tools/common/roms.h"
 
@@ -210,7 +210,7 @@ int main(int argc, char **argv)
 	const korgm1tools::RomSet roms(argv[1]);
 	if (!roms.ok)
 		return 1;
-	if (roms.programs.empty())
+	if (roms.factory.empty())
 		std::fprintf(stderr, "no M1preld.syx in %s: the workloads need the factory programs\n", argv[1]);
 	g_roms = &roms;
 

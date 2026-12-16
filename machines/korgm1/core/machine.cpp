@@ -49,13 +49,6 @@ double Machine::latencySamples() const
 	return m_rsL ? (m_rsL->latencyInput() + DacBoard::kDelay) * m_hostRate / kDacRate : 0.0;
 }
 
-void Machine::loadPrograms(const std::vector<uint8_t> &programs)
-{
-	auto &ram = m_board.ram();
-	for (size_t i = 0; i < programs.size() && i < 14300; i++)
-		ram[0xc820 + i] = programs[i];
-}
-
 void Machine::step()
 {
 	// MIDI arrives at 31,250 baud: a byte every 320 us, ten output samples

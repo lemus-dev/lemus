@@ -6,7 +6,7 @@ set(KORGM1_DIR ${CMAKE_CURRENT_LIST_DIR})
 if(NOT TARGET lemus_korgm1core)
   set(_k ${KORGM1_DIR}/core)
   add_library(lemus_korgm1core STATIC ${_k}/nec/nec.cpp ${_k}/v50.cpp ${_k}/tg.cpp ${_k}/vdf.cpp ${_k}/mde.cpp ${_k}/board.cpp
-    ${_k}/machine.cpp)
+    ${_k}/machine.cpp ${_k}/preload.cpp)
   get_filename_component(_k_machines ${KORGM1_DIR}/.. ABSOLUTE)
   target_include_directories(lemus_korgm1core PUBLIC ${_k_machines})
   target_compile_features(lemus_korgm1core PUBLIC cxx_std_17)

@@ -109,6 +109,16 @@ Entry: **the bug.** What to do, and the plugins it hit. Check: how to find it in
   CPU with the window open on Linux; al-fx-quad2, em-drums-12, se-mono-p1, ro-drums-909 and others
   after them).
   Check: `lemustest_instrument --idle <id>` or `lemustest_fx --idle <id>`.
+- **A cable you can't see.** Every rear jack wired to the DAW is drawn as ro-drums-909's REAR draws
+  it: the plug end on over the jack (its metal ring and black boot), its cable hanging below the
+  panel, and at the cable's end a tag naming the plugin output it reaches ("BD output"; "BD: off in
+  DAW", dashed, when the host has that output off). The main outputs are always plugged and tagged
+  ("Main L out", "Main R out"). A ring round the socket alone went unnoticed (ro-drums-707,
+  2026-12-16). On 2026-12-16 only ro-drums-909 and ro-drums-808 drew all of it; em-drums-12's tags
+  never say "off in DAW", and every other plugin with a REAR had no tags.
+  Check: the REAR snapshot with a cable in an output the host has on, one in an output it has off,
+  and one in every individual out: each shows its plug, cable and tag, the tags name the outputs as
+  the DAW lists them, and none overlap.
 
 ## Platforms
 
@@ -120,9 +130,10 @@ Entry: **the bug.** What to do, and the plugins it hit. Check: how to find it in
   Check: `grep -rnw long machines/<id>`: no counter or shift that can pass bit 31.
 - **Linux builds break on a missing include.** Include what you use: Apple's headers pull in
   `<cstddef>`, `<cstdint>`, `<string>` and `<algorithm>` that Linux's don't, so `size_t` and friends
-  break only there (ko-mono-20's vco.h, em-drums-d's analog.h, GitHub #9 and #10).
-  Check: none automatic (the Linux release build uses clang, where it passes): a gcc build, or each
-  file includes the headers for what it uses.
+  break only there (ko-mono-20's vco.h, em-drums-d's analog.h, GitHub #9 and #10; ro-drums-707's
+  hd61602.h, caught by the pre-tag Linux build, 2026-12-16).
+  Check: the Linux build in Docker before the tag (clang there caught the 707's; gcc catches more),
+  and each file includes the headers for what it uses.
 - **A Mac VST3 that Live doesn't list.** A bundle is signed last: a file that goes in after the
   signature (the licence, the notices, JUCE's moduleinfo.json) breaks it, and Ableton Live skips a
   VST3 whose signature is broken ("a sealed resource is missing or invalid" in its PluginScanner.txt)

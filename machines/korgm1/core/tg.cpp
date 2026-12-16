@@ -84,8 +84,7 @@ void ToneGenerator::tick(std::array<int32_t, kVoices> &out)
 			out[i] = int32_t(acc);
 		}
 		k.pos += pitch;
-		if (end > loop && (k.pos >> 12) >= end)
-			k.pos -= uint64_t(end - loop) << 12;
+		pastEnd(k, loop, end);
 	}
 }
 
@@ -98,8 +97,7 @@ void ToneGenerator::advance()
 		const uint32_t pitch = k.reg[0][2] | (k.reg[0][3] << 8);
 		const uint32_t loop = loopOf(k), end = endOf(k);
 		k.pos += pitch;
-		if (end > loop && (k.pos >> 12) >= end)
-			k.pos -= uint64_t(end - loop) << 12;
+		pastEnd(k, loop, end);
 	}
 }
 

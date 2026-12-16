@@ -44,7 +44,8 @@ found it, and what is planned. One tracker for both models (machines/hr16b is th
 - **RECEIVE MIDI DRUM NOTES** is off after the firmware's first power-on; a new instance is a unit set
   up once, with it on (the firmware's MIDI/UTIL page 2, turned on from the panel by the processor),
   so MIDI notes play. It can be turned off on the unit.
-- **The output's level** is the unit's, so the plugin is quieter than most (see above).
+- **The output's level** is Lemus's standard since 2026-12-16 (16.3 dB in the plugin, over the
+  circuit's level above).
 
 ### UX
 
@@ -92,6 +93,11 @@ recording (the output level); the board's schematic (the hold capacitors and the
 
 ## Done
 
+- 2026-12-16, 0.1.3 (al-drums-16 and al-drums-16b): **the output at the level standard** (RULES.md), Chris's go.
+  The plugin adds 16.3 dB after the machine (`kLevelDb`), on every output: the default kit's loudest sound now peaks at -6.1 dBFS (HR-16) and -5.9 (HR-16:B); it was
+  about -22. A user had said the volume was low.
+  This is model 2; a session saved with model 1 keeps its level exactly, and is saved again as model 1
+  (plugintest checks both).
 - 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel draws nothing
   at rest**, both models. Its timer repainted the whole editor 30 times a second: CPU on the message
   thread in every open window. It now repaints the LCD (and only while the cursor blinks, at its

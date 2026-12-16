@@ -6,6 +6,7 @@
 #include "korgm1/core/preload.h"
 #include "korgm1/core/romset.h"
 
+#include <algorithm>
 #include <cstdio>
 #include <fstream>
 #include <iterator>
@@ -22,7 +23,7 @@ inline std::vector<uint8_t> readFile(const std::string &path)
 }
 
 struct RomSet {
-	std::vector<uint8_t> os, tables, programs;
+	std::vector<uint8_t> os, tables, factory;   // factory: the battery RAM with Korg's dump in
 	std::vector<int16_t> pcm;
 	bool ok = false;
 
@@ -52,21 +53,17 @@ struct RomSet {
 		pcm = korgm1::joinPcm(p);
 		const auto syx = readFile(dir + "/M1preld.syx");
 		if (!syx.empty())
-			programs = korgm1::preloadPrograms(syx.data(), syx.size());
+			factory = korgm1::factoryRam(os, syx.data(), syx.size());
 		ok = true;
 	}
 
-	// a new unit as the plugin makes one: booted, the factory programs in, program 00 selected
+	// a new unit as the plugin makes one: with Korg's factory data in its battery RAM, booted
 	std::unique_ptr<korgm1::Machine> newMachine(double rate) const
 	{
 		auto m = std::make_unique<korgm1::Machine>(os, pcm, tables);
+		if (!factory.empty())
+			std::copy(factory.begin(), factory.end(), m->board().ram().begin());
 		m->boot();
-		if (!programs.empty())
-		{
-			m->loadPrograms(programs);
-			m->midiIn(0xc0);
-			m->midiIn(0x00);
-		}
 		m->prepare(rate);
 		return m;
 	}

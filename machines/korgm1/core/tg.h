@@ -4,7 +4,8 @@
 //   0x1000 + 8v + {4,6}   bank 0 regs 2-3: pitch, a 4.12 phase increment per output sample (lo, hi)
 //   0x1080 + 8v + {2,4,6} bank 1: start address, 20.4 (lo, mid, hi byte)
 //   0x1100 + 8v + {0,2,4} bank 2: loop start, word address (lo, mid, hi)
-//   0x1180 + 8v + {0,2,4} bank 3: end, word address (lo, mid, hi); the loop runs [loop, end);
+//   0x1180 + 8v + {0,2,4} bank 3: end, word address (lo, mid, hi); the loop runs [loop, end),
+//                         and a loop start after the end is a sample that plays once;
 //                         bit 4 of the hi byte is address bit 20 for start, loop and end
 //   0x1200 + 2v           key: 0 stops the voice, 1 starts it at the start address
 // The PCM is 2 M words at the 31.25 kHz output rate (a loop of middle C is 119 samples). TG II
@@ -53,6 +54,18 @@ private:
 	static uint32_t bank(const Voice &k) { return (k.reg[3][2] >> 4) & 1; }
 	static uint32_t loopOf(const Voice &k) { return uint32_t(k.reg[2][0] | (k.reg[2][1] << 8) | ((k.reg[2][2] & 0x0f) << 16)) | (bank(k) << 20); }
 	static uint32_t endOf(const Voice &k) { return uint32_t(k.reg[3][0] | (k.reg[3][1] << 8) | ((k.reg[3][2] & 0x0f) << 16)) | (bank(k) << 20); }
+	// Past the end a voice goes on from its loop start. Some drum samples have the
+	// loop start after the end: they play once, and the voice stops (inferred from the PCM: those
+	// ends are cut back to a zero crossing, and what follows the loop start is the next sample).
+	static void pastEnd(Voice &k, uint32_t loop, uint32_t end)
+	{
+		if ((k.pos >> 12) < end)
+			return;
+		if (end > loop)
+			k.pos -= uint64_t(end - loop) << 12;
+		else
+			k.on = false;
+	}
 	std::array<Voice, kVoices> m_v;
 	std::vector<int16_t> m_pcm;
 	std::vector<uint8_t> m_kernel;

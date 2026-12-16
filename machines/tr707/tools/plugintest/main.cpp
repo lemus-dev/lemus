@@ -1,0 +1,1012 @@
+// tr707plugintest: the processor headless. MIDI plays the voices through the firmware (and straight
+// to them in voice mode; TRACK PLAY only, and its note map), the panel's keys reach the firmware, the individual outs (mono or off, a
+// cable taking its voice out of the mix, every bus on as an AU host has them), sleep (exact zeros), POWER and test mode, the cartridge,
+// state round trip (the whole unit), the trimmers and the resonator, every readout typing back,
+// SYNC (the unit put in MIDI sync with its own keys, started on the host's bar line, stopped and
+// restarted), random settings and long runs.
+//   tr707plugintest [--panel [--snapshot DIR [--scale S]...]]
+// The ROMs come from the private folder (TR707_ROMS, set by machine.cmake) or $TR707_ROMS.
+// The panel draws the private artwork; TR707_NO_ARTWORK=1 leaves its places blank (shots for the site).
+#include "PluginEditor.h"
+#include "PluginProcessor.h"
+#include "tr707/tools/romdir.h"
+
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <random>
+
+namespace {
+
+int g_failures = 0;
+void check(bool ok, const juce::String &what)
+{
+	std::printf("  [%s] %s\n", ok ? "ok" : "FAIL", what.toRawUTF8());
+	if (!ok)
+		++g_failures;
+}
+
+struct Roms {
+	juce::MemoryBlock program, voices1, voices2, crash, ride;
+} g_roms;
+constexpr double kRate = 48000;
+constexpr int kBlock = 480;
+
+std::unique_ptr<TR707Processor> make(bool withProgram = true, lemus::Artwork artwork = {})
+{
+	TR707Processor::Images im;
+	im.program = withProgram ? &g_roms.program : nullptr;
+	im.voices1 = &g_roms.voices1;
+	im.voices2 = &g_roms.voices2;
+	im.crash = &g_roms.crash;
+	im.ride = &g_roms.ride;
+	return std::make_unique<TR707Processor>(im, std::move(artwork));
+}
+
+// The artwork places' files from the private folder (../private/tr707/artwork/<place>.svg or .png).
+lemus::Artwork privateArtwork()
+{
+	const lemus::ArtworkSpec spec{"tr707.svg", nullptr, tr707::artworkPlaces(), TR707Processor::kSharpPxPerMm};
+	const auto dir = juce::File(juce::String(TR707_ROMS)).getChildFile("../tr707/artwork");
+	lemus::RomSet files;
+	for (const auto &place : spec.places)
+		for (const char *ext : {".svg", ".png"}) {
+			juce::MemoryBlock b;
+			if (dir.getChildFile(place.id + ext).loadFileAsData(b)) {
+				files.add(lemus::ArtworkSpec::key(place.id), b, dir.getChildFile(place.id + ext));
+				break;
+			}
+		}
+	return lemus::Artwork::load(files, spec);
+}
+
+struct Head : juce::AudioPlayHead {
+	bool playing = false, looping = false;
+	double ppq = 0, bpm = 120, loopStart = 0, loopEnd = 0;
+	juce::Optional<PositionInfo> getPosition() const override
+	{
+		PositionInfo i;
+		i.setIsPlaying(playing);
+		i.setPpqPosition(ppq);
+		i.setBpm(bpm);
+		i.setPpqPositionOfLastBarStart(std::floor(ppq / 4.0) * 4.0);
+		i.setTimeSignature(TimeSignature{4, 4});
+		i.setIsLooping(looping);
+		if (looping)
+			i.setLoopPoints(LoopPoints{loopStart, loopEnd});
+		return i;
+	}
+};
+
+// Renders `seconds`: the main output (left, or the louder side), the MIDI events in `midi` at their
+// sample positions; `bus`: also an individual out's samples; `head`: its transport moves on.
+std::vector<float> run(TR707Processor &p, double seconds, std::vector<std::pair<int, juce::MidiMessage>> midi = {}, int busChannel = -1,
+                       std::vector<float> *busOut = nullptr, Head *head = nullptr, juce::MidiBuffer *midiOut = nullptr)
+{
+	const int n = int(seconds * kRate);
+	std::vector<float> out;
+	out.reserve(size_t(n));
+	juce::AudioBuffer<float> buf(p.getTotalNumOutputChannels(), kBlock);
+	for (int pos = 0; pos < n; pos += kBlock) {
+		const int len = std::min(kBlock, n - pos);
+		juce::AudioBuffer<float> b(buf.getArrayOfWritePointers(), buf.getNumChannels(), len);
+		b.clear();
+		juce::MidiBuffer mb;
+		for (const auto &[at, m] : midi)
+			if (at >= pos && at < pos + len)
+				mb.addEvent(m, at - pos);
+		p.processBlock(b, mb);
+		if (midiOut != nullptr)
+			for (const auto e : mb)
+				midiOut->addEvent(e.getMessage(), pos + e.samplePosition);
+		for (int i = 0; i < len; ++i) {
+			const float l = b.getSample(0, i), r = b.getNumChannels() > 1 ? b.getSample(1, i) : l;
+			out.push_back(std::fabs(l) >= std::fabs(r) ? l : r);
+		}
+		if (busOut != nullptr && busChannel >= 0) {
+			const int ch = p.getChannelIndexInProcessBlockBuffer(false, 1 + busChannel, 0);
+			for (int i = 0; i < len; ++i)
+				busOut->push_back(b.getSample(ch, i));
+		}
+		if (head != nullptr && head->playing)
+			head->ppq += head->bpm / 60.0 * len / kRate;
+	}
+	return out;
+}
+
+float peak(const std::vector<float> &v, size_t from = 0, size_t to = SIZE_MAX)
+{
+	float m = 0;
+	for (size_t i = from; i < std::min(to, v.size()); ++i)
+		m = std::max(m, std::fabs(v[i]));
+	return m;
+}
+
+juce::String lcd(TR707Processor &p) { return tr707::lcdText(p.display().lcd); }
+
+void tapKey(TR707Processor &p, int key, double hold = 0.1, double after = 0.4)
+{
+	p.setKey(key, true);
+	run(p, hold);
+	p.setKey(key, false);
+	run(p, after);
+}
+
+juce::MidiMessage note(int n, int v = 127) { return juce::MidiMessage::noteOn(10, n, juce::uint8(v)); }
+
+void testBoot()
+{
+	std::printf("boot and MIDI\n");
+	auto p = make();
+	check(p->romLoaded() && !p->voiceMode(), "the ROMs load, the program with them");
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.3);
+	check(lcd(*p).contains("TRACK-PLAY"), "a new instance comes up warm, in TRACK PLAY: " + lcd(*p));
+	// the firmware's note map on channel 10: 36 BD, 38 SD, 42 CH, 46 OH, 49 crash, 51 ride, 37 RIM, 39 HCP
+	const int notes[] = {36, 38, 42, 46, 49, 51, 37, 39};
+	std::vector<std::pair<int, juce::MidiMessage>> ev;
+	for (int i = 0; i < 8; ++i)
+		ev.push_back({int(i * 0.5 * kRate), note(notes[i])});
+	const auto out = run(*p, 4.0, ev);
+	bool all = true;
+	for (int i = 0; i < 8; ++i) {
+		const float pk = peak(out, size_t(i * 0.5 * kRate), size_t((i + 1) * 0.5 * kRate));
+		if (pk <= 0.002f)
+			std::printf("    note %d: peak %.5f\n", notes[i], double(pk));
+		all = all && pk > 0.002f;
+	}
+	check(all, "MIDI notes 36, 38, 42, 46, 49, 51, 37 and 39 each play a voice");
+	check(peak(out) < 1.0f, "nothing clips at full velocity (peak " + juce::String(juce::Decibels::gainToDecibels(peak(out)), 1) + " dBFS)");
+}
+
+void testVoiceMode()
+{
+	std::printf("voice mode (no program ROM)\n");
+	auto p = make(false);
+	check(p->romLoaded() && p->voiceMode(), "the voices load without the program: voice mode");
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.2);
+	const auto out = run(*p, 1.5, {{100, note(36)}, {int(0.5 * kRate), note(38)}, {int(1.0 * kRate), note(49)}});
+	check(peak(out, 0, size_t(0.5 * kRate)) > 0.002f && peak(out, size_t(0.5 * kRate), size_t(1.0 * kRate)) > 0.002f && peak(out, size_t(1.0 * kRate)) > 0.002f,
+	      "MIDI plays BD, SD and the crash straight to the voicing board");
+	const auto soft = run(*p, 0.5, {{100, note(38, 30)}});
+	const auto hard = run(*p, 0.5, {{100, note(38, 127)}});
+	check(peak(soft) < peak(hard) * 0.95f, "velocity sets the accent (soft " + juce::String(juce::Decibels::gainToDecibels(peak(soft) / peak(hard)), 1) + " dB)");
+	check(peak(run(*p, 0.5, {{100, juce::MidiMessage::noteOn(1, 36, juce::uint8(127))}})) > 0.002f, "on any channel, as a new instance");
+	check(lcd(*p) == "[   ]", "the LCD stays blank");
+}
+
+void testPanel()
+{
+	std::printf("the panel\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.3);
+	tapKey(*p, tr707::kPattern);
+	check(lcd(*p).contains("PATTERN-PLAY") && lcd(*p).contains("TEMPO"), "PATTERN: PATTERN PLAY, the tempo shown: " + lcd(*p));
+	{
+		// TEMPO comes up at 120 BPM, its readout; the LCD shows the firmware's reading of it, 0-1 % above
+		auto *tempo = p->params().getParameter(TR707Processor::kTempoId);
+		const auto shown = lcd(*p).fromFirstOccurrenceOf("[", false, false).upToFirstOccurrenceOf("]", false, false).trim().getIntValue();
+		check(tempo->getCurrentValueAsText() == "120.0 BPM" && shown >= 120 && shown <= 122,
+		      "TEMPO at its default reads " + tempo->getCurrentValueAsText() + ", the LCD " + juce::String(shown));
+	}
+	tapKey(*p, tr707::kStart);
+	run(*p, 0.5);
+	check(p->display().running, "START runs the sequencer");
+	tapKey(*p, tr707::kStopCont);
+	check(!p->display().running, "STOP/CONT stops it");
+	// SCALE (in STEP WRITE: SHIFT + PATTERN) moves its LED up a line each press (owner's manual p.18)
+	p->setKey(tr707::kShift, true);
+	run(*p, 0.06);
+	tapKey(*p, tr707::kPattern);
+	p->setKey(tr707::kShift, false);
+	run(*p, 0.3);
+	check(lcd(*p).contains("STEP-WRITE"), "SHIFT + PATTERN: STEP WRITE: " + lcd(*p));
+	const auto d0 = p->display();
+	tapKey(*p, tr707::kScale);
+	const auto d1 = p->display();
+	check(d0.leds[tr707::kLedScale1] && !d0.leds[tr707::kLedScale2] && d1.leds[tr707::kLedScale2] && !d1.leds[tr707::kLedScale1],
+	      "SCALE: from the bottom line (4/4) one up");
+	tapKey(*p, tr707::kScale);
+	tapKey(*p, tr707::kScale);
+	tapKey(*p, tr707::kScale);
+	check(p->display().leds[tr707::kLedScale1], "and from the top back to the bottom");
+	tapKey(*p, tr707::kPattern);
+	// the cartridge
+	p->setCartridge(true);
+	run(*p, 0.2);
+	check(p->display().cartIn, "the M-64C goes in");
+	p->setCartridge(false);
+	run(*p, 0.2);
+	check(!p->display().cartIn, "and comes out");
+	// the footswitch at START/STOP: runs and stops the pattern as the keys do
+	p->setFootswitch(true);
+	run(*p, 0.1);
+	p->setFootswitch(false);
+	run(*p, 0.4);
+	const bool ran = p->display().running;
+	p->setFootswitch(true);
+	run(*p, 0.1);
+	p->setFootswitch(false);
+	run(*p, 0.4);
+	check(ran && !p->display().running, "the START/STOP footswitch starts and stops it");
+}
+
+void testOuts()
+{
+	std::printf("individual outs\n");
+	auto p = make();
+	auto l = p->getBusesLayout();
+	l.outputBuses.getReference(1) = juce::AudioChannelSet::stereo();
+	check(!p->setBusesLayout(l), "a stereo BD out is refused (Lemus AB and lemus-render ask for stereo: the mix stays whole)");
+	l = p->getBusesLayout();
+	l.outputBuses.getReference(1) = juce::AudioChannelSet::mono();
+	check(p->setBusesLayout(l), "a mono BD out is taken");
+	// every bus on, as an AU host has them (JUCE's AU wrapper switches them all on): the mix whole
+	for (int b = 1; b < l.outputBuses.size(); ++b)
+		l.outputBuses.getReference(b) = juce::AudioChannelSet::mono();
+	check(p->setBusesLayout(l) && p->outputOn(tr707::kChBass) && p->outputOn(tr707::kChRide), "every individual out on, as an AU host has them");
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.2);
+	std::vector<float> bd;
+	auto mix = run(*p, 0.5, {{100, note(36)}}, tr707::kChBass, &bd);
+	const float whole = peak(mix);
+	check(whole > 0.01f && peak(bd) == 0.0f, "with no cable in, the kick is in the mix and its output silent (every bus on)");
+	// a cable in BD's jack: out of the mix, on its output
+	p->setCable(tr707::kChBass, true);
+	bd.clear();
+	mix = run(*p, 1.0, {{100, note(36)}, {int(0.5 * kRate), note(38)}}, tr707::kChBass, &bd);
+	check(peak(bd, 0, size_t(0.5 * kRate)) > 0.01f, "a cable in BD: the kick comes out of BD");
+	check(peak(mix, 0, size_t(0.45 * kRate)) < peak(bd, 0, size_t(0.5 * kRate)) * 0.05f, "and out of the mix");
+	check(peak(mix, size_t(0.5 * kRate)) > 0.002f && peak(bd, size_t(0.55 * kRate)) < 0.001f, "the snare stays in the mix");
+	// the cable saved with the session
+	juce::MemoryBlock state;
+	p->getStateInformation(state);
+	auto q = make();
+	check(!q->cable(tr707::kChBass), "a new instance has no cables in");
+	q->setStateInformation(state.getData(), int(state.getSize()));
+	check(q->cable(tr707::kChBass) && !q->cable(tr707::kChSnare), "a session keeps its cables");
+	// a cable into an output the host has off: nowhere
+	q->prepareToPlay(kRate, kBlock);
+	run(*q, 0.2);
+	check(!q->outputOn(tr707::kChBass) && peak(run(*q, 0.5, {{100, note(36)}})) < whole * 0.05f, "a cable into an output the host has off goes nowhere");
+	q->setCable(tr707::kChBass, false);
+	check(peak(run(*q, 0.5, {{100, note(36)}})) > whole * 0.5f, "pulled out, the kick is back in the mix");
+	check(std::isinf(p->getTailLengthSeconds()), "the tail is endless (its sequencer plays with no notes coming in)");
+}
+
+void testSleep()
+{
+	std::printf("sleep\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 3.0);
+	check(p->asleep(), "asleep after a quiet start");
+	check(peak(run(*p, 0.5)) == 0.0f, "asleep, the output is exact zeros");
+	const auto a = run(*p, 1.0, {{100, note(38)}});
+	check(peak(a) > 0.002f, "a note wakes it");
+	run(*p, 4.0);
+	check(p->asleep(), "asleep again after the snare");
+}
+
+void testPower()
+{
+	std::printf("POWER\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.3);
+	p->setPowered(false);
+	const auto off = run(*p, 0.5, {{0, note(38)}});
+	check(peak(off) == 0.0f && !p->display().lcdOn, "off: silent, the LCD dark");
+	p->setPowered(true);
+	run(*p, 1.5);
+	check(lcd(*p).contains("PLAY"), "on: the firmware starts again: " + lcd(*p));
+	// test mode: CLEAR and INSTRUMENT held through a power-on (service notes p.7); ENTER to TEST 3, where
+	// ACCENT's reading shows in the TEMPO window, 1 at MIN and 16 at MAX with the trims as left
+	p->setKey(tr707::kPatternClear, true);
+	p->setKey(tr707::kInstSelect, true);
+	p->setPowered(false);
+	run(*p, 0.2);
+	p->setPowered(true);
+	run(*p, 1.0);
+	p->setKey(tr707::kPatternClear, false);
+	p->setKey(tr707::kInstSelect, false);
+	run(*p, 0.5);
+	tapKey(*p, tr707::kEnter);
+	tapKey(*p, tr707::kEnter);
+	auto *accent = p->params().getParameter(TR707Processor::kAccentId);
+	accent->setValueNotifyingHost(0.0f);
+	run(*p, 0.5);
+	const auto lo = lcd(*p);
+	accent->setValueNotifyingHost(1.0f);
+	run(*p, 0.5);
+	const auto hi = lcd(*p);
+	// TM-2 and TM-3 as the procedure leaves them put MIN and MAX on the 1/2 and 15/16 edges
+	check((lo.startsWith("[  1]") || lo.startsWith("[  2]")) && (hi.startsWith("[ 15]") || hi.startsWith("[ 16]")),
+	      "test mode, TEST 3: ACCENT reads on the 1/2 edge at MIN and the 15/16 edge at MAX: " + lo.substring(0, 5) + " / " + hi.substring(0, 5));
+}
+
+void testTrims()
+{
+	std::printf("trimmers and resonator\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.3);
+	// the TEMPO window as the procedure reads it: the knob set, then PATTERN (tools/service/check.py)
+	auto *tempo = p->params().getParameter(TR707Processor::kTempoId);
+	auto reading = [&](float knob) {
+		tempo->setValueNotifyingHost(knob);
+		run(*p, 2.5);
+		tapKey(*p, tr707::kPattern, 0.1, 0.5);
+		const auto s = lcd(*p);
+		tapKey(*p, tr707::kTrack);
+		return s;
+	};
+	const auto fast = reading(1.0f), slow = reading(0.0f);
+	const int f = fast.substring(1, 4).trim().getIntValue(), sl = slow.substring(1, 4).trim().getIntValue();
+	check(f == 250 && sl == 38, "TM-1 as the procedure leaves it: TEMPO reads 250 at FAST, 38 at SLOW: " + fast + " / " + slow);
+	auto *tm1 = p->params().getParameter(TR707Processor::kTm1Id);
+	tm1->setValueNotifyingHost(0.6f);
+	const auto moved = reading(1.0f);
+	check(moved != fast, "TM-1 moves the tempo clock: " + moved);
+	tm1->setValueNotifyingHost(tm1->getDefaultValue());
+	// MIDI notes play in TRACK PLAY only (owner's manual p.43)
+	check(lcd(*p).contains("TRACK-PLAY"), "back in TRACK PLAY: " + lcd(*p));
+	auto *res = p->params().getParameter(TR707Processor::kResonatorId);
+	const auto before = run(*p, 0.5, {{100, note(38)}});
+	res->setValueNotifyingHost(1.0f);
+	const auto out = run(*p, 0.5, {{100, note(38)}});
+	check(peak(before) > 0.002f && peak(out) > 0.002f && res->getCurrentValueAsText() == "1608.00 kHz",
+	      "X2 at +0.5 %: " + res->getCurrentValueAsText() + ", the machine prepared again and still sounding");
+	res->setValueNotifyingHost(res->getDefaultValue());
+	check(res->getCurrentValueAsText() == "1600.00 kHz", "X2 printed: " + res->getCurrentValueAsText());
+	tapKey(*p, tr707::kPattern);
+	check(peak(run(*p, 0.5, {{100, note(38)}})) == 0.0f, "in PATTERN PLAY the firmware takes no MIDI notes, as the unit (manual p.43)");
+}
+
+// The firmware's note map as it leaves the factory state, voice by voice (each individual out plugged):
+// what the help lists
+void testNoteMap()
+{
+	std::printf("note map\n");
+	auto p = make();
+	auto l = p->getBusesLayout();
+	for (int b = 1; b < l.outputBuses.size(); ++b)
+		l.outputBuses.getReference(b) = juce::AudioChannelSet::mono();
+	p->setBusesLayout(l);
+	for (int c = 0; c < tr707::kChannelCount; ++c)
+		p->setCable(c, true);
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.3);
+	static const char *names[tr707::kChannelCount] = {"BD", "SD", "LT", "MT", "HT", "RIM/COW", "HCP/TAMB", "HH", "CRASH", "RIDE"};
+	juce::String found;
+	for (int ch : {10, 1})
+		for (int n = 30; n <= 72; ++n) {
+			if (ch == 1 && n != 38)
+				continue; // a new instance: OMNI ON, any channel
+			juce::AudioBuffer<float> buf(p->getTotalNumOutputChannels(), kBlock);
+			float best = 0;
+			int at = -1;
+			for (int blk = 0; blk < 40; ++blk) {
+				buf.clear();
+				juce::MidiBuffer mb;
+				if (blk == 0)
+					mb.addEvent(juce::MidiMessage::noteOn(ch, n, juce::uint8(127)), 10);
+				p->processBlock(buf, mb);
+				for (int c = 0; c < tr707::kChannelCount; ++c) {
+					const float pk = buf.getMagnitude(p->getChannelIndexInProcessBlockBuffer(false, 1 + c, 0), 0, kBlock);
+					if (pk > best)
+						best = pk, at = c;
+				}
+			}
+			run(*p, 0.6);
+			if (best > 0.002f)
+				found += juce::String(ch) + ":" + juce::String(n) + " " + names[at] + "  ";
+		}
+	const juce::String expected = "10:35 BD  10:36 BD  10:37 RIM/COW  10:38 SD  10:39 HCP/TAMB  10:40 SD  10:41 LT  10:42 HH  10:43 LT  10:44 HH  "
+	                              "10:45 MT  10:46 HH  10:47 MT  10:48 HT  10:49 CRASH  10:50 HT  10:51 RIDE  10:54 HCP/TAMB  10:56 RIM/COW  1:38 SD  ";
+	if (found != expected)
+		std::printf("    %s\n", found.toRawUTF8());
+	check(found == expected, "in TRACK PLAY, on any channel: 35, 36 BD; 38, 40 SD; 41, 43 LT; 45, 47 MT; 48, 50 HT; 37, 56 RIM/COW; 39, 54 HCP/TAMB; "
+	                         "42, 44, 46 HH; 49 crash; 51 ride (the help's list)");
+	// OMNI off with the unit's own keys (SHIFT + MIDI CH + ENTER): its channel, 10, alone
+	auto omni = [&] {
+		p->setKey(tr707::kShift, true);
+		p->setKey(tr707::kShuffle, true);
+		run(*p, 0.3);
+		const auto shown = lcd(*p);
+		tapKey(*p, tr707::kEnter, 0.1, 0.3);
+		p->setKey(tr707::kShuffle, false);
+		p->setKey(tr707::kShift, false);
+		run(*p, 0.6);
+		return shown;
+	};
+	const auto shown = omni();
+	std::vector<float> ch1, ch10;
+	run(*p, 0.5, {{100, juce::MidiMessage::noteOn(1, 36, juce::uint8(127))}}, tr707::kChBass, &ch1);
+	run(*p, 0.5, {{100, note(36)}}, tr707::kChBass, &ch10);
+	check(peak(ch1) < 0.001f && peak(ch10) > 0.01f, "OMNI off (SHIFT + MIDI CH + ENTER): channel 10 alone, the firmware's own start; SHIFT + MIDI CH showed " + shown);
+	omni();
+	ch1.clear();
+	run(*p, 0.5, {{100, juce::MidiMessage::noteOn(1, 36, juce::uint8(127))}}, tr707::kChBass, &ch1);
+	check(peak(ch1) > 0.01f, "and on again: channel 1 plays");
+}
+
+void testReadouts()
+{
+	std::printf("readouts\n");
+	auto p = make();
+	bool all = true;
+	for (auto *param : p->getParameters()) {
+		auto *r = dynamic_cast<juce::RangedAudioParameter *>(param);
+		if (r == nullptr || dynamic_cast<juce::AudioParameterBool *>(param) != nullptr)
+			continue;
+		for (const float v : {0.0f, 0.137f, 0.5f, 0.731f, 1.0f}) {
+			const auto text = r->getText(v, 64);
+			const float back = r->getValueForText(text);
+			if (std::abs(back - v) > 0.006f) {
+				std::printf("    %s: %.3f -> \"%s\" -> %.3f\n", r->getName(64).toRawUTF8(), double(v), text.toRawUTF8(), double(back));
+				all = false;
+			}
+		}
+	}
+	check(all, "every readout types back to where it was");
+}
+
+void testState()
+{
+	std::printf("state\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.3);
+	tapKey(*p, tr707::kPattern);
+	p->setCartridge(true);
+	run(*p, 0.2);
+	const auto before = lcd(*p);
+	p->params().getParameter(TR707Processor::kVolumeId)->setValueNotifyingHost(0.37f);
+	juce::MemoryBlock state;
+	p->getStateInformation(state);
+	auto q = make();
+	q->setStateInformation(state.getData(), int(state.getSize()));
+	q->prepareToPlay(kRate, kBlock);
+	run(*q, 0.1);
+	check(lcd(*q) == before, "a session brings the unit back as it was: " + lcd(*q));
+	check(q->display().cartIn, "the cartridge still in");
+	check(std::abs(q->params().getParameter(TR707Processor::kVolumeId)->getValue() - 0.37f) < 1e-6f, "and the controls");
+}
+
+void testSync()
+{
+	std::printf("SYNC\n");
+	Head head;
+	auto p = make();
+	p->setPlayHead(&head);
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.3, {}, -1, nullptr, &head);
+	check(p->display().syncSource == 0x10, "SYNC off: the unit on its own tempo");
+	p->params().getParameter(TR707Processor::kSyncId)->setValueNotifyingHost(1.0f);
+	run(*p, 2.0, {}, -1, nullptr, &head);
+	check(p->display().syncSource == 0x00 && !p->display().syncing, "SYNC on: the unit set to MIDI sync (S-M) with its keys");
+	check(p->getLatencySamples() > int(0.005 * kRate), "the step lag reported as latency: " + juce::String(p->getLatencySamples()) + " samples");
+	head.ppq = 3.0; // a beat before the next bar line
+	head.playing = true;
+	run(*p, 0.25, {}, -1, nullptr, &head);
+	const bool early = p->display().running;
+	run(*p, 1.0, {}, -1, nullptr, &head);
+	check(!early && p->display().running, "the host's Play runs it from its next bar line");
+	head.playing = false;
+	run(*p, 0.5, {}, -1, nullptr, &head);
+	check(!p->display().running, "its Stop stops it");
+	head.ppq = 8.0;
+	head.playing = true;
+	run(*p, 0.6, {}, -1, nullptr, &head);
+	check(p->display().running, "and a second Play runs it again");
+	head.playing = false;
+	run(*p, 0.3, {}, -1, nullptr, &head);
+	p->params().getParameter(TR707Processor::kSyncId)->setValueNotifyingHost(0.0f);
+	run(*p, 2.0, {}, -1, nullptr, &head);
+	check(p->display().syncSource == 0x10, "SYNC off again: back on its own tempo");
+}
+
+// Logic and GarageBand send ~420 bytes of tuning SysEx at each Play: through MIDI IN at MIDI speed it
+// would hold the first notes back ~130 ms (RULES.md). A note alone and the same note after such a dump,
+// each from a fresh instance: the same onset. (The shared check in tests/plugin.cpp plays channel 1,
+// which the 707 doesn't listen to as it leaves the factory: channel 10, OMNI off.)
+// SYNC, start after start: when the firmware triggers each step against the host's 16ths. A step
+// sounds the latency reported after its place in the song, so the trigger (before the resampler)
+// should come kSyncLatencySeconds after it. Starts from anywhere in the bar before, at any fraction
+// of a sample, at four tempos; triggers from the board's own log (its E cycle, placed in the block).
+void testSyncGrid()
+{
+	std::printf("SYNC on the grid\n");
+	constexpr int kB = 64;
+	Head head;
+	auto p = make();
+	p->setPlayHead(&head);
+	p->prepareToPlay(kRate, kB);
+	p->params().getParameter(TR707Processor::kSyncId)->setValueNotifyingHost(1.0f);
+	auto &board = p->machineForTests().board();
+	juce::AudioBuffer<float> buf(p->getTotalNumOutputChannels(), kB);
+	int64_t sample = 0;
+	std::vector<double> trig; // sample times of this run's triggers
+	uint16_t last = 0x3ff;
+	auto runFor = [&](double seconds) {
+		for (int n = int(seconds * kRate / kB); n > 0; --n) {
+			buf.clear();
+			juce::MidiBuffer mb;
+			const uint64_t c0 = board.cycle();
+			p->processBlock(buf, mb);
+			const uint64_t c1 = board.cycle();
+			for (const auto &w : board.takeIoLog())
+				if ((w.addr & 0xf000) == 0x6000) {
+					const uint16_t tr = w.addr & 0x3ff;
+					if (tr != 0x3ff && tr != last && c1 > c0)
+						trig.push_back(double(sample) + double(w.cycle - c0) / double(c1 - c0) * kB);
+					last = tr;
+				}
+			sample += kB;
+			if (head.playing)
+				head.ppq += head.bpm / 60.0 * kB / kRate;
+		}
+	};
+	runFor(2.3); // the unit set to S-M
+	board.logIo = true;
+	// each trigger against the 16ths counted from the bar line at sample `bar` (flams' second hits,
+	// 27.8 ms on, left out): the range in ms, the first one's, and how many
+	struct Range {
+		double lo = 1e9, hi = -1e9, first = 0;
+		int steps = 0;
+	};
+	auto against = [&](double bar, double bpm) {
+		Range r;
+		const double sixteenth = 15.0 / bpm * kRate;
+		double before = -1e9;
+		for (double t : trig) {
+			const bool flam = t - before > 0.026 * kRate && t - before < 0.030 * kRate;
+			before = t;
+			if (flam)
+				continue;
+			const double at = t - bar - TR707Processor::kSyncLatencySeconds * kRate;
+			const double err = (at - std::round(at / sixteenth) * sixteenth) / kRate * 1000.0;
+			if (r.steps++ == 0)
+				r.first = at / kRate * 1000.0; // against the bar line itself
+			r.lo = std::min(r.lo, err);
+			r.hi = std::max(r.hi, err);
+		}
+		return r;
+	};
+	auto play = [&](double bpm, double ppq, double beats) {
+		head.bpm = bpm;
+		head.ppq = ppq;
+		head.playing = true;
+		trig.clear();
+		board.takeIoLog();
+		runFor(beats * 60.0 / bpm);
+		head.playing = false;
+		runFor(0.4);
+	};
+	const auto ms = [](double v) { return juce::String(v, 2); };
+	juce::Random rng(707);
+	double lo = 1e9, hi = -1e9, firstLo = 1e9, firstHi = -1e9;
+	int starts = 0, steps = 0, silent = 0;
+	for (double bpm : {90.0, 120.0, 140.0, 160.0})
+		for (int k = 0; k < 12; ++k) {
+			const double lead = 0.05 + rng.nextDouble() * 3.7; // beats before the bar line (past the bar before's first 16th)
+			const double bar = double(sample) + lead * 60.0 / bpm * kRate; // the bar line's sample
+			play(bpm, 4.0 * (4 + k * 4) - lead, lead + 6.0);
+			const auto r = against(bar, bpm);
+			if (std::getenv("TR707_SYNCLAB"))
+				std::printf("    %3.0f BPM, %.3f beats before the bar: first %+.2f ms, steps %+.2f..%+.2f ms (%d)\n", bpm, lead, r.first, r.lo, r.hi, r.steps);
+			++starts;
+			if (r.steps == 0) {
+				++silent;
+				continue;
+			}
+			steps += r.steps;
+			firstLo = std::min(firstLo, r.first);
+			firstHi = std::max(firstHi, r.first);
+			lo = std::min(lo, r.lo);
+			hi = std::max(hi, r.hi);
+		}
+	check(silent == 0 && steps > starts * 4, juce::String(starts) + " starts from inside the bar before, at 90-160 BPM: every one runs (" + juce::String(steps) + " steps)");
+	check(firstLo > -2.0 && firstHi < 2.0, "each start's first step on its bar line: " + ms(firstLo) + " to " + ms(firstHi) + " ms");
+	check(lo > -2.0 && hi < 2.0, "every step on the host's 16ths: " + ms(lo) + " to " + ms(hi) + " ms");
+
+	// a start on the bar line itself: nothing seen coming
+	Range on;
+	on.lo = 1e9, on.hi = -1e9;
+	double onFirstLo = 1e9, onFirstHi = -1e9;
+	for (int k = 0; k < 12; ++k) {
+		runFor(0.0137 * k); // another phase of the firmware
+		const double bar = double(sample);
+		play(120.0, 4.0 * (60 + k * 4), 6.0);
+		const auto r = against(bar, 120.0);
+		onFirstLo = std::min(onFirstLo, r.steps > 0 ? r.first : 1e9);
+		onFirstHi = std::max(onFirstHi, r.steps > 0 ? r.first : 1e9);
+		on.lo = std::min(on.lo, r.lo);
+		on.hi = std::max(on.hi, r.hi);
+	}
+	check(onFirstLo > -2.0 && onFirstHi < 2.0 && on.lo > -2.0 && on.hi < 2.0,
+	      "12 starts on the bar line itself: the first step " + ms(onFirstLo) + " to " + ms(onFirstHi) + " ms, every step " + ms(on.lo) + " to " + ms(on.hi) + " ms");
+
+	// a start past a bar line: a host that compensates latency (Logic) runs the track ahead of its
+	// timeline, so a start from a bar comes with the first block that far past it. The bar's first
+	// step plays at once, the next steps on the grid.
+	{
+		double atLo = 1e9, atHi = -1e9, gridLo = 1e9, gridHi = -1e9;
+		int n = 0, missing = 0;
+		for (double bpm : {90.0, 120.0, 160.0})
+			for (double past : {2.0, 8.0, 16.0, 25.0, 40.0, 60.0}) {
+				runFor(0.0091 * n); // another phase of the firmware
+				const double bar = double(sample) - past / 1000.0 * kRate;
+				play(bpm, 4.0 * (300 + n * 4) + past / 1000.0 * bpm / 60.0, 6.0);
+				++n;
+				const double sixteenth = 15.0 / bpm * kRate;
+				// the first step against the start itself, the later ones against the 16ths
+				double first = 1e9, firstAt = 0, before = -1e9, lo = 1e9, hi = -1e9;
+				int later = 0;
+				for (double tt : trig) {
+					const bool flam = tt - before > 0.026 * kRate && tt - before < 0.030 * kRate;
+					before = tt;
+					if (flam)
+						continue;
+					const double at = tt - bar - TR707Processor::kSyncLatencySeconds * kRate;
+					if (first > 1e8) {
+						first = (at / kRate) * 1000.0 - past;
+						firstAt = tt;
+						continue;
+					}
+					if (tt - firstAt < 0.010 * kRate)
+						continue; // (the first step's other instruments)
+					const double err = (at - std::round(at / sixteenth) * sixteenth) / kRate * 1000.0;
+					lo = std::min(lo, err);
+					hi = std::max(hi, err);
+					++later;
+				}
+				if (std::getenv("TR707_SYNCLAB"))
+					std::printf("    %3.0f BPM, %4.1f ms past the bar: first step %+.2f ms after the start, later %+.2f..%+.2f ms (%d)\n", bpm, past, first, lo, hi, later);
+				if (first > 1e8 || later < 4) {
+					++missing;
+					continue;
+				}
+				atLo = std::min(atLo, first);
+				atHi = std::max(atHi, first);
+				gridLo = std::min(gridLo, lo);
+				gridHi = std::max(gridHi, hi);
+			}
+		check(missing == 0 && atLo > -2.0 && atHi < 4.0 && gridLo > -2.0 && gridHi < 2.0,
+		      juce::String(n) + " starts 2 to 60 ms past a bar line: the first step " + ms(atLo) + " to " + ms(atHi) + " ms after the start, the later steps " + ms(gridLo) +
+		          " to " + ms(gridHi) + " ms from the 16ths" + (missing > 0 ? " (" + juce::String(missing) + " didn't play the bar)" : juce::String()));
+	}
+
+	// a loop of two bars, four times round (the host wraps between blocks): every pass the same,
+	// its first step on the loop's start
+	{
+		const double bpm = 120.0, loopBeats = 8.0;
+		const int perPass = int(std::lround(loopBeats * 60.0 / bpm * kRate / kB)); // blocks a pass
+		head.looping = true;
+		head.loopStart = 200.0;
+		head.loopEnd = head.loopStart + loopBeats;
+		head.bpm = bpm;
+		head.ppq = head.loopStart;
+		head.playing = true;
+		trig.clear();
+		board.takeIoLog();
+		const double bar = double(sample);
+		std::vector<int> counts;
+		double passLo = 1e9, passHi = -1e9;
+		for (int pass = 0; pass < 4; ++pass) {
+			const size_t from = trig.size();
+			head.ppq = head.loopStart;
+			const double passStart = double(sample);
+			for (int blk = 0; blk < perPass; ++blk)
+				runFor(double(kB) / kRate + 1e-9);
+			// this pass's triggers (a step's trigger comes the sync latency after its place)
+			int n = 0;
+			double first = 1e9;
+			for (size_t i = from; i < trig.size(); ++i) {
+				const double at = trig[i] - passStart - TR707Processor::kSyncLatencySeconds * kRate;
+				if (at < -0.5 * kRate * 15.0 / bpm)
+					continue;
+				first = std::min(first, at / kRate * 1000.0);
+				++n;
+			}
+			counts.push_back(n);
+			passLo = std::min(passLo, first);
+			passHi = std::max(passHi, first);
+		}
+		head.playing = false;
+		head.looping = false;
+		runFor(0.4);
+		const auto r = against(bar, bpm);
+		const bool same = std::all_of(counts.begin(), counts.end(), [&](int c) { return std::abs(c - counts[1]) <= 1; });
+		check(same && r.lo > -2.0 && r.hi < 2.0 && passLo > -2.0 && passHi < 2.0,
+		      "a two-bar loop, four passes: each pass's first step " + ms(passLo) + " to " + ms(passHi) + " ms from the loop's start, every step " + ms(r.lo) + " to " +
+		          ms(r.hi) + " ms (" + juce::String(counts[0]) + ", " + juce::String(counts[1]) + ", " + juce::String(counts[2]) + ", " + juce::String(counts[3]) + " triggers)");
+	}
+	board.logIo = false;
+}
+
+void testSysExAtPlay()
+{
+	std::printf("a host's SysEx at Play\n");
+	auto onset = [](bool sysex) {
+		auto p = make();
+		p->prepareToPlay(kRate, kBlock);
+		run(*p, 0.3);
+		std::vector<std::pair<int, juce::MidiMessage>> ev;
+		if (sysex) {
+			std::vector<uint8_t> dump(418, 0x10);
+			dump[0] = 0x7f, dump[1] = 0x7f, dump[2] = 0x08;
+			ev.push_back({100, juce::MidiMessage::createSysExMessage(dump.data(), int(dump.size()))});
+		}
+		ev.push_back({100, note(38)});
+		const auto out = run(*p, 0.5, ev);
+		const float top = peak(out);
+		for (size_t i = 0; i < out.size(); ++i)
+			if (std::fabs(out[i]) > 0.1f * top)
+				return int(i) - 100;
+		return -1;
+	};
+	const int plain = onset(false), after = onset(true);
+	check(plain >= 0 && after >= 0 && std::abs(after - plain) < int(0.005 * kRate),
+	      "a 420-byte tuning SysEx just before a note doesn't delay it (" + juce::String(plain * 1000.0 / kRate, 1) + " ms, after the SysEx " +
+	          juce::String(after * 1000.0 / kRate, 1) + " ms)");
+}
+
+// The open panel draws only what changes: at rest, nothing or next to nothing; a pattern running,
+// its LEDs and the LCD. The areas its repaints cover a second, as shares of the whole editor.
+struct RepaintSpy final : juce::CachedComponentImage {
+	juce::Rectangle<int> whole;
+	int64_t area = 0;
+	int count = 0;
+	std::vector<juce::Rectangle<int>> rects; // since the last frame
+	void paint(juce::Graphics &) override {}
+	bool invalidateAll() override { return invalidate(whole); }
+	bool invalidate(const juce::Rectangle<int> &r) override
+	{
+		if (std::getenv("TR707_REPAINTS"))
+			std::printf("      repaint %s\n", r.toString().toRawUTF8());
+		const auto in = r.getIntersection(whole);
+		area += int64_t(in.getWidth()) * in.getHeight();
+		++count;
+		rects.push_back(in);
+		return false;
+	}
+	void releaseResources() override {}
+};
+
+void testIdlePanel()
+{
+	std::printf("The open panel's repaints\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 4.0); // past the boot
+	std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
+	juce::Component frame;
+	frame.setBounds(ed->getLocalBounds());
+	auto *spy = new RepaintSpy;
+	spy->whole = frame.getLocalBounds();
+	frame.setCachedComponentImage(spy);
+	frame.addAndMakeVisible(*ed);
+	frame.setVisible(true);
+	auto &v = static_cast<TR707Editor *>(ed.get())->viewForTests();
+	auto live = [&](double seconds) { // the view's 30 Hz ticks, the audio running between them
+		for (int i = 0; i < juce::roundToInt(seconds * 30.0); ++i) {
+			run(*p, 1.0 / 30.0);
+			v.timerCallbackForTests();
+		}
+	};
+	auto measure = [&](const juce::String &what, double limit) {
+		live(0.5);
+		spy->area = 0;
+		spy->count = 0;
+		live(1.0);
+		const double s = 1.0;
+		const double share = double(spy->area) / double(int64_t(spy->whole.getWidth()) * spy->whole.getHeight()) / s;
+		check(share < limit, what + ": " + juce::String(spy->count / s, 1) + " repaints a second, " + juce::String(100.0 * share, 0) + " % of the editor a second (under " +
+		                         juce::String(100.0 * limit, 0) + " %)");
+	};
+	measure("at rest", 0.05);
+	tapKey(*p, tr707::kStart, 0.1, 0.0);
+	measure("a pattern playing", 1.0);
+
+	// a screen that redraws only the areas repainted stays the same as the view drawn whole: two
+	// seconds of a pattern playing, its stop, two seconds at rest
+	auto whole = [&] {
+		juce::Image im(juce::Image::RGB, v.getWidth(), v.getHeight(), true);
+		juce::Graphics g(im);
+		v.paintEntireComponent(g, false);
+		return im;
+	};
+	auto screen = whole();
+	int frames = 0;
+	auto present = [&] {
+		juce::Graphics g(screen);
+		for (const auto &r : spy->rects) {
+			const juce::Graphics::ScopedSaveState s(g);
+			g.reduceClipRegion(r - v.getPosition());
+			v.paintEntireComponent(g, false);
+		}
+		spy->rects.clear();
+		++frames;
+	};
+	spy->rects.clear();
+	for (int i = 0; i < 60; ++i) {
+		run(*p, 1.0 / 30.0);
+		v.timerCallbackForTests();
+		present();
+	}
+	p->setKey(tr707::kStopCont, true);
+	for (int i = 0; i < 64; ++i) {
+		run(*p, 1.0 / 30.0);
+		if (i == 3)
+			p->setKey(tr707::kStopCont, false);
+		v.timerCallbackForTests();
+		present();
+	}
+	const auto full = whole();
+	int differ = 0;
+	for (int y = 0; y < full.getHeight(); ++y)
+		for (int x = 0; x < full.getWidth(); ++x)
+			differ += full.getPixelAt(x, y) != screen.getPixelAt(x, y) ? 1 : 0;
+	check(differ == 0, juce::String(frames) + " frames redrawing only what was repainted: the screen the same as the view drawn whole (" + juce::String(differ) +
+	                       " pixels differ)");
+}
+
+void testStress()
+{
+	std::printf("random settings, long run\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	std::mt19937 rng(1);
+	std::uniform_int_distribution<int> n(35, 56), vel(1, 127), key(0, tr707::kKeyCount - 1);
+	bool finite = true;
+	float pk = 0;
+	for (int s = 0; s < 30; ++s) {
+		std::vector<std::pair<int, juce::MidiMessage>> ev;
+		for (int i = 0; i < 40; ++i)
+			ev.push_back({int(i * kRate / 40), note(n(rng), vel(rng))});
+		for (auto *param : p->getParameters())
+			if (param->isAutomatable() && param != p->params().getParameter(TR707Processor::kSyncId))
+				param->setValueNotifyingHost(float(rng() % 100) / 99.0f);
+		const auto out = run(*p, 1.0, ev);
+		for (const float x : out)
+			finite = finite && std::isfinite(x);
+		pk = std::max(pk, peak(out));
+		if (s % 5 == 4)
+			tapKey(*p, key(rng));
+	}
+	check(finite, "30 s of random notes, controls and keys: the output stays finite");
+	std::printf("    peak %.1f dBFS\n", double(juce::Decibels::gainToDecibels(pk)));
+}
+
+} // namespace
+
+int main(int argc, char **argv)
+{
+	juce::ScopedJuceInitialiser_GUI gui;
+	const char *env = std::getenv("TR707_ROMS");
+	const juce::File dir(juce::String(env != nullptr ? env : TR707_ROMS) + "/tr707");
+	if (!tr707::tools::loadRoms(dir, g_roms.program, g_roms.voices1, g_roms.voices2, g_roms.crash, g_roms.ride)) {
+		std::printf("No ROMs in %s\n", dir.getFullPathName().toRawUTF8());
+		return 2;
+	}
+	const bool panelOnly = argc > 1 && std::strcmp(argv[1], "--panel") == 0 && std::getenv("TR707_PANEL_ONLY") != nullptr;
+	if (!panelOnly) {
+		testBoot();
+		testVoiceMode();
+		testPanel();
+		testOuts();
+		testSleep();
+		testPower();
+		testTrims();
+		testReadouts();
+		testNoteMap();
+		testState();
+		testSync();
+		testSyncGrid();
+		testSysExAtPlay();
+		testIdlePanel();
+		testStress();
+	}
+	if (argc > 1 && std::strcmp(argv[1], "--panel") == 0) {
+		std::printf("Panel\n");
+		auto p = make(true, std::getenv("TR707_NO_ARTWORK") != nullptr ? lemus::Artwork{} : privateArtwork());
+		p->prepareToPlay(kRate, kBlock);
+		run(*p, 0.3);
+		tapKey(*p, tr707::kPattern);
+		p->setCartridge(true);
+		tapKey(*p, tr707::kStart);
+		run(*p, 0.7);
+		std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
+		check(ed != nullptr && ed->getWidth() > 0, "the editor opens");
+		if (argc > 3 && std::strcmp(argv[2], "--snapshot") == 0 && ed != nullptr) {
+			auto &v = static_cast<TR707Editor *>(ed.get())->viewForTests();
+			v.timerCallbackForTests();
+			const juce::File out(juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]));
+			out.createDirectory();
+			auto shot = [&](const juce::String &name, float scale = 1.0f) {
+				juce::PNGImageFormat png;
+				juce::FileOutputStream os(out.getChildFile(name));
+				os.setPosition(0);
+				os.truncate();
+				png.writeImageToStream(v.createComponentSnapshot(v.getLocalBounds(), true, scale), os);
+			};
+			shot("panel.png");
+			shot("panel-2x.png", 2.0f);
+			for (int i = 4; i + 1 < argc; ++i)
+				if (juce::String(argv[i]) == "--scale") {
+					const float sc = juce::String(argv[i + 1]).getFloatValue();
+					if (sc > 0)
+						shot("panel-" + juce::String(sc, 2) + "x.png", sc);
+				}
+			constexpr float k = tr707::HardwareView::kPxPerMm;
+			v.hoverForTests({340.6f * k, 64.0f * k});
+			shot("tip-volume.png");
+			v.hoverForTests({70.2f * k, 205.0f * k});
+			shot("tip-pad.png");
+			v.hoverForTests({44.0f * k, 60.0f * k});
+			shot("tip-cartridge.png");
+			v.hoverForTests({340.4f * k, 132.0f * k});
+			shot("tip-tempo.png");
+			v.hoverForTests({65.0f, float(tr707::HardwareView::kPanelHeight) + 20.0f});
+			shot("tip-sync.png");
+			v.hoverForTests({});
+			v.showHelpForTests(true);
+			shot("keys.png");
+			v.showHelpForTests(false);
+			v.showRear(true);
+			shot("rear.png");
+			shot("rear-2x.png", 2.0f);
+			// the individual outs' cables: none (LT), one into an output the host has on (BD), one
+			// into an output it has off (SD)
+			{
+				auto l = p->getBusesLayout();
+				l.outputBuses.getReference(1 + tr707::kChBass) = juce::AudioChannelSet::mono();
+				p->setBusesLayout(l);
+			}
+			v.hoverForTests(v.jackCentreForTests("LT"));
+			shot("tip-rear-nocable.png");
+			p->setCable(tr707::kChBass, true);
+			p->setCable(tr707::kChSnare, true);
+			v.hoverForTests(v.jackCentreForTests("BD"));
+			shot("tip-rear-cable.png");
+			v.hoverForTests(v.jackCentreForTests("SD"));
+			shot("tip-rear-cable-off.png");
+			v.hoverForTests({});
+			shot("rear-cables-2x.png", 2.0f);
+			// a cable in every individual out: the tags in their two rows, none overlapping
+			for (int c = 0; c < tr707::kChannelCount; ++c)
+				p->setCable(c, true);
+			shot("rear-allcables.png");
+			for (int c = 0; c < tr707::kChannelCount; ++c)
+				p->setCable(c, false);
+			v.showServiceForTests(true);
+			v.timerCallbackForTests();
+			shot("service.png");
+			shot("service-2x.png", 2.0f);
+			// zoomed in on TM-1, then the mouse on it
+			v.zoomBoardForTests(4.0f, v.boardTrimCentreForTests(0));
+			shot("service-zoom-2x.png", 2.0f);
+			v.hoverForTests(v.boardTrimCentreForTests(0));
+			shot("tip-service-tm1.png");
+			v.hoverForTests({});
+			v.zoomBoardForTests(1.0f, {});
+			v.showServiceForTests(false);
+			p->setCartridge(false);
+			p->setPowered(false);
+			run(*p, 0.2);
+			v.timerCallbackForTests();
+			shot("panel-off.png");
+			std::printf("  snapshots in %s\n", out.getFullPathName().toRawUTF8());
+		}
+	}
+	std::printf("\n%s\n", g_failures == 0 ? "All checks passed." : "Some checks FAILED.");
+	return g_failures == 0 ? 0 : 1;
+}

@@ -4,8 +4,27 @@
 #include "korgm1/core/preload.h"
 #include "korgm1/core/romset.h"
 
+#include <mutex>
+
 namespace {
 constexpr int kRamSize = 0x10000;
+
+// Korg's dump as a unit's battery RAM: the OS takes it in once (about 0.2 s), then every instance in
+// the process has it.
+std::vector<uint8_t> factoryRam(const std::vector<uint8_t> &os, const juce::MemoryBlock &dump)
+{
+	static std::mutex lock;
+	static std::vector<uint8_t> keptOs, keptRam;
+	static juce::MemoryBlock keptDump;
+	const std::lock_guard<std::mutex> l(lock);
+	if (keptOs != os || keptDump != dump)
+	{
+		keptRam = korgm1::factoryRam(os, static_cast<const uint8_t *>(dump.getData()), dump.getSize());
+		keptOs = os;
+		keptDump = dump;
+	}
+	return keptRam;
+}
 }
 
 juce::AudioProcessorValueTreeState::ParameterLayout KorgM1Processor::layout()
@@ -58,7 +77,7 @@ KorgM1Processor::KorgM1Processor(const juce::MemoryBlock *osLow, const juce::Mem
 	const auto *f = static_cast<const uint8_t *>(lcdFont->getData());
 	m_lcdFont.assign(f, f + 4096);
 	if (preload != nullptr)
-		m_programs = korgm1::preloadPrograms(static_cast<const uint8_t *>(preload->getData()), preload->getSize());
+		m_factory = factoryRam(m_os, *preload);
 	m_machine = newMachine(nullptr);
 }
 
@@ -68,6 +87,8 @@ std::unique_ptr<korgm1::Machine> KorgM1Processor::newMachine(const std::vector<u
 	const bool kept = ram != nullptr && ram->size() == size_t(kRamSize);
 	if (kept)
 		std::copy(ram->begin(), ram->end(), m->board().ram().begin());
+	else if (!m_factory.empty())
+		std::copy(m_factory.begin(), m_factory.end(), m->board().ram().begin());
 	if (live && kept)
 	{
 		m->board().powerOn();   // the OS's start-up runs as the audio thread calls process()
@@ -75,13 +96,6 @@ std::unique_ptr<korgm1::Machine> KorgM1Processor::newMachine(const std::vector<u
 		return m;
 	}
 	m->boot();
-	if (ram == nullptr && !m_programs.empty())
-	{
-		// a new unit: Korg's factory programs, then program 00 selected
-		m->loadPrograms(m_programs);
-		m->midiIn(0xc0);
-		m->midiIn(0x00);
-	}
 	m->prepare(m_rate);
 	return m;
 }
