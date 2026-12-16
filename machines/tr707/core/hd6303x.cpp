@@ -34,6 +34,7 @@
 #include <climits>
 #include <cmath>
 #include <cstring>
+#include <iterator>
 
 namespace tr707::hd6303x {
 

@@ -132,8 +132,9 @@ Entry: **the bug.** What to do, and the plugins it hit. Check: how to find it in
   `<cstddef>`, `<cstdint>`, `<string>` and `<algorithm>` that Linux's don't, so `size_t` and friends
   break only there (ko-mono-20's vco.h, em-drums-d's analog.h, GitHub #9 and #10; ro-drums-707's
   hd61602.h, caught by the pre-tag Linux build, 2026-12-16).
-  Check: the Linux build in Docker before the tag (clang there caught the 707's; gcc catches more),
-  and each file includes the headers for what it uses.
+  Check: before the tag, the Linux build in Docker with libstdc++ 13 installed, as GitHub's
+  ubuntu-22.04 runner has it (`build/linux/rel-707b-build.sh`): gcc 11's headers, the image's own,
+  let the 707's `std::begin` without `<iterator>` through, and the public tag run then failed.
 - **A Mac VST3 that Live doesn't list.** A bundle is signed last: a file that goes in after the
   signature (the licence, the notices, JUCE's moduleinfo.json) breaks it, and Ableton Live skips a
   VST3 whose signature is broken ("a sealed resource is missing or invalid" in its PluginScanner.txt)

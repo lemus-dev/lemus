@@ -14,7 +14,7 @@ const MachineInfo &tr707()
 		{{"os_rom_firmware.ic13", 16384, "f5d57a79abf49131bd9832ae4e2dbced914ea523", "3517ea00", true,
 		  "voices only, played from MIDI, no sequencer", "Program ROM", "Voice mode",
 		  "The HD6303's program, in a 16 KB EPROM (IC13). Roland's copyrighted work, not included: Lemus uses your own dump.",
-		  {"Sound: the same as with the ROM", "MIDI: notes on channel 10; velocity sets the accent", "Controls: every slider and VOLUME, with automation"},
+		  {"Sound: the same as with the ROM", "MIDI: notes on any channel; velocity sets the accent", "Controls: every slider and VOLUME, with automation"},
 		  {"Sequencer: none (patterns, tracks, the LCD)", "Panel keys: no response", "Sync: none (host transport, MIDI clock)", "MIDI out: none"}},
 		 {"hn61256p_c71_15179694.ic34", 32768, "fd2bfe67d4d03d2b2134aa7feebe9167c44b1f8d", "a196489b", false, {}, "Voice ROM (IC34)"},
 		 {"hn61256p_c72_15179695.ic35", 32768, "5cc866f345906d817147ae2a61bc36d7be926511", "b05302e5", false, {}, "Voice ROM (IC35)"},
