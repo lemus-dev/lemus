@@ -473,40 +473,44 @@ void HardwareView::drawLcd(juce::Graphics &g)
 	if (!on)
 		return;
 	// 16 x 2 cells of 5 x 8 dots: codes 0-15 the firmware's own characters (CGRAM), the rest the
-	// HD44780's character ROM; the cursor an underline (row 8) or the whole cell blinking. The dots
-	// are whole screen pixels, so that none comes out wider or greyer than the rest at a fractional
-	// scale (125 %, 150 %, a resized window): drawn into an image at the screen's resolution and put
-	// down 1:1. Where same-sized dots fit with a pixel left between the characters (and between the
-	// rows), every dot is that size, centred in its cell, with a pixel between dots once they are 3
-	// apart both ways; otherwise the dots touch, each edge on the nearest pixel (a gap of under a
-	// pixel would break the strokes). As machines/qv draws its LCD.
+	// HD44780's character ROM; the cursor an underline (row 8) or the whole cell blinking. Drawn into
+	// an image at the screen's resolution and put down 1:1, centred on the glass with its corner on a
+	// whole screen pixel (common_gotchas.md, "Blurred LCD dots", "Uneven LCD dots"), as machines/r100
+	// draws its LCD. From 2 pixels a dot, where whole ones keep a character's width within a pixel
+	// (3 x 4 at 2x), every dot is the same whole number of pixels and every character the same whole
+	// number of pixels from the next, with a pixel between dots once they are 4 apart. Otherwise (1.6 x
+	// 1.8 on a 1x screen, 2.0 x 2.3 at 1.25x, 2.3 x 2.7 at 1.5x) each dot fills its cell by area, in the
+	// ink its dot and gap average to, from each character's corner on a whole pixel: rounded on its
+	// own, a dot came out one pixel here and two there.
 	const float pitch = num(l["pitch"], 3.55f), cw = num(l["char"][0], 2.95f), ch = num(l["char"][1], 5.55f), rowPitch = num(l["row_pitch"], 5.95f);
-	const juce::Rectangle<float> text(glass.getCentreX() - (16 * pitch - (pitch - cw)) / 2, glass.getCentreY() - (rowPitch + ch) / 2,
-	                                  16 * pitch - (pitch - cw), rowPitch + ch);
-	const auto unlit = lit.interpolatedWith(ink, 0.07f);
+	constexpr int kCols = 16;
+	constexpr float kGap = 0.05f; // mm between dots: a standard module's characters are 5 x 0.60 and 8 x 0.70 less one gap
 	const auto &font = m_proc.lcdFont();
 	const bool blinkPhase = (m_blink / 8) % 2 == 0; // the HD44780 blinks at about 1.9 Hz
 	const float s = g.getInternalContext().getPhysicalPixelScaleFactor();
-	const float k = kPx * s; // screen pixels a millimetre
-	const float dx = cw / 5.0f, dy = ch / 8.0f;
-	const int px = juce::jmax(1, juce::roundToInt(dx * k)), py = juce::jmax(1, juce::roundToInt(dy * k));
-	const bool even = px >= 2 && py >= 2 && float(5 * px) <= pitch * k - 1 && float(8 * py) <= rowPitch * k - 1;
-	const int gap = juce::jmin(px, py) >= 3 ? 1 : 0;
+	const float k = kPx * s;                                        // screen pixels a millimetre
+	const float fx = (cw + kGap) / 5 * k, fy = (ch + kGap) / 8 * k; // screen pixels a dot, its gap included
+	const bool area = juce::jmin(fx, fy) < 2 || std::abs(5 * (fx - std::round(fx))) > 1;
+	int px = juce::jmax(1, juce::roundToInt(fx));
+	const int py = juce::jmax(1, juce::roundToInt(fy));
+	const auto advance = [&](int dot) { return juce::jmax(juce::roundToInt(pitch * k), 5 * dot + 1); };
+	while (px > 1 && float((kCols - 1) * advance(px) + 5 * px) > glass.getWidth() * k)
+		--px;
+	const int ax = advance(px), ay = juce::jmax(juce::roundToInt(rowPitch * k), 8 * py + 1);
+	const int gap = juce::jmin(px, py) >= 4 ? 1 : 0; // at 3 it would take over half a dot's area: pale text
+	const int w = area ? int(std::ceil(pitch * (kCols - 1) * k + 5 * fx)) : (kCols - 1) * ax + 5 * px;
+	const int h = area ? int(std::ceil(rowPitch * k + 8 * fy)) : ay + 8 * py;
 	// a clear margin round the image: the renderer softens an image's outer pixels when its corner is
 	// off the pixel grid
 	constexpr int kMargin = 2;
-	juce::Image img(juce::Image::ARGB, int(std::ceil(text.getWidth() * k)) + 2 * kMargin + 2, int(std::ceil(text.getHeight() * k)) + 2 * kMargin + 2, true);
-	juce::RectangleList<int> dots, blanks;
+	juce::Image img(juce::Image::ARGB, w + 2 * kMargin, h + 2 * kMargin, true);
+	juce::RectangleList<float> dots, blanks;
 	for (int line = 0; line < 2; ++line)
-		for (int i = 0; i < 16; ++i) {
-			const auto cell = juce::Rectangle<float>(text.getX() + pitch * float(i), text.getY() + rowPitch * float(line), cw, ch);
+		for (int i = 0; i < kCols; ++i) {
 			const uint8_t c = m_display.text[line][i];
 			const uint8_t *rows = c < 0x10 ? m_display.cgram + (c & 7) * 8 : font.size() == 4096 ? font.data() + c * 16 : nullptr;
-			const bool cursorHere = m_display.cursor == line * 16 + i;
-			const int cx = kMargin + juce::roundToInt((cell.getX() - text.getX()) * k + (cell.getWidth() * k - float(5 * px)) / 2);
-			const int cy = kMargin + juce::roundToInt((cell.getY() - text.getY()) * k + (cell.getHeight() * k - float(8 * py)) / 2);
-			// touching dots: rounded from the character's own corner, so a letter is the same in every cell
-			const int ox = kMargin + juce::roundToInt((cell.getX() - text.getX()) * k), oy = kMargin + juce::roundToInt((cell.getY() - text.getY()) * k);
+			const bool cursorHere = m_display.cursor == line * kCols + i;
+			const int ox = kMargin + (area ? juce::roundToInt(pitch * float(i) * k) : i * ax), oy = kMargin + (area ? juce::roundToInt(rowPitch * float(line) * k) : line * ay);
 			for (int y = 0; y < 8; ++y)
 				for (int x = 0; x < 5; ++x) {
 					bool dot = rows != nullptr && ((rows[y] >> (4 - x)) & 1);
@@ -514,28 +518,26 @@ void HardwareView::drawLcd(juce::Graphics &g)
 						dot = true;
 					if (cursorHere && m_display.blink && blinkPhase)
 						dot = true;
-					juce::Rectangle<int> r;
-					if (even) {
-						r = {cx + x * px, cy + y * py, px - gap, py - gap};
-					} else {
-						const int x0 = ox + juce::roundToInt(dx * float(x) * k), y0 = oy + juce::roundToInt(dy * float(y) * k);
-						r = juce::Rectangle<int>::leftTopRightBottom(x0, y0, juce::jmax(x0 + 1, ox + juce::roundToInt(dx * float(x + 1) * k)),
-						                                             juce::jmax(y0 + 1, oy + juce::roundToInt(dy * float(y + 1) * k)));
-					}
-					(dot ? dots : blanks).addWithoutMerging(r);
+					(dot ? dots : blanks)
+					    .addWithoutMerging(area ? juce::Rectangle<float>(float(ox) + fx * float(x), float(oy) + fy * float(y), fx, fy)
+					                            : juce::Rectangle<int>(ox + x * px, oy + y * py, px - gap, py - gap).toFloat());
 				}
 		}
 	{
+		// a dot is 0.55 x 0.65 of a 0.60 x 0.70 cell: by area, 0.85 of the way from the glass
+		const float cover = area ? (1 - kGap * 5 / (cw + kGap)) * (1 - kGap * 8 / (ch + kGap)) : 1.0f;
 		juce::Graphics ig(img);
-		ig.setColour(unlit);
+		ig.setColour(lit.interpolatedWith(ink, 0.07f * cover));
 		ig.fillRectList(blanks);
-		ig.setColour(ink);
+		ig.setColour(lit.interpolatedWith(ink, cover));
 		ig.fillRectList(dots);
 	}
+	// centred on the glass, as the text sat before, its corner on a whole screen pixel
+	const auto mid = toView(glass).getCentre() * s;
+	const float x0 = std::round(mid.x - float(w) / 2) - kMargin, y0 = std::round(mid.y - float(h) / 2) - kMargin;
 	const juce::Graphics::ScopedSaveState state(g);
 	g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);
-	const auto o = toView(text).getTopLeft();
-	g.drawImageTransformed(img, juce::AffineTransform::translation(-float(kMargin), -float(kMargin)).scaled(1.0f / s).translated(o.x, o.y));
+	g.drawImageTransformed(img, juce::AffineTransform::translation(x0, y0).scaled(1.0f / s));
 }
 
 void HardwareView::drawKey(juce::Graphics &g, const PanelKey &k, bool down, bool hover)

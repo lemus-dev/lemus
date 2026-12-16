@@ -35,7 +35,7 @@ const thumb = {rearShot: await small(rearShot)};
 </PluginTop>
 
 <Panel src="/media/ko-digital-1/panel.png" alt="ko-digital-1: the M1's whole top panel with MASTER VOLUME, the mode keys, the LCD with VALUE and the cursor keys, the numeric keys, the joystick and the 61 keys, its brand marks' places left blank, and the bar with WHOLE UNIT, REAR and ?" width={3174} height={1148} caption={"The whole M1, keys and joystick included, on program 100, Universe."} views={[
-  { label: 'Back', src: rear.src, thumb: thumb.rearShot, alt: 'ko-digital-1 with REAR on: the M1\'s back panel with POWER, the outputs, the pedal jacks and MIDI', width: 3174, height: 1148, caption: "REAR on the plugin's bar turns the M1 round, for POWER, the LCD's CONTRAST and the jacks." },
+  { label: 'Back', src: rear.src, thumb: thumb.rearShot, alt: 'ko-digital-1 with REAR on: the M1\'s back panel with POWER, the outputs, the pedal jacks and MIDI', width: 3174, height: 1148, caption: "REAR on the plugin's bar turns the M1 round, for POWER, the LCD's CONTRAST and the jacks. Each output's tag names the output it reaches in your DAW." },
 ]} />
 
 <section id="hear" class="sheet">
@@ -54,9 +54,9 @@ const thumb = {rearShot: await small(rearShot)};
 <div class="numbers">
 <div class="measure">
 <div class="figure">
-<div class="big">0.6-2.5 dB</div>
+<div class="big">0.3-2.6 dB</div>
 <div class="what">single notes against a real M1, on five of seven factory programs</div>
-<div class="dim small">The energy around each note's harmonics, against free recordings of a real unit. Drop and Nimbus, which stack two voices with their own filters and vibrato, come out at 4.7 and 5.3 dB. Every one of those recordings has its effects on.</div>
+<div class="dim small">The energy around each note's harmonics, against free recordings of a real unit. Nimbus and Drop come out at 3.7 and 5.2 dB. Two hi-hats and a clap are within 0.5 dB from 300 Hz to 12 kHz. How hard the keys were played isn't known, so each is compared at the velocity that fits best. Every one of those recordings has its effects on.</div>
 </div>
 </div>
 <div class="measure">
@@ -94,7 +94,7 @@ const thumb = {rearShot: await small(rearShot)};
 <div class="step-n">04</div>
 <div class="step">
 <h3 class="h3">The DAC board and the references</h3>
-<p class="dim">The DAC board comes from its schematic: the PCM54 with its three gain ranges, which give quiet notes an 18-bit converter's steps, the sample-and-holds and the filters. Free recordings of a real M1's single notes settled the filter's rate.</p>
+<p class="dim">The DAC board comes from its schematic: the PCM54 with its three gain ranges, which give quiet notes an 18-bit converter's steps, the sample-and-holds and the filters. Free recordings of a real M1 showed that the left reaches the effects one sample after the right.</p>
 </div>
 </li>
 </ol>
@@ -103,7 +103,7 @@ const thumb = {rearShot: await small(rearShot)};
 
 <Fold id="accuracy" heading="Accuracy" summary="We know of 4 places where ours still differs from a real one." open big>
 <dl class="diffs">
-<div><dt>The VDF filter</dt><dd>It's our best guess at how the chip is built. We know what the OS writes to the two filter chips and the tables they hold, and two one-pole stages per chip, run at twice the output rate, fit the recordings. It would take dry recordings across the cutoff range to settle it.</dd></div>
+<div><dt>The VDF filter</dt><dd>We worked it out from the tables in the two chips' ROMs: one low-pass stage, run twice a sample in each chip. That it runs twice is our reading of the tables, and it fits the recordings. How fast the cutoff moves between the OS's updates is still our guess.</dd></div>
 <div><dt>Output level</dt><dd>There's no real M1 here to measure, so we set it from Korg's demo songs, which play just under the point where the converter clips. It could be a few dB off.</dd></div>
 <div><dt>Overdrive and Distortion</dt><dd>They run the effects chip's own program, but how hard the chip drives them is one number we haven't traced to the hardware yet.</dd></div>
 <div><dt>The effects' LFO</dt><dd>It runs at the OS's speed and depth, but its exact shape is ours.</dd></div>
@@ -115,7 +115,7 @@ const thumb = {rearShot: await small(rearShot)};
 </Fold>
 
 <RomArtwork machine={m} heading="ROM images">
-<p>The operating system and the sounds belong to Korg, so we can't include them. ko-digital-1 needs the two OS ROMs (<span class="mono">rev19-ic32-880319.bin</span> and <span class="mono">rev19-ic23-880219.bin</span>), the eight PCM ROMs (<span class="mono">ic36.bin</span> to <span class="mono">ic43.bin</span>), <span class="mono">ic30.bin</span> and the LCD's character ROM (<span class="mono">hd44780_a00.bin</span>). MAME's korgm1 and korgm1p1 sets work as they are. Korg's own factory reload, <span class="mono">M1preld.syx</span>, gives a new instance the factory programs. <a href="/ko-digital-1/guide#roms">The ROMs</a></p>
+<p>The operating system and the sounds belong to Korg, so we can't include them. ko-digital-1 needs the two OS ROMs (<span class="mono">rev19-ic32-880319.bin</span> and <span class="mono">rev19-ic23-880219.bin</span>), the eight PCM ROMs (<span class="mono">ic36.bin</span> to <span class="mono">ic43.bin</span>), <span class="mono">ic30.bin</span> and the LCD's character ROM (<span class="mono">hd44780_a00.bin</span>). MAME's korgm1 and korgm1p1 sets work as they are. Korg's own factory reload, <span class="mono">M1preld.syx</span>, gives a new instance the factory programs, combinations, songs and drum kits. <a href="/ko-digital-1/guide#roms">The ROMs</a></p>
 </RomArtwork>
 
 <Changes machine={m} />

@@ -55,7 +55,7 @@ set(LA2A_PLUGIN_INCLUDES ${LA2A_DIR}/plugin ${LEMUS_ROOT_DIR})
 set_source_files_properties(${LA2A_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${LA2A_PLUGIN_INCLUDES}")
 
 lemus_machine(la2a fx)
-lemus_plugin(la2a NAME "te-comp-2a" CODE T2ac VERSION 0.1.0 STAGE beta
+lemus_plugin(la2a NAME "te-comp-2a" CODE T2ac VERSION 0.1.1 STAGE beta
   DESCRIPTION "Emulation of the Teletronix LA-2A leveling amplifier (1966). Not affiliated with Universal Audio.")
 function(lemus_add_la2a target)
   target_sources(${target} PRIVATE ${LA2A_DIR}/la2a.cpp ${LA2A_PLUGIN_SOURCES})

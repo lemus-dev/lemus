@@ -136,6 +136,10 @@ otherwise; `tools/compare/hits.py` compares a render with one.
 
 ## Plan, in order
 
+**Planned, not started: changing patterns from the DAW** (decided 2026-12-12, every machine with a
+sequencer). Asked on ro-mono-303 (GitHub #12): its pattern keys as host parameters, so a DAW can
+record and play back pattern changes. One way for every machine, in the host; how is not decided.
+
 1. A/B scenes: the listen (samplivor one-shots 487-502 and 1189-1190, preset patterns A1-A4
    503-506). 500, the crash at velocity 46 and 48, heard and approved 2026-12-15.
 

@@ -43,4 +43,5 @@ export const shareImages: Record<string, ImageMetadata | string> = {
   'em-digital-p1': proteus,
   'ob-poly-1000': matrix1000,
   'em-drums-12': '/media/em-drums-12/panel.png',
+  'ro-drums-707': '/media/ro-drums-707/panel.png',
 };

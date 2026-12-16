@@ -146,6 +146,13 @@ None yet.
 
 ## Done
 
+- 2026-12-16, ux: **the LCD's dots even.** Each dot's edges were rounded to whole pixels on their
+  own, so at 1x, 1.5x and 2x the dots came out 1-2, 2-3 and 3-4 pixels wide in turn, and at 2x the
+  spaces between characters varied (common_gotchas.md, "Uneven LCD dots"). Drawn by area now at 1x
+  to 1.5x, each character from a whole pixel, in the ink a 0.55 x 0.65 mm dot in its 0.60 x 0.70 mm
+  cell averages to; in whole pixels at 2x (3 x 4 a dot, every character 18 pixels from the next),
+  as machines/r100 draws its LCD. Snapshots checked at 100, 125, 150 and 200 %. View only; plugin
+  test passes.
 - 2026-12-12, POWER boots in real time (ux): POWER on reused the load's path, which runs the boot ahead
   on a thread as fast as the emulator goes (about 2.4 s), then half a second and the warm-up chord. Now
   a worker runs a new board from reset (the battery's RAM, the last board's DSP engine with its compiled

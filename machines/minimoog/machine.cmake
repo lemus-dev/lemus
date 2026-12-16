@@ -84,7 +84,7 @@ target_link_libraries(minimoogplugintest PRIVATE lemus_minimoogcore lemus_minimo
   juce::juce_audio_utils juce::juce_audio_processors juce::juce_recommended_config_flags)
 
 lemus_machine(minimoog instrument)
-lemus_plugin(minimoog NAME "mo-mono-mmd" CODE Mmmd VERSION 0.1.1 STAGE beta STANDALONE
+lemus_plugin(minimoog NAME "mo-mono-mmd" CODE Mmmd VERSION 0.1.2 STAGE beta STANDALONE
   DESCRIPTION "Emulation of the Moog Minimoog Model D. Not affiliated with Moog Music.")
 function(lemus_add_minimoog target)
   target_sources(${target} PRIVATE ${MINIMOOG_DIR}/minimoog.cpp ${MINIMOOG_PLUGIN_SOURCES})

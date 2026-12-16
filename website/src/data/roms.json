@@ -28,6 +28,21 @@
         }
       ]
     },
+    "al-comp-3630": {
+      "machine": "a3630",
+      "roms": [],
+      "artwork": "a3630.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "ALESIS logo"
+        },
+        {
+          "id": "name",
+          "label": "3630 COMPRESSOR"
+        }
+      ]
+    },
     "al-drums-16": {
       "machine": "hr16",
       "roms": [
@@ -269,6 +284,25 @@
         }
       ]
     },
+    "bb-exciter-362": {
+      "machine": "bbe362",
+      "roms": [],
+      "artwork": "bbe362.svg",
+      "places": [
+        {
+          "id": "model",
+          "label": "Model legend (left cap)"
+        },
+        {
+          "id": "process",
+          "label": "Process legend over the controls"
+        },
+        {
+          "id": "maker",
+          "label": "Logo (right cap)"
+        }
+      ]
+    },
     "em-digital-p1": {
       "machine": "proteus",
       "roms": [
@@ -383,72 +417,6 @@
         }
       ]
     },
-    "em-drums-d": {
-      "machine": "drumulator",
-      "roms": [
-        {
-          "name": "drumulator_os_v3.00.12k",
-          "size": 8192,
-          "sha1": "ba412a5eaafbf7a5eacd44954368edda7f8e9aaf",
-          "crc32": "8b0ef497",
-          "what": "OS ROM",
-          "optional": true,
-          "without": "sounds only, played from MIDI, no sequencer",
-          "alternatives": [
-            {
-              "name": "drumulator_os_830405.12k",
-              "size": 8192,
-              "sha1": "6616a9865ea82ef9a654bc39c66fd9f2357760d6",
-              "crc32": "469aecfb",
-              "label": "830405, the first (no MIDI mode)"
-            }
-          ]
-        },
-        {
-          "name": "32401.1e",
-          "size": 16384,
-          "sha1": "2ec46910571f5474dd7c66b2b0af60c39a90463e",
-          "crc32": "ddbbccb7",
-          "what": "Sound ROM A (ride cymbal)",
-          "optional": false
-        },
-        {
-          "name": "32412.3e",
-          "size": 16384,
-          "sha1": "e109ee600072a41906cb9996df742cd88932272a",
-          "crc32": "ebb5d6fd",
-          "what": "Sound ROM B (mid and low toms)",
-          "optional": false
-        },
-        {
-          "name": "32403.4e",
-          "size": 16384,
-          "sha1": "aae8551910b37f814552ad5f95dbb6f3838a2b78",
-          "crc32": "0cb56bbd",
-          "what": "Sound ROM C (hi-hats, snare, clave)",
-          "optional": false
-        },
-        {
-          "name": "32404.5e",
-          "size": 16384,
-          "sha1": "59c957edb41c6777789e6f27ffefc586af222251",
-          "crc32": "30f70081",
-          "what": "Sound ROM D (hi tom, bass, rim, claps, cowbell)",
-          "optional": false
-        }
-      ],
-      "artwork": "drumulator.svg",
-      "places": [
-        {
-          "id": "name",
-          "label": "Drumulator"
-        },
-        {
-          "id": "maker",
-          "label": "E-mu Systems, Inc."
-        }
-      ]
-    },
     "em-drums-12": {
       "machine": "sp12",
       "roms": [
@@ -544,6 +512,82 @@
         {
           "id": "model",
           "label": "SP-12 sampling percussion"
+        }
+      ]
+    },
+    "em-drums-d": {
+      "machine": "drumulator",
+      "roms": [
+        {
+          "name": "drumulator_os_v3.00.12k",
+          "size": 8192,
+          "sha1": "ba412a5eaafbf7a5eacd44954368edda7f8e9aaf",
+          "crc32": "8b0ef497",
+          "what": "OS ROM",
+          "optional": true,
+          "without": "sounds only, played from MIDI, no sequencer",
+          "alternatives": [
+            {
+              "name": "drumulator_os_830405.12k",
+              "size": 8192,
+              "sha1": "6616a9865ea82ef9a654bc39c66fd9f2357760d6",
+              "crc32": "469aecfb",
+              "label": "830405, the first (no MIDI mode)"
+            }
+          ]
+        },
+        {
+          "name": "32401.1e",
+          "size": 16384,
+          "sha1": "2ec46910571f5474dd7c66b2b0af60c39a90463e",
+          "crc32": "ddbbccb7",
+          "what": "Sound ROM A (ride cymbal)",
+          "optional": false
+        },
+        {
+          "name": "32412.3e",
+          "size": 16384,
+          "sha1": "e109ee600072a41906cb9996df742cd88932272a",
+          "crc32": "ebb5d6fd",
+          "what": "Sound ROM B (mid and low toms)",
+          "optional": false
+        },
+        {
+          "name": "32403.4e",
+          "size": 16384,
+          "sha1": "aae8551910b37f814552ad5f95dbb6f3838a2b78",
+          "crc32": "0cb56bbd",
+          "what": "Sound ROM C (hi-hats, snare, clave)",
+          "optional": false
+        },
+        {
+          "name": "32404.5e",
+          "size": 16384,
+          "sha1": "59c957edb41c6777789e6f27ffefc586af222251",
+          "crc32": "30f70081",
+          "what": "Sound ROM D (hi tom, bass, rim, claps, cowbell)",
+          "optional": false
+        },
+        {
+          "name": "Drumulator Save3.wav",
+          "size": 4011640,
+          "sha1": "6689301cae44974932961a9e36c3f931ffc5ac39",
+          "crc32": "e1ec9b9e",
+          "what": "Factory tape (E-mu's segments)",
+          "optional": true,
+          "without": "the memory starts cleared, as the unit's own POOF leaves it",
+          "extra": true
+        }
+      ],
+      "artwork": "drumulator.svg",
+      "places": [
+        {
+          "id": "name",
+          "label": "Drumulator"
+        },
+        {
+          "id": "maker",
+          "label": "E-mu Systems, Inc."
         }
       ]
     },
@@ -724,6 +768,25 @@
         {
           "id": "rear_adapter",
           "label": "LEXICON, by the POWER socket (rear)"
+        }
+      ]
+    },
+    "mo-mono-mmd": {
+      "machine": "minimoog",
+      "roms": [],
+      "artwork": "minimoog.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "Moog logo"
+        },
+        {
+          "id": "company",
+          "label": "MUSIC INC."
+        },
+        {
+          "id": "name",
+          "label": "minimoog logotype"
         }
       ]
     },
@@ -925,6 +988,71 @@
         }
       ]
     },
+    "ro-drums-707": {
+      "machine": "tr707",
+      "roms": [
+        {
+          "name": "os_rom_firmware.ic13",
+          "size": 16384,
+          "sha1": "f5d57a79abf49131bd9832ae4e2dbced914ea523",
+          "crc32": "3517ea00",
+          "what": "Program ROM",
+          "optional": true,
+          "without": "voices only, played from MIDI, no sequencer"
+        },
+        {
+          "name": "hn61256p_c71_15179694.ic34",
+          "size": 32768,
+          "sha1": "fd2bfe67d4d03d2b2134aa7feebe9167c44b1f8d",
+          "crc32": "a196489b",
+          "what": "Voice ROM (IC34)",
+          "optional": false
+        },
+        {
+          "name": "hn61256p_c72_15179695.ic35",
+          "size": 32768,
+          "sha1": "5cc866f345906d817147ae2a61bc36d7be926511",
+          "crc32": "b05302e5",
+          "what": "Voice ROM (IC35)",
+          "optional": false
+        },
+        {
+          "name": "hn61256p_c73_15179696.ic19",
+          "size": 32768,
+          "sha1": "965e23ad71e1f95d56307fa67272725dff46ba67",
+          "crc32": "b0bea07f",
+          "what": "Crash ROM (IC19)",
+          "optional": false
+        },
+        {
+          "name": "hn61256p_c74_15179697.ic22",
+          "size": 32768,
+          "sha1": "6c7c0f002ed66e4ccf182a4538d9bb239623ac43",
+          "crc32": "9411943a",
+          "what": "Ride ROM (IC22)",
+          "optional": false
+        }
+      ],
+      "artwork": "tr707.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "Roland logo"
+        },
+        {
+          "id": "name",
+          "label": "Rhythm Composer"
+        },
+        {
+          "id": "model",
+          "label": "TR-707"
+        },
+        {
+          "id": "rear_maker",
+          "label": "Roland logo, rear panel"
+        }
+      ]
+    },
     "ro-drums-808": {
       "machine": "tr808",
       "roms": [
@@ -1085,25 +1213,6 @@
         }
       ]
     },
-    "mo-mono-mmd": {
-      "machine": "minimoog",
-      "roms": [],
-      "artwork": "minimoog.svg",
-      "places": [
-        {
-          "id": "maker",
-          "label": "Moog logo"
-        },
-        {
-          "id": "company",
-          "label": "MUSIC INC."
-        },
-        {
-          "id": "name",
-          "label": "minimoog logotype"
-        }
-      ]
-    },
     "se-mono-p1": {
       "machine": "proone",
       "roms": [],
@@ -1120,40 +1229,6 @@
         {
           "id": "rear_name",
           "label": "Pro-One (rear)"
-        }
-      ]
-    },
-    "bb-exciter-362": {
-      "machine": "bbe362",
-      "roms": [],
-      "artwork": "bbe362.svg",
-      "places": [
-        {
-          "id": "model",
-          "label": "Model legend (left cap)"
-        },
-        {
-          "id": "process",
-          "label": "Process legend over the controls"
-        },
-        {
-          "id": "maker",
-          "label": "Logo (right cap)"
-        }
-      ]
-    },
-    "al-comp-3630": {
-      "machine": "a3630",
-      "roms": [],
-      "artwork": "a3630.svg",
-      "places": [
-        {
-          "id": "maker",
-          "label": "ALESIS logo"
-        },
-        {
-          "id": "name",
-          "label": "3630 COMPRESSOR"
         }
       ]
     },

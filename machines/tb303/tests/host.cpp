@@ -583,6 +583,15 @@ void testFolderPerPlugin()
 		check(p.romsWithout().empty(), "so it finds the ROM there");
 	}
 
+	// State's Save and Load: each machine starts from its own last file.
+	fresh();
+	const auto s303 = a.getChildFile("bass.lemus"), s20 = b.getChildFile("lead.lemus");
+	check(lastStateFile("tb303") == juce::File(), "no state file yet: none to start from");
+	setLastStateFile("tb303", s303);
+	setLastStateFile("ms20", s20);
+	check(lastStateFile("tb303") == s303 && lastStateFile("ms20") == s20, "a state saved in one plugin doesn't move another's folder");
+	check(lastStateFile("sh101") == juce::File(), "nor is it where a third one starts");
+
 	romfolder::setSettingsFile({});
 	dir.deleteRecursively();
 }

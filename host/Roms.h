@@ -27,6 +27,12 @@ std::unique_ptr<juce::PropertiesFile> settings();
 bool romPromptAnswered(const juce::String &machineId);
 void setRomPromptAnswered(const juce::String &machineId, bool answered);
 
+// The last state file saved or loaded (State on the bar) with this machine, where the next one starts
+// from: each machine its own, so saving in one plugin doesn't move another's folder. None before the
+// first.
+juce::File lastStateFile(const juce::String &machineId);
+void setLastStateFile(const juce::String &machineId, const juce::File &file);
+
 // Another image a machine runs in a RomSpec's place: an earlier firmware, say.
 struct RomAlternative {
 	juce::String name; // MAME's name for it, e.g. "qvgtv100.bin"

@@ -144,6 +144,13 @@ beats with overlapping sounds and user tunings, tom correlations 0.5-0.75).
 
 ## Done
 
+- 2026-12-16, the LCD's dots even (ux). Each dot's edges were rounded to whole pixels on their own,
+  so strokes came out one pixel wide here and two there from 1x to 2x, and in a 120 % window on a
+  2x screen the dots were 2 pixels with a pixel between them, pale (common_gotchas.md, "Uneven LCD
+  dots"). Drawn by area now under 2 pixels a dot and at 2x, each character from a whole pixel, in
+  whole pixels where they keep a character's width within a pixel (a 120 % window on a 1.5x or 2x
+  screen), as machines/r100 draws its LCD. Snapshots checked at 100 and 120 % windows on 1x,
+  1.25x, 1.5x and 2x screens; view only, plugin test passes.
 - 2026-12-12, the sequencer runs on its own clock, at its tempo (accuracy). With SYNC off, a
   segment never moved past its first step: recording put every hit on step 0, playback was one
   hit, then silence. HOST sync worked (MIDI clock drives it there) and nothing tested the internal

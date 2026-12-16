@@ -93,6 +93,14 @@ recording (the output level); the board's schematic (the hold capacitors and the
 
 ## Done
 
+- 2026-12-16, fix (al-drums-16 and al-drums-16b): **the LCD's dots even.** At 1x, 1.5x and 2x
+  each dot was rounded to whole pixels on its own, so stems came out one pixel wide here and two
+  there (3 or 4 tall at 2x); at 1.25x every dot was 2 px but each character's corner was rounded
+  on its own, so the spaces between characters varied (common_gotchas.md, "Uneven LCD dots").
+  Drawn by area now at 1x to 1.5x, each character from a whole pixel, in the ink a 0.55 x 0.65 mm
+  dot in its 0.60 x 0.70 mm cell averages to; in whole pixels where they keep a character's width
+  within a pixel (2x: 3 x 4 a dot, every character 18 px from the next), as machines/r100 draws its
+  LCD. Snapshots checked at 100, 125, 150 and 200 %. View only; plugin test and auval pass.
 - 2026-12-16, 0.1.3 (al-drums-16 and al-drums-16b): **the output at the level standard** (RULES.md), Chris's go.
   The plugin adds 16.3 dB after the machine (`kLevelDb`), on every output: the default kit's loudest sound now peaks at -6.1 dBFS (HR-16) and -5.9 (HR-16:B); it was
   about -22. A user had said the volume was low.

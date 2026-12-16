@@ -1,0 +1,678 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shot from '../../components/Shot.astro';
+import Num from '../../components/Num.astro';
+import panel from '../../assets/ro-drums-707/panel.webp';
+import rear from '../../assets/ro-drums-707/rear.webp';
+import service from '../../assets/ro-drums-707/service.webp';
+
+// The plugin's view at its default size, 1216 × 840: the panel y 0–800 (3.2 px a millimetre), the
+// bottom bar y 800–840. The top bar is the host's, above it, and isn't in the shots.
+const base = { w: 1216, h: 840 };
+// A box by its top-left corner and size in panel millimetres (machines/tr707/docs/panel.json) as view pixels.
+const mm = (x: number, y: number, w: number, h: number) => ({ x: x * 3.2, y: y * 3.2, w: w * 3.2, h: h * 3.2 });
+// The same on REAR: the rear panel's millimetres (panel.json "rear"), drawn 16 px in from each side
+// and centred down the panel's area (HardwareView::rearOrigin).
+const rs = (1216 - 32) / 380;
+const rmm = (x: number, y: number, w: number, h: number) => ({ x: 16 + x * rs, y: (800 - 40 * rs) / 2 + y * rs, w: w * rs, h: h * rs });
+const at = {
+  cartridge: mm(19.4, 32.8, 49.1, 64.4),
+  lcd: mm(86.3, 34.4, 81.8, 58.8),
+  accent: mm(188, 36, 20, 60.5),
+  levels: mm(209, 36, 119, 60.5),
+  volume: mm(329.5, 36, 31.5, 60.5),
+  run: mm(28, 117, 23.5, 66),
+  shift: mm(28, 191, 25.5, 33),
+  patternKeys: mm(71.5, 111, 50.5, 41),
+  shuffleTempo: mm(127, 117, 40, 30),
+  play: mm(168, 111, 32, 41),
+  groups: mm(204.5, 111, 53, 41),
+  enter: mm(265, 111, 32, 42),
+  tempo: mm(319, 103.5, 42, 48.5),
+  scale: mm(53, 152.5, 302.5, 27.5),
+  pads: mm(59, 183.5, 297, 53),
+  bar: { x: 4, y: 802, w: 1208, h: 36 },
+  // single keys
+  stopKey: mm(31.8, 123.8, 16.3, 23.3),
+  startKey: mm(32, 154.5, 16.3, 23.3),
+  shiftKey: mm(32.5, 192.2, 16.3, 23.3),
+  enterKey: mm(277.2, 123.8, 16.3, 23.3),
+  clearKey: mm(74.2, 126.8, 10.6, 11.2),
+  scaleKey: mm(86.2, 126.8, 10.6, 11.2),
+  lastStepKey: mm(98.2, 126.8, 10.6, 11.2),
+  instKey: mm(110.2, 126.8, 10.6, 11.2),
+  patternKey: mm(185.2, 126.8, 10.6, 11.2),
+  groupKeys: mm(207.8, 126.8, 46.8, 11.2),
+  groupA: mm(207.8, 126.8, 10.6, 11.2),
+  padKeys: mm(61.8, 193, 287.8, 23.5),
+  // the artwork places
+  maker: mm(18.13, 14.9, 63.37, 10.07),
+  name: mm(186.69, 18.77, 102.12, 5.72),
+  model: mm(293.03, 14.85, 68.95, 10.55),
+  rearMaker: rmm(291.02, 2.52, 63.37, 10.07),
+  // REAR
+  outs: rmm(22.25, 2.05, 173.6, 15.5),
+  mainOut: rmm(22, 21.5, 30, 14.5),
+  footswitch: rmm(91.5, 21.5, 18.5, 14.5),
+  power: rmm(309, 16.5, 22.5, 18.5),
+  midi: rmm(239, 7.5, 39, 25),
+  tag: { x: 552, y: 664, w: 113, h: 31 },
+  tagOff: { x: 496, y: 621, w: 113, h: 30 },
+};
+const upper = { x: 0, y: 0, w: 1216, h: 320 };
+const lower = { x: 0, y: 340, w: 1216, h: 420 };
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'first-start', title: 'The first start' },
+    { id: 'roms', title: 'The ROMs' },
+    { id: 'voice-mode', title: 'Voice mode' },
+    { id: 'add-rom', title: 'Adding the program ROM later' },
+    { id: 'factory', title: 'The factory load' },
+    { id: 'artwork', title: 'Panel artwork' },
+    { id: 'first-sound', title: 'Your first sound' },
+  ] },
+  { id: 'panel', title: 'The panel at a glance', sub: [
+    { id: 'lcd', title: 'The LCD and TEMPO' },
+    { id: 'cartridge', title: 'The cartridge' },
+  ] },
+  { id: 'sequencer', title: 'The sequencer', sub: [
+    { id: 'organised', title: 'How it’s organised' },
+    { id: 'modes', title: 'The modes' },
+    { id: 'play', title: 'Play patterns' },
+    { id: 'write', title: 'Write a pattern' },
+    { id: 'scale', title: 'Last step and scale' },
+    { id: 'shuffle', title: 'Shuffle and flam' },
+    { id: 'tracks', title: 'Tracks' },
+  ] },
+  { id: 'bars', title: 'The bars', sub: [
+    { id: 'top-bar', title: 'The top bar' },
+    { id: 'state', title: 'State' },
+    { id: 'bottom-bar', title: 'The bottom bar' },
+  ] },
+  { id: 'rear', title: 'The rear', sub: [
+    { id: 'outs', title: 'The individual outs' },
+    { id: 'footswitch', title: 'The START/STOP jack' },
+    { id: 'power', title: 'POWER' },
+  ] },
+  { id: 'service', title: 'SERVICE', sub: [
+    { id: 'board', title: 'The voicing board' },
+    { id: 'trimmers', title: 'The trimmers and X2' },
+    { id: 'test-mode', title: 'Test mode' },
+  ] },
+  { id: 'midi', title: 'MIDI and your DAW', sub: [
+    { id: 'midi-notes', title: 'MIDI notes' },
+    { id: 'channel', title: 'MIDI channel and OMNI' },
+    { id: 'sync', title: 'Sync and latency' },
+    { id: 'automation', title: 'Automation and sessions' },
+  ] },
+  { id: 'keyboard', title: 'Keyboard and mouse', sub: [
+    { id: 'keys', title: 'Computer keys' },
+    { id: 'mouse', title: 'Mouse' },
+  ] },
+];
+---
+<Base title="ro-drums-707 user guide · Lemus" description="How to use ro-drums-707: the ROMs and voice mode, the factory load, panel artwork, writing and playing patterns and tracks on the 707's own sequencer, the cartridge, the individual outs and POWER on the rear, SERVICE, MIDI and DAW sync." current="ro-drums-707">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/ro-drums-707">ro-drums-707</a> / User guide</nav>
+<h1><span class="nowrap">ro-drums-707</span> user guide</h1>
+<p class="lede">ro-drums-707 runs the 707's own program, so what you know from a 707 applies here, and the owner's manual's procedures work as it describes them. This guide covers what the plugin adds or leaves out, with a short version of the sequencer. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+
+<h3 id="first-start">The first start</h3>
+<p>The program and the sounds are Roland's, so we can't include them. Without the four sound ROMs ro-drums-707 can't run, and it lists what it needs. With them but no program ROM, the first start asks how to carry on.</p>
+<ul>
+<li><span class="k">I have the ROM</span> (Locate ROM…) takes the ROM image, a zip holding it such as MAME's tr707.zip, or a folder. It checks a file and copies it into the ROM folder, and a folder becomes the ROM folder. The full 707 starts straight away, with your settings kept.</li>
+<li><span class="k">Use voice mode</span> carries on without it.</li>
+</ul>
+<p>The prompt doesn't come back unless the program ROM goes missing after ro-drums-707 has run with it. In voice mode the top bar keeps <span class="k">Add Program ROM…</span>.</p>
+
+<h3 id="roms">The ROMs</h3>
+<p>ro-drums-707 uses the five images of MAME's tr707 set and finds them by checksum anywhere in the <a href="/support#rom">ROM folder</a>, whatever they're called. MAME's <span class="mono">tr707.zip</span> works as it is. It needs the four sound ROMs, and the program ROM is optional.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Holds</th><th scope="col">Size</th><th scope="col">CRC32</th><th scope="col">SHA1</th></tr></thead>
+<tbody>
+<tr><td class="mono">os_rom_firmware.ic13</td><td>The program (IC13). Without it, <a href="#voice-mode">voice mode</a></td><td>16 KB</td><td class="mono">3517ea00</td><td class="mono">f5d57a79abf49131bd9832ae4e2dbced914ea523</td></tr>
+<tr><td class="mono">hn61256p_c71_15179694.ic34</td><td>Voices (IC34)</td><td>32 KB</td><td class="mono">a196489b</td><td class="mono">fd2bfe67d4d03d2b2134aa7feebe9167c44b1f8d</td></tr>
+<tr><td class="mono">hn61256p_c72_15179695.ic35</td><td>Voices (IC35)</td><td>32 KB</td><td class="mono">b05302e5</td><td class="mono">5cc866f345906d817147ae2a61bc36d7be926511</td></tr>
+<tr><td class="mono">hn61256p_c73_15179696.ic19</td><td>The crash (IC19)</td><td>32 KB</td><td class="mono">b0bea07f</td><td class="mono">965e23ad71e1f95d56307fa67272725dff46ba67</td></tr>
+<tr><td class="mono">hn61256p_c74_15179697.ic22</td><td>The ride (IC22)</td><td>32 KB</td><td class="mono">9411943a</td><td class="mono">6c7c0f002ed66e4ccf182a4538d9bb239623ac43</td></tr>
+</tbody>
+</table>
+</div>
+<p>MAME's file names carry the TR-727's part numbers. The service notes give the TR-707's as 15179661 to 15179664.</p>
+
+<h3 id="voice-mode">Voice mode</h3>
+<p>Without the program ROM, ro-drums-707 is the 707's voicing board, played from MIDI. It sounds the same, but nothing the CPU does is there.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col"></th><th scope="col">With the program ROM</th><th scope="col">Voice mode</th></tr></thead>
+<tbody>
+<tr><th scope="row">Sound</th><td>The voicing board</td><td>The same</td></tr>
+<tr><th scope="row">MIDI notes</th><td>In TRACK PLAY, with velocity setting the accent (<a href="#midi-notes">MIDI notes</a>)</td><td>On any channel, with velocity setting the accent</td></tr>
+<tr><th scope="row">The sliders, VOLUME, automation</th><td>Yes</td><td>Yes</td></tr>
+<tr><th scope="row">Sequencer and LCD</th><td>The original firmware</td><td>None</td></tr>
+<tr><th scope="row">Panel keys and LEDs</th><td>Work as on the unit</td><td>No effect</td></tr>
+<tr><th scope="row">SYNC</th><td>Yes</td><td>No</td></tr>
+<tr><th scope="row">MIDI OUT</th><td>What the firmware sends</td><td>Nothing</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="add-rom">Adding the program ROM later</h3>
+<ol>
+<li>Click <span class="k">Add Program ROM…</span> in the top bar (with the ROM in place, the same button is <span class="k">ROMs</span>).</li>
+<li>Put the ROM, or MAME's <span class="mono">tr707.zip</span>, in the folder shown, or choose your own with <span class="k">Change…</span>.</li>
+<li>Click <span class="k">Rescan</span>, and ro-drums-707 reloads with it.</li>
+</ol>
+
+<h3 id="factory">The factory load</h3>
+<p>A new instance is a 707 just after its factory load, the unit's own way of resetting its memory. It holds the preset patterns and the demo songs (owner's manual p.8), and it's in TRACK PLAY. Its MIDI is on channel 10 with OMNI on (<a href="#channel">MIDI channel and OMNI</a>).</p>
+<p>State, Reset… in the top bar brings it all back. The unit's own way, holding TRACK and A while you switch it on (<a href="#power">POWER</a>), puts back the patterns and the demo songs. Either way your own patterns and tracks go.</p>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The four blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={panel} base={base} alt="The top of the panel with three blank artwork places outlined: maker at the top left, name in the middle and model at the top right" crop={upper} marks={[{ ...at.maker, n: 'maker' }, { ...at.name, n: 'name' }, { ...at.model, n: 'model' }]} caption="Three places on the top panel." />
+<Shot src={rear} base={base} alt="The rear panel with the blank rear_maker place outlined at its right end, above DC IN and POWER" crop={{ x: 0, y: 330, w: 1216, h: 140 }} marks={[{ ...at.rearMaker, n: 'rear_maker' }]} caption="The fourth, on the rear panel." />
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">ro-drums-707-maker.svg or .png</td><td>Roland logo</td><td>63.4 × 10.1 mm</td></tr>
+<tr><td class="mono">ro-drums-707-name.svg or .png</td><td>Rhythm Composer</td><td>102.1 × 5.7 mm</td></tr>
+<tr><td class="mono">ro-drums-707-model.svg or .png</td><td>TR-707</td><td>69.0 × 10.6 mm</td></tr>
+<tr><td class="mono">ro-drums-707-rear_maker.svg or .png</td><td>Roland logo on the rear panel</td><td>63.4 × 10.1 mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>The plain names (<span class="mono">maker.svg</span>…) in <span class="path">artwork/tr707/</span> or <span class="mono">artwork/tr707.zip</span> work too, and win over these.</p>
+
+<h3 id="first-sound">Your first sound</h3>
+<Shot src={panel} base={base} alt="The 16 pads, START, PATTERN and PATTERN GROUP A outlined" marks={[{ ...at.padKeys, n: 1 }, { ...at.startKey, n: 2 }, { ...at.patternKey, n: 3 }, { ...at.groupA, n: 4 }]} />
+<ul>
+<li><span class="k">From the pads</span> <Num n="1" /> - a new instance is in TRACK PLAY, where each pad plays the voice printed under it.</li>
+<li><span class="k">From the demo</span> - press START <Num n="2" /> to hear the demo song on track I, and STOP/CONT to stop it.</li>
+<li><span class="k">From a pattern</span> - press PATTERN <Num n="3" /> for PATTERN PLAY, then A <Num n="4" /> and pad 1 for pattern A1, then START.</li>
+<li><span class="k">From MIDI</span> - see <a href="#midi-notes">MIDI notes</a>, with or without the program ROM.</li>
+</ul>
+<p>With SYNC: HOST your DAW's transport runs the 707 while it plays (<a href="#sync">Sync and latency</a>).</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="panel">
+<div class="eyebrow">2</div>
+<h2>The panel at a glance</h2>
+<p>Every key works as on the unit, and the LCD and LEDs show what the 707's firmware puts up. POWER is on the back, in <a href="#power">REAR</a>.</p>
+<Shot src={panel} base={base} alt="The whole ro-drums-707 view with its controls numbered 1 to 16" marks={[
+  { ...at.cartridge, n: 1 }, { ...at.lcd, n: 2 }, { ...at.accent, n: 3 }, { ...at.levels, n: 4 }, { ...at.volume, n: 5 },
+  { ...at.run, n: 6 }, { ...at.shift, n: 7 }, { ...at.patternKeys, n: 8 }, { ...at.shuffleTempo, n: 9 }, { ...at.play, n: 10 },
+  { ...at.groups, n: 11 }, { ...at.enter, n: 12 }, { ...at.tempo, n: 13 }, { ...at.scale, n: 14 }, { ...at.pads, n: 15 },
+  { ...at.bar, n: 16 },
+]} />
+<dl class="legend">
+<div><dt><Num n="1" /> CARTRIDGE</dt><dd>The slot for the M-64C memory cartridge. A click puts it in or takes it out (<a href="#cartridge">the cartridge</a>).</dd></div>
+<div><dt><Num n="2" /> The LCD</dt><dd>The 707's display, as its firmware writes it (<a href="#lcd">the LCD and TEMPO</a>).</dd></div>
+<div><dt><Num n="3" /> ACCENT</dt><dd>How strong the accented steps play. 5 by default, and the sliders read 0 to 10.</dd></div>
+<div><dt><Num n="4" /> The levels</dt><dd>BD, SD, LT, MT, HT, RIM/COW, HCP/TAMB, HH, CRASH and RIDE, 7.5 by default. A pair of voices on one slider shares it.</dd></div>
+<div><dt><Num n="5" /> VOLUME</dt><dd>The output level, 7.5 by default.</dd></div>
+<div><dt><Num n="6" /> STOP/CONT and START</dt><dd>START plays from the beginning. STOP/CONT stops, and pressed again it carries on from where it stopped.</dd></div>
+<div><dt><Num n="7" /> SHIFT</dt><dd>Held down, it gives the other keys the functions printed in orange.</dd></div>
+<div><dt><Num n="8" /> The PATTERN and TRACK keys</dt><dd>CLEAR, SCALE, LAST STEP and INSTRUMENT/GUIDE when you write a pattern, and CLEAR, BACK, FWD and LAST MEAS in the track modes.</dd></div>
+<div><dt><Num n="9" /> SHUFFLE/FLAM and TEMPO/MEAS</dt><dd>Shuffle and flam when you write a pattern, and the tempo or the bar number in the window in the track modes. With SHIFT they're MIDI CH and SYNC MODE.</dd></div>
+<div><dt><Num n="10" /> PLAY</dt><dd>TRACK and PATTERN pick TRACK PLAY and PATTERN PLAY, and with SHIFT, TRACK WRITE and STEP or TAP WRITE (<a href="#modes">the modes</a>).</dd></div>
+<div><dt><Num n="11" /> PATTERN GROUP</dt><dd>A to D, the four groups of 16 patterns, with the LEDs showing which. With SHIFT they're the track numbers, I to IV.</dd></div>
+<div><dt><Num n="12" /> ENTER</dt><dd>Writes the bar in TRACK WRITE and confirms bar numbers and edits. It's ACCENT when you write a pattern, and CARTRIDGE with SHIFT, with the cartridge's LED beside it.</dd></div>
+<div><dt><Num n="13" /> TEMPO</dt><dd>38 to 250 on the LCD, 120 BPM by default. While SYNC: HOST runs the 707, your DAW's tempo sets the pace instead.</dd></div>
+<div><dt><Num n="14" /> The scale</dt><dd>The four scales, with an LED at the left showing the pattern's (<a href="#scale">last step and scale</a>).</dd></div>
+<div><dt><Num n="15" /> The pads</dt><dd>1 to 16, with the voices printed under them and an LED over each. They play the voices, pick patterns, write steps and type numbers, and with SHIFT they're COPY, INS, DEL, SAVE, VERIFY and LOAD.</dd></div>
+<div><dt><Num n="16" /> Bottom bar</dt><dd>SYNC, REAR, SERVICE, the status line and ? (<a href="#bottom-bar">the bottom bar</a>).</dd></div>
+</dl>
+
+<h3 id="lcd">The LCD and TEMPO</h3>
+<Shot src={panel} base={base} alt="The LCD: the pattern grid with the voices up the side, the TEMPO window reading 121, TRACK and MODE showing PATTERN PLAY" crop={{ x: 262, y: 96, w: 290, h: 214 }} caption="The LCD with TEMPO at 120 BPM, which the 707 reads as 121." />
+<p>The LCD is the 707's own, and its firmware writes every dot. The grid shows the pattern, 16 steps across with the voices up the side and the accents at the bottom. Where a row holds two voices, such as BD 1 and 2, the second voice's dots flash and the first's glow. On the AC row weak accents flash and strong ones glow, and the mark beside the voice you're writing flashes. Under the grid are the TEMPO or MEASURE window, the track number and the mode.</p>
+<p>TEMPO's tooltip and your DAW show the tempo the 707 runs at, 120 BPM by default. The LCD shows the firmware's own reading of it, a whole number up to 1 % higher, so 120 BPM reads 121. With TM-1 where the factory trimmed it (<a href="#trimmers">SERVICE</a>), the LCD reads 38 at SLOW and 250 at FAST, the range the 707's spec gives.</p>
+
+<h3 id="cartridge">The cartridge</h3>
+<p>Click the slot to put the M-64C in, and again to take it out. It keeps what's on it either way, and the session keeps it along with the 707's own memory. The 707's memory is bank 1, and the cartridge holds banks 2 and 3 (owner's manual p.35 and 36).</p>
+<ul>
+<li><span class="k">Pick a bank</span> - in TRACK PLAY with the 707 stopped, hold SHIFT and press CARTRIDGE (ENTER). The LED beside it is off for bank 1, red for bank 2 and green for bank 3.</li>
+<li><span class="k">Save to the cartridge</span> - pick bank 2 or 3, then hold SHIFT and press COPY (pad 11), pad 1 and ENTER.</li>
+<li><span class="k">Load from it</span> - pick bank 1, then hold SHIFT and press COPY, pad 2 or 3, and ENTER.</li>
+</ul>
+<p>SAVE, VERIFY and LOAD on pads 14 to 16 work the cassette interface, and the plugin doesn't have one, so the cartridge and the session are how you keep your work.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="sequencer">
+<div class="eyebrow">3</div>
+<h2>The sequencer</h2>
+<p>This is the short version, and the owner's manual has the rest.</p>
+
+<h3 id="organised">How it's organised</h3>
+<ul>
+<li><span class="k">64 patterns</span> - 16 in each of PATTERN GROUP A to D. A pattern is one bar of 1 to 16 steps at one of four scales.</li>
+<li><span class="k">4 tracks</span> - I to IV, each a list of patterns bar by bar, with up to 998 bars between them.</li>
+<li><span class="k">15 voices on 16 pads</span> - each pad plays the voice printed under it, and pads 12 and 13 are the same closed hat. BD 1 and 2, SD 1 and 2, RIM and COW, HCP and TAMB, and the closed and open hat can't sound at once, so writing one of a pair on a step replaces the other.</li>
+<li><span class="k">The memory</span> - the session keeps it, and State, Reset… brings back the <a href="#factory">factory load</a>.</li>
+</ul>
+
+<h3 id="modes">The modes</h3>
+<p>The LCD's MODE shows which of the five modes the 707 is in.</p>
+<dl class="legend">
+<div><dt>TRACK PLAY</dt><dd>Press TRACK. It plays the tracks, and the pads play the voices. A new instance starts here.</dd></div>
+<div><dt>TRACK WRITE</dt><dd>Hold SHIFT and press TRACK (<a href="#tracks">tracks</a>).</dd></div>
+<div><dt>PATTERN PLAY</dt><dd>Press PATTERN (<a href="#play">play patterns</a>).</dd></div>
+<div><dt>STEP WRITE and TAP WRITE</dt><dd>Hold SHIFT and press PATTERN, and again for the other one (<a href="#write">write a pattern</a>).</dd></div>
+</dl>
+
+<h3 id="play">Play patterns</h3>
+<ol>
+<li>Press PATTERN for PATTERN PLAY.</li>
+<li>Press a PATTERN GROUP key, A to D, then the pad of the pattern. The LCD shows it.</li>
+<li>Press START.</li>
+</ol>
+<p>Press another pad while it plays, and that pattern takes over at the end of the bar. Two pads pressed together play the patterns from the first to the last in turn. STOP/CONT stops it, and pressing it again carries on from there.</p>
+
+<h3 id="write">Write a pattern</h3>
+<Shot src={panel} base={base} alt="SHIFT, PATTERN, the PATTERN GROUP keys, CLEAR, START, INSTRUMENT, the pads, ENTER and STOP/CONT outlined" crop={lower} marks={[{ ...at.shiftKey, n: 1 }, { ...at.patternKey, n: 2 }, { ...at.groupKeys, n: 3 }, { ...at.clearKey, n: 4 }, { ...at.startKey, n: 5 }, { ...at.instKey, n: 6 }, { ...at.padKeys, n: 7 }, { ...at.enterKey, n: 8 }, { ...at.stopKey, n: 9 }]} />
+<ol>
+<li>With the 707 stopped, hold SHIFT <Num n="1" /> and press PATTERN <Num n="2" /> until the LCD shows STEP WRITE.</li>
+<li>Press a PATTERN GROUP key <Num n="3" />. Then hold CLEAR <Num n="4" /> and press the pad of the pattern to write, which picks it and clears it.</li>
+<li>Press START <Num n="5" />.</li>
+<li>Hold INSTRUMENT <Num n="6" /> and press a voice's pad <Num n="7" />, and the mark beside its row on the LCD flashes. Then press the pads of the steps it plays, and press one again to take its step out.</li>
+<li>For accents, hold INSTRUMENT and press ENTER <Num n="8" />, with ACCENT printed under it, then press the steps. Once is a weak accent, twice a strong one, and a third time takes it off.</li>
+<li>Press STOP/CONT <Num n="9" /> when you're done.</li>
+</ol>
+<p>TAP WRITE starts the same way, and then you play the voices on the pads in time. A rim shot on each beat keeps you in time, and the 707 doesn't record it (INSTRUMENT turns it off and on). To take a voice out, hold CLEAR and press its pad while the pattern runs. Tapping ENTER writes weak accents, and tapping the same steps again makes them strong. SHIFT and PATTERN go between STEP WRITE and TAP WRITE, even while it runs.</p>
+<p>Copying patterns, chaining them and editing tracks are in the owner's manual, p.24 to 30.</p>
+
+<h3 id="scale">Last step and scale</h3>
+<Shot src={panel} base={base} alt="LAST STEP, SCALE and the four scale lines with their LEDs outlined" crop={lower} marks={[{ ...at.lastStepKey, n: 1 }, { ...at.scaleKey, n: 2 }, { ...at.scale, n: 3 }]} />
+<p>Both work in STEP WRITE or TAP WRITE. Hold LAST STEP <Num n="1" /> and press the pad of the pattern's last step, such as 12 for a bar of 3/4 at the bottom scale.</p>
+<p>SCALE is how many steps make a beat, and the note values printed on the lines <Num n="3" /> show it. Each press of SCALE <Num n="2" /> moves its LED up a line, and from the top line back to the bottom.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Line</th><th scope="col">Steps a beat</th><th scope="col">A step</th></tr></thead>
+<tbody>
+<tr><th scope="row">1, the bottom (the default)</th><td>4</td><td>A 16th note</td></tr>
+<tr><th scope="row">2</th><td>8</td><td>A 32nd note</td></tr>
+<tr><th scope="row">3</th><td>3</td><td>An 8th-note triplet</td></tr>
+<tr><th scope="row">4, the top</th><td>6</td><td>A 16th-note triplet</td></tr>
+</tbody>
+</table>
+</div>
+<p>At line 2, 16 steps make half a bar of 4/4.</p>
+
+<h3 id="shuffle">Shuffle and flam</h3>
+<p>Both are set in STEP WRITE (owner's manual p.20 and 21).</p>
+<ul>
+<li><span class="k">Shuffle</span> - with the pattern running, hold SHUFFLE/FLAM and press pad 1 to 5, from 1 for none to 5 for the most. It works at the two lower scales. Hold SHUFFLE/FLAM to see the setting on the pads.</li>
+<li><span class="k">Flam</span> - for the snares and toms. With the pattern running, hold INSTRUMENT and press the voice's pad twice, and its mark on the LCD stops flashing and glows. The steps you then write for it carry a flam. In TAP WRITE, hold SHUFFLE/FLAM while you tap the voice.</li>
+<li><span class="k">The flam's gap</span> - hold SHUFFLE/FLAM and press pad 9 for none, or 10 to 13 for the shortest to the longest.</li>
+</ul>
+
+<h3 id="tracks">Tracks</h3>
+<ol>
+<li>Hold SHIFT and press TRACK for TRACK WRITE. Still holding SHIFT, press the track's key, I to IV under A to D.</li>
+<li>To start from an empty track, clear it first, as the owner's manual shows on p.22.</li>
+<li>Press START, then pick the pattern for bar 1 with a PATTERN GROUP key and a pad, or two pads together for a chain.</li>
+<li>Press ENTER to write it and move on to the next bar, and do the same for each bar. BACK steps back a bar to write it again.</li>
+<li>Press STOP/CONT at the end.</li>
+</ol>
+<p>You can write a track with the 707 stopped too, bar by bar. To play one, press TRACK for TRACK PLAY, hold SHIFT and press its key, then press START. It plays from bar 1 to the end and stops. STOP/CONT stops it and carries on, and you can change track only while it's stopped. Pads you press while it plays add their voices but don't go into the track.</p>
+<p>In the track modes TEMPO/MEAS switches the window between the tempo and the bar number, and FWD and BACK move a bar at a time. To go to a bar, hold SHIFT, type its number on pads 1 to 10 (pad 10 is 0) and press ENTER.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="bars">
+<div class="eyebrow">4</div>
+<h2>The bars</h2>
+
+<h3 id="top-bar">The top bar</h3>
+<ul>
+<li><span class="k">BETA</span> - after the name, it means this version is a beta. About shows the version.</li>
+<li><span class="k">VOICE MODE</span> - shows while ro-drums-707 runs without its program ROM, with a line saying what's missing.</li>
+<li><span class="k">ROMs</span> - the ROM folder, the ROMs and the <a href="#artwork">artwork</a>, with their full paths, and Show, Change… and Rescan for the folder. In voice mode it reads <span class="k">Add Program ROM…</span> (<a href="#add-rom">adding the program ROM later</a>).</li>
+<li><span class="k">State</span> - see <a href="#state">State</a>.</li>
+<li><span class="k">About</span> - the version, the ROM folder and artwork in use, the <a href="/support#updates">update check</a>, and links to this guide, the site and the forum. A newer version shows as a button in the bar.</li>
+</ul>
+
+<h3 id="state">State</h3>
+<ul>
+<li><span class="k">Save to file…</span> - saves the instance, with the sliders, TEMPO, the cables, SERVICE's trimmers and X2, and the whole unit, its memory and the cartridge's included.</li>
+<li><span class="k">Load from file…</span> - loads one.</li>
+<li><span class="k">Reset…</span> - makes it a new instance, with the <a href="#factory">factory load</a> and every control at its default.</li>
+</ul>
+
+<h3 id="bottom-bar">The bottom bar</h3>
+<Shot src={panel} base={base} alt="The bottom bar with SYNC, REAR, SERVICE, the status line and ? outlined" crop={{ x: 0, y: 796, w: 1216, h: 44 }} marks={[{ x: 10, y: 806, w: 110, h: 27, n: 1 }, { x: 128, y: 806, w: 64, h: 27, n: 2 }, { x: 200, y: 806, w: 82, h: 27, n: 3 }, { x: 292, y: 806, w: 420, h: 27, n: 4 }, { x: 1135, y: 806, w: 35, h: 27, n: 5 }]} />
+<dl class="legend">
+<div><dt><Num n="1" /> SYNC</dt><dd>OFF runs the 707 on its own clock, and HOST runs it from your DAW's transport (<a href="#sync">sync and latency</a>).</dd></div>
+<div><dt><Num n="2" /> REAR</dt><dd>Turns the 707 round (<a href="#rear">the rear</a>).</dd></div>
+<div><dt><Num n="3" /> SERVICE</dt><dd>Opens it up to the voicing board and its trimmers (<a href="#service">SERVICE</a>).</dd></div>
+<div><dt><Num n="4" /> Status line</dt><dd>A key held by a right-click, OFF while POWER is off, voice mode, or SYNC setting the 707's sync mode with its keys. Otherwise it's empty.</dd></div>
+<div><dt><Num n="5" /> ?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
+</dl>
+</section>
+
+<!-- ===================================================================== -->
+<section id="rear">
+<div class="eyebrow">5</div>
+<h2>The rear</h2>
+<p><span class="k">REAR</span> in the bottom bar turns the 707 round.</p>
+<Shot src={rear} base={base} alt="The rear panel with cables in the BD and SD outs and the main outs, the individual outs, L and R(MONO), the cables' tags, START/STOP, POWER and MIDI outlined" crop={{ x: 0, y: 330, w: 1216, h: 375 }} marks={[{ ...at.outs, n: 1 }, { ...at.mainOut, n: 2 }, { ...at.tagOff, n: 3 }, { ...at.tag, n: 3 }, { ...at.footswitch, n: 4 }, { ...at.power, n: 5 }, { ...at.midi, n: 6 }]} caption="Cables in BD and SD, so those two voices are out of the mix. Here the DAW has SD's output off." />
+
+<h3 id="outs">The individual outs</h3>
+<p>BD, SD, LT, MT, HT, RIM/COW, HCP/TAMB, HH, CRASH and RIDE <Num n="1" /> each have a jack. Click one to plug a cable in, and click it again to pull it out. As on the unit, a voice with a cable in leaves the mix and plays on its own output, which is the plugin output of the same name. A new instance has no cables, and the session keeps them.</p>
+<p>Each cable hangs down to a tag <Num n="3" /> that says where it goes. "BD output" means BD plays on the plugin's BD output. A dashed "SD: off in DAW" means your DAW has that output off, so SD goes nowhere until you turn the output on there or pull the cable. The ten outputs are mono and come after the main stereo pair, and how you turn one on depends on the DAW. L and R(MONO) <Num n="2" /> always have a cable in, tagged Main L out and Main R out, because they're the plugin's main output.</p>
+<p>MIDI OUT and IN <Num n="6" /> are your DAW's MIDI. SYNC, the MEMORY and TAPE jacks and RIM TRIG OUT do nothing, and PHONES plays the mix.</p>
+
+<h3 id="footswitch">The START/STOP jack</h3>
+<p>On the unit a footswitch here starts and stops the 707, as START and STOP/CONT do (owner's manual p.37). Hold the mouse down on the jack <Num n="4" /> to press the footswitch, and let go to release it.</p>
+
+<h3 id="power">POWER</h3>
+<p>POWER <Num n="5" /> switches the 707 off and on. Off, it's silent and dark, and the battery keeps its patterns, tracks and settings, as on the unit. Switching it on is the unit's power-on, and the program starts again from reset. A new instance opens switched on, and a session carries on where it was, so you need POWER only to switch off, or for the keys the 707 reads as it starts.</p>
+<ul>
+<li><span class="k">TRACK and A</span> - the factory load, which puts back the preset patterns and the demo songs in place of your own (owner's manual p.8).</li>
+<li><span class="k">CLEAR and INSTRUMENT</span> - the test program (<a href="#test-mode">test mode</a>).</li>
+</ul>
+<p>Right-click the keys on the front to hold them, then switch POWER off and on here.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="service">
+<div class="eyebrow">6</div>
+<h2>SERVICE</h2>
+<Shot src={service} base={base} alt="SERVICE: the voicing board on the left with TM-1, TM-2, TM-3 and X2 tagged on it, and on the right the trimmers, X2, the LCD's TEMPO reading and the procedure" marks={[{ x: 9, y: 131, w: 892, h: 538, n: 1 }, { x: 920, y: 9, w: 286, h: 220, n: 2 }, { x: 920, y: 239, w: 286, h: 95, n: 3 }, { x: 920, y: 344, w: 286, h: 103, n: 4 }, { x: 920, y: 456, w: 286, h: 335, n: 5 }]} caption="SERVICE as it opens." />
+
+<h3 id="board">The voicing board</h3>
+<p><span class="k">SERVICE</span> in the bottom bar opens the 707 up to its voicing board <Num n="1" />, seen from the side its parts sit on, with the jacks along the top. 314 of the schematic's 380 parts sit where the service notes' board drawing (p.14) puts them. The CPU and the gate array sit on the other side, so they don't show, and we left out the rest rather than guess, because the scan is too unclear there to read them. We drew the copper tracks ourselves, because the real ones are Roland's artwork.</p>
+<p>The wheel or a pinch zooms, a drag moves the board, and a double-click shows it all again.</p>
+
+<h3 id="trimmers">The trimmers and X2</h3>
+<p>On the right are the trimmers <Num n="2" />, the resonator X2 <Num n="3" />, the LCD's TEMPO window as a reading <Num n="4" />, and the service notes' procedure <Num n="5" />. TM-1, TM-2 and TM-3 turn on the board too. Drag one up or down on the board, or sideways along its row on the right, with Shift for finer steps. X2 moves along its row the same way, within its ±0.5 %. A double-click puts a trimmer back where the factory left it, and a green dot on its row shows it's there.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Part</th><th scope="col">Sets</th><th scope="col">The procedure</th></tr></thead>
+<tbody>
+<tr><th scope="row">TM-1, tempo clock (200K)</th><td>The tempo clock, so TEMPO's range</td><td>TEMPO at FAST, then TM-1 so the reading is 250. At SLOW it then reads 38</td></tr>
+<tr><th scope="row">TM-2, accent low end (50K)</th><td>ACCENT's reading at MIN</td><td>In TEST 3, ACCENT at MIN, then TM-2 where the reading changes between 1 and 2</td></tr>
+<tr><th scope="row">TM-3, accent high end (200K)</th><td>ACCENT's reading at MAX</td><td>In TEST 3, ACCENT at MAX, then TM-3 where it changes between 15 and 16</td></tr>
+<tr><th scope="row">X2, resonator (CSA1.6MK)</th><td>The gate array's clock, so every drum's pitch and length</td><td>None. It's 1.6 MHz ±0.5 %, and its tick is the printed 1600 kHz</td></tr>
+</tbody>
+</table>
+</div>
+<p>TM-2 and TM-3 act on each other, so the notes say to go round the two again. TEMPO's tooltip reads the tempo with TM-1 where the factory left it, so moving TM-1 changes how fast the 707 runs and what the LCD reads, but not that number. The session keeps the trimmers and X2, your DAW can't automate them, and State, Reset… puts them back.</p>
+
+<h3 id="test-mode">Test mode</h3>
+<p>Hold CLEAR and INSTRUMENT on the front (right-click each), then switch POWER off and on in REAR, and the 707 starts its test program. Take the cartridge out first, because with one in, the 707 jumps to the cartridge instead.</p>
+<ul>
+<li><span class="k">TEST 1</span> - the LEDs light one after another.</li>
+<li><span class="k">TEST 2</span> - ENTER lights every LED and every LCD dot.</li>
+<li><span class="k">TEST 3</span> - ENTER again, and each key lights its own dot, while ACCENT's reading shows in the TEMPO window, 1 at one end and 16 at the other.</li>
+</ul>
+<p>Only switching it off leaves test mode.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="midi">
+<div class="eyebrow">7</div>
+<h2>MIDI and your DAW</h2>
+
+<h3 id="midi-notes">MIDI notes</h3>
+<p>Notes go into the 707's own MIDI IN, so the firmware plays them as on the unit. That means they play the voices only in TRACK PLAY (owner's manual p.42), and in the other modes the 707 takes no notes. The velocity sets the accent, so harder notes play with more accent.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Voice</th><th scope="col">Notes</th></tr></thead>
+<tbody>
+<tr><td>BD 1</td><td>35</td></tr>
+<tr><td>BD 2</td><td>36</td></tr>
+<tr><td>SD 1</td><td>38</td></tr>
+<tr><td>SD 2</td><td>40</td></tr>
+<tr><td>LT</td><td>41, 43</td></tr>
+<tr><td>MT</td><td>45, 47</td></tr>
+<tr><td>HT</td><td>48, 50</td></tr>
+<tr><td>RIM</td><td>37</td></tr>
+<tr><td>COW</td><td>56</td></tr>
+<tr><td>HCP</td><td>39</td></tr>
+<tr><td>TAMB</td><td>54</td></tr>
+<tr><td>Closed hat</td><td>42, 44</td></tr>
+<tr><td>Open hat</td><td>46</td></tr>
+<tr><td>Crash</td><td>49</td></tr>
+<tr><td>Ride</td><td>51</td></tr>
+</tbody>
+</table>
+</div>
+<ul>
+<li><span class="k">Pairs</span> - the two voices of a pair, such as RIM and COW, can't sound at once, from MIDI too.</li>
+<li><span class="k">Voice mode</span> - without the program ROM, notes on any channel play the voices, with the same notes and velocity.</li>
+<li><span class="k">MIDI OUT</span> - the plugin's MIDI output is the 707's MIDI OUT, with what the firmware sends, apart from its MIDI clock, start and stop, which stay in the plugin.</li>
+</ul>
+
+<h3 id="channel">MIDI channel and OMNI</h3>
+<p>A new instance takes notes on any channel, because we switched its OMNI on with the 707's own keys. Left to itself the 707 starts on channel 10 with OMNI off, so it would ignore notes on any other channel.</p>
+<p>Hold SHIFT and press MIDI CH (SHUFFLE/FLAM) to see the channel in the TEMPO window, with a bar over it while OMNI is on. Still holding SHIFT, press MIDI CH and then a pad to set the channel, or MIDI CH and then ENTER to switch OMNI (owner's manual p.42 and 43). Controllers 124 and 125 on the 707's channel switch OMNI off and on too. All of it stays in the 707's memory, so the session keeps it.</p>
+
+<h3 id="sync">Sync and latency</h3>
+<ul>
+<li><span class="k">SYNC: OFF</span> (the default) - START, STOP/CONT and TEMPO run the 707 on its own clock.</li>
+<li><span class="k">SYNC: HOST</span> - the plugin puts the 707 in its MIDI sync mode, S-M, by pressing the 707's own keys (SHIFT and SYNC MODE in TRACK PLAY), and the status line says so while it does. If the 707 is running, it waits until it stops. Your DAW's transport then runs the sequencer with MIDI clock, start and stop. SYNC: OFF puts the 707 back on its own tempo the same way.</li>
+<li><span class="k">Starts</span> - the 707 starts on the DAW's next bar line. If the DAW starts just past one, within the bar's first 16th, the 707 starts that bar at once. A jump or a loop going round is a stop and a fresh start.</li>
+<li><span class="k">Latency</span> - the plugin sends each clock 5 ms after its place on the DAW's grid, so a start can go out before it, and the 707 plays a step 2.85 ms after its clock. ro-drums-707 reports the 7.85 ms as latency, so your DAW lines the steps up with its grid.</li>
+<li><span class="k">The 707's other sync modes</span> - DIN (S-d) and tape (S-t) follow jacks the plugin doesn't connect, so use SYNC in the bar.</li>
+</ul>
+
+<h3 id="automation">Automation and sessions</h3>
+<p>Your DAW can automate Accent, BD Level, SD Level, LT Level, MT Level, HT Level, RIM/COW Level, HCP/TAMB Level, HH Level, Crash Level, Ride Level, Volume, Tempo and Sync to Host, in that order.</p>
+<p>A session saves every parameter, the cables, SERVICE's trimmers and X2, and the whole unit, with its memory and the cartridge's. The 707 carries on from there when the session opens, without a power-on.</p>
+<p>With nothing sounding for 100 ms the voicing board sleeps, at exact zeros, while the CPU runs on, so the LCD, the keys, the sequencer and MIDI carry on. ro-drums-707 reports an endless tail, so a DAW that suspends quiet plugins keeps its sequencer running.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="keyboard">
+<div class="eyebrow">8</div>
+<h2>Keyboard and mouse</h2>
+
+<h3 id="keys">Computer keys</h3>
+<p>Click the panel first. Keys stay down while you hold them, so SHIFT or CLEAR with a pad works. Letters, numbers and punctuation go by place, as on a US keyboard, so on a German (QWERTZ) or French (AZERTY) keyboard you press the key in the same place.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Keys</th><th scope="col">Panel</th></tr></thead>
+<tbody>
+<tr><td class="mono">1 2 3 4 5 6 7 8</td><td>Pads 1 to 8</td></tr>
+<tr><td class="mono">Q W E R T Y U I</td><td>Pads 9 to 16</td></tr>
+<tr><td class="mono">A S D F</td><td>PATTERN GROUP A to D</td></tr>
+<tr><td class="mono">G H</td><td>PLAY's TRACK and PATTERN</td></tr>
+<tr><td class="mono">Z X C V B</td><td>SCALE, LAST STEP, INSTRUMENT, SHUFFLE/FLAM and TEMPO/MEAS</td></tr>
+<tr><td class="mono">Backspace, Delete</td><td>CLEAR</td></tr>
+<tr><td class="mono">Return</td><td>ENTER</td></tr>
+<tr><td class="mono">Shift</td><td>SHIFT, held while the computer's Shift is</td></tr>
+<tr><td class="mono">, .</td><td>START and STOP/CONT</td></tr>
+<tr><td class="mono">Space</td><td>START, or STOP/CONT while it runs, in the standalone app (in a DAW, Space is the DAW's)</td></tr>
+<tr><td class="mono">?</td><td>The key list</td></tr>
+<tr><td class="mono">Escape</td><td>Closes the key list and lets go of every key</td></tr>
+</tbody>
+</table>
+</div>
+<p>Some DAWs keep letter keys for themselves.</p>
+
+<h3 id="mouse">Mouse</h3>
+<ul>
+<li><span class="k">Sliders</span> - drag up or down, with Shift for finer steps, or use the wheel. A click on the slot moves the slider there, a double-click puts it back to its default, and hovering shows its value.</li>
+<li><span class="k">TEMPO</span> - drag up or down or use the wheel, with Shift for finer steps. A double-click puts it back to 120 BPM.</li>
+<li><span class="k">Keys</span> - stay down while the button is. A right-click (ctrl-click on a Mac) holds one down until you click it again, and the status line names it. Escape lets go of them all, and hovering shows a key's computer key.</li>
+<li><span class="k">The cartridge slot</span> - a click puts the M-64C in or takes it out.</li>
+<li><span class="k">REAR and SERVICE</span> - see <a href="#rear">the rear</a> and <a href="#service">SERVICE</a>.</li>
+<li><span class="k">Window</span> - drag the bottom-right corner to resize it.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

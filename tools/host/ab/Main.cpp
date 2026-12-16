@@ -1,31 +1,38 @@
 // Lemus A/B: plays a scene (tools/host/README.md) through all its sources at once, in sync and
 // looping, and lets you hear one at a time: Space switches, 1-9 pick, Return plays and stops.
-// Sources are level-matched when the scene loads (one loop rendered offline), switching
-// crossfades over 5 ms, and blind mode hides which is which until you reveal it. The other
-// scenes in the same folder are listed at the pane's left (a click, Up/Down, or type to filter) in
-// the folder's natural sort order. Every scene has its own number, across all machines and kept for
-// good (SceneIds): "scene 214, B" names a clip and a source. After changing a source in its editor
-// (its volume, say), Match levels (L) measures them again. The spectrum (Spectrum.h) shows what
-// is playing against the reference (hidden in blind mode until Reveal); Left/Right stop and step it
-// through the loop a frame at a time.
+// Every source plays from one loop of it rendered offline when the scene loads. A plugin's loop is
+// stored, so the scene opens the next time without loading the plugin; it renders again only when
+// the scene, what the scene names (its template, MIDI, input and state files) or the installed
+// plugin has changed (see "a source's loop" below). Edit loads a source's plugin and plays it from
+// there, so it can be changed while it plays; Match levels (L) then measures it again.
+// Sources are level-matched from their loops, switching crossfades over 5 ms, and blind mode hides
+// which is which until you reveal it. Every scene has its own number, across all machines and kept
+// for good (SceneIds): "scene 214, B" names a clip and a source. The spectrum (Spectrum.h) shows
+// what is playing against the reference (hidden in blind mode until Reveal); Left/Right stop and
+// step it through the loop a frame at a time.
 // Dual mode (D) plays two at once, one in each ear, each in mono: the selected source left, another
 // right; Space swaps them.
-// Drag across the position bar (or drag its ends) to loop a part of the scene; a part plays from
-// the renders the level match made (so after changing a plugin, Match levels hears the change).
-// Drag across the spectrum to hear only that band (every source, so switching compares the band).
-// Double-click either, or Esc, for all of it again.
-// One app, one window: a test (a set) per scene folder, named for the machines its scenes test.
-// The machines are listed down the left, newest first (a scene or clip changed, or a session
-// opened the set); a machine's sets are tabs over the pane. A scene opened while the app runs, from
-// any session's build, goes to its folder's set, or a new one; only the set shown plays. The sets
-// come back after a restart.
-// Our own plugins load from a fresh copy whenever the installed one has changed, so a rebuilt
-// plugin is heard at the next scene load or Reload, without a restart.
+// The waveform shows the whole scene: the reference filled, the source heard over it as a line.
+// Drag across it to loop a part, drag the part's ends to change them and the part itself to move
+// it (playing on from the same place in it), click in the part to play from there. The spectrum
+// does the same for a band: drag across it to hear only that band (every source, so switching
+// compares the band), drag its edges, or the band itself to move it. Double-click either, or Esc,
+// for all of it again. Output (top right) picks the device: the system's (followed when it
+// changes) or one by name, kept for next time.
+// One app, one window. The machines are listed down the left, newest first (a scene or clip
+// changed, or a session opened one of its sets). A machine's scenes are one list beside them: each
+// set (a folder of scenes, a "test" in the commands) under its header, the sets newest first, a
+// set's scenes in the folder's natural sort order; click one, Up/Down, or type to filter. A scene
+// opened while the app runs, from any session's build, goes to its folder's set, or a new one. The
+// sets come back after a restart.
 //
 //   open -a "Lemus AB.app" /abs/SCENE.json            add the scene's folder as a test (or go to it)
-//   open -a "Lemus AB.app" --args --reload [/abs/PATH] load the test again, with rebuilt plugins
+//   open -a "Lemus AB.app" --args --reload [/abs/PATH] list the test again, load the scene shown again
 //   open -a "Lemus AB.app" --args --remove /abs/PATH   take the test off the list
 //   Lemus AB.app/Contents/MacOS/Lemus AB --which N     print scene N's file
+//   Lemus AB.app/Contents/MacOS/Lemus AB --render PATH [...] [--again] [--rate HZ]
+//                                                     render the loops that are missing or out of date
+//                                                     (--again: all), in its own process, and quit
 //   (or Lemus AB.app/Contents/MacOS/Lemus AB [ARGS], or drop a scene on the window; PATH is a
 //   scene or its folder; without one, --reload is the test shown)
 #include "../Player.h"
@@ -200,6 +207,17 @@ private:
 // (CFBundle, dlopen), so a plugin rebuilt and installed over the old one would play the old binary
 // until a restart, and replacing a binary that is loaded can crash the host. Other plugins
 // load where they are.
+// A plugin bundle's binaries, by time and size: what a rebuild changes.
+int64_t bundleStamp(const juce::File &installed)
+{
+	auto files = installed.getChildFile("Contents/MacOS").findChildFiles(juce::File::findFiles, false);
+	files.sort();
+	int64_t stamp = 0;
+	for (const auto &f : files)
+		stamp = stamp * 31 + f.getLastModificationTime().toMilliseconds() * 7 + f.getSize();
+	return stamp;
+}
+
 juce::String freshCopy(const juce::String &plugin)
 {
 	if (plugin.isEmpty() || plugin.startsWith("au:"))
@@ -208,9 +226,7 @@ juce::String freshCopy(const juce::String &plugin)
 	const auto name = installed.getFileNameWithoutExtension();
 	if (!installed.isDirectory() || (machineOfPlugin(name) == juce::File() && name != "Lemus" && name != "Lemus FX"))
 		return plugin;
-	int64_t stamp = 0; // the binary's time and size
-	for (const auto &f : installed.getChildFile("Contents/MacOS").findChildFiles(juce::File::findFiles, false))
-		stamp = stamp * 31 + f.getLastModificationTime().toMilliseconds() * 7 + f.getSize();
+	const int64_t stamp = bundleStamp(installed);
 	const auto copy = appDir().getChildFile("plugins").getChildFile(name).getChildFile(juce::String::toHexString(stamp)).getChildFile(installed.getFileName());
 	if (!copy.isDirectory()) {
 		const auto part = copy.getSiblingFile(installed.getFileName() + ".part");
@@ -226,15 +242,226 @@ juce::String freshCopy(const juce::String &plugin)
 	return copy.getFullPathName();
 }
 
+// A scene in the list: its number (SceneIds'), its name to read (its "title", else its file's name
+// without the number in front, the recording's id or the dashes), the recording (the id in brackets
+// in a source's label: "MS-20 (g6OfcNTvJow)") and the loop's length.
+struct SceneRow {
+	juce::File path;
+	juce::String name, recording, file;
+	double seconds = 0;
+	int id = 0;
+	juce::String detail() const
+	{
+		return (recording.isNotEmpty() ? recording + "  " : juce::String()) + juce::String(seconds, 1) + " s";
+	}
+};
+SceneRow describeScene(const juce::File &f)
+{
+	SceneRow row;
+	row.path = f;
+	row.id = SceneIds::get().of(f);
+	row.file = f.getFileNameWithoutExtension();
+	const auto json = juce::JSON::parse(f), list = json.getProperty("sources", {});
+	if (const auto *sources = list.getArray())
+		for (const auto &src : *sources) {
+			const auto label = src.getProperty("label", {}).toString();
+			const auto id = label.fromLastOccurrenceOf("(", false, false).upToFirstOccurrenceOf(")", false, false);
+			if (label.containsChar('(') && id.length() >= 6 && !id.containsAnyOf(" ,:")) {
+				row.recording = id;
+				break;
+			}
+		}
+	const double bpm = json.getProperty("bpm", 120.0);
+	row.seconds = double(json.getProperty("beats", 0.0)) * 60.0 / (bpm > 0 ? bpm : 120.0);
+	if (const auto title = json.getProperty("title", {}).toString(); title.isNotEmpty()) {
+		row.name = title;
+		return row;
+	}
+	auto s = row.file;
+	int digits = 0;
+	while (digits < s.length() && juce::CharacterFunctions::isDigit(s[digits]))
+		++digits;
+	if (digits > 0 && digits < s.length() && s[digits] == '-')
+		s = s.substring(digits + 1);
+	if (row.recording.isNotEmpty() && s.startsWith(row.recording + "-"))
+		s = s.substring(row.recording.length() + 1);
+	s = s.trimCharactersAtEnd("-");
+	for (int i = 0; i < s.length(); ++i) {
+		const bool between = i > 0 && i + 1 < s.length() && juce::CharacterFunctions::isDigit(s[i - 1]) &&
+		                     juce::CharacterFunctions::isDigit(s[i + 1]);
+		row.name += s[i] == '-' && !between ? juce::juce_wchar(' ') : s[i];
+	}
+	return row;
+}
+
+// ---------------------------------------------------------------------- a source's loop
+// Lemus AB plays every source from one loop of it rendered offline: a recording's from its file, a
+// plugin's through the plugin, played as a loop (Player::setLoop), at the output's rate and the
+// scene's own block size. A plugin's loop is stored (renders/ in the app's folder: a WAV and, beside
+// it, what it was made from), so a scene opens without loading its plugins. It is rendered again
+// only when what it was made from has changed: the scene's file, the source's template, the MIDI,
+// input and state files it names, the installed plugin's binary, the rate. Anything else that
+// changes the sound (a ROM in the user's folder, say) needs "Render again" or --render --again.
+
+// The outputs that are heard: the first two (the main pair), not a plugin's individual outputs
+// (a drum machine's many outputs, mostly silent, would read the level 11 dB low).
+int heard(int outputs) { return std::clamp(outputs, 1, 2); }
+
+// The loop's length in samples.
+int64_t loopLength(const Scene &scene) { return std::max<int64_t>(1, int64_t(std::llround(scene.beats * scene.samplesPerBeat()))); }
+
+// One loop through a player (its outputs that are heard), as lemus-render's single pass: from the
+// plugin as it was loaded.
+void renderLoop(Player &player, const Scene &scene, juce::AudioBuffer<float> &into)
+{
+	const int64_t length = loopLength(scene);
+	juce::AudioBuffer<float> buf(std::max(1, player.numOutputs()), scene.block);
+	into.setSize(heard(buf.getNumChannels()), int(length));
+	into.clear();
+	for (int64_t pos = 0; pos < length; pos += scene.block) {
+		juce::AudioBuffer<float> view(buf.getArrayOfWritePointers(), buf.getNumChannels(), 0, int(std::min<int64_t>(scene.block, length - pos)));
+		player.process(view, pos);
+		for (int c = 0; c < into.getNumChannels(); ++c)
+			into.copyFrom(c, int(pos), view, c, 0, view.getNumSamples());
+	}
+}
+
+// Raise this when Player or Scene change what a scene plays: every stored loop is then made again.
+constexpr int kRenderVersion = 1;
+
+// Where source `index` of a scene keeps its loop at a rate: one file a source, written over when it
+// is rendered again.
+juce::File renderFile(const juce::File &scene, size_t index, double rate)
+{
+	return appDir().getChildFile("renders").getChildFile(juce::String::toHexString(scene.getFullPathName().hashCode64()) + "-" +
+	                                                     juce::String(int(index)) + "-" + juce::String(juce::roundToInt(rate)) + ".wav");
+}
+
+// What a plugin source's loop is made from, as one number.
+juce::String renderKey(const juce::File &file, size_t index, const Scene &scene, const Source &src, const Templates &templates)
+{
+	const auto stat = [](const juce::File &f) {
+		return f.getFullPathName() + ":" + juce::String(f.getLastModificationTime().toMilliseconds()) + ":" + juce::String(f.getSize()) + "\n";
+	};
+	juce::String made;
+	made << "render " << kRenderVersion << "\n" << file.loadFileAsString() << "\nsource " << int(index) << "\n";
+	const auto json = juce::JSON::parse(file), list = json.getProperty("sources", {}); // kept: getArray points into them
+	if (const auto *sources = list.getArray(); sources != nullptr && int(index) < sources->size()) {
+		const auto use = (*sources)[int(index)].getProperty("use", {}).toString();
+		if (const auto it = templates.entries.find(use); use.isNotEmpty() && it != templates.entries.end())
+			made << juce::JSON::toString(it->second.first) << "\n" << it->second.second.getFullPathName() << "\n";
+	}
+	if (json.hasProperty("midi"))
+		made << stat(file.getParentDirectory().getChildFile(json["midi"].toString()));
+	if (scene.input != juce::File())
+		made << stat(scene.input);
+	if (src.state != juce::File())
+		made << stat(src.state);
+	const auto installed = findPlugin(src.plugin);
+	made << installed.getFullPathName() << ":" << bundleStamp(installed) << "\n";
+	made << juce::String(scene.rate, 3) << " " << loopLength(scene) << " " << scene.block;
+	return juce::String::toHexString(made.hashCode64());
+}
+
+struct Loop {
+	juce::AudioBuffer<float> audio; // the outputs heard, the loop long, before the level match
+	juce::StringArray notes;        // the plugin's warnings, or why it didn't load
+	bool stored = false;            // from renders/: no plugin was loaded
+	bool made = false;              // rendered through its plugin now, and stored
+};
+
+// Source `index`'s loop, the scene at the rate and block it is to play at: a plugin's from renders/
+// while what it was made from is the same (`again`: whatever is there), else through the plugin,
+// loaded for it (ours from a fresh copy) and let go, and stored.
+Loop loopOf(juce::AudioPluginFormatManager &formats, const juce::File &file, const Scene &scene, size_t index, const Templates &templates, bool again)
+{
+	Loop loop;
+	Source src = scene.sources[index]; // the player keeps a reference to it
+	const bool plugin = src.audio == juce::File();
+	const int64_t length = loopLength(scene);
+	const auto wav = renderFile(file, index, scene.rate), about = wav.withFileExtension("json");
+	const auto key = plugin ? renderKey(file, index, scene, src, templates) : juce::String();
+	if (plugin && !again) {
+		const auto info = juce::JSON::parse(about), notes = info.getProperty("notes", {});
+		if (info.getProperty("key", {}).toString() == key)
+			if (auto in = wav.createInputStream()) {
+				juce::WavAudioFormat format;
+				std::unique_ptr<juce::AudioFormatReader> reader{format.createReaderFor(in.release(), true)};
+				if (reader != nullptr && reader->lengthInSamples == length && reader->numChannels >= 1 && reader->numChannels <= 2) {
+					loop.audio.setSize(int(reader->numChannels), int(length));
+					reader->read(&loop.audio, 0, int(length), 0, true, true);
+					if (const auto *list = notes.getArray())
+						for (const auto &n : *list)
+							loop.notes.add(n.toString());
+					loop.stored = true;
+					return loop;
+				}
+			}
+	}
+	src.plugin = freshCopy(src.plugin);
+	{
+		Player player(formats, scene, src, false);
+		loop.notes.addArray(player.warnings());
+		if (player.error().isNotEmpty())
+			loop.notes.add(player.error());
+		player.setLoop(length); // every held note released before its end, as each pass of a loop was
+		renderLoop(player, scene, loop.audio);
+		if (!plugin || player.plugin() == nullptr)
+			return loop; // a recording, or a plugin that didn't load: nothing to keep
+	}
+	wav.getParentDirectory().createDirectory();
+	const auto part = wav.getSiblingFile(wav.getFileName() + "." + juce::String::toHexString(juce::Random().nextInt()) + ".part");
+	about.deleteFile(); // first, so a loop half written is never taken for the one described
+	bool written = false;
+	{
+		juce::WavAudioFormat format;
+		std::unique_ptr<juce::OutputStream> stream(part.createOutputStream());
+		if (stream != nullptr)
+			if (std::unique_ptr<juce::AudioFormatWriter> w{format.createWriterFor(stream.get(), scene.rate, unsigned(loop.audio.getNumChannels()), 32, {}, 0)}) {
+				stream.release();
+				written = w->writeFromAudioSampleBuffer(loop.audio, 0, loop.audio.getNumSamples());
+			}
+	}
+	if (written && part.moveFileTo(wav)) {
+		auto *o = new juce::DynamicObject();
+		o->setProperty("key", key);
+		o->setProperty("scene", file.getFullPathName());
+		o->setProperty("source", src.label);
+		juce::Array<juce::var> notes;
+		for (const auto &n : loop.notes)
+			notes.add(n);
+		o->setProperty("notes", notes);
+		loop.made = about.replaceWithText(juce::JSON::toString(juce::var(o)));
+	} else
+		part.deleteFile();
+	return loop;
+}
+
+// Takes away the stored loops of scenes that are gone (renamed, moved or deleted), and what a
+// stopped render left behind.
+void pruneRenders()
+{
+	const auto dir = appDir().getChildFile("renders");
+	for (const auto &about : dir.findChildFiles(juce::File::findFiles, false, "*.json")) {
+		const auto scene = juce::JSON::parse(about).getProperty("scene", {}).toString();
+		if (!juce::File::isAbsolutePath(scene) || !juce::File(scene).existsAsFile()) {
+			about.withFileExtension("wav").deleteFile();
+			about.deleteFile();
+		}
+	}
+	for (const auto &part : dir.findChildFiles(juce::File::findFiles, false, "*.part"))
+		if ((juce::Time::getCurrentTime() - part.getLastModificationTime()).inMinutes() > 60) // not one being written now
+			part.deleteFile();
+}
+
 class Main final : public juce::Component,
                    public juce::FileDragAndDropTarget,
                    private juce::AudioIODeviceCallback,
-                   private juce::ListBoxModel,
                    private juce::Timer {
 public:
 	Main(juce::AudioDeviceManager &devices, juce::AudioPluginFormatManager &formats) : m_devices(devices), m_formats(formats)
 	{
-		for (auto *b : {&m_open, &m_play, &m_match, &m_dualButton, &m_blind, &m_reveal}) {
+		for (auto *b : {&m_open, &m_play, &m_match, &m_scale, &m_dualButton, &m_blind, &m_reveal}) {
 			addAndMakeVisible(*b);
 			b->setWantsKeyboardFocus(false);
 		}
@@ -244,34 +471,7 @@ public:
 		m_blind.onClick = [this] { setBlind(!m_isBlind); };
 		m_reveal.onClick = [this] { m_revealed = true; refresh(); };
 		m_match.onClick = [this] { rematch(); };
-		// The folder's scenes: a list, filtered by what is typed above it (Return: the first match;
-		// Esc: all again). The list never takes the keys: Up/Down step through what it shows.
-		addAndMakeVisible(m_filter);
-		m_filter.setFont(juce::FontOptions(13.0f));
-		m_filter.setIndents(8, 7);
-		m_filter.setColour(juce::TextEditor::backgroundColourId, juce::Colour(0xff1f2227));
-		m_filter.setColour(juce::TextEditor::outlineColourId, juce::Colour(0xff3a414b));
-		m_filter.setColour(juce::TextEditor::focusedOutlineColourId, colours::accent);
-		m_filter.setColour(juce::TextEditor::textColourId, colours::text);
-		m_filter.setColour(juce::TextEditor::highlightColourId, colours::accent.withAlpha(0.35f));
-		m_filter.setColour(juce::CaretComponent::caretColourId, colours::accent);
-		m_filter.onTextChange = [this] { filterScenes(); };
-		m_filter.onReturnKey = [this] {
-			if (!m_visible.empty() && std::find(m_visible.begin(), m_visible.end(), m_siblings.indexOf(m_file)) == m_visible.end())
-				load(m_siblings[m_visible.front()]);
-			grabKeyboardFocus();
-		};
-		m_filter.onEscapeKey = [this] {
-			m_filter.clear();
-			filterScenes();
-			grabKeyboardFocus();
-		};
-		addAndMakeVisible(m_list);
-		m_list.setModel(this);
-		m_list.setRowHeight(30);
-		m_list.setWantsKeyboardFocus(false);
-		m_list.setColour(juce::ListBox::backgroundColourId, colours::background);
-		m_list.getVerticalScrollBar().setColour(juce::ScrollBar::thumbColourId, colours::edge);
+		m_scale.onClick = [this] { setWaveDb(!m_waveDb); };
 		addAndMakeVisible(m_spectrum);
 		m_spectrum.onBand = [this](float low, float high) {
 			m_bandLow = low;
@@ -307,70 +507,71 @@ public:
 	void loopPart(double from, double to) { setPart(std::llround(from * m_scene.rate), std::llround(to * m_scene.rate)); }
 	void hearBand(float low, float high) { setBand(low, high); }
 	bool hasScene() const { return m_file != juce::File(); }
+	double rate() const { return m_scene.rate; } // the device's when the scene loaded
 	bool isPlaying() const { return m_playing; }
-	juce::File file() const { return m_file; }
+	juce::File file() const { return m_next != juce::File() ? m_next : m_file; }
 	const juce::StringArray &machines() const { return m_machines; }
-	int scenes() const { return m_siblings.size(); }
-	// The folder's list again (a scene added or taken away), the scene playing on.
-	void relist()
-	{
-		if (hasScene()) {
-			listSiblings();
-			repaint();
-		}
-	}
-	// The scene again: the folder's list, the scene, its plugins (a rebuilt one from a new copy).
+	// The scene again: a source whose scene or plugin has changed since its loop was stored renders
+	// again (a rebuilt plugin from a new copy).
 	void reload()
 	{
 		if (hasScene())
 			load(m_file);
 	}
 
-	void load(const juce::File &file)
+	// Loads a scene: each source's loop, a plugin's from where it is stored unless what it was made
+	// from has changed (`again`: every plugin renders now), and plays on if it was playing.
+	// A plugin's first moments run the message loop (Player), so clicks and repaints arrive in the
+	// middle: the pane has no sources until every loop is here, and a scene asked for meanwhile loads
+	// after this one (timerCallback).
+	void load(const juce::File file, bool again = false) // by value: a click meanwhile changes the set's scene
 	{
+		if (m_loading) {
+			m_next = file;
+			m_nextAgain = again;
+			return;
+		}
+		const juce::ScopedValueSetter<bool> loading(m_loading, true);
+		m_next = juce::File();
 		const bool wasPlaying = m_playing;
 		m_devices.removeAudioCallback(this);
 		m_playing = false;
 		m_editors.clear();
 		m_players.clear();
+		m_full.clear();
 		m_sourceButtons.clear();
 		m_editButtons.clear();
 		juce::String error;
 		const auto templates = Templates::load(Templates::standardFiles(), error);
 		if (error.isEmpty())
 			m_scene = Scene::load(file, templates, error);
-		for (auto &src : m_scene.sources)
-			src.plugin = freshCopy(src.plugin);
 		m_file = file;
+		m_row = describeScene(file);
 		m_machines = error.isEmpty() ? machinesOf(file, templates) : juce::StringArray();
-		listSiblings();
 		juce::StringArray notes;
 		if (error.isNotEmpty()) {
 			m_spectrum.prepare(0, m_scene.rate);
 			m_status.setText(error, juce::dontSendNotification);
 			refresh();
-			if (onLoaded)
+			if (onLoaded && m_next == juce::File())
 				onLoaded();
 			return;
 		}
-		// Run at the device's rate and block size.
-		if (auto *dev = m_devices.getCurrentAudioDevice()) {
+		// At the device's rate; the block is the scene's own, so a loop renders the same on any device.
+		if (auto *dev = m_devices.getCurrentAudioDevice())
 			m_scene.rate = dev->getCurrentSampleRate();
-			m_scene.block = std::max(32, dev->getCurrentBufferSizeSamples());
-		}
-		m_loop = std::max<int64_t>(1, int64_t(std::llround(m_scene.beats * m_scene.samplesPerBeat())));
+		m_scene.block = std::max(32, m_scene.block);
+		m_loop = loopLength(m_scene);
 		m_partFrom = 0;
 		m_partTo = m_loop;
-		for (const auto &src : m_scene.sources) {
-			auto p = std::make_unique<Player>(m_formats, m_scene, src, false);
-			p->setLoop(m_loop); // each pass starts with new key-downs
-			for (const auto &w : p->warnings())
-				notes.add(src.label + ": " + w);
-			if (p->error().isNotEmpty())
-				notes.add(src.label + ": " + p->error());
-			m_players.push_back(std::move(p));
+		for (size_t i = 0; i < m_scene.sources.size(); ++i) {
+			auto loop = loopOf(m_formats, file, m_scene, i, templates, again);
+			for (const auto &note : loop.notes)
+				notes.add(m_scene.sources[i].label + ": " + note);
+			m_full.push_back(std::move(loop.audio));
 		}
-		matchLevels();
+		m_players.resize(m_scene.sources.size()); // none loaded: each source plays from its loop
+		measure();
 		for (size_t i = 0; i < m_players.size(); ++i) {
 			auto b = std::make_unique<juce::TextButton>();
 			b->setClickingTogglesState(false);
@@ -380,7 +581,7 @@ public:
 			m_sourceButtons.push_back(std::move(b));
 			auto e = std::make_unique<juce::TextButton>("edit");
 			e->setWantsKeyboardFocus(false);
-			e->setEnabled(m_players[i]->plugin() != nullptr && m_players[i]->plugin()->hasEditor());
+			e->setEnabled(m_scene.sources[i].audio == juce::File()); // a plugin: loaded when its editor is asked for
 			e->onClick = [this, i] { showEditor(int(i)); };
 			addAndMakeVisible(*e);
 			m_editButtons.push_back(std::move(e));
@@ -402,10 +603,6 @@ public:
 		allocate();
 		m_spectrum.prepare(int(m_players.size()), m_scene.rate);
 		setBlind(m_isBlind);
-		for (auto &p : m_players) {
-			p->setRealtime(true);
-			p->reset();
-		}
 		if (wasPlaying) {
 			m_restart = true;
 			m_playing = true;
@@ -415,13 +612,14 @@ public:
 		if (const auto about = juce::JSON::parse(file).getProperty("about", {}).toString(); about.isNotEmpty())
 			notes.insert(0, about);
 		notes.insert(0, "Space: next (dual: swap ears)   1-" + juce::String(int(m_players.size())) +
-		                    ": pick   Return: play/stop   D: dual   B: blind   L: match levels\n"
+		                    ": pick   Return: play/stop   D: dual   B: blind   L: match levels   W: waveform linear/dB\n"
 		                    "Up/Down: scene   Shift+Up/Down: set   [ ]: machine   Left/Right: stop, step the spectrum a frame (Shift: a 16th)\n"
-		                    "Drag across the bar: loop a part   Drag across the spectrum: hear a band   Esc: all\n");
+		                    "Drag across the waveform: loop a part   Drag across the spectrum: hear a band   "
+		                    "Drag their ends, or the part or band itself to move it   Click in the part: play from there   Esc: all\n");
 		m_status.setText(notes.joinIntoString("\n"), juce::dontSendNotification);
 		refresh();
 		resized();
-		if (onLoaded)
+		if (onLoaded && m_next == juce::File())
 			onLoaded();
 	}
 
@@ -480,10 +678,8 @@ public:
 			setBlind(!m_isBlind);
 		else if (k.getTextCharacter() == 'l' || k.getTextCharacter() == 'L')
 			rematch();
-		else if (k == juce::KeyPress::upKey && !k.getModifiers().isShiftDown()) // with Shift: the set (the app's)
-			step(-1);
-		else if (k == juce::KeyPress::downKey && !k.getModifiers().isShiftDown())
-			step(1);
+		else if (k.getTextCharacter() == 'w' || k.getTextCharacter() == 'W')
+			setWaveDb(!m_waveDb);
 		else if (k.getKeyCode() == juce::KeyPress::leftKey || k.getKeyCode() == juce::KeyPress::rightKey) // with Shift too
 			stepFrame(k.getKeyCode() == juce::KeyPress::leftKey ? -1 : 1, k.getModifiers().isShiftDown());
 		else if (k == juce::KeyPress::escapeKey) {
@@ -494,22 +690,25 @@ public:
 		return true;
 	}
 
-	// The position bar: a press on an end of the part (within 6 px) takes that end; a drag anywhere
-	// else on the bar loops the part dragged across; a double-click, all of it.
+	// The waveform: a press on an end of the part (within 6 px) takes that end; inside the part, the
+	// part (a drag moves it, a click plays from there); anywhere else, a drag loops the part dragged
+	// across. A double-click: all of it.
 	void mouseDown(const juce::MouseEvent &e) override
 	{
 		m_barDrag = BarDrag::None;
 		if (m_players.empty() || !barHit(e.position))
 			return;
 		const float x0 = xOfSample(m_partFrom.load()), x1 = xOfSample(m_partTo.load());
-		if (std::abs(e.position.x - x0) <= 6)
+		m_barAnchor = sampleAt(e.position.x);
+		if (isPart() && std::abs(e.position.x - x0) <= 6)
 			m_barDrag = BarDrag::From;
-		else if (std::abs(e.position.x - x1) <= 6)
+		else if (isPart() && std::abs(e.position.x - x1) <= 6)
 			m_barDrag = BarDrag::To;
-		else {
+		else if (isPart() && e.position.x > x0 && e.position.x < x1) {
+			m_barDrag = BarDrag::Move;
+			m_moveFrom = m_partFrom.load();
+		} else
 			m_barDrag = BarDrag::New;
-			m_barAnchor = sampleAt(e.position.x);
-		}
 	}
 	void mouseDrag(const juce::MouseEvent &e) override
 	{
@@ -519,10 +718,23 @@ public:
 			setPart(std::min(at, to - shortest), to);
 		else if (m_barDrag == BarDrag::To)
 			setPart(from, std::max(at, from + shortest));
-		else if (m_barDrag == BarDrag::New && std::abs(e.getDistanceFromDragStartX()) > 3)
+		else if (m_barDrag == BarDrag::Move) {
+			const int64_t len = to - from;
+			const int64_t by = std::llround(double(e.getDistanceFromDragStartX()) / double(barRect().getWidth()) * double(m_loop));
+			const int64_t moved = std::clamp<int64_t>(m_moveFrom + by, 0, m_loop - len);
+			if (moved != from) {
+				m_shift += moved - from; // the audio thread plays on from the same place in the part
+				setPart(moved, moved + len);
+			}
+		} else if (m_barDrag == BarDrag::New && std::abs(e.getDistanceFromDragStartX()) > 3)
 			setPart(std::min(at, m_barAnchor), std::max(std::max(at, m_barAnchor), std::min(at, m_barAnchor) + shortest));
 	}
-	void mouseUp(const juce::MouseEvent &) override { m_barDrag = BarDrag::None; }
+	void mouseUp(const juce::MouseEvent &e) override
+	{
+		if (m_barDrag == BarDrag::Move && !e.mouseWasDraggedSinceMouseDown())
+			playFrom(m_barAnchor);
+		m_barDrag = BarDrag::None;
+	}
 	void mouseDoubleClick(const juce::MouseEvent &e) override
 	{
 		if (!m_players.empty() && barHit(e.position))
@@ -530,9 +742,15 @@ public:
 	}
 	void mouseMove(const juce::MouseEvent &e) override
 	{
-		const bool edge = !m_players.empty() && barHit(e.position) &&
-		                  (std::abs(e.position.x - xOfSample(m_partFrom.load())) <= 6 || std::abs(e.position.x - xOfSample(m_partTo.load())) <= 6);
-		setMouseCursor(edge ? juce::MouseCursor::LeftRightResizeCursor : juce::MouseCursor::NormalCursor);
+		auto cursor = juce::MouseCursor::NormalCursor;
+		if (!m_players.empty() && barHit(e.position) && isPart()) {
+			const float x0 = xOfSample(m_partFrom.load()), x1 = xOfSample(m_partTo.load());
+			if (std::abs(e.position.x - x0) <= 6 || std::abs(e.position.x - x1) <= 6)
+				cursor = juce::MouseCursor::LeftRightResizeCursor;
+			else if (e.position.x > x0 && e.position.x < x1)
+				cursor = juce::MouseCursor::DraggingHandCursor;
+		}
+		setMouseCursor(cursor);
 	}
 
 	bool isInterestedInFileDrag(const juce::StringArray &files) override { return files.size() == 1 && files[0].endsWith(".json"); }
@@ -541,44 +759,75 @@ public:
 	void paint(juce::Graphics &g) override
 	{
 		g.fillAll(colours::background);
-		g.setColour(colours::edge);
-		g.fillRect(m_list.getRight(), 0, 1, getHeight());
 		// The scene: its number (SceneIds, in the accent), its name, its recording and length.
-		const int at = m_siblings.indexOf(m_file);
 		juce::AttributedString title;
 		title.setJustification(juce::Justification::centredLeft);
 		title.setWordWrap(juce::AttributedString::none);
-		if (at >= 0)
-			title.append(juce::String(m_rows[size_t(at)].id) + "  ", juce::FontOptions(19.0f, juce::Font::bold), colours::accent);
-		title.append(at >= 0 ? m_rows[size_t(at)].name : m_scene.name.isEmpty() ? juce::String("Open or drop a scene") : m_scene.name,
-		             juce::FontOptions(19.0f, juce::Font::bold), colours::text);
-		if (at >= 0)
-			title.append("    " + m_rows[size_t(at)].detail(), juce::FontOptions(13.0f), colours::dim);
+		if (m_row.id > 0)
+			title.append(juce::String(m_row.id) + "  ", juce::FontOptions(19.0f, juce::Font::bold), colours::accent);
+		title.append(hasScene() ? m_row.name : juce::String("Open or drop a scene"), juce::FontOptions(19.0f, juce::Font::bold), colours::text);
+		if (hasScene())
+			title.append("    " + m_row.detail(), juce::FontOptions(13.0f), colours::dim);
 		title.draw(g, m_title.toFloat());
 		if (m_players.empty())
 			return;
-		// Position through the loop, and the part looped: lit, with a handle at each end.
+		// The waveform; the part looped lit, the rest dimmed, a handle at each end; where it plays.
 		const auto bar = barRect();
 		const int64_t from = m_partFrom.load(), to = m_partTo.load();
 		const float x0 = xOfSample(from), x1 = xOfSample(to), xp = xOfSample(m_position.load());
 		g.setColour(colours::panel);
 		g.fillRoundedRectangle(bar, 3);
+		paintWave(g, bar);
 		if (isPart()) {
-			g.setColour(colours::accent.withAlpha(0.25f));
-			g.fillRect(juce::Rectangle<float>(x0, bar.getY(), x1 - x0, bar.getHeight()));
+			g.setColour(colours::background.withAlpha(0.65f));
+			g.fillRect(bar.withRight(x0));
+			g.fillRect(bar.withLeft(x1));
+			g.setColour(colours::accent);
+			for (float x : {x0, x1}) {
+				g.fillRect(juce::Rectangle<float>(x - 1, bar.getY(), 2, bar.getHeight()));
+				g.fillRoundedRectangle(juce::Rectangle<float>(x - 4, bar.getY() - 3, 8, 8), 2);
+			}
 		}
-		g.setColour(colours::accent);
-		g.fillRoundedRectangle(juce::Rectangle<float>(x0, bar.getY(), std::max(0.0f, xp - x0), bar.getHeight()), 3);
-		g.setColour(isPart() ? colours::accent : colours::dim.withAlpha(0.5f));
-		for (float x : {x0, x1})
-			g.fillRoundedRectangle(juce::Rectangle<float>(x - 2, bar.getY() - 5, 4, bar.getHeight() + 10), 2);
-		if (isPart()) {
+		g.setColour(colours::text);
+		g.fillRect(juce::Rectangle<float>(xp - 0.75f, bar.getY(), 1.5f, bar.getHeight()));
+		// Seconds under it, a label every 50 px or more.
+		const double seconds = double(m_loop) / m_scene.rate, perSecond = bar.getWidth() / std::max(1e-9, seconds);
+		double every = 60;
+		for (double t : {0.1, 0.2, 0.5, 1.0, 2.0, 5.0, 10.0, 20.0, 30.0, 60.0})
+			if (t * perSecond >= 50) {
+				every = t;
+				break;
+			}
+		g.setFont(juce::FontOptions(11.0f));
+		for (int k = 0; k * every <= seconds + 1e-9; ++k) {
+			const float x = bar.getX() + float(k * every * perSecond);
+			g.setColour(colours::edge);
+			g.fillRect(x, bar.getBottom() + 1, 1.0f, 4.0f);
 			g.setColour(colours::dim);
-			g.setFont(juce::FontOptions(12.0f));
-			g.drawText("looping " + juce::String(double(from) / m_scene.rate, 2) + " to " + juce::String(double(to) / m_scene.rate, 2) +
-			               " s   (double-click the bar: all)",
-			           bar.withY(bar.getY() - 19).withHeight(13).toNearestInt(), juce::Justification::centredLeft);
+			g.drawText(juce::String(k * every, every < 1 ? 1 : 0), juce::Rectangle<float>(x - 25, bar.getBottom() + 5, 50, 13),
+			           juce::Justification::centred);
 		}
+		// Above it: the part looped, and the key.
+		auto caption = m_waveCaption;
+		g.setFont(juce::FontOptions(12.0f));
+		const bool blindNow = m_isBlind && !m_revealed;
+		const auto keyEntry = [&](juce::Colour c, const juce::String &name) {
+			const int w = juce::GlyphArrangement::getStringWidthInt(g.getCurrentFont(), name) + 2;
+			g.setColour(colours::dim);
+			g.drawText(name, caption.removeFromRight(w), juce::Justification::centredRight);
+			caption.removeFromRight(6);
+			g.setColour(c);
+			g.fillRect(caption.removeFromRight(14).withSizeKeepingCentre(14, 3));
+			caption.removeFromRight(16);
+		};
+		if (!blindNow && m_selected != m_reference)
+			keyEntry(colours::text.withAlpha(0.75f), m_scene.sources[size_t(m_selected.load())].label);
+		keyEntry(colours::accent, m_scene.sources[size_t(m_reference)].label);
+		g.setColour(colours::dim);
+		g.drawText(isPart() ? "looping " + juce::String(double(from) / m_scene.rate, 2) + " to " + juce::String(double(to) / m_scene.rate, 2) +
+		                          " s (" + juce::String(double(to - from) / m_scene.rate, 2) + " s)   double-click: all"
+		                    : juce::String("drag across the waveform to loop a part"),
+		           caption, juce::Justification::centredLeft, true);
 		// Level per source (before the switch), under its button.
 		for (size_t k = 0; k < m_sourceButtons.size(); ++k) {
 			const size_t i = m_isBlind ? size_t(m_order[k]) : k;
@@ -593,11 +842,7 @@ public:
 
 	void resized() override
 	{
-		auto all = getLocalBounds();
-		auto side = all.removeFromLeft(getWidth() >= 1000 ? 340 : 260);
-		m_filter.setBounds(side.removeFromTop(48).reduced(12, 8));
-		m_list.setBounds(side.withTrimmedRight(1));
-		auto r = all.reduced(18, 14);
+		auto r = getLocalBounds().reduced(18, 14);
 		m_title = r.removeFromTop(30);
 		r.removeFromTop(6);
 		auto row = r.removeFromTop(44);
@@ -606,12 +851,18 @@ public:
 		m_play.setBounds(row.removeFromLeft(90).reduced(0, 4));
 		row.removeFromLeft(8);
 		m_match.setBounds(row.removeFromLeft(110).reduced(0, 4));
+		row.removeFromLeft(8);
+		m_scale.setBounds(row.removeFromLeft(130).reduced(0, 4));
 		m_reveal.setBounds(row.removeFromRight(90).reduced(0, 4));
 		row.removeFromRight(8);
 		m_blind.setBounds(row.removeFromRight(90).reduced(0, 4));
 		row.removeFromRight(8);
 		m_dualButton.setBounds(row.removeFromRight(90).reduced(0, 4));
-		m_bar = r.removeFromTop(28).withTrimmedTop(16).withHeight(6).toFloat();
+		r.removeFromTop(4);
+		m_waveCaption = r.removeFromTop(18);
+		m_bar = r.removeFromTop(110).toFloat();
+		r.removeFromTop(22); // the seconds
+		computePeaks();
 		auto sources = r.removeFromTop(56);
 		const int n = std::max(1, int(m_sourceButtons.size()));
 		const int w = (sources.getWidth() - (n - 1) * 12) / n;
@@ -647,143 +898,8 @@ private:
 			load(file);
 	}
 
-	// A scene in the list: its name to read (its "title", else its file's name without the number in
-	// front, the recording's id or the dashes), the recording (the id in brackets in a source's
-	// label: "MS-20 (g6OfcNTvJow)") and the loop's length.
-	struct SceneRow {
-		juce::String name, recording, file;
-		double seconds = 0;
-		int id = 0; // SceneIds'
-		juce::String detail() const
-		{
-			return (recording.isNotEmpty() ? recording + "  " : juce::String()) + juce::String(seconds, 1) + " s";
-		}
-	};
-	static SceneRow describeScene(const juce::File &f)
-	{
-		SceneRow row;
-		row.file = f.getFileNameWithoutExtension();
-		const auto json = juce::JSON::parse(f), list = json.getProperty("sources", {});
-		if (const auto *sources = list.getArray())
-			for (const auto &src : *sources) {
-				const auto label = src.getProperty("label", {}).toString();
-				const auto id = label.fromLastOccurrenceOf("(", false, false).upToFirstOccurrenceOf(")", false, false);
-				if (label.containsChar('(') && id.length() >= 6 && !id.containsAnyOf(" ,:")) {
-					row.recording = id;
-					break;
-				}
-			}
-		const double bpm = json.getProperty("bpm", 120.0);
-		row.seconds = double(json.getProperty("beats", 0.0)) * 60.0 / (bpm > 0 ? bpm : 120.0);
-		if (const auto title = json.getProperty("title", {}).toString(); title.isNotEmpty()) {
-			row.name = title;
-			return row;
-		}
-		auto s = row.file;
-		int digits = 0;
-		while (digits < s.length() && juce::CharacterFunctions::isDigit(s[digits]))
-			++digits;
-		if (digits > 0 && digits < s.length() && s[digits] == '-')
-			s = s.substring(digits + 1);
-		if (row.recording.isNotEmpty() && s.startsWith(row.recording + "-"))
-			s = s.substring(row.recording.length() + 1);
-		s = s.trimCharactersAtEnd("-");
-		for (int i = 0; i < s.length(); ++i) {
-			const bool between = i > 0 && i + 1 < s.length() && juce::CharacterFunctions::isDigit(s[i - 1]) &&
-			                     juce::CharacterFunctions::isDigit(s[i + 1]);
-			row.name += s[i] == '-' && !between ? juce::juce_wchar(' ') : s[i];
-		}
-		return row;
-	}
-
-	// The scenes next to the current one, by name, for the list and Up/Down, each with its number
-	// (new ones get theirs now).
-	void listSiblings()
-	{
-		m_siblings = scenesIn(m_file.getParentDirectory());
-		SceneIds::get().give(m_siblings);
-		m_rows.clear();
-		for (const auto &f : m_siblings) {
-			m_rows.push_back(describeScene(f));
-			m_rows.back().id = SceneIds::get().of(f);
-		}
-		m_filter.setTextToShowWhenEmpty("Filter the " + juce::String(m_siblings.size()) + (m_siblings.size() == 1 ? " scene" : " scenes"),
-		                                colours::dim);
-		filterScenes();
-	}
-	// The rows the filter leaves (every word typed, in the number, the name, the file or the recording).
-	void filterScenes()
-	{
-		juce::StringArray words;
-		words.addTokens(m_filter.getText().toLowerCase(), " ", "");
-		words.removeEmptyStrings();
-		m_visible.clear();
-		for (size_t i = 0; i < m_rows.size(); ++i) {
-			const auto &r = m_rows[i];
-			const auto hay = (juce::String(r.id) + " " + r.name + " " + r.file + " " + r.recording).toLowerCase();
-			bool all = true;
-			for (const auto &w : words)
-				all = all && hay.contains(w);
-			if (all)
-				m_visible.push_back(int(i));
-		}
-		m_list.updateContent();
-		const auto at = std::find(m_visible.begin(), m_visible.end(), m_siblings.indexOf(m_file));
-		if (at != m_visible.end())
-			m_list.scrollToEnsureRowIsOnscreen(int(at - m_visible.begin()));
-		m_list.repaint();
-	}
-
-	// Up/Down: the next scene the list shows (filtered: from the current one, else the first).
-	void step(int by)
-	{
-		if (m_visible.empty())
-			return;
-		const auto at = std::find(m_visible.begin(), m_visible.end(), m_siblings.indexOf(m_file));
-		if (at == m_visible.end()) {
-			load(m_siblings[m_visible.front()]);
-			return;
-		}
-		const int k = int(at - m_visible.begin()) + by;
-		if (k >= 0 && k < int(m_visible.size()))
-			load(m_siblings[m_visible[size_t(k)]]);
-	}
-
-	int getNumRows() override { return int(m_visible.size()); }
-	void paintListBoxItem(int k, juce::Graphics &g, int w, int h, bool) override
-	{
-		if (k < 0 || k >= int(m_visible.size()))
-			return;
-		const int i = m_visible[size_t(k)];
-		const auto &r = m_rows[size_t(i)];
-		const bool on = m_siblings[i] == m_file;
-		if (on) {
-			g.fillAll(colours::accentDim);
-			g.setColour(colours::accent);
-			g.fillRect(0, 0, 3, h);
-		}
-		auto box = juce::Rectangle<int>(0, 0, w, h).reduced(12, 0);
-		g.setFont(juce::FontOptions(13.0f));
-		g.setColour(on ? colours::accent : colours::dim);
-		g.drawText(juce::String(r.id), box.removeFromLeft(34), juce::Justification::centredRight);
-		box.removeFromLeft(10);
-		g.setFont(juce::FontOptions(12.0f));
-		g.setColour(colours::dim);
-		g.drawText(juce::String(r.seconds, 1) + " s", box.removeFromRight(44), juce::Justification::centredRight);
-		box.removeFromRight(8);
-		g.setFont(juce::FontOptions(13.0f, juce::Font::bold));
-		g.setColour(on ? colours::accent : colours::text);
-		g.drawText(r.name, box, juce::Justification::centredLeft, true);
-	}
-	void listBoxItemClicked(int k, const juce::MouseEvent &) override
-	{
-		if (k >= 0 && k < int(m_visible.size()) && m_siblings[m_visible[size_t(k)]] != m_file)
-			load(m_siblings[m_visible[size_t(k)]]);
-		grabKeyboardFocus();
-	}
-
-	// Measures the levels again with the sources as they are now (e.g. after a change in an editor),
-	// then plays on from the start of the loop. Blind mode keeps its order.
+	// Measures the levels again: the sources that play from their plugins (Edit) render a loop as
+	// they are now, then all play on from the start of the loop. Blind mode keeps its order.
 	void rematch()
 	{
 		if (m_players.empty())
@@ -791,13 +907,15 @@ private:
 		const bool wasPlaying = m_playing;
 		m_devices.removeAudioCallback(this);
 		m_playing = false;
-		for (auto &p : m_players)
-			p->setRealtime(false);
-		matchLevels();
-		for (auto &p : m_players) {
-			p->setRealtime(true);
-			p->reset();
-		}
+		for (size_t k = 0; k < m_players.size(); ++k)
+			if (auto &p = m_players[k]) {
+				p->setRealtime(false);
+				p->reset();
+				renderLoop(*p, m_scene, m_full[k]);
+				p->setRealtime(true);
+				p->reset();
+			}
+		measure();
 		m_position = 0;
 		if (wasPlaying) {
 			m_restart = true;
@@ -807,41 +925,25 @@ private:
 		refresh();
 	}
 
-	// The outputs that are heard: the first two (the main pair), not a plugin's individual outputs
-	// (a drum machine's many outputs, mostly silent, would read the level 11 dB low).
-	static int heard(int outputs) { return std::clamp(outputs, 1, 2); }
-
-	// One loop of each source rendered offline; each gets the gain that brings the RMS of what is
-	// heard to the sources' mean (on top of the scene's own gainDb), unless the scene says
-	// "matchLevels": false. The renders are kept, in
-	// mono, for stepping the spectrum.
-	void matchLevels()
+	// From each source's loop: the gain that brings the RMS of what is heard to the sources' mean
+	// (on top of the scene's own gainDb), unless the scene says "matchLevels": false; and the loop in
+	// mono, for the waveform and for stepping the spectrum.
+	void measure()
 	{
-		m_autoGain.assign(m_players.size(), 1.0f);
-		m_renders.assign(m_players.size(), std::vector<float>(size_t(m_loop)));
-		m_full.clear();
+		m_autoGain.assign(m_full.size(), 1.0f);
+		m_renders.assign(m_full.size(), std::vector<float>(size_t(m_loop)));
 		std::vector<double> db;
-		for (size_t k = 0; k < m_players.size(); ++k) {
-			auto &p = m_players[k];
-			juce::AudioBuffer<float> buf(std::max(1, p->numOutputs()), m_scene.block);
-			const int channels = heard(buf.getNumChannels());
-			m_full.emplace_back(channels, int(m_loop));
+		for (size_t k = 0; k < m_full.size(); ++k) {
+			const int channels = m_full[k].getNumChannels(), n = std::min(m_full[k].getNumSamples(), int(m_loop));
 			double sum = 0;
-			int64_t count = 0;
-			for (int64_t pos = 0; pos < m_loop; pos += m_scene.block) {
-				juce::AudioBuffer<float> view(buf.getArrayOfWritePointers(), buf.getNumChannels(), 0,
-				                              int(std::min<int64_t>(m_scene.block, m_loop - pos)));
-				p->process(view, pos);
-				for (int c = 0; c < channels; ++c) {
-					m_full[k].copyFrom(c, int(pos), view, c, 0, view.getNumSamples());
-					for (int i = 0; i < view.getNumSamples(); ++i) {
-						sum += double(view.getSample(c, i)) * view.getSample(c, i), ++count;
-						m_renders[k][size_t(pos + i)] += view.getSample(c, i) / float(channels);
-					}
+			for (int c = 0; c < channels; ++c) {
+				const float *x = m_full[k].getReadPointer(c);
+				for (int i = 0; i < n; ++i) {
+					sum += double(x[i]) * x[i];
+					m_renders[k][size_t(i)] += x[i] / float(channels);
 				}
 			}
-			p->reset();
-			db.push_back(10 * std::log10(sum / double(std::max<int64_t>(1, count)) + 1e-20));
+			db.push_back(10 * std::log10(sum / double(std::max(1, n * channels)) + 1e-20));
 		}
 		double mean = 0;
 		int live = 0;
@@ -857,6 +959,99 @@ private:
 			}
 			m_autoGain[i] = db[i] > -150 ? juce::Decibels::decibelsToGain(float(mean - db[i])) : 1.0f;
 			m_levelText.push_back(juce::String(mean - db[i] >= 0 ? "+" : "") + juce::String(mean - db[i], 1) + " dB");
+		}
+		computePeaks();
+	}
+
+	// Each source's waveform, from its render after its level match: the lowest and highest sample
+	// under each pixel of the waveform, all on one scale (the loudest peak fills it).
+	void computePeaks()
+	{
+		const int w = int(m_bar.getWidth());
+		m_peaks.assign(m_renders.size(), {});
+		if (w <= 0 || m_loop <= 1)
+			return;
+		float most = 1e-6f;
+		for (size_t i = 0; i < m_renders.size(); ++i) {
+			auto &pk = m_peaks[i];
+			pk.lo.assign(size_t(w), 0.0f);
+			pk.hi.assign(size_t(w), 0.0f);
+			const auto &x = m_renders[i];
+			const float gain = i < m_autoGain.size() ? m_autoGain[i] : 1.0f;
+			for (int c = 0; c < w; ++c) {
+				const size_t a = size_t(double(c) * double(m_loop) / w);
+				const size_t b = std::min(x.size(), std::max(a + 1, size_t(double(c + 1) * double(m_loop) / w)));
+				float lo = 0, hi = 0;
+				for (size_t k = a; k < b; ++k) {
+					lo = std::min(lo, x[k]);
+					hi = std::max(hi, x[k]);
+				}
+				pk.lo[size_t(c)] = lo * gain;
+				pk.hi[size_t(c)] = hi * gain;
+				most = std::max({most, -lo * gain, hi * gain});
+			}
+		}
+		for (auto &pk : m_peaks)
+			for (size_t c = 0; c < pk.lo.size(); ++c) {
+				pk.lo[c] /= most;
+				pk.hi[c] /= most;
+			}
+	}
+	// The reference filled, the source heard over it as a line (in blind mode, until Reveal, the
+	// reference only: the line would give the sources away).
+	void paintWave(juce::Graphics &g, juce::Rectangle<float> r) const
+	{
+		const int ref = m_reference, heard = m_selected;
+		if (ref < 0 || ref >= int(m_peaks.size()) || m_peaks[size_t(ref)].lo.empty())
+			return;
+		const float mid = r.getCentreY(), half = r.getHeight() * 0.5f - 2;
+		// dB: 0 to -60 dB below the loudest peak from the edge to the middle line, so tails show.
+		const auto scale = [this](float v) {
+			if (!m_waveDb)
+				return v;
+			const float db = juce::Decibels::gainToDecibels(std::abs(v), -60.0f);
+			return std::copysign((db + 60.0f) / 60.0f, v);
+		};
+		const auto outline = [&](int i) {
+			const auto &pk = m_peaks[size_t(i)];
+			const int w = int(pk.hi.size());
+			juce::Path p;
+			p.startNewSubPath(r.getX() + 0.5f, mid - scale(pk.hi[0]) * half);
+			for (int c = 1; c < w; ++c)
+				p.lineTo(r.getX() + float(c) + 0.5f, mid - scale(pk.hi[size_t(c)]) * half);
+			for (int c = w; --c >= 0;)
+				p.lineTo(r.getX() + float(c) + 0.5f, mid - scale(pk.lo[size_t(c)]) * half);
+			p.closeSubPath();
+			return p;
+		};
+		g.setColour(colours::edge);
+		g.fillRect(r.getX(), mid, r.getWidth(), 1.0f);
+		const auto refPath = outline(ref);
+		g.setColour(colours::accent.withAlpha(0.35f));
+		g.fillPath(refPath);
+		g.setColour(colours::accent.withAlpha(0.8f));
+		g.strokePath(refPath, juce::PathStrokeType(1.0f));
+		if (!(m_isBlind && !m_revealed) && heard != ref && heard >= 0 && heard < int(m_peaks.size()) && !m_peaks[size_t(heard)].lo.empty()) {
+			g.setColour(colours::text.withAlpha(0.75f));
+			g.strokePath(outline(heard), juce::PathStrokeType(1.0f));
+		}
+	}
+	void setWaveDb(bool on)
+	{
+		m_waveDb = on;
+		refresh();
+	}
+	// Click in the part: play from there (starting, if stopped).
+	void playFrom(int64_t at)
+	{
+		m_seek = at;
+		if (!m_playing) {
+			if (onPlay)
+				onPlay();
+			m_restart = true;
+			m_playing = true;
+			m_spectrum.setCaption({});
+			refresh();
 		}
 	}
 
@@ -927,8 +1122,35 @@ private:
 		refresh();
 	}
 
+	// Source i from its plugin from now on, not from its loop, so that it can be changed while it
+	// plays: loaded now (ours from a fresh copy), and every source starts the loop again with it.
+	// Until the scene loads again.
+	bool goLive(size_t i)
+	{
+		if (m_loading)
+			return false;
+		const juce::ScopedValueSetter<bool> loading(m_loading, true); // another scene waits for it, as in load()
+		m_devices.removeAudioCallback(this);
+		auto &src = m_scene.sources[i];
+		src.plugin = freshCopy(src.plugin);
+		auto p = std::make_unique<Player>(m_formats, m_scene, src, true);
+		const bool ok = p->plugin() != nullptr;
+		if (ok) {
+			p->setLoop(m_loop); // each pass starts with new key-downs
+			m_mix[i].setSize(std::max(2, p->numOutputs()), m_mix[i].getNumSamples());
+			m_players[i] = std::move(p);
+			m_restart = true;
+		} else
+			m_status.setText(src.label + ": " + p->error() + "\n" + m_status.getText(), juce::dontSendNotification);
+		m_devices.addAudioCallback(this);
+		refresh();
+		return ok;
+	}
+
 	void showEditor(int i)
 	{
+		if (m_scene.sources[size_t(i)].audio != juce::File() || (m_players[size_t(i)] == nullptr && !goLive(size_t(i))))
+			return;
 		auto *plugin = m_players[size_t(i)]->plugin();
 		if (plugin == nullptr)
 			return;
@@ -946,7 +1168,7 @@ private:
 	void refresh()
 	{
 		m_play.setButtonText(m_playing ? "Stop" : "Play");
-		m_list.repaint();
+		m_scale.setButtonText(m_waveDb ? "Waveform: dB" : "Waveform: linear");
 		m_dualButton.setButtonText(m_dual ? "Dual: on" : "Dual: off");
 		m_blind.setButtonText(m_isBlind ? "Blind: on" : "Blind: off");
 		m_reveal.setVisible(m_isBlind && !m_revealed);
@@ -956,7 +1178,8 @@ private:
 			const juce::String letter = juce::String::charToString(juce::juce_wchar('A' + int(k)));
 			juce::String text = letter;
 			if (!m_isBlind || m_revealed)
-				text << ": " << m_scene.sources[size_t(src)].label << "  (" << m_levelText[size_t(src)] << ")";
+				text << ": " << m_scene.sources[size_t(src)].label << "  (" << m_levelText[size_t(src)] << ")"
+				     << (m_players[size_t(src)] != nullptr ? "  live" : ""); // from its plugin (Edit), not its loop
 			if (m_dual && src == m_selected)
 				text << "  [left]";
 			else if (m_dual && src == m_right)
@@ -1004,8 +1227,8 @@ private:
 		return std::llround(double(m_loop) * juce::jlimit(0.0, 1.0, double(x - bar.getX()) / double(bar.getWidth())));
 	}
 	bool isPart() const { return m_partFrom.load() > 0 || m_partTo.load() < m_loop; }
-	// The part looped, in samples ([0, m_loop): all of it, played live). Back to all of it, every
-	// source starts again from the top.
+	// The part looped, in samples ([0, m_loop): all of it). Back to all of it, every source starts
+	// again from the top.
 	void setPart(int64_t from, int64_t to)
 	{
 		from = std::clamp<int64_t>(from, 0, m_loop);
@@ -1024,8 +1247,9 @@ private:
 		m_bandHigh = high;
 	}
 
-	// Source i's render (the level match's) from pos for len samples into view, faded over 3 ms at
-	// the part's ends so the loop doesn't click.
+	// Source i's loop from pos for len samples into view, faded over 3 ms at the part's ends so the
+	// loop doesn't click. All of it starts as it was rendered (a fade would dull a hit on the first
+	// beat) and fades at its end only.
 	void playRender(size_t i, juce::AudioBuffer<float> &view, int64_t pos, int len, int64_t from, int64_t to) const
 	{
 		const auto &src = m_full[i];
@@ -1036,7 +1260,7 @@ private:
 			float *o = view.getWritePointer(c);
 			for (int s = 0; s < len; ++s) {
 				const int64_t at = pos + s;
-				const double g = std::min({1.0, double(at - from + 1) / fade, double(to - at) / fade});
+				const double g = std::min({1.0, from > 0 ? double(at - from + 1) / fade : 1.0, double(to - at) / fade});
 				o[s] = in[at] * float(g);
 			}
 		}
@@ -1093,6 +1317,8 @@ private:
 
 	void timerCallback() override
 	{
+		if (!m_loading && m_next != juce::File())
+			load(juce::File(m_next), m_nextAgain);
 		if (!isShowing())
 			return;
 		m_spectrum.update();
@@ -1111,18 +1337,25 @@ private:
 			juce::FloatVectorOperations::clear(out[c], n);
 		if (!m_playing || m_players.empty())
 			return;
-		// A part of the loop plays from the renders; all of it, live.
+		// Every source plays from its loop; one whose plugin is loaded (Edit), from the plugin while all
+		// of the loop plays, and from its loop too in a part of it.
+		if (m_full.size() != m_players.size() || m_mix.size() != m_players.size())
+			return;
 		const int64_t from = m_partFrom.load(), to = m_partTo.load();
-		const bool part = (from > 0 || to < m_loop) && to > from && m_full.size() == m_players.size();
+		const bool part = (from > 0 || to < m_loop) && to > from;
 		const int64_t start = part ? from : 0, end = part ? to : m_loop;
 		if (m_restart.exchange(false)) {
 			if (!part)
 				for (auto &p : m_players)
-					p->reset();
+					if (p != nullptr)
+						p->reset();
 			m_position = start;
+			m_shift = 0;
 		}
-		if (int(m_mix.size()) < int(m_players.size()))
-			return;
+		if (const int64_t at = m_seek.exchange(-1); at >= 0 && part)
+			m_position = at;
+		if (const int64_t by = m_shift.exchange(0); by != 0 && part)
+			m_position = m_position.load() + by;
 		const int left = m_selected, right = m_dual ? m_right.load() : left;
 		const bool dual = m_dual;
 		for (int done = 0; done < n;) {
@@ -1130,22 +1363,23 @@ private:
 			int64_t pos = m_position.load();
 			if (pos < start || pos >= end) // the part has moved
 				pos = start;
-			const int len = int(std::min<int64_t>(n - done, end - pos));
+			const int len = int(std::min<int64_t>({int64_t(n - done), end - pos, int64_t(m_mix[0].getNumSamples())}));
 			for (size_t i = 0; i < m_players.size(); ++i) {
 				auto &buf = m_mix[i];
 				juce::AudioBuffer<float> view(buf.getArrayOfWritePointers(), buf.getNumChannels(), 0, len);
-				if (part)
+				if (part || m_players[i] == nullptr)
 					playRender(i, view, pos, len, start, end);
 				else
 					m_players[i]->process(view, pos);
+				const int heardCh = std::min(m_full[i].getNumChannels(), view.getNumChannels()); // heard(): the main pair
 				m_meters[i] = std::max(view.getRMSLevel(0, 0, len), m_meters[i].load() * 0.95f);
-				m_spectrum.tap(i).push(view, std::min(heard(m_players[i]->numOutputs()), view.getNumChannels()), len, m_autoGain[i]);
+				m_spectrum.tap(i).push(view, heardCh, len, m_autoGain[i]);
 				// Ramp each source's gain in each ear toward on (the selected one; in dual mode, the
 				// left ear's and the right ear's) or off: 5 ms. Dual: each source in mono, the left ear
 				// on the first output, the right on the others.
 				const float step = float(1.0 / (0.005 * m_scene.rate));
 				const float targetL = int(i) == left ? 1.0f : 0.0f, targetR = int(i) == right ? 1.0f : 0.0f;
-				const int last = view.getNumChannels() - 1, heardCh = std::min(heard(m_players[i]->numOutputs()), last + 1);
+				const int last = view.getNumChannels() - 1;
 				for (int s = 0; s < len; ++s) {
 					m_gainsL[i] += juce::jlimit(-step, step, targetL - m_gainsL[i]);
 					m_gainsR[i] += juce::jlimit(-step, step, targetR - m_gainsR[i]);
@@ -1163,7 +1397,8 @@ private:
 				pos = start;
 				if (!part)
 					for (auto &p : m_players)
-						p->reset();
+						if (p != nullptr)
+							p->reset();
 			}
 			m_position = pos;
 		}
@@ -1174,8 +1409,12 @@ private:
 	juce::AudioPluginFormatManager &m_formats;
 	Scene m_scene;
 	juce::File m_file;
-	juce::StringArray m_machines; // what the scene tests, for the title
-	std::vector<std::unique_ptr<Player>> m_players;
+	bool m_loading = false;   // a scene's loops or a plugin for its editor, being loaded
+	juce::File m_next;        // the scene asked for meanwhile
+	bool m_nextAgain = false; // every plugin renders for it
+	SceneRow m_row;               // its number and name, for the title
+	juce::StringArray m_machines; // what the scene tests
+	std::vector<std::unique_ptr<Player>> m_players; // one a source: null, but for a plugin loaded for its editor (goLive)
 	std::vector<std::unique_ptr<juce::TextButton>> m_sourceButtons, m_editButtons;
 	std::vector<std::unique_ptr<EditorWindow>> m_editors;
 	std::vector<juce::AudioBuffer<float>> m_mix;
@@ -1187,9 +1426,14 @@ private:
 	std::atomic<int64_t> m_position{0};
 	int64_t m_loop = 1;
 	std::atomic<int64_t> m_partFrom{0}, m_partTo{1};       // the part looped (all of it: 0, m_loop)
-	std::vector<juce::AudioBuffer<float>> m_full;          // a loop of each source as heard, before its gain
-	enum class BarDrag { None, New, From, To } m_barDrag = BarDrag::None;
-	int64_t m_barAnchor = 0;
+	std::vector<juce::AudioBuffer<float>> m_full;          // each source's loop as heard, before its gain: what plays
+	enum class BarDrag { None, New, From, To, Move } m_barDrag = BarDrag::None;
+	int64_t m_barAnchor = 0, m_moveFrom = 0;               // where the press was; the part's start then
+	std::atomic<int64_t> m_seek{-1}, m_shift{0};           // for the audio thread: play from here (-1: no); the part moved by
+	struct Peaks {
+		std::vector<float> lo, hi; // per pixel of the waveform, -1 to 1
+	};
+	std::vector<Peaks> m_peaks; // per source
 	std::atomic<float> m_bandLow{0}, m_bandHigh{0};        // the band heard (0, 0: all)
 	static constexpr int kBandChannels = 8, kBandStages = 8;
 	float m_bandLowSet = 0, m_bandHighSet = 0;             // the audio thread's: what m_biquads are for
@@ -1200,15 +1444,12 @@ private:
 	int m_reference = 0;
 	std::atomic<bool> m_playing{false}, m_restart{false}, m_dual{false};
 	bool m_isBlind = false, m_revealed = false;
-	juce::TextButton m_open{"Open"}, m_play{"Play"}, m_match{"Match levels"}, m_dualButton{"Dual: off"}, m_blind{"Blind: off"},
+	bool m_waveDb = false; // the waveform's scale: linear, or dB (60 dB, tails show)
+	juce::TextButton m_open{"Open"}, m_play{"Play"}, m_match{"Match levels"}, m_scale{"Waveform: linear"}, m_dualButton{"Dual: off"}, m_blind{"Blind: off"},
 		m_reveal{"Reveal"};
-	juce::TextEditor m_filter;
-	juce::ListBox m_list;
-	juce::Array<juce::File> m_siblings;
-	std::vector<SceneRow> m_rows; // one per sibling
-	std::vector<int> m_visible;   // the siblings the filter leaves, in order
 	juce::Rectangle<int> m_title;
-	juce::Rectangle<float> m_bar; // the position bar
+	juce::Rectangle<float> m_bar; // the waveform
+	juce::Rectangle<int> m_waveCaption; // over it: the part looped, the key
 	juce::Label m_status;
 	Spectrum m_spectrum{{colours::panel, colours::edge, colours::dim, colours::accent, colours::text.withAlpha(0.7f)}};
 	std::unique_ptr<juce::FileChooser> m_chooser;
@@ -1216,41 +1457,87 @@ private:
 	// Buffers for the audio thread, sized once a scene is loaded (before the callback starts).
 	void allocate()
 	{
+		int most = std::max(4096, m_scene.block * 4);
+		if (auto *dev = m_devices.getCurrentAudioDevice())
+			most = std::max(most, dev->getCurrentBufferSizeSamples() * 4);
 		m_mix.clear();
-		for (auto &p : m_players)
-			m_mix.emplace_back(std::max(2, p->numOutputs()), std::max(4096, m_scene.block * 4));
+		for (size_t i = 0; i < m_players.size(); ++i)
+			m_mix.emplace_back(2, most); // a source's loop has two channels at most (goLive: its plugin's outputs)
 	}
 };
 
-// The window's content: the machines down the left, newest first; the shown machine's sets as tabs
-// over the pane; the set shown below them. A set is a folder of scenes (a "test" in the commands and
-// tests.json); its pane (a Main) keeps its scene, sources and modes while another is shown, and
-// stops when another is shown. A set restored from tests.json loads when it is first shown.
+// The window's content: the machines down the left, newest first; beside them the shown machine's
+// scenes in one list, each set (a folder of scenes: a "test" in the commands and tests.json) under
+// its header, the sets newest first, filtered by what is typed above it; and the scene shown, in the
+// pane (a Main). A set keeps its scene while another is shown, a machine the set it showed last.
 // A set's time is the newest of its files' (a scene or clip changed) and the last time a session
 // opened or reloaded it; a machine's, its newest set's. The files are looked at again every 5 s.
-class Shell final : public juce::Component, private juce::Timer {
+class Shell final : public juce::Component, private juce::ListBoxModel, private juce::Timer {
 public:
-	static constexpr int kNav = 250, kHeader = 44, kRow = 56, kFoot = 64, kTabs = 60; // kFoot: the help under the list
+	static constexpr int kNav = 250, kHeader = 44, kRow = 56, kFoot = 64, kTop = 52; // kFoot: the help under the machines
 
 	Shell()
 	{
 		juce::addDefaultFormatsToManager(m_formats);
 		m_devices.initialiseWithDefaultDevices(0, 2);
+		m_wanted = juce::JSON::parse(settingsFile()).getProperty("output", {}).toString();
+		addAndMakeVisible(m_output);
+		m_output.setWantsKeyboardFocus(false);
+		m_output.setColour(juce::ComboBox::backgroundColourId, colours::panel);
+		m_output.setColour(juce::ComboBox::outlineColourId, colours::edge);
+		m_output.setColour(juce::ComboBox::focusedOutlineColourId, colours::accent);
+		m_output.setColour(juce::ComboBox::textColourId, colours::text);
+		m_output.setColour(juce::ComboBox::arrowColourId, colours::dim);
+		m_output.onChange = [this] { pickOutput(); };
+		followOutput();
 		m_blank = makePane();
 		addAndMakeVisible(*m_blank);
+		m_pane = makePane();
+		m_pane->onLoaded = [this] { loaded(); };
+		addChildComponent(*m_pane);
+		// The machine's scenes: a list, filtered by what is typed above it (Return: the first match;
+		// Esc: all again). The list never takes the keys: Up/Down step through what it shows.
+		addChildComponent(m_filter);
+		m_filter.setFont(juce::FontOptions(13.0f));
+		m_filter.setIndents(8, 7);
+		m_filter.setColour(juce::TextEditor::backgroundColourId, juce::Colour(0xff1f2227));
+		m_filter.setColour(juce::TextEditor::outlineColourId, juce::Colour(0xff3a414b));
+		m_filter.setColour(juce::TextEditor::focusedOutlineColourId, colours::accent);
+		m_filter.setColour(juce::TextEditor::textColourId, colours::text);
+		m_filter.setColour(juce::TextEditor::highlightColourId, colours::accent.withAlpha(0.35f));
+		m_filter.setColour(juce::CaretComponent::caretColourId, colours::accent);
+		m_filter.onTextChange = [this] { rebuildList(); };
+		m_filter.onReturnKey = [this] {
+			if (currentItem() < 0)
+				step(1); // the scene shown is filtered away: the first match
+			shown().grabKeyboardFocus();
+		};
+		m_filter.onEscapeKey = [this] {
+			m_filter.clear();
+			rebuildList();
+			follow();
+			shown().grabKeyboardFocus();
+		};
+		addChildComponent(m_list);
+		m_list.setModel(this);
+		m_list.setRowHeight(30);
+		m_list.setWantsKeyboardFocus(false);
+		m_list.setColour(juce::ListBox::backgroundColourId, colours::background);
+		m_list.getVerticalScrollBar().setColour(juce::ScrollBar::thumbColourId, colours::edge);
 		setWantsKeyboardFocus(true);
 		setSize(kNav + 1190, 820);
 		startTimerHz(5);
 	}
 	~Shell() override
 	{
-		m_tests.clear();
+		m_list.setModel(nullptr);
+		m_pane.reset();
 		m_blank.reset();
 	}
 
 	std::function<void()> changed; // the sets, or the scene shown, changed (the app saves them)
 
-	// Into the set on the scene's folder (loaded there), else a new one; shows it.
+	// Into the set on the scene's folder, else a new one; shows it, the scene loaded.
 	void open(const juce::File &file)
 	{
 		int i = find(file);
@@ -1263,15 +1550,14 @@ public:
 		auto &t = *m_tests[size_t(i)];
 		t.touched = juce::Time::getCurrentTime();
 		scan(t);
-		if (t.pane == nullptr || !t.pane->hasScene())
-			t.pending = file;
+		count(t);
 		regroup();
-		if (!show(i))
-			t.pane->load(file);
+		show(i, file, Load::Again);
 	}
 
-	// The set on `path` (a scene or its folder; none: the one shown) loads its scene again, a
-	// rebuilt plugin from a new copy. A set not shown yet loads fresh when it is.
+	// The set on `path` (a scene or its folder; none: the one shown) is listed again, and the scene
+	// shown, if it is that set's, loads again: a source whose scene or plugin has changed since its
+	// loop was stored renders again.
 	void reload(const juce::File &path)
 	{
 		const int i = path == juce::File() ? m_shown : find(path);
@@ -1280,9 +1566,10 @@ public:
 		auto &t = *m_tests[size_t(i)];
 		t.touched = juce::Time::getCurrentTime();
 		scan(t);
+		count(t);
 		regroup();
-		if (t.pane != nullptr)
-			t.pane->reload();
+		if (i == m_shown)
+			m_pane->reload();
 		if (changed)
 			changed();
 	}
@@ -1300,7 +1587,7 @@ public:
 		juce::Array<juce::var> list;
 		for (const auto &t : m_tests) {
 			auto *o = new juce::DynamicObject();
-			o->setProperty("scene", (t->pane != nullptr && t->pane->hasScene() ? t->pane->file() : t->pending).getFullPathName());
+			o->setProperty("scene", t->scene.getFullPathName());
 			o->setProperty("touched", t->touched.toMilliseconds());
 			list.add(juce::var(o));
 		}
@@ -1319,7 +1606,7 @@ public:
 				m_tests.push_back(std::make_unique<Test>());
 				auto &t = *m_tests.back();
 				t.folder = file.getParentDirectory();
-				t.pending = file;
+				t.scene = file;
 				t.touched = juce::Time(juce::int64(e.getProperty("touched", 0)));
 				describe(t, file);
 				scan(t);
@@ -1329,9 +1616,10 @@ public:
 			show(std::clamp(int(saved.getProperty("shown", 0)), 0, int(m_tests.size()) - 1));
 	}
 
-	Main &shown() { return m_shown >= 0 ? *m_tests[size_t(m_shown)]->pane : *m_blank; }
+	Main &shown() { return m_shown >= 0 ? *m_pane : *m_blank; }
 
-	// [ ]: the machine above or below; Shift+Up/Down: the set left or right (the pane passes them on).
+	// [ ]: the machine above or below; Up/Down: the scene above or below in the list, Shift: the set
+	// (the pane passes them on).
 	bool keyPressed(const juce::KeyPress &k) override
 	{
 		const auto c = k.getTextCharacter();
@@ -1340,14 +1628,9 @@ public:
 			showGroup((g + (c == '[' ? -1 : 1) + n) % n);
 			return true;
 		}
-		if (k.getModifiers().isShiftDown() && (k.getKeyCode() == juce::KeyPress::upKey || k.getKeyCode() == juce::KeyPress::downKey)) {
-			if (const int g = groupOf(m_shown); g >= 0) {
-				const auto &sets = m_groups[size_t(g)].sets;
-				const int at = int(std::find(sets.begin(), sets.end(), m_shown) - sets.begin());
-				const int next = at + (k.getKeyCode() == juce::KeyPress::upKey ? -1 : 1);
-				if (next >= 0 && next < int(sets.size()))
-					show(sets[size_t(next)]);
-			}
+		if (k.getKeyCode() == juce::KeyPress::upKey || k.getKeyCode() == juce::KeyPress::downKey) {
+			const int by = k.getKeyCode() == juce::KeyPress::upKey ? -1 : 1;
+			k.getModifiers().isShiftDown() ? stepSet(by) : step(by);
 			return true;
 		}
 		return false;
@@ -1357,39 +1640,23 @@ public:
 	{
 		g.fillAll(colours::background);
 		paintNav(g);
-		paintTabs(g);
+		paintTop(g);
 	}
 
 	void resized() override
 	{
-		const auto pane = getLocalBounds().withTrimmedLeft(kNav).withTrimmedTop(kTabs);
+		auto pane = getLocalBounds().withTrimmedLeft(kNav).withTrimmedTop(kTop);
+		m_output.setBounds(getWidth() - 20 - 300, (kTop - 32) / 2, 300, 32);
 		m_blank->setBounds(pane);
-		for (auto &t : m_tests)
-			if (t->pane != nullptr)
-				t->pane->setBounds(pane);
+		auto side = pane.removeFromLeft(pane.getWidth() >= 1000 ? 340 : 260);
+		m_filter.setBounds(side.removeFromTop(48).reduced(12, 8));
+		m_list.setBounds(side.withTrimmedRight(1));
+		m_pane->setBounds(pane);
 		clampScroll();
 	}
 
 	void mouseDown(const juce::MouseEvent &e) override
 	{
-		if (const int tab = tabAt(e.getPosition()); tab >= 0) {
-			const auto folder = m_tests[size_t(tab)]->folder;
-			if (!e.mods.isPopupMenu()) {
-				show(tab);
-				return;
-			}
-			juce::PopupMenu menu;
-			menu.addItem(1, "Reload", m_tests[size_t(tab)]->pane != nullptr);
-			menu.addItem(2, "Remove");
-			menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(this).withTargetScreenArea(localAreaToGlobal(tabBounds()[size_t(tabIndex(tab))])),
-			                   [this, folder](int r) {
-				                   if (r == 1)
-					                   reload(folder);
-				                   else if (r == 2)
-					                   remove(folder);
-			                   });
-			return;
-		}
 		const int gi = rowAt(e.getPosition());
 		if (gi < 0)
 			return;
@@ -1440,7 +1707,7 @@ public:
 		repaint(getLocalBounds().removeFromLeft(kNav));
 	}
 
-	// Over the list (a pane passes on the wheel it doesn't use, so check where)
+	// Over the machines (a pane passes on the wheel it doesn't use, so check where)
 	void mouseWheelMove(const juce::MouseEvent &e, const juce::MouseWheelDetails &wheel) override
 	{
 		if (e.x >= kNav)
@@ -1453,11 +1720,12 @@ public:
 
 private:
 	struct Test {
-		juce::File folder, pending; // pending: the scene to load when it is first shown
-		std::unique_ptr<Main> pane;
+		juce::File folder, scene; // scene: the one it shows (in the pane, while it is the set shown)
 		juce::StringArray machines;
 		juce::String where; // the folder's last three parts
 		int scenes = 0;
+		std::vector<SceneRow> rows; // its scenes, read when its machine is shown (listed), until they change
+		bool listed = false;
 		juce::Time touched, changedOn, shownAt; // a session opened it; its newest file; last shown here
 		juce::Time updated() const { return std::max(touched, changedOn); }
 	};
@@ -1468,6 +1736,13 @@ private:
 		juce::Time updated;
 		int scenes = 0;
 	};
+	// A row of the scene list: a set's header (scene -1), or one of its scenes (a place in its rows).
+	struct Item {
+		int test = 0, scene = -1;
+	};
+	// How show() loads the set's scene: unless it is the one in the pane; again (a source whose
+	// scene or plugin has changed renders again); again, every plugin source rendered again.
+	enum class Load { IfNew, Again, Rendered };
 
 	static juce::String nameOf(const Test &t)
 	{
@@ -1477,7 +1752,7 @@ private:
 	{
 		return t.toMilliseconds() <= 0 ? juce::String() : juce::String(t.getDayOfMonth()) + " " + t.getMonthName(true) + " " + t.formatted("%H:%M");
 	}
-	// The set's name on its tab: its folder's, or with the folder above when another set of the
+	// The set's name on its header: its folder's, or with the folder above when another set of the
 	// machine has the same.
 	juce::String label(int i) const
 	{
@@ -1502,6 +1777,15 @@ private:
 		}
 		t.changedOn = newest;
 	}
+	// How many scenes the set has now, new ones given their numbers (a set's run on); its rows are
+	// read again the next time its machine's list is made.
+	static void count(Test &t)
+	{
+		const auto scenes = scenesIn(t.folder);
+		SceneIds::get().give(scenes);
+		t.scenes = scenes.size();
+		t.listed = false;
+	}
 
 	void regroup()
 	{
@@ -1522,6 +1806,7 @@ private:
 		}
 		std::stable_sort(m_groups.begin(), m_groups.end(), [](const Group &a, const Group &b) { return b.updated < a.updated; });
 		clampScroll();
+		rebuildList();
 		repaint();
 	}
 	int groupOf(int test) const
@@ -1576,7 +1861,7 @@ private:
 		for (size_t i = 0; i < m_tests.size(); ++i)
 			if (!drop(int(i)))
 				kept.push_back(std::move(m_tests[i]));
-		m_tests = std::move(kept); // the dropped ones' panes go with them
+		m_tests = std::move(kept);
 		m_shown = -1;
 		m_hover = -1;
 		regroup();
@@ -1637,10 +1922,7 @@ private:
 			const auto row = rowBounds(int(gi)).toFloat();
 			if (!row.intersects(listArea().toFloat()))
 				continue;
-			bool playing = false;
-			for (int i : grp.sets)
-				playing = playing || (m_tests[size_t(i)]->pane != nullptr && m_tests[size_t(i)]->pane->isPlaying());
-			const bool on = int(gi) == shown, hover = int(gi) == m_hover;
+			const bool on = int(gi) == shown, hover = int(gi) == m_hover, playing = on && m_pane->isPlaying();
 			if (on) {
 				g.setColour(colours::accentDim);
 				g.fillRect(row);
@@ -1653,8 +1935,8 @@ private:
 			g.drawText(grp.name, text.withHeight(20).withTrimmedRight(hover ? 22 : 14), juce::Justification::centredLeft, true);
 			juce::String line = when(grp.updated);
 			if (grp.sets.size() > 1)
-				line << (line.isEmpty() ? "" : " · ") << int(grp.sets.size()) << " sets";
-			line << (line.isEmpty() ? "" : " · ") << grp.scenes << (grp.scenes == 1 ? " scene" : " scenes");
+				line << (line.isEmpty() ? "" : dot()) << int(grp.sets.size()) << " sets";
+			line << (line.isEmpty() ? "" : dot()) << grp.scenes << (grp.scenes == 1 ? " scene" : " scenes");
 			g.setColour(colours::dim);
 			g.setFont(juce::FontOptions(12.0f));
 			g.drawText(line, text.withTrimmedTop(22).withHeight(18).withTrimmedRight(hover ? 22 : 0), juce::Justification::centredLeft, true);
@@ -1684,90 +1966,205 @@ private:
 		                 juce::Rectangle<int>(16, getHeight() - 56, kNav - 32, 44), juce::Justification::bottomLeft, 3);
 	}
 
-	// ------------------------------------------------------------------ the sets, as tabs
-	static juce::Font nameFont() { return juce::Font(juce::FontOptions(14.0f, juce::Font::bold)); }
-	static juce::Font countFont() { return juce::Font(juce::FontOptions(14.0f)); }
-	static juce::Font dateFont() { return juce::Font(juce::FontOptions(11.0f)); }
-	static juce::Font machineFont() { return juce::Font(juce::FontOptions(19.0f, juce::Font::bold)); }
-	// The tabs of the shown machine's sets, in its order (newest first).
-	std::vector<juce::Rectangle<int>> tabBounds() const
+	// Over the list and the pane: the machine shown, the output.
+	void paintTop(juce::Graphics &g)
 	{
-		std::vector<juce::Rectangle<int>> r;
-		const int gi = groupOf(m_shown);
-		if (gi < 0)
-			return r;
-		const auto &grp = m_groups[size_t(gi)];
-		float x = float(kNav + 20) + juce::GlyphArrangement::getStringWidth(machineFont(), grp.name) + 22;
-		for (int i : grp.sets) {
-			const auto &t = *m_tests[size_t(i)];
-			const float w = std::max(juce::GlyphArrangement::getStringWidth(nameFont(), label(i)) +
-			                             juce::GlyphArrangement::getStringWidth(countFont(), "  " + juce::String(t.scenes)),
-			                         juce::GlyphArrangement::getStringWidth(dateFont(), when(t.updated()))) + 32;
-			r.emplace_back(int(x), 8, int(std::ceil(w)), kTabs - 9);
-			x += w + 4;
-		}
-		return r;
-	}
-	int tabIndex(int test) const
-	{
-		const int gi = groupOf(test);
-		if (gi < 0)
-			return -1;
-		const auto &sets = m_groups[size_t(gi)].sets;
-		return int(std::find(sets.begin(), sets.end(), test) - sets.begin());
-	}
-	int tabAt(juce::Point<int> p) const
-	{
-		const int gi = groupOf(m_shown);
-		if (gi < 0 || p.y >= kTabs)
-			return -1;
-		const auto tabs = tabBounds();
-		for (size_t k = 0; k < tabs.size(); ++k)
-			if (tabs[k].contains(p))
-				return m_groups[size_t(gi)].sets[k];
-		return -1;
-	}
-
-	void paintTabs(juce::Graphics &g)
-	{
-		const auto strip = juce::Rectangle<int>(kNav, 0, getWidth() - kNav, kTabs);
 		g.setColour(colours::edge);
-		g.fillRect(strip.withTop(kTabs - 1).withHeight(1));
+		g.fillRect(kNav, kTop - 1, getWidth() - kNav, 1);
 		const int gi = groupOf(m_shown);
 		if (gi < 0)
 			return;
-		g.saveState();
-		g.reduceClipRegion(strip);
+		g.fillRect(m_list.getRight(), kTop, 1, getHeight() - kTop); // between the list and the pane
+		g.setColour(colours::dim);
+		g.setFont(juce::FontOptions(12.0f, juce::Font::bold));
+		g.drawText("OUTPUT", m_output.getBounds().translated(-70, 0).withWidth(62), juce::Justification::centredRight);
 		g.setColour(colours::accent);
-		g.setFont(machineFont());
-		g.drawText(m_groups[size_t(gi)].name, juce::Rectangle<int>(kNav + 20, 8, getWidth(), kTabs - 9), juce::Justification::centredLeft, false);
-		const auto tabs = tabBounds();
-		const auto &sets = m_groups[size_t(gi)].sets;
-		for (size_t k = 0; k < tabs.size(); ++k) {
-			const int i = sets[k];
-			const auto &t = *m_tests[size_t(i)];
-			const auto r = tabs[k];
-			const bool on = i == m_shown;
-			if (on) {
-				g.setColour(colours::accentDim);
-				g.fillRoundedRectangle(r.toFloat().withTrimmedBottom(-6), 6); // square at the bottom: the strip's edge cuts it
-				g.setColour(colours::accent);
-				g.fillRect(r.withTop(r.getBottom() - 3));
+		g.setFont(juce::FontOptions(19.0f, juce::Font::bold));
+		g.drawText(m_groups[size_t(gi)].name, juce::Rectangle<int>(kNav + 20, 0, m_output.getX() - 90 - (kNav + 20), kTop - 1),
+		           juce::Justification::centredLeft, true);
+	}
+
+	// ------------------------------------------------------------------ the scenes, one list a machine
+	static juce::String dot() { return juce::String(juce::CharPointer_UTF8(" \xc2\xb7 ")); }
+
+	// The shown machine's scenes: each set under its header, the sets newest first, each set's
+	// scenes in their own order (by number). The filter leaves the scenes with every word typed in
+	// their number, name, file, recording or set; a set it leaves none of loses its header too.
+	void rebuildList()
+	{
+		m_items.clear();
+		juce::StringArray words;
+		words.addTokens(m_filter.getText().toLowerCase(), " ", "");
+		words.removeEmptyStrings();
+		int total = 0;
+		if (const int gi = groupOf(m_shown); gi >= 0)
+			for (int i : m_groups[size_t(gi)].sets) {
+				auto &t = *m_tests[size_t(i)];
+				if (!t.listed) {
+					t.rows.clear();
+					for (const auto &f : scenesIn(t.folder))
+						t.rows.push_back(describeScene(f));
+					t.listed = true;
+				}
+				total += int(t.rows.size());
+				const auto set = label(i).toLowerCase();
+				const size_t header = m_items.size();
+				m_items.push_back({i, -1});
+				for (size_t k = 0; k < t.rows.size(); ++k) {
+					const auto &r = t.rows[k];
+					const auto hay = (juce::String(r.id) + " " + r.name + " " + r.file + " " + r.recording).toLowerCase() + " " + set;
+					bool all = true;
+					for (const auto &w : words)
+						all = all && hay.contains(w);
+					if (all)
+						m_items.push_back({i, int(k)});
+				}
+				if (!words.isEmpty() && m_items.size() == header + 1)
+					m_items.pop_back();
 			}
-			auto text = r.reduced(16, 9);
-			auto top = text.removeFromTop(18);
-			const auto name = label(i);
-			const int nw = int(std::ceil(juce::GlyphArrangement::getStringWidth(nameFont(), name)));
-			g.setFont(nameFont());
-			g.setColour(on ? colours::accent : colours::text);
-			g.drawText(name, top.removeFromLeft(nw), juce::Justification::centredLeft, false);
-			g.setFont(countFont());
+		m_filter.setTextToShowWhenEmpty("Filter the " + juce::String(total) + (total == 1 ? " scene" : " scenes"), colours::dim);
+		m_filter.repaint();
+		m_list.updateContent();
+		m_list.repaint();
+	}
+	const SceneRow *rowOf(const Item &it) const
+	{
+		if (it.test < 0 || it.test >= int(m_tests.size()) || it.scene < 0 || it.scene >= int(m_tests[size_t(it.test)]->rows.size()))
+			return nullptr;
+		return &m_tests[size_t(it.test)]->rows[size_t(it.scene)];
+	}
+	// Where the scene shown is in the list (-1: filtered away).
+	int currentItem() const
+	{
+		if (m_shown < 0)
+			return -1;
+		for (size_t k = 0; k < m_items.size(); ++k)
+			if (const auto *r = rowOf(m_items[k]); r != nullptr && m_items[k].test == m_shown && r->path == m_tests[size_t(m_shown)]->scene)
+				return int(k);
+		return -1;
+	}
+	// The list scrolled to the scene shown.
+	void follow()
+	{
+		if (const int at = currentItem(); at >= 0)
+			m_list.scrollToEnsureRowIsOnscreen(at);
+	}
+	void openItem(Item it)
+	{
+		if (const auto *r = rowOf(it))
+			show(it.test, r->path);
+	}
+	// Up/Down: the scene above or below in the list, into the next set at a set's end (the scene
+	// shown filtered away: the first the list has).
+	void step(int by)
+	{
+		const int at = currentItem();
+		for (int k = at < 0 ? 0 : at + by; k >= 0 && k < int(m_items.size()); k += at < 0 ? 1 : by)
+			if (m_items[size_t(k)].scene >= 0) {
+				openItem(m_items[size_t(k)]);
+				return;
+			}
+	}
+	// Shift+Up/Down: the set above or below, at the scene it showed last (its first in the list, if
+	// that one is filtered away).
+	void stepSet(int by)
+	{
+		std::vector<int> sets; // the sets with scenes in the list, in its order
+		for (const auto &it : m_items)
+			if (it.scene >= 0 && (sets.empty() || sets.back() != it.test))
+				sets.push_back(it.test);
+		const auto at = std::find(sets.begin(), sets.end(), m_shown);
+		const int k = at == sets.end() ? 0 : int(at - sets.begin()) + by;
+		if (k < 0 || k >= int(sets.size()))
+			return;
+		const int test = sets[size_t(k)];
+		juce::File first, own;
+		for (const auto &it : m_items)
+			if (const auto *r = rowOf(it); r != nullptr && it.test == test) {
+				if (first == juce::File())
+					first = r->path;
+				if (r->path == m_tests[size_t(test)]->scene)
+					own = r->path;
+			}
+		if (first != juce::File())
+			show(test, own != juce::File() ? own : first);
+	}
+
+	int getNumRows() override { return int(m_items.size()); }
+	void paintListBoxItem(int k, juce::Graphics &g, int w, int h, bool) override
+	{
+		if (k < 0 || k >= int(m_items.size()) || m_items[size_t(k)].test >= int(m_tests.size()))
+			return;
+		const auto it = m_items[size_t(k)];
+		const auto &t = *m_tests[size_t(it.test)];
+		auto box = juce::Rectangle<int>(0, 0, w, h).reduced(12, 0);
+		if (it.scene < 0) { // a set: its name, how many scenes, when it last changed
+			g.fillAll(colours::panel);
+			g.setColour(colours::edge);
+			g.fillRect(0, 0, w, 1);
+			const auto right = juce::String(t.scenes) + dot() + when(t.updated());
+			const juce::Font small(juce::FontOptions(11.0f));
+			g.setFont(small);
 			g.setColour(colours::dim);
-			g.drawText("  " + juce::String(t.scenes), top, juce::Justification::centredLeft, false);
-			g.setFont(dateFont());
-			g.drawText(when(t.updated()), text.withTrimmedTop(2), juce::Justification::topLeft, false);
+			g.drawText(right, box.removeFromRight(juce::GlyphArrangement::getStringWidthInt(small, right) + 2), juce::Justification::centredRight);
+			box.removeFromRight(8);
+			g.setFont(juce::FontOptions(12.0f, juce::Font::bold));
+			g.setColour(it.test == m_shown ? colours::accent : colours::text);
+			g.drawText(label(it.test), box, juce::Justification::centredLeft, true);
+			return;
 		}
-		g.restoreState();
+		const auto *r = rowOf(it);
+		if (r == nullptr)
+			return;
+		const bool on = it.test == m_shown && r->path == t.scene;
+		if (on) {
+			g.fillAll(colours::accentDim);
+			g.setColour(colours::accent);
+			g.fillRect(0, 0, 3, h);
+		}
+		g.setFont(juce::FontOptions(13.0f));
+		g.setColour(on ? colours::accent : colours::dim);
+		g.drawText(juce::String(r->id), box.removeFromLeft(34), juce::Justification::centredRight);
+		box.removeFromLeft(10);
+		g.setFont(juce::FontOptions(12.0f));
+		g.setColour(colours::dim);
+		g.drawText(juce::String(r->seconds, 1) + " s", box.removeFromRight(44), juce::Justification::centredRight);
+		box.removeFromRight(8);
+		g.setFont(juce::FontOptions(13.0f, juce::Font::bold));
+		g.setColour(on ? colours::accent : colours::text);
+		g.drawText(r->name, box, juce::Justification::centredLeft, true);
+	}
+	// A click: the scene, or the set at the scene it showed last. A right-click: a scene's plugins
+	// rendered again (whatever its stored loops say), a set reloaded or taken off.
+	void listBoxItemClicked(int k, const juce::MouseEvent &e) override
+	{
+		if (k < 0 || k >= int(m_items.size()))
+			return;
+		const auto it = m_items[size_t(k)];
+		const auto folder = m_tests[size_t(it.test)]->folder;
+		const auto *r = rowOf(it);
+		const auto scene = r != nullptr ? r->path : juce::File();
+		if (!e.mods.isPopupMenu()) {
+			show(it.test, scene);
+			return;
+		}
+		juce::PopupMenu menu;
+		if (it.scene < 0) {
+			menu.addItem(1, "Reload");
+			menu.addItem(2, "Remove");
+		} else
+			menu.addItem(3, "Render again");
+		menu.showMenuAsync(juce::PopupMenu::Options().withTargetComponent(m_list).withMousePosition(), [this, folder, scene](int picked) {
+			const int i = find(folder); // the sets may have changed meanwhile
+			if (i < 0)
+				return;
+			if (picked == 1)
+				reload(folder);
+			else if (picked == 2)
+				remove(folder);
+			else if (picked == 3 && scene.existsAsFile())
+				show(i, scene, Load::Rendered);
+		});
 	}
 
 	// ------------------------------------------------------------------ sets
@@ -1791,9 +2188,7 @@ private:
 		for (const auto &other : t.folder.findChildFiles(juce::File::findFiles, false, "*.json"))
 			if (t.machines.isEmpty())
 				t.machines = machinesOf(other, templates);
-		const auto scenes = scenesIn(t.folder);
-		SceneIds::get().give(scenes); // a set's numbers run on, given when it first comes
-		t.scenes = scenes.size();
+		count(t);
 		juce::StringArray parts;
 		for (auto f = t.folder; parts.size() < 3 && f.getParentDirectory() != f; f = f.getParentDirectory())
 			parts.insert(0, f.getFileName());
@@ -1807,61 +2202,59 @@ private:
 		return pane;
 	}
 
-	// Shows set i (its pane made and its pending scene loaded the first time; true if it loaded
-	// one), stopping the one shown before.
-	bool show(int i)
+	// Shows set i with its scene in the pane (`file`, if given, is its scene from now on), playing on
+	// if the pane was. The filter starts again when the machine changes.
+	void show(int i, juce::File file = {}, Load how = Load::IfNew)
 	{
 		auto &t = *m_tests[size_t(i)];
-		for (auto &other : m_tests)
-			if (other.get() != &t && other->pane != nullptr) {
-				other->pane->stop();
-				other->pane->setVisible(false);
-			}
-		m_blank->setVisible(false);
+		if (m_shown < 0 || m_shown >= int(m_tests.size()) || nameOf(*m_tests[size_t(m_shown)]) != nameOf(t))
+			m_filter.clear();
+		if (file != juce::File())
+			t.scene = file;
+		if (!t.scene.existsAsFile()) // its scene is gone: its first
+			if (const auto scenes = scenesIn(t.folder); !scenes.isEmpty())
+				t.scene = scenes[0];
 		m_shown = i;
 		t.shownAt = juce::Time::getCurrentTime();
+		m_blank->setVisible(false);
+		for (auto *c : std::initializer_list<juce::Component *>{m_pane.get(), &m_filter, &m_list})
+			c->setVisible(true);
+		if (how != Load::IfNew || m_pane->file() != t.scene)
+			m_pane->load(t.scene, how == Load::Rendered); // loaded() follows
+		rebuildList();
+		follow();
 		scrollTo(groupOf(i));
-		bool loaded = false;
-		if (t.pane == nullptr) {
-			t.pane = makePane();
-			Main *pane = t.pane.get();
-			pane->onLoaded = [this, pane] {
-				for (auto &x : m_tests)
-					if (x->pane.get() == pane) {
-						if (!pane->machines().isEmpty()) // else the name it had (a scene of recordings only)
-							x->machines = pane->machines();
-						x->scenes = pane->scenes();
-						x->pending = juce::File();
-					}
-				regroup();
-				scrollTo(groupOf(m_shown));
-				if (changed)
-					changed();
-			};
-			addChildComponent(*pane);
-			resized();
-		}
-		t.pane->setVisible(true);
-		if (!t.pane->hasScene() && t.pending.existsAsFile()) {
-			t.pane->load(t.pending);
-			loaded = true;
-		}
-		t.pane->grabKeyboardFocus();
+		m_pane->grabKeyboardFocus();
 		repaint();
 		if (changed)
 			changed();
-		return loaded;
+	}
+	// The pane loaded a scene: the set's machines are that scene's (a scene of recordings only names
+	// none: the name it had).
+	void loaded()
+	{
+		if (m_shown >= 0 && m_shown < int(m_tests.size()) && !m_pane->machines().isEmpty())
+			m_tests[size_t(m_shown)]->machines = m_pane->machines();
+		regroup();
+		follow();
+		scrollTo(groupOf(m_shown));
+		if (changed)
+			changed();
 	}
 
 	void showBlank()
 	{
 		m_shown = -1;
+		m_pane->stop();
+		for (auto *c : std::initializer_list<juce::Component *>{m_pane.get(), &m_filter, &m_list})
+			c->setVisible(false);
 		m_blank->setVisible(true);
 		m_blank->grabKeyboardFocus();
+		rebuildList();
 		repaint();
 	}
 
-	// The playing dots; every 5 s, the sets' files again (another session's new scene or render).
+	// The playing dot; every 5 s, the sets' files again (another session's new scene or render).
 	void timerCallback() override
 	{
 		if (++m_ticks % 25 == 0) {
@@ -1869,26 +2262,86 @@ private:
 			for (auto &t : m_tests) {
 				const auto before = t->changedOn;
 				scan(*t);
-				moved = moved || t->changedOn != before;
-				if (const int n = t->folder.getNumberOfChildFiles(juce::File::findFiles, "*.json"); n != t->scenes) {
-					t->scenes = n; // a scene added or taken away: the list again
-					SceneIds::get().give(scenesIn(t->folder));
-					if (t->pane != nullptr)
-						t->pane->relist();
+				if (t->changedOn != before || t->folder.getNumberOfChildFiles(juce::File::findFiles, "*.json") != t->scenes) {
+					count(*t); // a scene added, changed or taken away: the list again
 					moved = true;
 				}
 			}
 			if (moved)
 				regroup();
 		}
+		if (m_ticks % 5 == 0)
+			followOutput();
 		repaint(getLocalBounds().removeFromLeft(kNav));
 	}
 
+	// ------------------------------------------------------------------ the output
+	static juce::File settingsFile() { return appDir().getChildFile("settings.json"); } // {"output": name}
+	// The output to play on: the one picked by name while it is connected, else the system's. Opens
+	// it when another is open (at another rate, the scene shown loads again), and lists the devices
+	// again when they or the system's have changed. Every second.
+	void followOutput()
+	{
+		auto *type = m_devices.getCurrentDeviceTypeObject();
+		if (type == nullptr)
+			return;
+		const auto names = type->getDeviceNames(false);
+		const auto system = names.isEmpty() ? juce::String() : names[std::max(0, type->getDefaultDeviceIndex(false))];
+		const auto want = names.contains(m_wanted) ? m_wanted : system;
+		auto *dev = m_devices.getCurrentAudioDevice();
+		if (want.isNotEmpty() && want != m_tried && (dev == nullptr || dev->getName() != want)) {
+			auto setup = m_devices.getAudioDeviceSetup();
+			setup.outputDeviceName = want;
+			setup.sampleRate = 0; // the device's own
+			setup.bufferSize = 0;
+			const auto error = m_devices.setAudioDeviceSetup(setup, true);
+			m_tried = error.isEmpty() ? juce::String() : want; // don't try a device that failed every second
+			if (auto *now = m_devices.getCurrentAudioDevice())
+				if (m_pane != nullptr && m_shown >= 0 && m_pane->hasScene() && m_pane->rate() != now->getCurrentSampleRate())
+					m_pane->reload();
+		}
+		if (names != m_outputNames || system != m_systemOutput || m_output.getNumItems() == 0) {
+			m_outputNames = names;
+			m_systemOutput = system;
+			m_output.clear(juce::dontSendNotification);
+			m_output.addItem("System output" + (system.isNotEmpty() ? " (" + system.trim() + ")" : juce::String()), 1);
+			m_output.addSeparator();
+			for (int i = 0; i < names.size(); ++i)
+				m_output.addItem(names[i].trim(), i + 2);
+			if (m_wanted.isNotEmpty() && !names.contains(m_wanted))
+				m_output.addItem(m_wanted.trim() + " (not connected)", kMissing);
+		}
+		m_output.setSelectedId(m_wanted.isEmpty() ? 1 : names.contains(m_wanted) ? names.indexOf(m_wanted) + 2 : kMissing, juce::dontSendNotification);
+	}
+	void pickOutput()
+	{
+		const int id = m_output.getSelectedId();
+		if (id == kMissing || id <= 0)
+			return;
+		m_wanted = id >= 2 ? m_outputNames[id - 2] : juce::String();
+		m_tried.clear();
+		auto *o = new juce::DynamicObject();
+		o->setProperty("output", m_wanted);
+		appDir().createDirectory();
+		settingsFile().replaceWithText(juce::JSON::toString(juce::var(o)));
+		followOutput();
+	}
+
 	juce::AudioDeviceManager m_devices;
+	juce::ComboBox m_output;           // top right
+	static constexpr int kMissing = 1000; // the output picked, not connected now
+	juce::String m_wanted;             // picked by name ("": the system's, followed when it changes)
+	juce::String m_tried;              // a device that failed to open (not tried again until picked)
+	juce::StringArray m_outputNames;   // the devices listed (item id: index + 2)
+	juce::String m_systemOutput;       // the system's when last looked
 	juce::AudioPluginFormatManager m_formats;
 	std::vector<std::unique_ptr<Test>> m_tests;
 	std::vector<Group> m_groups;   // the machines, newest first
 	std::unique_ptr<Main> m_blank; // shown with no sets: Open and drops
+	std::unique_ptr<Main> m_pane;  // the scene shown: the shown set's
+	juce::TextEditor m_filter;
+	juce::ListBox m_list;
+	std::vector<Item> m_items;     // the list's rows: the shown machine's sets and scenes
 	int m_shown = -1;
 	int m_scroll = 0;              // the machine list's, in pixels
 	int m_hover = -1;              // the machine under the mouse (its × shows)
@@ -1927,12 +2380,19 @@ public:
 		// [SCENE.json ...] [--reload [PATH]] [--remove PATH] [--selftest OUT.wav [--part FROM TO] [--band LOW HIGH]] [--snapshot OUT.png]:
 		// the snapshot writes the window (scene loaded, not playing; after a selftest, its spectrum)
 		// and quits, for checks that mustn't make a sound. --which N prints scene N's file and quits.
+		// --render PATH [...] renders the loops that are missing or out of date, with no window, and quits.
 		const auto args = juce::StringArray::fromTokens(commandLine, true);
 		const auto cwd = juce::File::getCurrentWorkingDirectory();
 		if (const int w = args.indexOf("--which"); w >= 0) {
 			const auto f = w + 1 < args.size() ? SceneIds::get().fileOf(args[w + 1].getIntValue()) : juce::File();
 			std::printf("%s\n", f == juce::File() ? "no such scene" : f.getFullPathName().toRawUTF8());
 			std::fflush(stdout);
+			juce::MessageManager::callAsync([] { juce::JUCEApplicationBase::quit(); });
+			return;
+		}
+		if (args.contains("--render")) {
+			juce::Process::setDockIconVisible(false);
+			renderAll(args, cwd);
 			juce::MessageManager::callAsync([] { juce::JUCEApplicationBase::quit(); });
 			return;
 		}
@@ -1945,6 +2405,7 @@ public:
 				return;
 			}
 			appDir().getChildFile("plugins").deleteRecursively(); // no copy is loaded now
+			pruneRenders();
 			m_built = built(executable());
 		}
 		m_window = std::make_unique<Window>();
@@ -2016,6 +2477,77 @@ private:
 	static juce::File executable() { return juce::File::getSpecialLocation(juce::File::currentExecutableFile); }
 	static int64_t built(const juce::File &exe) { return exe.getLastModificationTime().toMilliseconds(); }
 
+	// The rate the app plays at: that of the output picked (settings.json) while it is connected,
+	// else of the system's.
+	static double outputRate()
+	{
+		juce::AudioDeviceManager devices;
+		devices.initialiseWithDefaultDevices(0, 2);
+		const auto wanted = juce::JSON::parse(appDir().getChildFile("settings.json")).getProperty("output", {}).toString();
+		if (auto *type = devices.getCurrentDeviceTypeObject(); type != nullptr && type->getDeviceNames(false).contains(wanted)) {
+			auto setup = devices.getAudioDeviceSetup();
+			if (setup.outputDeviceName != wanted) {
+				setup.outputDeviceName = wanted;
+				setup.sampleRate = 0; // the device's own
+				setup.bufferSize = 0;
+				devices.setAudioDeviceSetup(setup, true);
+			}
+		}
+		auto *dev = devices.getCurrentAudioDevice();
+		return dev != nullptr ? dev->getCurrentSampleRate() : 48000.0;
+	}
+
+	// --render PATH [...] [--again] [--rate HZ]: every plugin source of the scenes (PATH: a scene, or
+	// a folder of them) whose stored loop is missing or out of date (--again: all of them) renders
+	// now, as the app would the first time it showed the scene, so the app then opens them without
+	// loading a plugin. At the rate the app plays at, or HZ. A line a scene that rendered or failed.
+	static void renderAll(const juce::StringArray &args, const juce::File &cwd)
+	{
+		juce::AudioPluginFormatManager formats;
+		juce::addDefaultFormatsToManager(formats);
+		const int r = args.indexOf("--rate");
+		const double rate = r >= 0 && r + 1 < args.size() ? args[r + 1].getDoubleValue() : outputRate();
+		const bool again = args.contains("--again");
+		juce::Array<juce::File> scenes;
+		for (int i = args.indexOf("--render") + 1; i < args.size() && !args[i].startsWith("--"); ++i) {
+			const auto path = cwd.getChildFile(args[i].unquoted());
+			if (path.isDirectory())
+				scenes.addArray(scenesIn(path));
+			else
+				scenes.add(path);
+		}
+		juce::String error;
+		const auto templates = Templates::load(Templates::standardFiles(), error);
+		int rendered = 0, kept = 0, failed = 0;
+		for (const auto &file : scenes) {
+			auto problem = error;
+			auto scene = problem.isEmpty() ? Scene::load(file, templates, problem) : Scene();
+			if (problem.isNotEmpty()) {
+				std::printf("%s: %s\n", file.getFileName().toRawUTF8(), problem.toRawUTF8());
+				++failed;
+				continue;
+			}
+			scene.rate = rate;
+			scene.block = std::max(32, scene.block);
+			juce::StringArray said;
+			for (size_t i = 0; i < scene.sources.size(); ++i) {
+				if (scene.sources[i].audio != juce::File())
+					continue; // a recording plays from its file
+				const auto loop = loopOf(formats, file, scene, i, templates, again);
+				++(loop.stored ? kept : loop.made ? rendered : failed);
+				if (!loop.stored)
+					said.add(scene.sources[i].label + (loop.made ? " rendered" : " FAILED") +
+					         (loop.notes.isEmpty() ? juce::String() : " (" + loop.notes.joinIntoString("; ") + ")"));
+			}
+			if (!said.isEmpty()) {
+				std::printf("%s: %s\n", file.getFileName().toRawUTF8(), said.joinIntoString(", ").toRawUTF8());
+				std::fflush(stdout);
+			}
+		}
+		std::printf("%d rendered, %d up to date, %d failed, at %.0f Hz\n", rendered, kept, failed, rate);
+		std::fflush(stdout);
+	}
+
 	static void writeFile(const juce::File &file, const juce::String &text) // whole or not at all
 	{
 		file.getParentDirectory().createDirectory();
@@ -2043,7 +2575,7 @@ private:
 			if (a == "--reload" || a == "--remove") {
 				const auto path = hasPath ? cwd.getChildFile(args[++i].unquoted()) : juce::File();
 				a == "--reload" ? shell.reload(path) : shell.remove(path);
-			} else if (a == "--selftest" || a == "--snapshot")
+			} else if (a == "--selftest" || a == "--snapshot" || a == "--rate")
 				++i;
 			else if (a.endsWith(".json")) {
 				shell.open(cwd.getChildFile(a));

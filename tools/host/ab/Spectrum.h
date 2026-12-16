@@ -3,7 +3,7 @@
 // 20 kHz; level is dBFS (a full-scale sine reads 0 dB). Peaks show at once and fall at 40 dB/s;
 // stopped, it holds, or shows single frames (frame()). Hover for a frequency and both levels there.
 // Drag across it to pick a band (onBand: the player then lets only that band through); drag a
-// band's edge to move it; double-click for all frequencies again.
+// band's edge to change it, the band itself to move it; double-click for all frequencies again.
 #pragma once
 
 #include <juce_dsp/juce_dsp.h>
@@ -244,7 +244,7 @@ public:
 		g.setColour(m_look.label);
 		g.drawText(m_caption, key, juce::Justification::centredLeft);
 		if (hasBand())
-			g.drawText("hearing " + hz(m_bandLow) + " to " + hz(m_bandHigh) + "   (double-click: all)", plot.reduced(10, 6),
+			g.drawText("hearing " + hz(m_bandLow) + " to " + hz(m_bandHigh) + "   (drag the band to move it; double-click: all)", plot.reduced(10, 6),
 			           juce::Justification::bottomLeft);
 		if (m_mouseX >= plot.getX() && m_mouseX <= plot.getRight()) {
 			g.setColour(m_look.label.withAlpha(0.5f));
@@ -267,6 +267,16 @@ public:
 	void mouseMove(const juce::MouseEvent &e) override
 	{
 		m_mouseX = e.position.x;
+		auto cursor = juce::MouseCursor::NormalCursor;
+		if (hasBand()) {
+			const auto plot = plotArea();
+			const float x0 = xOf(m_bandLow, plot), x1 = xOf(m_bandHigh, plot);
+			if (std::abs(e.position.x - x0) <= 6 || std::abs(e.position.x - x1) <= 6)
+				cursor = juce::MouseCursor::LeftRightResizeCursor;
+			else if (e.position.x > x0 && e.position.x < x1)
+				cursor = juce::MouseCursor::DraggingHandCursor;
+		}
+		setMouseCursor(cursor);
 		repaint();
 	}
 	void mouseExit(const juce::MouseEvent &) override
@@ -275,17 +285,24 @@ public:
 		repaint();
 	}
 
-	// A press on a band's edge (within 6 px) takes that edge; anywhere else starts a new band.
+	// A press on a band's edge (within 6 px) takes that edge, inside the band the band (to move
+	// it); anywhere else starts a new band.
 	void mouseDown(const juce::MouseEvent &e) override
 	{
 		const auto plot = plotArea();
 		m_drag = Drag::New;
 		m_anchor = freqAt(e.position.x, plot);
 		if (hasBand()) {
-			if (std::abs(e.position.x - xOf(m_bandLow, plot)) <= 6)
+			const float x0 = xOf(m_bandLow, plot), x1 = xOf(m_bandHigh, plot);
+			if (std::abs(e.position.x - x0) <= 6)
 				m_drag = Drag::Low;
-			else if (std::abs(e.position.x - xOf(m_bandHigh, plot)) <= 6)
+			else if (std::abs(e.position.x - x1) <= 6)
 				m_drag = Drag::High;
+			else if (e.position.x > x0 && e.position.x < x1) {
+				m_drag = Drag::Move;
+				m_moveLow = m_bandLow;
+				m_moveHigh = m_bandHigh;
+			}
 		}
 	}
 	void mouseDrag(const juce::MouseEvent &e) override
@@ -297,7 +314,12 @@ public:
 			lo = std::min(f, hi / kNarrowest);
 		else if (m_drag == Drag::High)
 			hi = std::max(f, lo * kNarrowest);
-		else if (m_drag == Drag::New && std::abs(e.getDistanceFromDragStartX()) > 3) {
+		else if (m_drag == Drag::Move) { // the same width (in octaves), inside the plot
+			const float by = std::pow(high() / kLow, float(e.getDistanceFromDragStartX()) / plot.getWidth());
+			const float ratio = juce::jlimit(kLow / m_moveLow, std::max(kLow / m_moveLow, high() / m_moveHigh), by);
+			lo = m_moveLow * ratio;
+			hi = m_moveHigh * ratio;
+		} else if (m_drag == Drag::New && std::abs(e.getDistanceFromDragStartX()) > 3) {
 			lo = std::min(m_anchor, f);
 			hi = std::max(std::max(m_anchor, f), lo * kNarrowest);
 		} else
@@ -317,7 +339,7 @@ public:
 
 private:
 	static constexpr float kNarrowest = 1.06f; // a band is at least a semitone wide
-	enum class Drag { None, New, Low, High };
+	enum class Drag { None, New, Low, High, Move };
 	static juce::String hz(float f)
 	{
 		return f < 1000 ? juce::String(juce::roundToInt(f)) + " Hz" : juce::String(f / 1000, 2) + " kHz";
@@ -388,6 +410,7 @@ private:
 	juce::String m_referenceName, m_heardName, m_caption;
 	float m_mouseX = -1;
 	float m_bandLow = 0, m_bandHigh = 0, m_anchor = 0;
+	float m_moveLow = 0, m_moveHigh = 0; // the band when a move started
 	Drag m_drag = Drag::None;
 };
 

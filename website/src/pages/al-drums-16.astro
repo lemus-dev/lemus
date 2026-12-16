@@ -21,7 +21,6 @@ const thumb = { panelShot: await small(panelShot), rearShot: await small(rearSho
 
 const clips = [
   { file: 'demo-song', title: 'The demo song', detail: "Alesis's own, from the firmware" },
-  { file: 'pads', title: 'The 16 pads', detail: 'each in turn, KICK to PERC 2' },
 ];
 ---
 <Base title="al-drums-16 · Lemus" description="al-drums-16 emulates the Alesis HR-16: its own firmware on an emulated 80C31, the DM3AG sound chip playing 16 voices from the sound ROMs, and the DAC and output stage. Free for macOS and Windows." current="al-drums-16">
@@ -42,7 +41,7 @@ const clips = [
 <div class="col sec">
 <h2 class="h2 tap">Hear it</h2>
 <Player plugin="al-drums-16" tracks={clips.map((c) => ({ src: `/media/al-drums-16/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
-<p class="note">Rendered at the default VOLUME and left as they came out, so they're as quiet as the unit is.</p>
+<p class="note">Rendered at the default VOLUME and left as it came out, so it's as quiet as the unit is.</p>
 </div>
 </section>
 

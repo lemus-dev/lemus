@@ -539,10 +539,9 @@ private:
 
 	void choose(bool save)
 	{
-		// From the last file saved or loaded; at first, the documents folder.
-		const auto last = lemus::settings()->getValue("stateFile");
-		const auto from = last.isNotEmpty() && juce::File::isAbsolutePath(last) ? juce::File(last)
-		                                                                       : juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
+		// From the last file saved or loaded with this machine; at first, the documents folder.
+		const auto last = m_proc.machine() != nullptr ? lemus::lastStateFile(m_proc.machine()->id) : juce::File();
+		const auto from = last != juce::File() ? last : juce::File::getSpecialLocation(juce::File::userDocumentsDirectory);
 		m_chooser = std::make_unique<juce::FileChooser>(save ? "Save the state" : "Load a saved state", from);
 		const int flags = save ? juce::FileBrowserComponent::saveMode | juce::FileBrowserComponent::canSelectFiles | juce::FileBrowserComponent::warnAboutOverwriting
 		                       : juce::FileBrowserComponent::openMode | juce::FileBrowserComponent::canSelectFiles;
@@ -550,12 +549,10 @@ private:
 			const auto file = fc.getResult();
 			if (safe == nullptr || file == juce::File())
 				return;
-			const auto error = save ? safe->m_proc.saveStateTo(file) : safe->m_proc.loadStateFrom(file);
-			if (error.isEmpty()) {
-				auto s = lemus::settings();
-				s->setValue("stateFile", file.getFullPathName());
-				s->saveIfNeeded();
-			}
+			auto &proc = safe->m_proc;
+			const auto error = save ? proc.saveStateTo(file) : proc.loadStateFrom(file);
+			if (error.isEmpty() && proc.machine() != nullptr)
+				lemus::setLastStateFile(proc.machine()->id, file);
 			if (safe == nullptr) // a load that changed the machine can take the editor with it
 				return;
 			safe->m_failed = error.isNotEmpty();

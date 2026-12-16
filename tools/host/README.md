@@ -7,7 +7,8 @@ VST3 or AU, or a recording.
   time, nothing to hear. Each run is its own process, so any number of sessions can render at once
   (Onyx Tracker, by contrast, is one app that only one session can drive).
 - **Lemus AB** (`Lemus AB.app`) plays a scene for listening: every source plays at once, in sync
-  and looping, and you hear one at a time.
+  and looping, and you hear one at a time. It plays each source from one loop rendered offline,
+  and keeps a plugin's loop, so a scene opens without loading its plugins.
 
 Build them from the repo root:
 
@@ -32,20 +33,38 @@ TB-303 through it matches `tb303render --unit` exactly.
 
 (the path must be absolute: an app opened this way starts in `/`), or use Open, or drop a scene on
 the window. There's one Lemus AB and one window, whichever session's build opens it. Each folder of
-scenes is a test, listed down the left with the machines it tests (from the sources' templates,
-`machine` or own plugin name, by their machine's README heading), and a scene opened while it runs
-goes to its folder's test, or a new one. Click a test, or press [ and ], to show it. Only the test
-shown plays, and each keeps its scene, sources and modes while another is shown. The list comes
-back after a restart (`~/Library/Application Support/Lemus AB/tests.json`). Never quit it to open
-a scene: the other sessions' tests are in it too.
+scenes is a test (a set). The machines they test (from the sources' templates, `machine` or own
+plugin name, by their machine's README heading) are listed down the left, newest first; click
+one, or press [ and ]. A machine's scenes are one list beside them: each set under a header with
+its folder's name, the sets newest first, a set's scenes in file order. A scene opened while it
+runs goes to its folder's set, or a new one. A set keeps the scene it showed, and a machine its
+set. The sets come back after a restart (`~/Library/Application Support/Lemus AB/tests.json`).
+Never quit it to open a scene: the other sessions' tests are in it too.
 
-    open -n -a ".../Lemus AB.app" --args --reload [/abs/PATH]    load the test again (the one shown without PATH)
+    open -n -a ".../Lemus AB.app" --args --reload [/abs/PATH]    list the test again and load the scene shown again (the test shown without PATH)
     open -n -a ".../Lemus AB.app" --args --remove /abs/PATH      take the test off the list
+    ".../Lemus AB.app/Contents/MacOS/Lemus AB" --render /abs/PATH [...]   render the loops that are missing or out of date, and quit
 
-PATH is a scene or its folder; right-clicking a test does the same. Our own plugins (a machine's,
-or Lemus) load from a copy of the installed bundle, made again whenever it changes, so a plugin
-rebuilt and installed is heard at the next scene load or `--reload`, with no restart (macOS keeps
-playing a bundle it has loaded from a path, and replacing it under a running host can crash it).
+PATH is a scene or its folder; right-clicking a set's header reloads or removes it too.
+
+**Stored loops.** When a scene loads, a plugin source plays from its loop in
+`~/Library/Application Support/Lemus AB/renders/` if what the loop was made from is unchanged: the
+scene's file, the source's template, the MIDI, input and state files they name, the installed
+plugin's binary, and the output's rate. Otherwise the plugin loads, renders one loop (as
+lemus-render's single pass, each held note released 20 ms before the end), the loop is stored, and
+the plugin is let go. So after a plugin is rebuilt and installed, each of its scenes renders once,
+the first time it is shown. `--render` does that ahead, in its own process with no window, for a
+scene or a folder of them, so nobody waits in the app: run it after installing a rebuilt plugin
+or changing scenes, then `--reload`. It prints a line for each scene it rendered; `--again`
+renders them all whatever is stored, `--rate HZ` at another rate than the output's. Right-click a
+scene, Render again, does one scene in the app: for a change the loop's record can't see (a ROM
+in the user's folder). Recordings play from their files and are not stored. When Player or Scene
+change what a scene plays, raise `kRenderVersion` (ab/Main.cpp): every loop is then made again.
+
+Our own plugins (a machine's, or Lemus) load from a copy of the installed bundle, made again
+whenever it changes, so a plugin rebuilt and installed is the one that renders, with no restart
+(macOS keeps playing a bundle it has loaded from a path, and replacing it under a running host can
+crash it).
 A launch hands its command line to the running one through `inbox/` there and quits; when it is a
 newer build than the one running (another folder's, or this one rebuilt), it takes over: the
 running one saves its tests and starts the newer one, which carries on with them. Builds from
@@ -53,27 +72,29 @@ before this (2026-11-25) still open a window of their own.
 
 Return plays and stops, Space goes to the next source, 1-9 pick one, B turns blind mode on and off. D turns dual mode on and off: two
 sources at once, each in mono, the selected one in the left ear and another in the right (picking
-the right one, or Space, swaps them). The other scenes in the same folder
-are in the list next to Play, and Up/Down step through them (it keeps playing, and blind mode
-reshuffles for each). Match levels (L) measures the sources again after you change one in its
-editor (a volume, say); blind mode keeps its order.
+the right one, or Space, swaps them). Up/Down step through the machine's list, into the next set
+at a set's end (it keeps playing, and blind mode reshuffles for each); Shift+Up/Down go to the set
+above or below; typing in the box over the list filters it (by number, name, file, recording or
+set). Match levels (L) measures the sources again after you change one in its editor (a volume,
+say); blind mode keeps its order.
 
-- When a scene loads, one loop of each source is rendered offline and each is given the gain that
-  brings it to the sources' average level, shown on its button, so A/B is level-matched
-  (unless the scene says `"matchLevels": false`).
+- Each source is given the gain that brings its loop to the sources' average level, shown on its
+  button, so A/B is level-matched (unless the scene says `"matchLevels": false`).
 - Switching crossfades over 5 ms; all sources keep playing, so a switch is instant and in time.
-- Each pass starts with new key-downs, as lemus-render's single pass does: every held note is
-  released 20 ms before the loop's end (note-ons in those 20 ms are dropped). A note held into
-  the next pass would make its first note legato, and a mono synth's envelopes wouldn't start
-  again. A restart mid-loop gives the same 20 ms of key-up.
+- Every pass of the loop is the same: the loop as rendered from the plugin as it loaded, with
+  each held note released 20 ms before its end (note-ons in those 20 ms are dropped) and a 3 ms
+  fade at the end. A tail doesn't ring on over the start of the next pass.
 - Blind mode shuffles the sources behind the letters and hides their names until Reveal.
-- Edit opens a source's own plugin window, to change it while it plays.
+- Edit loads a source's plugin and opens its window, to change it while it plays: that source
+  then plays from the plugin (its button says live), every pass starting with new key-downs,
+  until the scene loads again. Match levels renders it again as it is then; that loop isn't
+  stored.
 - The spectrum under the sources shows the reference (the scene's first recording, else its first
   source) filled, always, and the source you hear as a grey line over it, each after the level
   match; in blind mode it is hidden until Reveal. Peaks fall at 40 dB/s; stopped, it
   holds. Left/Right stop and step it through the loop a frame (1/30 s) at a time, Shift a 16th:
-  each frame is the spectrum there, from the loop rendered for the level match. Hover for a
-  frequency and both levels there.
+  each frame is the spectrum there, from the source's loop. Hover for a frequency and both
+  levels there.
 - It makes sound only while playing. `--snapshot` and `--selftest` run in their own instance,
   beside a running one. `--snapshot OUT.png` saves the window after loading and
   quits; `--selftest OUT.wav` plays two loops with switches into a file, without the audio device
@@ -99,7 +120,7 @@ text the plugin parses ("Square", "440 Hz").
 | Field | |
 |---|---|
 | `bpm`, `beats` or `bars`, `tail` | tempo, length (4/4), seconds after the end (rendered, not looped) |
-| `rate`, `block`, `automationStep` | sample rate (render; Lemus AB uses the device's), block size, how often automation is applied (samples) |
+| `rate`, `block`, `automationStep` | sample rate (render; Lemus AB uses the output's), block size (both), how often automation is applied (samples) |
 | `notes` | `at`, `len` in beats; `note` as "C-3"/"C#3" (Onyx's names, C-3 = MIDI 48) or a number; `vel`, or `accent: true` for 127 (default 100) |
 | `midi` | a MIDI file's notes, its timing turned into beats at the scene's tempo |
 | `cc` | MIDI controller changes: `at` in beats, `cc` (1: the mod wheel), `value` 0-127; at the same time, before the notes |

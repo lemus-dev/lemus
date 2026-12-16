@@ -34,6 +34,7 @@ const at = {
   rearButton: { x: 126, y: 541, w: 63, h: 26 },
 };
 const rearCrop = { x: 0, y: 180, w: 1587, h: 175 };
+const cablesCrop = { x: 0, y: 180, w: 1587, h: 295 };   // with the outputs' cables and tags
 
 // The sections and their headings, for the contents at the top and the sidebar. Keep in step
 // with the ids and headings below.
@@ -117,7 +118,7 @@ const toc: Entry[] = [
 
 <h3 id="first-start">The first start</h3>
 <p>The operating system and the sounds belong to Korg, so we can't include them, and without its ROMs ko-digital-1 has nothing to run. The first time it starts without them it asks for them. <span class="k">Locate ROM…</span> takes a file, a zip holding it, or a folder. It checks a file and copies it into the ROM folder, and a folder becomes the ROM folder.</p>
-<p>A new instance is a unit that's been on a while, so there's no boot to wait for. It opens in Program mode on program 00, Universe. With Korg's factory reload in the ROM folder it holds the factory programs, and without it the programs the OS sets up on its own.</p>
+<p>A new instance is a unit that's been on a while, so there's no boot to wait for. It opens in Program mode on program 00, Universe. With Korg's factory reload in the ROM folder it holds the factory programs, combinations, songs and drum kits, and without it the programs the OS sets up on its own.</p>
 
 <h3 id="roms">The ROMs</h3>
 <p>It finds them by checksum anywhere in the <a href="/support#rom">ROM folder</a>, whatever they're called, and MAME's korgm1 and korgm1p1 sets work as they are. All of them are needed apart from the factory reload.</p>
@@ -137,7 +138,7 @@ const toc: Entry[] = [
 <tr><td class="mono">ic43.bin</td><td class="num">524,288 bytes</td><td class="mono">bf87f16fa6af1a3076c19c12901b02cbefac3fce</td><td>PCM</td></tr>
 <tr><td class="mono">ic30.bin</td><td class="num">65,536 bytes</td><td class="mono">4759e8918961f080f2607d8213a789c7a81228d0</td><td>TG II's interpolation kernel and the VDF's tables (MAME's korgm1p1)</td></tr>
 <tr><td class="mono">hd44780_a00.bin</td><td class="num">4,096 bytes</td><td class="mono">65cf075a988cdcbb316b9afdd0529b374a1a65ec</td><td>The LCD's character ROM (MAME's hd44780 device)</td></tr>
-<tr><td class="mono">M1preld.syx</td><td class="num">49,791 bytes</td><td class="mono">e806bfdd9f4e6e29101414ef74a15172a32fd06c</td><td>Korg's own factory reload for the M1: a new instance's programs (optional)</td></tr>
+<tr><td class="mono">M1preld.syx</td><td class="num">49,791 bytes</td><td class="mono">e806bfdd9f4e6e29101414ef74a15172a32fd06c</td><td>Korg's own factory reload for the M1: a new instance's programs, combinations, songs and drum kits (optional)</td></tr>
 </tbody>
 </table>
 </div>
@@ -181,9 +182,9 @@ const toc: Entry[] = [
 
 <h3 id="memory">Programs and memory</h3>
 <ul>
-<li>The programs, combinations, songs and global settings live in the unit's battery-backed memory, as the owner's manual describes, with Korg's factory programs in it at first if you have the reload.</li>
+<li>The programs, combinations, songs and global settings live in the unit's battery-backed memory, as the owner's manual describes, with Korg's factory data in it at first if you have the reload.</li>
 <li>The session keeps all of it, the mode and the page on the LCD included (see <a href="#automation">Automation and sessions</a>).</li>
-<li>Korg's whole factory dump, its combinations and demo songs included, loads as on a real M1. Turn on EXCL ENA in GLOBAL and send the dump to the plugin from your DAW.</li>
+<li>A project saved before 0.1.2 keeps the data it has, which is Korg's programs without the combinations and songs. To load those too, turn on EXCL ENA in GLOBAL and send the factory dump to the plugin from your DAW, as on a real M1.</li>
 <li>State, Reset… in the top bar makes a new instance.</li>
 </ul>
 
@@ -197,7 +198,7 @@ const toc: Entry[] = [
 <div class="eyebrow">3</div>
 <h2>The rear</h2>
 <p><span class="k">REAR</span> in the bottom bar turns the unit round. Point at a jack to see what it's connected to.</p>
-<Shot src={rear} base={base} alt="The rear panel with POWER, the PCM DATA slot, the three MIDI jacks, CONTRAST, the pedal jacks, the four outputs and PHONES" crop={rearCrop} marks={[{ ...at.power, n: 1 }, { ...at.midi, n: 2 }, { ...at.contrast, n: 3 }, { ...at.outputs, n: 4 }]} />
+<Shot src={rear} base={base} alt="The rear panel with POWER, the PCM DATA slot, the three MIDI jacks, CONTRAST, the pedal jacks, the four outputs with their cables, and PHONES" crop={cablesCrop} marks={[{ ...at.power, n: 1 }, { ...at.midi, n: 2 }, { ...at.contrast, n: 3 }, { ...at.outputs, n: 4 }]} />
 
 <h3 id="power">POWER</h3>
 <p>POWER <Num n="1" /> turns the unit off and on. Off, it's silent and dark and keeps its memory, and on, the operating system boots from that memory, as a real M1 does. A new instance or a session load doesn't need it, because the plugin starts on.</p>
@@ -209,6 +210,7 @@ const toc: Entry[] = [
 <ul>
 <li><span class="k">OUTPUT 1/L and 2/R</span> <Num n="4" /> are the plugin's main output.</li>
 <li><span class="k">OUTPUT 3 and 4</span> are two mono outputs your DAW can turn on. What goes to them is set in the M1 itself, as the owner's manual describes.</li>
+<li>Each output has a cable, and its tag names the output it reaches in your DAW. OUTPUT 3 and 4 say "off in DAW" until you turn them on.</li>
 <li><span class="k">MIDI IN and OUT</span> <Num n="2" /> are your DAW's (<a href="#midi">MIDI and your DAW</a>).</li>
 </ul>
 </section>
@@ -230,7 +232,7 @@ const toc: Entry[] = [
 <ul>
 <li><span class="k">Save to file…</span> saves the instance: MASTER VOLUME, CONTRAST and the whole unit with its memory.</li>
 <li><span class="k">Load from file…</span> loads one. The standalone app's Options menu saves and loads the same files.</li>
-<li><span class="k">Reset…</span> makes it a new instance, with the factory programs again if you have the reload.</li>
+<li><span class="k">Reset…</span> makes it a new instance, with the factory data again if you have the reload.</li>
 </ul>
 
 <h3 id="bottom-bar">The bottom bar</h3>

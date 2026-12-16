@@ -927,8 +927,19 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'm1 korg workstation digital rompler pcm ai synthesis v50 mde universe piano organ 2 house 1988',
     nav: true,
-    release: { version: '0.1.1', tag: 'ko-digital-1-v0.1.1', stage: 'beta', mac: 'ko-digital-1-0.1.1-mac.pkg', windows: 'ko-digital-1-0.1.1-windows.zip', linux: 'ko-digital-1-0.1.1-linux.tar.gz' },
+    release: { version: '0.1.2', tag: 'ko-digital-1-v0.1.2', stage: 'beta', mac: 'ko-digital-1-0.1.2-mac.pkg', windows: 'ko-digital-1-0.1.2-windows.zip', linux: 'ko-digital-1-0.1.2-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.2',
+        notes: [
+          "The filter works the way the tables in Korg's own filter chips say. Two hi-hats and a clap were about 2 dB off recordings of a real M1, and now they're within 0.5 dB, up to 12 kHz.",
+          'The left and right sides of the effects have the same timing as on a real M1. Reverbs were too bright before.',
+          'Drum programs: each key stops where its sample ends. Some keys played other drums after their own.',
+          "With Korg's factory reload in the ROM folder, a new instance has its combinations, songs and drum kits too, not just the programs.",
+          'REAR: each output has a cable now, with a tag that names the output it reaches in your DAW.',
+          'Projects saved with an earlier version keep their sound, apart from the drum fix.',
+        ],
+      },
       {
         version: '0.1.1',
         notes: [
@@ -1168,6 +1179,18 @@ export const machines: Machine[] = [
       },
       { version: '0.1.0', notes: ['The first release, a beta.'] },
     ],
+  },
+  {
+    slug: 'ro-drums-707',
+    emulates: 'Roland TR-707 Rhythm Composer',
+    year: 1985,
+    type: 'drum machine',
+    status: 'working',
+    withoutRom: 'voice',
+    keywords: 'tr707 tr-707 707 rhythm composer roland drum machine drums sampled sequencer hd6303 house chicago 1985',
+    nav: true,
+    release: { version: '0.1.0', tag: 'ro-drums-707-v0.1.0', stage: 'beta', mac: 'ro-drums-707-0.1.0-mac.pkg', windows: 'ro-drums-707-0.1.0-windows.zip', linux: 'ro-drums-707-0.1.0-linux.tar.gz' },
+    changes: [{ version: '0.1.0', notes: ['The first release, a beta.'] }],
   },
 ];
 

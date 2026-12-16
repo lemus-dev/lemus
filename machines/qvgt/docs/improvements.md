@@ -129,6 +129,12 @@ known level).
 
 ## Done
 
+- 2026-12-16, ux: **the LCD's dots even.** At 1x and 1.25x each dot's edges were rounded to whole
+  pixels on their own, so stems came out one pixel wide here and two there, and at 2x the spaces
+  between characters varied (common_gotchas.md, "Uneven LCD dots"). Drawn by area now at 1x to
+  1.5x, in whole pixels at 2x (3 x 4 a dot, every character 17 pixels from the next), as
+  machines/r100 draws its LCD. Snapshots checked at 100, 125, 150 and 200 %. View only; plugin
+  test passes.
 - 2026-12-12, POWER boots in real time (ux): POWER on reused the load's path, which runs 3.2 s of
   the boot ahead on a thread, so the unit came back at once. It now only resets the unit and the
   audio thread runs the boot: the banner from 0.09 s, the copyright at 1.36 s, the program at

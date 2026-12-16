@@ -544,4 +544,17 @@ void setRomPromptAnswered(const juce::String &machineId, bool answered)
 	s->saveIfNeeded();
 }
 
+juce::File lastStateFile(const juce::String &machineId)
+{
+	const auto path = settings()->getValue("stateFile." + machineId);
+	return juce::File::isAbsolutePath(path) ? juce::File(path) : juce::File();
+}
+
+void setLastStateFile(const juce::String &machineId, const juce::File &file)
+{
+	auto s = settings();
+	s->setValue("stateFile." + machineId, file.getFullPathName());
+	s->saveIfNeeded();
+}
+
 } // namespace lemus

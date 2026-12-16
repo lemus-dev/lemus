@@ -47,6 +47,7 @@ export const cardClips: Record<string, { src: string; title: string }> = {
   'em-digital-p1': { src: '/media/em-digital-p1/stereo-piano.m4a', title: 'Stereo Piano' },
   'ob-poly-1000': { src: '/media/ob-poly-1000/pad.m4a', title: 'Patch 380' },
   'em-drums-12': { src: '/media/em-drums-12/boom-bap-92.m4a', title: 'Boom bap, 92 BPM' },
+  'ro-drums-707': { src: '/media/ro-drums-707/side-door.m4a', title: 'Side Door' },
 };
 
 // Released machines by group, oldest machine first.

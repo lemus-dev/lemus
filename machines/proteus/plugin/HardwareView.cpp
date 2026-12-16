@@ -56,6 +56,15 @@ float num(const juce::var &a, float fallback)
 {
 	return a.isDouble() || a.isInt() || a.isInt64() ? float(a) : fallback;
 }
+// the LCD's dot pitch in mm, a dot and its gap (docs/panel.json, lcd.dot_pitch)
+juce::Point<float> lcdDotPitch()
+{
+	static const auto pitch = [] {
+		const auto p = point(juce::JSON::parse(juce::String::fromUTF8(ProteusPanel::panel_json, ProteusPanel::panel_jsonSize))["lcd"]["dot_pitch"]);
+		return p.x > 0 && p.y > 0 ? p : juce::Point<float>(0.585f, 0.70f);
+	}();
+	return pitch;
+}
 } // namespace
 
 HardwareView::HardwareView(ProteusProcessor &p) : m_proc(p)
@@ -261,57 +270,63 @@ void HardwareView::drawLcd(juce::Graphics &g)
 	const float k0 = juce::jlimit(0.0f, 1.0f, 0.75f + float(angle) * 0.05f);
 	const auto ink = lit.interpolatedWith(col("lcd_ink"), k0);
 	const auto unlit = lit.interpolatedWith(col("lcd_ink"), juce::jlimit(0.0f, 0.3f, 0.07f + float(angle) * 0.01f));
-	// 16 x 2 cells of 5 x 8 dots, whole screen pixels (RULES.md, "Drawing"): drawn into an image at
-	// the screen's resolution and put down 1:1
+	// 16 x 2 characters of 5 x 8 dots, drawn into an image at the screen's resolution and put down 1:1,
+	// centred on the text's place with its corner on a whole screen pixel (common_gotchas.md, "Blurred
+	// LCD dots", "Uneven LCD dots"), as machines/r100 draws its LCD. From 2 pixels a dot, where whole
+	// ones keep a character's width within a pixel (3 x 4 at 2x), every dot is the same whole number
+	// of pixels and every character the same whole number of pixels from the next, a pixel between
+	// dots from 4 a dot. Otherwise (1.5 x 1.8 on a 1x screen, 1.9 at 1.25x, 2.3 at 1.5x) each dot
+	// fills its cell by area, in the ink its dot and gap average to, from each character's corner on
+	// a whole pixel: rounded on its own, a dot came out one pixel here and two there.
 	const auto text = m_lcdActive;
-	const float cw = text.getWidth() / 16.0f, ch = juce::jmin(m_cellH, text.getHeight() / 2.0f);
-	const float rowY[2] = {text.getY(), text.getBottom() - ch};
+	const auto glass = m_lcdGlass.isEmpty() ? m_lcdActive.expanded(2.0f, 1.5f) : m_lcdGlass;
+	constexpr int kCols = 16;
+	const auto dp = lcdDotPitch();
+	const float pitch = m_cellW, linePitch = text.getHeight() - m_cellH; // 3.46 and 5.9 mm (docs/panel.json)
 	const float s = g.getInternalContext().getPhysicalPixelScaleFactor();
-	const float k = kPxPerMm * s;
-	const float dx = (cw - 0.4f) / 5.0f, dy = ch / 8.0f;
-	const int px = juce::jmax(1, juce::roundToInt(dx * k)), py = juce::jmax(1, juce::roundToInt(dy * k));
-	const float rowGap = text.getHeight() - 2 * ch;
-	const bool even = px >= 2 && py >= 2 && float(5 * px) <= cw * k - 1 && float(8 * py) <= (ch + rowGap / 2) * k - 1;
-	const int gap = juce::jmin(px, py) >= 3 ? 1 : 0;
-	constexpr int pad = 4;
-	juce::Image img(juce::Image::ARGB, int(std::ceil(text.getWidth() * k)) + 2 * pad + 2, int(std::ceil(text.getHeight() * k)) + 2 * pad + 2, true);
-	juce::RectangleList<int> dots, blanks;
-	auto at = [&](float mm, float from) { return juce::roundToInt((mm - from) * k); };
+	const float k = kPxPerMm * s;                // screen pixels a millimetre
+	const float fx = dp.x * k, fy = dp.y * k;    // screen pixels a dot, its gap included
+	const bool area = juce::jmin(fx, fy) < 2 || std::abs(5 * (fx - std::round(fx))) > 1;
+	int px = juce::jmax(1, juce::roundToInt(fx));
+	const int py = juce::jmax(1, juce::roundToInt(fy));
+	const auto advance = [&](int dot) { return juce::jmax(juce::roundToInt(pitch * k), 5 * dot + 1); };
+	while (px > 1 && float((kCols - 1) * advance(px) + 5 * px) > glass.getWidth() * k)
+		--px;
+	const int ax = advance(px), ay = juce::jmax(juce::roundToInt(linePitch * k), 8 * py + 1);
+	const int gap = juce::jmin(px, py) >= 4 ? 1 : 0; // at 3 the gap would take over half a dot: pale text
+	const int w = area ? int(std::ceil(pitch * (kCols - 1) * k + 5 * fx)) : (kCols - 1) * ax + 5 * px;
+	const int h = area ? int(std::ceil(linePitch * k + 8 * fy)) : ay + 8 * py;
+	constexpr int kMargin = 2;
+	juce::Image img(juce::Image::ARGB, w + 2 * kMargin, h + 2 * kMargin, true);
+	juce::RectangleList<float> dots, blanks;
 	for (int line = 0; line < 2; ++line)
-		for (int i = 0; i < 16; ++i)
+		for (int i = 0; i < kCols; ++i)
 		{
-			const auto cell = juce::Rectangle<float>(text.getX() + cw * float(i) + 0.2f, rowY[line], cw - 0.4f, ch);
-			const int cx = juce::roundToInt((cell.getX() - text.getX()) * k + (cell.getWidth() * k - float(5 * px)) / 2);
-			const int cy = juce::roundToInt((cell.getY() - text.getY()) * k + (cell.getHeight() * k - float(8 * py)) / 2);
+			const int ox = kMargin + (area ? juce::roundToInt(pitch * float(i) * k) : i * ax);
+			const int oy = kMargin + (area ? juce::roundToInt(linePitch * float(line) * k) : line * ay);
 			for (int y = 0; y < 8; ++y)
 				for (int x = 0; x < 5; ++x)
 				{
 					const bool dot = (m_state.lcd[line][i][y] >> (4 - x)) & 1;
-					juce::Rectangle<int> r;
-					if (even)
-						r = {cx + x * px, cy + y * py, px - gap, py - gap};
-					else
-					{
-						const int ccx = at(cell.getX(), text.getX()), ccy = at(cell.getY(), text.getY());
-						const float wq = float(juce::jmin(juce::roundToInt(5 * dx * k), int(cw * k) - 1)) / 5;
-						const int x0 = ccx + juce::roundToInt(wq * float(x)), y0 = ccy + juce::roundToInt(dy * float(y) * k);
-						r = juce::Rectangle<int>::leftTopRightBottom(x0, y0, juce::jmax(x0 + 1, ccx + juce::roundToInt(wq * float(x + 1))),
-						                                             juce::jmax(y0 + 1, ccy + juce::roundToInt(dy * float(y + 1) * k)));
-					}
-					(dot ? dots : blanks).addWithoutMerging(r.translated(pad, pad));
+					(dot ? dots : blanks)
+					    .addWithoutMerging(area ? juce::Rectangle<float>(float(ox) + fx * float(x), float(oy) + fy * float(y), fx, fy)
+					                            : juce::Rectangle<int>(ox + x * px, oy + y * py, px - gap, py - gap).toFloat());
 				}
 		}
 	{
+		// a 0.55 x 0.65 mm dot in its 0.585 x 0.70 cell: by area, 0.87 of the way from the glass
+		const float cover = area ? m_dotW / dp.x * (m_dotH / dp.y) : 1.0f;
 		juce::Graphics ig(img);
-		ig.setColour(unlit);
+		ig.setColour(lit.interpolatedWith(unlit, cover));
 		ig.fillRectList(blanks);
-		ig.setColour(ink);
+		ig.setColour(lit.interpolatedWith(ink, cover));
 		ig.fillRectList(dots);
 	}
+	const auto mid = v(text).getCentre() * s;
+	const float x0 = std::round(mid.x - float(w) / 2) - kMargin, y0 = std::round(mid.y - float(h) / 2) - kMargin;
 	const juce::Graphics::ScopedSaveState state(g);
 	g.setImageResamplingQuality(juce::Graphics::lowResamplingQuality);
-	const auto o = v(text).getTopLeft();
-	g.drawImageTransformed(img, juce::AffineTransform::translation(float(-pad), float(-pad)).scaled(1.0f / s).translated(o.x, o.y));
+	g.drawImageTransformed(img, juce::AffineTransform::translation(x0, y0).scaled(1.0f / s));
 }
 
 void HardwareView::drawLed(juce::Graphics &g, juce::Point<float> c, float d, juce::Rectangle<float> window, juce::Rectangle<float> lens,

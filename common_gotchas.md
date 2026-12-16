@@ -103,6 +103,25 @@ Entry: **the bug.** What to do, and the plugins it hit. Check: how to find it in
   (float rectangles blurred in seven machines: both QuadraVerbs, QuadraVerb 2, M1, SP-12, HR-16,
   Virus).
   Check: the editor's snapshot (`lemustest_instrument|fx --snapshot <id> <png>`) at each scale.
+- **Uneven LCD dots.** A dot whose edges are rounded to whole pixels on their own comes out one
+  pixel wide here and two there wherever a dot isn't a whole number of pixels: a T's stem looked
+  bold (ya-drums-30); a glyph's columns went one and two pixels wide in turn at 1x
+  (ka-digital-5m); at 1x ev-fx-3000's dots also left a pixel row empty through its whole top line,
+  hard to read (2026-12-16); ka-drums-100 had it at 1x and uneven spacing at 2x. Where whole
+  pixels keep a character's width within a pixel, every dot the same whole number of pixels, every
+  character the same whole number of pixels from the next, a pixel clear of it, inside the glass
+  (machines/ry30), with a pixel between dots only from 4 a dot (at 3 the gap takes over half a
+  dot and the text goes pale: machines/r100). Otherwise (under 2 pixels a dot, where whole pixels
+  can't keep the shapes and a dot's gap beats against the pixels, stripes at 1.6-1.9 on the K5m;
+  or a width rounded more than a pixel off), each lit dot fills its cell by area in the ink its
+  dot and gap average to, (dot / pitch)^2 of the way from the glass, each character from a whole
+  pixel (machines/k5m; machines/h3000 and machines/r100 do both). With "Blurred LCD dots" above.
+  On 2026-12-16 only ro-poly-aj2, ya-drums-30, ka-drums-100 and ev-fx-3000 held at every scale;
+  al-drums-16/16b, ko-digital-1, em-digital-p1, al-fx-quad, al-fx-quadgt, al-fx-quad2, em-drums-12
+  and ac-digital-vc failed at 1x, ka-digital-5m at 2x; all fixed the same day.
+  Check: the editor's snapshot at 100, 125, 150 and 200 % (the machine's plugin test `--scale`),
+  the LCD zoomed: along a line every dot is the same size, the same character looks the same
+  wherever it stands, and no pixel row or column runs empty through a line.
 - **The whole panel redrawn at rest.** An open panel at rest draws nothing: its timer compares what
   it shows with the last tick and repaints only what changed, the whole panel only when all of it
   did (POWER, a boot, the ROMs) (al-fx-quad, al-fx-quadgt, al-drums-16/16b: a user's report of high
@@ -158,3 +177,12 @@ Entry: **the bug.** What to do, and the plugins it hit. Check: how to find it in
   until 2026-12-13).
   Check: on each effect's page the clips with the effect come first and the dry ones last, and its
   `cardClips` entry is the first clip.
+- **A clip of the ROM's sounds.** A demo that plays a machine's ROM sounds one by one (each pad,
+  each factory sound, each hit plain then accented) hands out the maker's samples, which are its
+  copyrighted recordings: anyone can cut the hits back out. Demos are music played on the plugin,
+  never the sounds in turn (decided 2026-12-16; em-drums-12's "The factory sounds" and al-drums-16
+  and al-drums-16b's "The 16 pads" came off the site that day, and ro-drums-707's never went up).
+  An analog voice's own hit or sweep is the circuit's output, not sample data (ro-drums-606's "The
+  seven voices", ro-mono-303's cutoff sweeps).
+  Check: no clip on a sample-based machine's page or in its brief to Codex plays its sounds one at
+  a time; `grep -n "file: '" website/src/pages/*.astro` and read each title.

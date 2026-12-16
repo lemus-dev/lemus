@@ -41,7 +41,7 @@ set(A3630_PLUGIN_INCLUDES ${A3630_DIR}/plugin ${LEMUS_ROOT_DIR})
 set_source_files_properties(${A3630_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${A3630_PLUGIN_INCLUDES}")
 
 lemus_machine(a3630 fx)
-lemus_plugin(a3630 NAME "al-comp-3630" CODE A363 VERSION 0.1.1 STAGE beta
+lemus_plugin(a3630 NAME "al-comp-3630" CODE A363 VERSION 0.1.2 STAGE beta
   DESCRIPTION "Emulation of the Alesis 3630 compressor/limiter with gate (1991). Not affiliated with Alesis.")
 function(lemus_add_a3630 target)
   target_sources(${target} PRIVATE ${A3630_DIR}/a3630.cpp ${A3630_PLUGIN_SOURCES})

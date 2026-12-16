@@ -154,7 +154,17 @@ machines with a sequencer got the endless tail then): either with the cost, or o
 
 ## Done
 
-- 2026-12-16, the filter, and the left a sample late (accuracy; unreleased). From the
+- 2026-12-16, the LCD's dots even (ux). Each dot's edges were rounded to whole pixels on their
+  own, so in the close-up at 100 % and 125 % and the whole unit at 150 % a dot came out one pixel
+  here and two there; the whole unit at 100 % started its characters on fractional pixels, and at
+  150 % and 200 % the spaces between characters varied by a pixel (common_gotchas.md, "Uneven LCD
+  dots"). Drawn by area now under 2 pixels a dot (the whole unit at every scale, the close-up at
+  100 % and 125 %), from each character's corner on a whole pixel, and in whole pixels in the
+  close-up at 150 % and 200 % (2 and 3 a dot, every character 13 and 18 pixels from the next), the
+  line keeping the glass's margins, as machines/r100 draws its LCD. Snapshots checked at 100 to
+  200 %, both views: every character pixel-identical wherever it stands. View only; plugin test
+  passes.
+- 2026-12-16, the filter, and the left a sample late (accuracy; released in 0.1.2). From the
   reverb's treble on three real drum hits, which no setting explained:
   - **Bus A (left) reaches the effects one sample after bus B**, and the one converter serves Out 1/L a
     quarter of a sample after Out 2/R (mde.md). The plugin's left/right offset against four real
@@ -169,6 +179,7 @@ machines with a sequencer got the endless tail then): either with the cost, or o
     sides level), bit for bit on every golden case, and is saved again as model 1. The drum samples' end
     is a fix for both.
   - Chris listened and approved it the same day (Lemus AB 1361-1368, 1372-1374).
+  - Checks: plugintest, corners at every rate, host tests, auval.
 - 2026-12-16, ux: REAR's cables as ro-drums-909 draws them (`common_gotchas.md`, "A cable you can't
   see"). Each of the four outputs has its plug end on over the jack and its cable hanging to a tag
   naming the plugin output: "Main L out", "Main R out", "Out 3 output", "Out 4 output"; "Out 3: off in
@@ -176,7 +187,6 @@ machines with a sequencer got the endless tail then): either with the cost, or o
   in, since the M1 has no switched jacks: what its programs pan to 3 and 4 plays only there. Plugintest
   checks the tags' names in each state and that none overlap (`--rear --out3 --out4` for snapshots).
   Sound unchanged (the view only).
-    Checks: plugintest, corners at every rate, host tests, auval.
 - 2026-12-16, two faults a user reported (GitHub #16), accuracy:
   - A held key of a drum program ran on into the samples after its own. Seven of the PCM's drum
     samples have their loop start 16 to 199 words after their end (Drums #1 on 22 of the 73 keys from
@@ -195,7 +205,7 @@ machines with a sequencer got the endless tail then): either with the cost, or o
     open hi-hat is Drums #1 key 54, its clap Drum #3 key 39. Golden renders move (the effects start at
     another phase; level and octave bands within 0.2 dB on single programs), p09-drums by its kit.
     Checks: plugintest, corners, host tests.
-  - Not done: ko-digital-1's guide says what a new instance holds, to be updated at the release.
+  - Released in 0.1.2 (2026-12-16); ko-digital-1's guide says what a new instance holds.
 
 - 2026-12-12, POWER boots in real time (ux): POWER on reused the load's path, which runs the OS's
   start-up (`Machine::boot`, 2.6 s) before the unit is handed over, so the unit came back at once on

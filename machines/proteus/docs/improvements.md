@@ -119,6 +119,13 @@ apply: the unit has no sequencer.
 
 ## Done
 
+- 2026-12-16, ux: the LCD's dots even. Each dot was rounded to whole pixels on its own, so at 1x,
+  1.5x and 2x dots came out one pixel here and two there (1-2, 2-3, 3-4 px), and at 1.25x whole
+  2 px dots sat 11 or 12 px apart (common_gotchas.md, "Uneven LCD dots"). Drawn by area now at 1x
+  to 1.5x, each character from a whole pixel, in the ink a 0.55 x 0.65 mm dot in its 0.585 x 0.70
+  mm cell averages to; in whole pixels where they keep a character's width within a pixel (2x:
+  3 x 4 a dot, 18 px a character), as machines/r100 draws its LCD. Snapshots checked at 100, 125,
+  150 and 200 %; view only, plugin test passes.
 - 2026-12-15, the MIDI LED blinks (GitHub #12). The firmware lights it for 1.3-2.7 ms a message
   (`proteusrun`), and the panel read the LEDs once a block, so it nearly always missed it. The board
   now keeps which LEDs were lit since the panel last looked, and a flash shows for one frame.

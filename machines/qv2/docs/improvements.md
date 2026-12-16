@@ -88,6 +88,13 @@ EPROM dump or factory preset bank, or a 2.x unit recorded on Concert Hall with a
 
 ## Done
 
+- 2026-12-16, ux: **the LCD's dots even.** At 1x each dot's edges were rounded to whole pixels on
+  their own, so dots came out one pixel here and two there and the same letter differed with its
+  place; at 1.25x to 2x the dots were even but the spaces between characters varied
+  (common_gotchas.md, "Uneven LCD dots"). Drawn by area now at 1x to 1.5x, each character from a
+  whole pixel, in whole pixels where they keep a character's width within a pixel (2x: 3 a dot,
+  every character 19 from the next), as machines/r100 draws its LCD. The glass's icons are
+  unchanged. Snapshots checked at 75 to 300 %; view only, plugin test passes.
 - 2026-12-15, the panel works while the host is stopped (a user in Reaper: nothing happened until
   Play). The firmware ran only in the host's blocks, and the keys and the wheel waited for one. The
   shell now runs the machine on silence while its window is open and the host isn't calling

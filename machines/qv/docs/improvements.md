@@ -102,6 +102,12 @@ login to download).
 
 ## Done
 
+- 2026-12-16, ux: **the LCD's dots even.** At 1x and 1.25x each dot's edges were rounded to whole
+  pixels on their own, so stems came out one pixel wide here and two there, and at 2x the spaces
+  between characters varied (common_gotchas.md, "Uneven LCD dots"). Drawn by area now at 1x to
+  1.5x, in whole pixels at 2x (3 x 4 a dot, every character 17 pixels from the next), as
+  machines/r100 draws its LCD. Snapshots checked at 100, 125, 150 and 200 %. View only; plugin
+  test passes.
 - 2026-12-15, ux: **no maker's or model names drawn.** ALESIS CORPORATION, LOS ANGELES on the
   rear is no longer lettered by the panel but left for the user's artwork (`rear_maker`), as the
   logos are. The places' boxes are the ink the panel drew.
