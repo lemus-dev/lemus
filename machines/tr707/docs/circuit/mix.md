@@ -122,7 +122,8 @@ D13 / R119 1K   from m to -10 V (clamp)
 3. **Q30's base resistor designator.** It reads R109, which clashes with the phones R109 1K. One
    of them is probably R105. Both values read 47K and 1K.
 4. **Broken-print capacitor values.** C45, C46 and C233-C236 show two values. Solid 47µ/16 is
-   taken as the TR-707 value; broken 100µ/16 is probably red (TR-727 or a revision).
+   taken as the TR-707 value. A sharper scan (cymbals.md, Flag 6) shows C45/C46's 100µ/16 struck
+   through: the earlier value, as the cymbal stage's struck 47K and 100 are.
 5. **Diodes not modelled by MAME.** The diode branches in BD, SD and the toms make the input
    resistance drop at large signal (2.2K-10K in parallel with 22K). MAME models only the
    large-signal case and says so.

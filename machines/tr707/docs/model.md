@@ -51,18 +51,26 @@ network) were measured with the same method.
 ## The cymbals (cymbals.md)
 
 - 6-bit DAC (linear), the HPF, then the same transistor VCA (Q14/Q15 at the R59/R63 tap, R62).
+- **R62 = 47k and R63 = 100** (cymbals.md flag 6), the values printed struck through: an early
+  board's; later boards have 10k/470. Every recording has the cymbals where 47k/100 put them
+  against the other voices (10k/470: the ride 9-15 dB quiet). The stage's gain is
+  R62/R59 · x/(1 + x), x = kQ · Ib · (R59 ‖ R63).
 - The EG: the crash's C50 discharges only into Q14's base, the ride's C49 into Q15's base and R73;
-  the ride charges through D17 (germanium, 0.25 V).
+  the ride charges through D17 (germanium: 0.1 V, the drop at the few uA a 1 uF charge ends on
+  after the 1.1-1.6 ms trigger) and has R73 = 2.2M, as printed and as an early board's photo
+  reads.
 - **R58 = 470k, not the printed 47k** (cymbals.md flag 1): with kQ = 440 it fits the CC0
-  recording's crash gain curve to 0.5 dB rms (47k decays 30 dB in 0.3 s).
-- **The crash's Q14 at kQ = 880, the ride's Q15 at 440** (each its own 2SD1469, hFE 120-560):
-  every recorded crash's decay (CC0, BOLT, Chalk Sonics, hyperreal, samplivor's two) fits 880
-  better than 440 (improvements.md, Done 2026-12-13); the ride stays at 440, where samplivor's
-  accented ride fits to 1.1 dB rms (1000: 1.9).
-- **R73 = 1M, not the printed 2.2M**: the ride's gain curve in the CC0 recording and its fall
-  times in four of five packs need the faster decay (2.2M: 8 dB rms off; 1M: 2.5 dB). A misprint
-  or a different part on the units measured; waits on data (a schematic of a later board, or
-  more recordings of the ride).
+  recording's crash gain curve to 0.5 dB rms (47k decays 30 dB in 0.3 s). Photos of two boards
+  read 470k.
+- **The crash's Q14 at kQ = 2030, the ride's Q15 at 1220** (each its own 2SD1469, hFE 120-560),
+  fitted with R73 and D17's drop to samplivor's decays at the other voices' accent codes (40, 63)
+  and its levels against the other voices together: the crash's decays to 0.3 and 0.9 dB rms and
+  its level within 1.3 dB, the ride's accented decay to 1.2 dB rms. With each recording's code
+  left free, the CC0 gain curve and four packs' rides fit to 0.95 dB rms on average, their
+  crashes to 0.71. The factory-pattern video has the ride as loud against the other voices as
+  ours at the codes the firmware writes. samplivor's normal ride rings shorter than ours at 40
+  (improvements.md, known inaccuracies). Before 2026-12-17: 880 and 440 fitted to the decays
+  alone with 10k/470, with R73 1M.
 
 ## The level stages (mix.md)
 

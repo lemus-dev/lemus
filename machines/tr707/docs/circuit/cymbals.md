@@ -10,7 +10,9 @@ Each cymbal has its own parts:
 Unlike the multiplexed voices, the EG acts on the analogue signal after the DAC (p7).
 
 **Sources**: p13 (grid in eg.md); p7 (single-sound text and the TR-707/TR-727 cymbal ROM
-tables); MAME (second reader).
+tables); MAME (second reader); a sharper scan of the same notes (synthxl.com,
+"Roland-tr-707-service-notes.pdf", p10), where the cymbal stage's struck-through values are legible
+(Flag 6); photos of three voicing boards (Flag 6).
 
 ## 1. Digital part
 
@@ -42,20 +44,21 @@ This combines the parts traced on p13 with MAME's model; not every gate was foll
 * common pin 1 = dacout. Bits: ROM D2..D7 (top two rows' order not legible; see Flag 3)
 C35 [C34]   dacout a     1µ/50          ; + toward the DAC side
 R59 [R60]   a      c     22K
-R63 [R64]   c      0     470            ; broken-print alternative above the value (TR-727?)
+R63 [R64]   c      0     100            ; printed "100" struck through, "470" below (Flag 6)
 Q14 [Q15]   coll=c base=bq emit=vg      NPN 2SD1469-R
 R58 [R61]   eg     bq    47K [470K]     ; base drive from the EG cap
 C50 [C49]   eg     0     1µ/50
 [R73]       eg     0     2.2M           ; ride only
 XIC26B [IC26A]  in-=vg (6 [2]) in+=0 (5 [3]) out (7 [1])   "1/2 5218L"
-R62 [R65]   vg  out  10K                ; broken-print alternative above (TR-727?)
+R62 [R65]   vg  out  47K                ; printed "47K" struck through, "10K" below (Flag 6)
 C3? [C38]   vg  out  47P                ; crash designator illegible (C36 or C37)
 * EG charge: Q18 [Q17] PNP, emitter = accent bus, collector -> eg [-> D17 Ge diode -> eg],
 *            base: R75 [R71] 10K from the trigger, R74 [R72] 220K to -10 V
 ```
 
-- HPF: 1 µF into 22.47K, about 7 Hz. The input is attenuated about 48 times (22K : 470).
-- Gain: about R62/(Q14's on-resistance). MAME fits it as 0.0043 A/V × 10K.
+- HPF: 1 µF into 22.1K, about 7 Hz. The input is attenuated about 221 times (22K : 100).
+- Gain: R62/R59 × x/(1 + x), x = Q14's conductance × (R59 ‖ R63). MAME fits it as
+  0.0043 A/V × 10K (the 10K/470 values).
 
 ## Flags
 
@@ -64,11 +67,14 @@ C3? [C38]   vg  out  47P                ; crash designator illegible (C36 or C37
      too short for a crash.
    - MAME uses 470K, matching the ride's R61. I agree it is probably a drawing error, but the
      right value is unproven. Fit it to recordings, starting from 470K.
+   - Photos read 470K (yellow-violet-yellow) on an early TR-707 board and on a TR-727's (Flag 6).
 2. **Ride D17** ("Ge Di") sits in the ride EG's charge path only. The crash has none.
    - It lowers the ride's charge target by about 0.2-0.3 V and blocks reverse discharge.
    - MAME does not model it.
    - The ride also has R73 2.2M (TR-707; MAME's TR-727 value is 4.7M) to ground. The crash has no
-     equivalent.
+     equivalent. The early board's photo reads 2.2M (red-red-green).
+   - The model takes 2.2M and a 0.1 V drop: a germanium junction at the few µA a 1 µF charge
+     ends on (model.md).
 3. **RA3/RA4 network.** Drawn as six resistors into a common pin, like RA5 (eg.md Flag 3).
    - MAME assumes an R-2R ladder with D7 as the MSB.
    - The network inside and which ROM bit reaches which pin cannot be confirmed: the ROM-side pin
@@ -77,3 +83,18 @@ C3? [C38]   vg  out  47P                ; crash designator illegible (C36 or C37
    to IC22) were not fully followed. MAME's B/2 timing for both cymbals is taken as given.
 5. **VCA linearity.** Q14/Q15 are used as variable conductances with the signal on the collector.
    MAME models them as linear (its own note says they are not).
+6. **R62/R65 and R63/R64: two versions.** The archive scan shows a second value above each, in
+   broken print, read at first as TR-727 alternatives. The sharper scan shows them black and struck
+   through: R62/R65 "47K" over "10K", R63/R64 "100" over "470" (as C45/C46's "100µ/16" over
+   "47µ/16" on the volume board). The burnkit2600 scan, which drops the red TR-727 print, keeps
+   both pairs: they are TR-707 values.
+   - Photos: Roland's article "Mod Squad: a history of TR-707 and TR-727 modifications" (an early
+     TR-707 board, chips dated early 1985) reads 47K (yellow-violet-orange) and 100
+     (brown-black-brown); a later TR-707 board (HKA Design's cymbal-mod manual) and a TR-727's
+     read 10K and 470. A production change.
+   - With the same transistor, R62 × R63 is 4.7 MΩ in both, so the tail of a decay comes out the
+     same; the peak's ceiling, R62/R59, is 2.14 against 0.45 (+13.4 dB).
+   - Every recording measured (samplivor's one-shots, a factory-pattern video) has the cymbals,
+     against the other voices, where 47K/100 put them: 10K/470 left the ride 9-15 dB quiet. The
+     model takes 47K/100.
+

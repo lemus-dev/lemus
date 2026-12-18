@@ -25,20 +25,30 @@ constexpr double kEgBufferMax = 3.6;
 
 // The cymbals' envelopes: C50 (crash) discharges only into Q14's base through R58; C49 (ride)
 // into Q15's base through R61 and to ground through R73, charged through the germanium D17. R58
-// prints 47k (a 47 ms decay; MAME's 470k fits the CC0 crash recording to 0.5 dB); R73 prints
-// 2.2M, but the ride's decay in that recording and in four of five units' one-shots needs 1M.
-// docs/model.md.
+// prints 47k (a 47 ms decay; MAME's 470k fits the CC0 crash recording to 0.5 dB, and a photo of
+// an early board reads 470k). R73 is the printed 2.2M, which the same photo reads. D17 drops
+// 0.1 V, a germanium junction at the few uA the charge ends on (docs/model.md).
 constexpr double kCymEgC[2] = {1e-6, 1e-6};
-constexpr double kR58 = 470e3, kR61 = 470e3, kR73 = 1e6;
-constexpr double kGeDrop = 0.25;
+constexpr double kR58 = 470e3, kR61 = 470e3, kR73 = 2.2e6;
+constexpr double kGeDrop = 0.1;
+
+// The cymbals' output stages: C35/C34 into R59/R60 22k, R63/R64 to ground at the tap, Q14/Q15
+// into IC26 with R62/R65 as feedback. The service notes print R62/R65 "47K" and R63/R64 "100"
+// struck through, with 10K and 470 below: a production change (a photo of an early board reads
+// 47k/100, a later 707's and a TR-727's 10k/470). Every recording of a real unit has the cymbals
+// where 47k/100 put them (+9 to +15 dB over 10k/470 against the other voices), so those are taken.
+constexpr double kR59 = 22e3, kR63 = 100, kR62 = 47e3;
 
 // The transistor VCAs (Q14, Q15, Q32: 2SD1469, the signal on the collector, the emitter at an
 // inverting stage's virtual ground): the collector-emitter conductance near Vce = 0 follows the
-// base current, g = kQ * Ib. Fitted: the ride's 440 per volt to the CC0 recording of the ROM
-// cymbals against a unit's output (MAME's gains give 420-460); the crash's 880 (its own 2SD1469;
-// the part's hFE spreads 120-560) to the decays of six recorded crashes, each closer than at 440;
-// the hat's 1000 to five units' closed and open hats (docs/model.md).
-constexpr double kQCym[2] = {880, 440}, kQHat = 1000;
+// base current, g = kQ * Ib (kQ is about the reverse hFE over Vt). The stage's gain is
+// R62/R59 * x / (1 + x), x = g times the tap's source resistance (R59 || R63). The cymbals' kQ
+// fitted to decays and levels together (docs/model.md): the crash's 2030 and the ride's 1220
+// (each its own 2SD1469) put samplivor's crash at the other voices' accent codes (40, 63) to 0.3
+// and 0.9 dB rms, the ride as loud against the other voices as the factory-pattern video has it
+// at the codes the firmware writes, and the CC0 curve and four packs' rides within 0.95 dB rms
+// on average. The hat's 1000 to five units' closed and open hats.
+constexpr double kQCym[2] = {2030, 1220}, kQHat = 1000;
 constexpr double kQIs = 2e-15; // the base-emitter junction: Vbe = 0.6 V at 20 uA
 
 // The diodes (D12, D201-D210): 1N4148-like.
@@ -482,7 +492,7 @@ void Voices::slot(const Slot &s, float channel[kChannelCount], float &left, floa
 		const double v = m_cymHpfA * (x - st);
 		const double lp = v + st;
 		st = lp + v;
-		src[kChCrash + i] = std::clamp(vcaGain(cymG[i], 22e3, 470, 10e3) * (x - lp), kOpampLo, kOpampHi);
+		src[kChCrash + i] = std::clamp(vcaGain(cymG[i], kR59, kR63, kR62) * (x - lp), kOpampLo, kOpampHi);
 	}
 
 	double mixL = 0, mixR = 0;

@@ -9,17 +9,31 @@ otherwise; `tools/compare/hits.py` compares a render with one.
 
 ### Sound
 
-- **R73 (the ride's EG)** is 1M, not the printed 2.2M: the CC0 recording's ride gain curve and the
-  ride's fall times in four of five packs need the faster decay (2.2M: 8 dB rms off the curve;
-  1M: 2.5 dB). A misprint or a different part on the units recorded; kept over the print
-  (decided 2026-12-03). Waits on data: a later board's schematic or parts list, or more ride
-  recordings with their settings.
 - **R58 (the crash's EG)** is 470k, not the printed 47k: 47k decays 30 dB in 0.3 s, where the CC0
   recording and all five packs ring for over a second; 470k fits the curve to 0.5 dB rms. Kept
-  over the print (decided 2026-12-03).
-- **The VCA gains** of the hat (kQ 1000), the crash (880) and the ride (440) are fitted: the
+  over the print (decided 2026-12-03). Photos of an early TR-707 board and a TR-727's read 470k.
+- **The VCA gains** of the hat (kQ 1000), the crash (2030) and the ride (1220) are fitted: the
   transistors' base-current-to-conductance factor, which the schematic can't give. Hats within
-  0.8 / 0.5 dB rms of five units (closed / open), crash 0.19 dB of the CC0 curve.
+  0.8 / 0.5 dB rms of five units (closed / open); the cymbals to decays and levels together
+  (Done 2026-12-17, the accent law).
+- **The ride's accent law.** samplivor's normal ride decays as ours does at code 26 and its
+  accented one as ours at 50 to 63, but the two are 3 dB apart, where ours at those codes are
+  9 dB apart. At codes 40 and 63, the other voices' codes in that pack, ours is +2.1 and +3.1 dB
+  against the other voices and the accented decay fits to 1.2 dB rms, but the normal one rings
+  too long (3.3 dB rms; scene 501). With R73 1M the normal hit fits and every free-code ride
+  doesn't (Done 2026-12-17). The accent bus charges every EG the same way, so the circuit gives
+  no flatter law for the ride alone. samplivor's two crash files are the same hit (0.6 dB apart
+  at the peak, the same decay). Waits on data: ride recordings with their accent settings.
+- **The crash at the lowest accent codes.** In the factory-pattern video, A2's four crashes
+  (codes 20-21) are 6-10 dB under ours against the rest of the kit (heard 2026-12-18, scene
+  504); at the same codes D15's ride matches ours within 1 dB, and samplivor's crash at codes 40
+  and 63 matches too. Every crash in the 64 factory patterns is at codes 20-22 (the slider at
+  MIN), so the video can't tell a crash fader set low from a steeper accent law; the circuit
+  gives the crash no steeper law than the ride's. Waits on data: a crash recorded at a low
+  accent with the faders known.
+- **The cymbal stage of later boards** (10k/470, a later TR-707's and a TR-727's, cymbals.md flag
+  6) is not modelled: no recording of one. With the same transistors its cymbals would peak up to
+  about 10 dB lower and ring the same.
 - **Fall times** (MIX OUT, accent code 40, against samplivor's normal hits): every sound within the
   five packs' spread. Largest gaps to samplivor alone: crash -20 dB at 678 ms against 458; ride -10
   dB at 172 ms against 90; the toms -30 dB 5-15 % late; the mid tom -20 dB at 168 against 228.
@@ -130,9 +144,9 @@ otherwise; `tools/compare/hits.py` compares a render with one.
   ignored.
 - **The open panel:** at rest it draws 0.4 % of its area a second (a step LED and LCD dots
   blinking), a pattern playing 1 % (`tr707plugintest`, "The open panel's repaints").
-- **Check set baseline:** 2026-12-13, golden renders `build/tr707-golden-5`; service checks
-  (`tools/service/check.py`) pass; SPICE suite (`tools/spice/suite.py`) passes, largest error
-  0.010 % of peak; `tr707corners` passes, no unconverged solves.
+- **Check set baseline:** 2026-12-17, golden renders `build/tr707-golden-7`; service checks
+  (`tools/service/check.py`) pass; SPICE suite (`tools/spice/suite.py`, the ride's deck with R73
+  2.2M) passes, largest error 0.010 % of peak; `tr707corners` passes, no unconverged solves.
 
 ## Plan, in order
 
@@ -141,9 +155,11 @@ sequencer). Asked on ro-mono-303 (GitHub #12): its pattern keys as host paramete
 record and play back pattern changes. One way for every machine, in the host; how is not decided.
 
 1. A/B scenes: the listen (samplivor one-shots 487-502 and 1189-1190, preset patterns A1-A4
-   503-506). 500, the crash at velocity 46 and 48, heard and approved 2026-12-15.
+   503-506). The cymbals (Done 2026-12-17, both entries): 500, 501, 502, 1189, 1190 (the crash
+   now at velocity 81 and 127, as the other sounds) and 1385, each with the 0.1.1 sound beside
+   it.
 
-Waits on data: R73 (above); the firmware's version; the real unit's hit-to-hit spread (±1 dB
+Waits on data: the ride's accent law (above); the video's tom fills D5-D8 against ours (below, 2026-12-18); the firmware's version; the real unit's hit-to-hit spread (±1 dB
 by 30 ms RMS on A1's cowbell in 0tWJfklSewU, ours 0.2 dB: the firmware's trigger pulses,
 1.1-1.56 ms, move the EG's peak only ±0.25 dB, the ACCENT reading flickering at the MIN edge
 another ±0.35 dB; a second clean pattern recording would tell the unit from the recording).
@@ -154,6 +170,72 @@ another ±0.35 dB; a second clean pattern recording would tell the unit from the
 
 ## Done
 
+- 2026-12-18, the factory-pattern scenes: the D7 and D15 clips were cut at the wrong places in
+  0tWJfklSewU (heard: the real side played other patterns). D15's first 2.3 s were D14's end;
+  D7 started 3 steps late and ran into D8. D15 rebuilt from 490.48 s, four cycles of 2.331 s,
+  one overall offset (per-step lag search did not settle): each cycle's onsets correlate 0.69-
+  0.70 with ours; abscan against 0.1.1, 5.4 / 11.0 to 4.7 / 9.4 dB. D7 taken out: the video's
+  tom fills (D5-D8, 409-421 s) line up with ours nowhere better than 0.55 (that unit's fills
+  differ from our firmware's, or the toms' onsets don't lock); the clip and scene are in
+  private/tr707/reference/scenes/presets-unmatched. The video figures in the two 2026-12-17
+  entries below (D7, D15, the ride against the crash) came from those clips: D7's don't hold,
+  D15's are from a clip one cycle off at the start.
+  Each preset scene (A1-A4, D15) also has ours through the video's chain as measured ("video
+  EQ"): the video's long-term third-octave spectrum against ours on A1, A3 and A4 (no cymbals),
+  median, +4 dB at 3 kHz, +9 at 6.3, +14 at 10, +16 at 13, -9 below 25 Hz; one linear-phase
+  filter. Through it D15, not in the fit and ride-heavy, is within 0.8 dB rms of the video from
+  40 Hz to 16 kHz, the ride's bands within 1 dB; A2 (four crashes, not in the fit) 2.7 dB rms,
+  ours 2-6 dB over the video from 1.6 to 5 kHz.
+- 2026-12-17, accuracy: the cymbals' accent law, after the cymbal stage below. Fitted together
+  to samplivor's decays at the other voices' codes (40, 63) and its levels against the other
+  voices, with the CC0 gain curve, four packs (accent code left free) and the factory-pattern
+  video (codes the firmware writes) as checks. Now the crash's kQ 2030 (was 4068), the ride's
+  1220 (was 2034), R73 the printed 2.2M (was 1M), D17's drop 0.1 V (was 0.25: a germanium
+  junction at the few uA a 1 uF charge ends on, after the 1.1-1.6 ms trigger). samplivor's crash,
+  decay dB rms and level against the other voices (normal / accented): 0.87 / 1.74 dB and +1.5 /
+  +2.7 dB to 0.31 / 0.87 and -1.3 / +0.9; its two files no longer need velocity 46 and 48 (the
+  scenes play 81 and 127). The rides at their best codes, dB rms: CC0 5.8 to 2.2, BOLT 6.0 to
+  0.3, Chalk Sonics 0.9 to 0.3, hyperreal 1.3 to 1.1, aminet 0.9 to 0.9. Crashes unchanged
+  (0.71 dB rms on average). samplivor's ride at 40 / 63: level +4.4 / +5.0 to +2.1 / +3.1 dB, the
+  accented decay 3.9 to 1.2 dB rms, the normal one 0.9 to 3.3 (known inaccuracies, the ride's
+  accent law). The factory-pattern video (codes near 21): the ride 0.8 dB quieter, D15 +1.7 and
+  D7 -3.1 dB against the other voices, and 5.7 dB under the crash (was 9.5; the video has them
+  close). abscan, ours against 0.1.1, dB rms off the recording (spectrum, frame by frame): crash
+  (500) 1.4 / 3.2 to 1.0 / 2.7; ride (501) 0.5 / 4.7 to 0.6 / 6.1 (the normal hit's tail); all
+  fifteen (502) 3.7 / 5.4 to 0.8 / 4.3; crash alone (1189, 1190) 1.0 / 2.4 to 0.9 / 1.9 and 1.6 /
+  3.5 to 1.0 / 2.4; D7 (1384) 6.5 / 10.2 to 3.7 / 8.9; D15 (1385) 5.3 / 11.9 to 4.5 / 10.6; no
+  band worse by over 3 dB. Constants only, no CPU cost. `tr707plugintest`: the OMNI check pressed
+  SHIFT and MIDI CH in the same instant, which the key scan reads in either order (the ride's
+  longer tail moved the test's timing): SHIFT now goes first, as a player's hand does, and the
+  note-map check keeps its 0.6 s between notes before waiting for quiet. The SPICE suite's ride
+  deck has R73 2.2M. Golden renders `build/tr707-golden-7`; corners, SPICE suite, service checks,
+  plugin and host tests pass; auval OK. Lesson: fit decays and levels together; a value fitted
+  to one recording's decays (R73 1M) moved away from the print to make up for gains fitted
+  alone.
+- 2026-12-17, accuracy: the cymbal stage, R62/R65 47k and R63/R64 100 (were 10k and 470).
+  Reported: the ride far too quiet against the other voices (every other fader at 2 to hear it).
+  Cause: the archive scan prints a second value above each of the four in broken print, read as
+  TR-727 alternatives and skipped; a sharper scan of the same notes shows them black and struck
+  through, the earlier values (cymbals.md flag 6). Photos: an early TR-707 board has 47k/100, a
+  later one and a TR-727 10k/470. Every recording has the cymbals where 47k/100 put them. Both
+  transistor factors × 4.62 (the tap's source resistance, 460 to 99.5 Ω), which keeps every
+  fitted decay and accent law: +13.4 dB on both cymbals at every accent, nothing else changed.
+  Against the other voices (ours less real, the other voices' median; + is ours louder):
+  samplivor's ride -8.9 / -8.4 to +4.6 / +5.1 dB (normal / accented); 0tWJfklSewU's factory
+  patterns (slider at MIN), matched-filtered per hit, the ride in D15 -11.0 to +2.5 dB, in D7
+  -14.3 to -2.3; samplivor's crash at its decay's codes (23, 24) -30 to -16.7 dB, at code 40
+  -11.9 to +1.5 (known inaccuracies, the cymbals' accent law); D7's crash +2.4 to +14.5 (most
+  likely that unit's crash fader set low). IC26 reaches its +3.7 V swing on 26 slots of
+  an accented crash (the first peaks), nothing else. abscan: all fifteen (502) 4.2 to 1.3 dB rms
+  off the recording's spectrum, D7 (1384) 6.5 to 4.2, D15 (1385) 5.3 to 4.6; no band worse by
+  over 3 dB. CPU unchanged (old and new benched in turn on a busy machine: the same time per
+  emulated cycle within 1 %). `tr707plugintest`'s note-map check waited 0.6 s between notes,
+  and the louder ride's tail after note 51 was taken for note 52: it now waits for every output
+  to go quiet. Golden renders `build/tr707-golden-6`; corners, SPICE suite, service checks,
+  plugin and host tests pass; auval OK. SERVICE's board: R62/R65 now read 47K. Not modelled: the
+  later boards' 10k/470 (known inaccuracies). Lesson: a value printed twice is a revision until a
+  sharper scan or a photo says otherwise; check its level against the recordings before skipping
+  it.
 - 2026-12-15, ux: SERVICE as the voicing board. It was the front panel shrunk, with a drawer of
   trimmer rows; read as a second panel. Now the board alone, its component side, every part the
   drawing shows where the service notes' board drawing (p.14) puts it, drawn as what it is (values

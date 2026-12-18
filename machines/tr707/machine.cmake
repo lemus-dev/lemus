@@ -45,7 +45,7 @@ if(NOT TARGET lemus_tr707_fonts)
 endif()
 
 lemus_machine(tr707 instrument)
-lemus_plugin(tr707 NAME "ro-drums-707" CODE R707 VERSION 0.1.1 STAGE beta STANDALONE MIDI_OUT
+lemus_plugin(tr707 NAME "ro-drums-707" CODE R707 VERSION 0.1.2 STAGE beta STANDALONE MIDI_OUT
   DESCRIPTION "Emulation of the Roland TR-707. Not affiliated with Roland.")
 function(lemus_add_tr707 target)
   get_property(_done TARGET ${target} PROPERTY TR707_PLUGIN_CODE)

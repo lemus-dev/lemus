@@ -404,7 +404,19 @@ void testNoteMap()
 						best = pk, at = c;
 				}
 			}
+			// then wait for every output to go quiet, so a long tail (the ride at full velocity)
+			// isn't taken for the next note's sound
 			run(*p, 0.6);
+			for (int blk = 0; blk < int(5.0 * kRate / kBlock); ++blk) {
+				buf.clear();
+				juce::MidiBuffer none;
+				p->processBlock(buf, none);
+				float loud = 0;
+				for (int c = 0; c < tr707::kChannelCount; ++c)
+					loud = std::max(loud, buf.getMagnitude(p->getChannelIndexInProcessBlockBuffer(false, 1 + c, 0), 0, kBlock));
+				if (loud < 0.0002f)
+					break;
+			}
 			if (best > 0.002f)
 				found += juce::String(ch) + ":" + juce::String(n) + " " + names[at] + "  ";
 		}
@@ -416,7 +428,10 @@ void testNoteMap()
 	                         "42, 44, 46 HH; 49 crash; 51 ride (the help's list)");
 	// OMNI off with the unit's own keys (SHIFT + MIDI CH + ENTER): its channel, 10, alone
 	auto omni = [&] {
+		// SHIFT first, as a player presses it: both in one instant land in either order in the
+		// firmware's key scan
 		p->setKey(tr707::kShift, true);
+		run(*p, 0.1);
 		p->setKey(tr707::kShuffle, true);
 		run(*p, 0.3);
 		const auto shown = lcd(*p);

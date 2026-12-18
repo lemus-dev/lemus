@@ -116,7 +116,7 @@ def cym_case(build, which):
 C1 e 0 1u ic=3.6
 Rb e b {rb}
 DQ b 0 DQ
-{'R73 e 0 1Meg' if which else ''}
+{'R73 e 0 2.2Meg' if which else ''}
 {JUNCTION}
 """
     ts, ib = ngspice(deck, seconds, f'(v(e)-v(b))/{rb}')
