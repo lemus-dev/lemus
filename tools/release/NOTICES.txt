@@ -96,11 +96,18 @@ licence (its text is above):
 Copyright (c) Aaron Giles
 
 
-The Oberheim Xpander's two 6809s and the Oberheim Matrix-1000's are a port of MAME's Motorola 6809 core
+The Oberheim Xpander's two 6809s, the Oberheim Matrix-1000's and the Eventide H3000's are a port of MAME's Motorola 6809 core
 (src/devices/cpu/m6809), licensed under the BSD 3-Clause licence (its text
 is above):
 
 Copyright (c) Nathan Woods, Olivier Galibert
+
+
+The Eventide H3000's three TMS32010 signal processors are a port of MAME's Texas
+Instruments TMS320C1x core (src/devices/cpu/tms32010), licensed under the BSD
+3-Clause licence (its text is above):
+
+Copyright (c) Tony La Porta
 
 
 The Novation Bass Station Rack's MN1880 is a port of MAME's Panasonic MN1880

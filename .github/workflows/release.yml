@@ -63,6 +63,7 @@ jobs:
             {"plugin": "bb-exciter-362", "machine": "bbe362", "toolset": "ClangCL", "targets": "plugin_bbe362_VST3 lemustest_bbe362 lemustest_fx", "tests": "lemustest_bbe362 lemustest_fx", "package": "windows"},
             {"plugin": "al-comp-3630", "machine": "a3630", "toolset": "ClangCL", "targets": "plugin_a3630_VST3 lemustest_a3630 lemustest_fx", "tests": "lemustest_a3630 lemustest_fx", "package": "windows"},
             {"plugin": "te-comp-2a", "machine": "la2a", "toolset": "ClangCL", "targets": "plugin_la2a_VST3 lemustest_la2a lemustest_fx", "tests": "lemustest_la2a lemustest_fx", "package": "windows"},
+            {"plugin": "ev-fx-3000", "machine": "h3000", "toolset": "ClangCL", "targets": "plugin_h3000_VST3 lemustest_h3000 lemustest_fx", "tests": "lemustest_h3000 lemustest_fx", "package": "windows"},
             {"plugin": "lx-fx-v", "machine": "vortex", "toolset": "ClangCL", "targets": "plugin_vortex_VST3 lemustest_vortex lemustest_fx", "tests": "lemustest_vortex lemustest_fx", "package": "windows"},
             {"plugin": "ro-drums-606", "machine": "tr606", "toolset": "ClangCL", "targets": "plugin_tr606_VST3 plugin_tr606_Standalone lemustest_tr606", "tests": "lemustest_tr606", "package": "windows"},
             {"plugin": "ro-drums-707", "machine": "tr707", "toolset": "ClangCL", "targets": "plugin_tr707_VST3 plugin_tr707_Standalone lemustest_tr707", "tests": "lemustest_tr707", "package": "windows"},
