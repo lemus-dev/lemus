@@ -1,0 +1,701 @@
+// r100plugintest: the processor headless. MIDI plays the drums (the factory note map), the panel's
+// pads and keys reach the firmware, sleep (exact zeros, a hit after it sounding the same), POWER,
+// state round trip (the whole unit), OUTPUTS 1-8, METRONOME's jack, the sound ROMs, SYNC (the host's transport runs the sequencer),
+// random settings and long runs.
+//   r100plugintest [--panel [--snapshot DIR [--scale S]...]]
+// The ROMs come from the private folder (R100_ROMS, set by machine.cmake) or $R100_ROMS.
+// The panel draws the private artwork; R100_NO_ARTWORK=1 leaves its places blank (shots for the site).
+#include "PluginEditor.h"
+#include "PluginProcessor.h"
+#include "r100/core/hd44780.h"
+
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include <algorithm>
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <random>
+
+namespace {
+
+int g_failures = 0;
+void check(bool ok, const juce::String &what)
+{
+	std::printf("  [%s] %s\n", ok ? "ok" : "FAIL", what.toRawUTF8());
+	if (!ok)
+		++g_failures;
+}
+
+juce::MemoryBlock g_u18, g_u16, g_u20, g_font, g_kab, g_kac;
+constexpr double kRate = 48000;
+constexpr int kBlock = 480;
+
+std::unique_ptr<R100Processor> make(lemus::Artwork artwork = {})
+{
+	return std::make_unique<R100Processor>(&g_u18, &g_u16, &g_u20, &g_font, std::move(artwork));
+}
+
+// With Kawai's two other kits in the ROM folder.
+std::unique_ptr<R100Processor> makeWithKits(lemus::Artwork artwork = {})
+{
+	return std::make_unique<R100Processor>(&g_u18, &g_u16, &g_u20, &g_font, std::move(artwork), &g_kab, &g_kac);
+}
+
+// The artwork places' files from the private folder (../private/r100/artwork/<place>.svg or
+// .png), for snapshots.
+lemus::Artwork privateArtwork()
+{
+	const lemus::ArtworkSpec spec{"r100.svg", nullptr, r100::artworkPlaces(), R100Processor::kSharpPxPerMm};
+	const auto dir = juce::File(juce::String(R100_ROMS)).getChildFile("../r100/artwork");
+	lemus::RomSet files;
+	for (const auto &place : spec.places)
+		for (const char *ext : {".svg", ".png"}) {
+			juce::MemoryBlock b;
+			if (dir.getChildFile(place.id + ext).loadFileAsData(b)) {
+				files.add(lemus::ArtworkSpec::key(place.id), b, dir.getChildFile(place.id + ext));
+				break;
+			}
+		}
+	return lemus::Artwork::load(files, spec);
+}
+
+// Renders `seconds` of every channel the processor has (the main pair first), the MIDI events in
+// `midi` at their sample positions; returns channel `ch`.
+std::vector<float> run(R100Processor &p, double seconds, std::vector<std::pair<int, juce::MidiMessage>> midi = {}, std::vector<float> *right = nullptr,
+                       int ch = 0)
+{
+	const int n = int(seconds * kRate);
+	std::vector<float> out;
+	out.reserve(size_t(n));
+	juce::AudioBuffer<float> buf(p.getTotalNumOutputChannels(), kBlock);
+	for (int pos = 0; pos < n; pos += kBlock) {
+		const int len = std::min(kBlock, n - pos);
+		juce::AudioBuffer<float> b(buf.getArrayOfWritePointers(), buf.getNumChannels(), len);
+		b.clear();
+		juce::MidiBuffer mb;
+		for (const auto &[at, m] : midi)
+			if (at >= pos && at < pos + len)
+				mb.addEvent(m, at - pos);
+		p.processBlock(b, mb);
+		for (int i = 0; i < len; ++i) {
+			out.push_back(b.getSample(ch, i));
+			if (right)
+				right->push_back(b.getSample(1, i));
+		}
+	}
+	return out;
+}
+
+float peak(const std::vector<float> &v, size_t from = 0, size_t to = SIZE_MAX)
+{
+	float m = 0;
+	for (size_t i = from; i < std::min(to, v.size()); ++i)
+		m = std::max(m, std::fabs(v[i]));
+	return m;
+}
+
+juce::String lcd(R100Processor &p)
+{
+	const auto d = p.display();
+	juce::String s;
+	for (int l = 0; l < 2; ++l) {
+		for (int i = 0; i < 16; ++i) {
+			const auto c = uint8_t(d.text[l][i]);
+			s += juce::juce_wchar(c >= 0x20 && c < 0x7f ? c : '#');
+		}
+		if (l == 0)
+			s += "|";
+	}
+	return s;
+}
+
+bool led(R100Processor &p, int port, int bit) { return ((p.display().ports[port] >> bit) & 1) != 0; }
+
+void tapKey(R100Processor &p, int key)
+{
+	p.setKey(key, true);
+	run(p, 0.06);
+	p.setKey(key, false);
+	run(p, 0.25);
+}
+
+// The LCD controller's address in 2-line mode wraps 27h -> 40h and 67h -> 00h, and back
+// (common_gotchas.md, "LCD line 2 stale"): a run of 80 writes fills both lines.
+void testLcdWrap()
+{
+	std::printf("LCD address\n");
+	r100::Hd44780 l;
+	l.reset();
+	l.write(0, 0x38); // 8 bits, two lines
+	l.write(0, 0x80 | 0x27);
+	l.write(1, 'A');
+	check(l.address() == 0x40, "a write at 27h moves on to 40h, line 2's start");
+	l.write(0, 0x80 | 0x67);
+	l.write(1, 'B');
+	check(l.address() == 0x00, "a write at 67h moves on to 00h");
+	l.write(0, 0x04); // entry mode: decrement
+	l.write(0, 0x80 | 0x40);
+	l.write(1, 'C');
+	check(l.address() == 0x27, "decrementing, 40h steps back to 27h");
+	l.write(0, 0x80 | 0x00);
+	l.write(1, 'D');
+	check(l.address() == 0x67, "decrementing, 00h steps back to 67h");
+	l.write(0, 0x06); // increment
+	l.write(0, 0x80);
+	for (int i = 0; i < 80; ++i)
+		l.write(1, uint8_t('a' + i % 26));
+	char top[r100::Hd44780::kChars + 1], bottom[r100::Hd44780::kChars + 1];
+	l.text(0, top);
+	l.text(1, bottom);
+	check(l.address() == 0x00 && top[0] == 'a' && bottom[0] == char('a' + 40 % 26), "80 writes from 00h fill line 1 and then line 2, and end back at 00h: [" + juce::String(top) + "] [" + juce::String(bottom) + "]");
+}
+
+// Each host parameter's text types back to the same value (common_gotchas.md, "Typed text lands
+// somewhere else").
+void testTypedText()
+{
+	std::printf("Typed values\n");
+	auto p = make();
+	bool all = true;
+	for (auto *q : p->getParameters())
+		for (float v : {0.0f, 0.13f, 0.5f, 0.77f, 1.0f}) {
+			const auto text = q->getText(v, 1024);
+			const float back = q->getValueForText(text);
+			if (std::fabs(back - v) > 0.01f && q->getText(back, 1024) != text) {
+				std::printf("    %s: %.2f shows \"%s\", types back as %.3f\n", q->getName(64).toRawUTF8(), double(v), text.toRawUTF8(), double(back));
+				all = false;
+			}
+		}
+	check(all, "every parameter's readout types back to its value");
+}
+
+void testBoot()
+{
+	std::printf("boot and MIDI\n");
+	auto p = make();
+	check(p->romLoaded(), "the ROMs load (revision " + p->revision() + ")");
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.2);
+	check(lcd(*p).contains("CALL   PTN 00."), "a new instance comes up warm on CALL PATTERN: " + lcd(*p));
+	// the factory note map (the owner's manual, 13.6): 36 BD2, 38 BD1, 42 CLAPS, 46 HH OPEN, 49 CRASH 1
+	std::vector<float> right;
+	auto out = run(*p, 2.5, {{0, juce::MidiMessage::noteOn(10, 36, juce::uint8(127))}, {int(0.5 * kRate), juce::MidiMessage::noteOn(10, 38, juce::uint8(100))},
+	                         {int(1.0 * kRate), juce::MidiMessage::noteOn(10, 42, juce::uint8(90))}, {int(1.5 * kRate), juce::MidiMessage::noteOn(10, 46, juce::uint8(127))},
+	                         {int(2.0 * kRate), juce::MidiMessage::noteOn(10, 49, juce::uint8(127))}}, &right);
+	for (size_t i = 0; i < out.size() && i < right.size(); ++i) // the louder side (some are panned)
+		out[i] = std::fabs(out[i]) > std::fabs(right[i]) ? out[i] : right[i];
+	bool all = true;
+	for (int i = 0; i < 5; ++i) {
+		const float pk = peak(out, size_t(i * 0.5 * kRate), size_t((i + 1) * 0.5 * kRate));
+		if (pk <= 0.002f)
+			std::printf("    note %d: peak %.4f\n", i, double(pk));
+		all = all && pk > 0.002f;
+	}
+	check(all, "MIDI notes 36, 38, 42, 46 and 49 on channel 10 each play a drum");
+	check(peak(out) < 0.9f, "nothing clips at full velocity (peak " + juce::String(juce::Decibels::gainToDecibels(peak(out)), 1) + " dBFS)");
+	{
+		// the level standard (RULES.md): the stock kit's bass drum, BD3 (note 37, the loudest of the
+		// three) at velocity 127, peaks near -6 dBFS
+		auto q = make();
+		q->prepareToPlay(kRate, kBlock);
+		run(*q, 0.2);
+		std::vector<float> r;
+		auto l = run(*q, 1.0, {{0, juce::MidiMessage::noteOn(10, 37, juce::uint8(127))}}, &r);
+		const float pk = juce::jmax(peak(l), peak(r));
+		const float db = juce::Decibels::gainToDecibels(pk);
+		check(std::fabs(db + 6.0f) < 0.5f, "the level standard: BD3 at velocity 127 peaks at " + juce::String(db, 1) + " dBFS (-6, within 0.5 dB)");
+	}
+}
+
+void testPanel()
+{
+	std::printf("the panel\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.2);
+	auto hit = [&](float velocity) {
+		p->setKey(R100Processor::kPadBase + 0, true, velocity);
+		auto a = run(*p, 0.03);
+		p->setKey(R100Processor::kPadBase + 0, false);
+		const auto b = run(*p, 0.5);
+		a.insert(a.end(), b.begin(), b.end());
+		run(*p, 0.5);
+		return a;
+	};
+	const auto hard = hit(1.0f), soft = hit(0.2f);
+	check(peak(hard) > 0.02f, "the BD pad plays the bass drum (peak " + juce::String(juce::Decibels::gainToDecibels(peak(hard)), 1) + " dBFS)");
+	check(peak(soft) > 0.002f && peak(soft) < peak(hard) * 0.8f,
+	      "a soft hit plays it quieter (" + juce::String(juce::Decibels::gainToDecibels(peak(soft) / peak(hard)), 1) + " dB)");
+	tapKey(*p, r100::kMulti);
+	check(led(*p, 1, 4), "MULTI lights LEVEL: " + lcd(*p));
+	tapKey(*p, r100::kStart);
+	run(*p, 0.3);
+	check(led(*p, 2, 2), "START lights PLAY BACK");
+	tapKey(*p, r100::kStop);
+	check(!led(*p, 2, 2), "STOP puts it out");
+}
+
+void testSleep()
+{
+	std::printf("sleep\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 1.0);
+	check(p->asleep(), "asleep after a quiet start");
+	check(std::isinf(p->getTailLengthSeconds()), "an endless tail: hosts keep running its sequencer");
+	const auto quiet = run(*p, 0.5);
+	check(peak(quiet) == 0.0f, "asleep, the output is exact zeros");
+	const auto a = run(*p, 1.5, {{100, juce::MidiMessage::noteOn(10, 38, juce::uint8(127))}});
+	check(peak(a) > 0, "a note wakes it");
+	run(*p, 3.0);
+	check(p->asleep(), "asleep again after the snare");
+	const auto b = run(*p, 1.5, {{100, juce::MidiMessage::noteOn(10, 38, juce::uint8(127))}});
+	// the firmware takes a note at its next 5 ms tick, as the unit does, so the two hits start at
+	// another point: compared by their level, 2 ms at a time, aligned
+	auto envelope = [](const std::vector<float> &x) {
+		std::vector<float> e;
+		for (size_t i = 0; i + 96 <= x.size(); i += 96) {
+			double s2 = 0;
+			for (size_t j = i; j < i + 96; ++j)
+				s2 += double(x[j]) * x[j];
+			e.push_back(float(std::sqrt(s2 / 96)));
+		}
+		return e;
+	};
+	const auto start = [](const std::vector<float> &x) {
+		size_t i = 0;
+		while (i < x.size() && std::fabs(x[i]) < 0.01f * peak(x))
+			++i;
+		return i;
+	};
+	const size_t sa = start(a), sb = start(b);
+	const auto ea = envelope({a.begin() + long(sa), a.end()}), eb = envelope({b.begin() + long(sb), b.end()});
+	float worst = 0;
+	const float top = ea.empty() ? 0.0f : *std::max_element(ea.begin(), ea.end());
+	for (size_t i = 0; i < ea.size() && i < eb.size(); ++i)
+		if (ea[i] > top * 0.01f && eb[i] > 0)
+			worst = std::max(worst, std::fabs(juce::Decibels::gainToDecibels(eb[i] / ea[i])));
+	check(top > 0 && worst < 0.5f, "the snare after sleeping sounds the same: its level 2 ms at a time within " + juce::String(worst, 2) + " dB");
+}
+
+void testState()
+{
+	std::printf("state\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.3);
+	tapKey(*p, r100::kMulti);
+	const auto before = lcd(*p);
+	p->params().getParameter(R100Processor::kVolumeId)->setValueNotifyingHost(0.37f);
+	juce::MemoryBlock state;
+	p->getStateInformation(state);
+	auto q = make();
+	q->setStateInformation(state.getData(), int(state.getSize()));
+	q->prepareToPlay(kRate, kBlock);
+	run(*q, 0.1);
+	check(lcd(*q) == before && led(*q, 1, 4), "a session brings the unit back on the page it was on: " + lcd(*q));
+	check(std::abs(q->params().getParameter(R100Processor::kVolumeId)->getValue() - 0.37f) < 1e-6f, "and the controls");
+	// a state another build wrote (its whole-unit part unreadable) keeps the SRAM, powered on
+	auto r = make();
+	{
+		auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize()));
+		auto tree = juce::ValueTree::fromXml(*xml);
+		tree.setProperty("unit", juce::var(juce::MemoryBlock(16)), nullptr);
+		juce::MemoryBlock s2;
+		juce::AudioProcessor::copyXmlToBinary(*tree.createXml(), s2);
+		r->setStateInformation(s2.getData(), int(s2.getSize()));
+	}
+	r->prepareToPlay(kRate, kBlock);
+	run(*r, 0.1);
+	const bool booting = lcd(*r).contains("KAWAI");
+	run(*r, 4.0);
+	check(booting && lcd(*r).contains("CALL   PTN 00."), "a state from another build boots with its SRAM: " + lcd(*r));
+}
+
+void testPower()
+{
+	std::printf("POWER\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.2);
+	p->setPowered(false);
+	const auto off = run(*p, 0.5, {{0, juce::MidiMessage::noteOn(10, 38, juce::uint8(127))}});
+	check(peak(off) == 0.0f && !p->display().on, "off: silent, the LCD dark");
+	p->setPowered(true);
+	run(*p, 0.1);
+	const bool booting = lcd(*p).contains("KAWAI");
+	run(*p, 4.0);
+	check(booting && lcd(*p).contains("CALL   PTN 00."), "on: the power-on screen, then CALL PATTERN: " + lcd(*p));
+}
+
+void testOutputs()
+{
+	std::printf("OUTPUTS 1-8\n");
+	auto p = make();
+	auto l = p->getBusesLayout();
+	check(l.outputBuses.size() == 10, "eight mono outputs and METRONOME's after the stereo pair");
+	l.outputBuses.getReference(1) = juce::AudioChannelSet::mono();
+	check(p->setBusesLayout(l), "the host can turn OUTPUT 1 on");
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.2);
+	check(p->outputOn(1) && !p->outputOn(2) && !p->outputOn(R100Processor::kMetroOut), "and the processor sees it");
+	const auto ind = run(*p, 0.6, {{0, juce::MidiMessage::noteOn(10, 36, juce::uint8(127))}}, nullptr, 2);
+	check(peak(ind) > 0.01f, "BD2 (OUTPUT: BOTH) comes out of OUTPUT 1 too (peak " + juce::String(juce::Decibels::gainToDecibels(peak(ind)), 1) + " dBFS)");
+}
+
+// METRONOME's jack: a plug there takes the click out of the stereo mix for the METRONOME output.
+void testMetronome()
+{
+	std::printf("METRONOME\n");
+	auto clicks = [](bool cable, bool busOn, float &metro, bool session = false) {
+		auto p = make();
+		if (busOn) {
+			auto l = p->getBusesLayout();
+			l.outputBuses.getReference(R100Processor::kMetroOut) = juce::AudioChannelSet::mono();
+			check(p->setBusesLayout(l), "the host can turn METRONOME on");
+		}
+		p->setMetronomeCable(cable);
+		if (session) {
+			juce::MemoryBlock state;
+			p->getStateInformation(state);
+			auto q = make();
+			q->setStateInformation(state.getData(), int(state.getSize()));
+			check(q->metronomeCable() == cable, "a session brings the cable back");
+		}
+		p->params().getParameter(R100Processor::kMetronomeId)->setValueNotifyingHost(1.0f);
+		p->prepareToPlay(kRate, kBlock);
+		run(*p, 0.3);
+		// recording an empty pattern: nothing sounds but the click
+		tapKey(*p, r100::kCmd2Up);
+		tapKey(*p, r100::kStart);
+		std::vector<float> main;
+		metro = 0;
+		juce::AudioBuffer<float> buf(p->getTotalNumOutputChannels(), kBlock);
+		juce::MidiBuffer mb;
+		for (int i = 0; i < 200; ++i) {
+			buf.clear();
+			p->processBlock(buf, mb);
+			for (int k = 0; k < kBlock; ++k) {
+				main.push_back(buf.getSample(0, k));
+				if (busOn)
+					metro = std::max(metro, std::fabs(buf.getSample(buf.getNumChannels() - 1, k)));
+			}
+		}
+		return peak(main);
+	};
+	auto db = [](float v) { return juce::String(juce::Decibels::gainToDecibels(v), 1); };
+	float m0 = 0, m1 = 0, m2 = 0;
+	const float out = clicks(false, true, m0), in = clicks(true, true, m1, true), off = clicks(true, false, m2);
+	check(out > 0.02f && m0 == 0.0f, "no cable: the click is in the stereo mix (peak " + db(out) + " dBFS), the METRONOME output silent");
+	check(m1 > 0.02f && in < out * 0.2f, "a cable in: it's on the METRONOME output (peak " + db(m1) + " dBFS) and out of the mix (" + db(in) + " dBFS)");
+	check(std::fabs(off - in) < 1e-6f, "the same with that output off in the host");
+}
+
+// The sound ROM in U24's socket (SERVICE).
+void testKits()
+{
+	std::printf("the sound ROM\n");
+	using P = R100Processor;
+	auto choose = [](P &p, int kit) {
+		auto *k = p.params().getParameter(P::kKitId);
+		k->setValueNotifyingHost(k->convertTo0to1(float(kit)));
+	};
+	const std::vector<std::pair<int, juce::MidiMessage>> hits{{0, juce::MidiMessage::noteOn(10, 36, juce::uint8(127))},
+	                                                          {9600, juce::MidiMessage::noteOn(10, 42, juce::uint8(100))},
+	                                                          {19200, juce::MidiMessage::noteOn(10, 49, juce::uint8(127))}};
+	auto play = [&](P &p) {
+		p.prepareToPlay(kRate, kBlock);
+		run(p, 0.3);
+		return run(p, 1.5, hits);
+	};
+	const auto stock = play(*make());
+	auto none = make();
+	choose(*none, P::kElectronic);
+	check(!none->hasKit(P::kElectronic) && !none->hasKit(P::kJazz) && play(*none) == stock, "a kit whose ROM isn't there plays the stock one");
+	if (g_kab.isEmpty() || g_kac.isEmpty()) {
+		std::printf("  (no other kits' ROMs: the rest skipped)\n");
+		return;
+	}
+	auto p = makeWithKits();
+	check(play(*p) == stock, "with the ROMs there, the stock one is the same bit for bit");
+	for (const auto &[kit, rom, name] : {std::tuple{int(P::kElectronic), &g_kab, "ELECTRONIC"}, std::tuple{int(P::kJazz), &g_kac, "JAZZ"}}) {
+		auto q = makeWithKits();
+		choose(*q, kit);
+		const auto out = play(*q);
+		P alone(&g_u18, &g_u16, rom, &g_font);
+		check(out != stock && out == play(alone), juce::String(name) + " is a unit with that ROM in the socket, bit for bit (peak " +
+		                                              juce::String(juce::Decibels::gainToDecibels(peak(out)), 1) + " dBFS)");
+	}
+
+	// every drum of each kit at full velocity, from the factory note map, each rung out before the next
+	for (int kit = 0; kit < P::kKits; ++kit) {
+		auto q = makeWithKits();
+		choose(*q, kit);
+		q->prepareToPlay(kRate, kBlock);
+		run(*q, 0.3);
+		float top = 0;
+		int loudest = 0;
+		for (int note = 36; note < 60; ++note) {
+			const float was = peak(run(*q, 4.0, {{0, juce::MidiMessage::noteOn(10, note, juce::uint8(127))}}));
+			if (was > top) {
+				top = was;
+				loudest = note;
+			}
+		}
+		check(top > 0.1f && top < 1.0f, juce::String(kit == 0 ? "STOCK" : kit == 1 ? "ELECTRONIC" : "JAZZ") + ": its loudest drum (note " + juce::String(loudest) +
+		                                    ") peaks at " + juce::String(juce::Decibels::gainToDecibels(top), 1) + " dBFS");
+	}
+
+	// changed as the sequencer plays: the unit goes on, and back on STOCK it sounds as it did
+	auto a = makeWithKits(), b = makeWithKits();
+	for (auto *u : {a.get(), b.get()}) {
+		u->prepareToPlay(kRate, kBlock);
+		run(*u, 0.3);
+		tapKey(*u, r100::kStart);
+		run(*u, 0.5);
+	}
+	choose(*a, P::kJazz);
+	run(*a, 1.0);
+	run(*b, 1.0);
+	check(lcd(*a) == lcd(*b) && led(*a, 1, 4) == led(*b, 1, 4), "changed while it plays, the sequencer goes on: " + lcd(*a));
+	choose(*a, P::kStock);
+	tapKey(*a, r100::kStop);
+	tapKey(*b, r100::kStop);
+	run(*a, 3.0);
+	run(*b, 3.0);
+	check(run(*a, 1.5, hits) == run(*b, 1.5, hits), "and back on STOCK it sounds as before, bit for bit");
+
+	// a session saved on a kit, as a sound plays
+	auto s = makeWithKits();
+	choose(*s, P::kElectronic);
+	s->prepareToPlay(kRate, kBlock);
+	run(*s, 0.3);
+	run(*s, 0.1, {{0, juce::MidiMessage::noteOn(10, 49, juce::uint8(127))}});
+	juce::MemoryBlock state;
+	s->getStateInformation(state);
+	auto t = makeWithKits();
+	t->setStateInformation(state.getData(), int(state.getSize()));
+	t->prepareToPlay(kRate, kBlock);
+	const auto on = run(*t, 0.5), was = run(*s, 0.5);
+	float off = 0;
+	for (size_t i = size_t(0.05 * kRate); i < on.size(); ++i)
+		off = std::max(off, std::fabs(on[i] - was[i]));
+	check(t->kit() == P::kElectronic && peak(was) > 0.01f && off < 0.01f * peak(was), "a session brings the kit back with its crash still sounding (within " +
+	                                                                                     juce::String(100.0f * off / peak(was), 2) + " %)");
+	auto u = make();
+	u->setStateInformation(state.getData(), int(state.getSize()));
+	u->prepareToPlay(kRate, kBlock);
+	run(*u, 0.1);
+	check(u->kit() == P::kElectronic, "and without the ROM the session still has its kit, for when the ROM is there");
+}
+
+void testSync()
+{
+	std::printf("SYNC\n");
+	struct Head : juce::AudioPlayHead {
+		bool playing = false;
+		double ppq = 0, bpm = 120;
+		juce::Optional<PositionInfo> getPosition() const override
+		{
+			PositionInfo i;
+			i.setIsPlaying(playing);
+			i.setPpqPosition(ppq);
+			i.setBpm(bpm);
+			return i;
+		}
+	} head;
+	auto p = make();
+	p->setPlayHead(&head);
+	p->params().getParameter(R100Processor::kSyncId)->setValueNotifyingHost(1.0f);
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.3);
+	head.playing = true;
+	juce::AudioBuffer<float> buf(p->getTotalNumOutputChannels(), kBlock);
+	juce::MidiBuffer mb;
+	for (int i = 0; i < 100; ++i) {
+		buf.clear();
+		p->processBlock(buf, mb);
+		head.ppq += head.bpm / 60.0 * kBlock / kRate;
+	}
+	const bool lit = led(*p, 2, 2);
+	head.playing = false;
+	run(*p, 0.3);
+	const bool out = !led(*p, 2, 2);
+	check(lit && out, "the host's Start plays the pattern, its Stop stops it");
+}
+
+void testStress()
+{
+	std::printf("random settings, long run\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	std::mt19937 rng(1);
+	std::uniform_int_distribution<int> note(35, 81), vel(1, 127), key(r100::kCmd1Down, r100::kKeyCount - 1);
+	bool finite = true;
+	float pk = 0;
+	for (int s = 0; s < 30; ++s) {
+		std::vector<std::pair<int, juce::MidiMessage>> ev;
+		for (int i = 0; i < 40; ++i)
+			ev.push_back({int(i * kRate / 40), juce::MidiMessage::noteOn(10, note(rng), juce::uint8(vel(rng)))});
+		p->params().getParameter(R100Processor::kVolumeId)->setValueNotifyingHost(float(rng() % 100) / 99.0f);
+		p->params().getParameter(R100Processor::kMetronomeId)->setValueNotifyingHost(float(rng() % 100) / 99.0f);
+		const auto out = run(*p, 1.0, ev);
+		for (const float x : out)
+			finite = finite && std::isfinite(x);
+		pk = std::max(pk, peak(out));
+		if (s % 5 == 4) {
+			const int k = key(rng);
+			tapKey(*p, k == r100::kErase ? r100::kStop : k);
+		}
+	}
+	check(finite, "30 s of random notes and keys: the output stays finite");
+	// the level standard puts one loud voice near -6 dBFS, so dense playing may pass 0 dBFS (RULES.md);
+	// the bound is the circuit's: U6's rails through the 10K/10K divider, with a margin for C48
+	const float bound = float(r100::Analog::kRail / 2 * 1.1 / r100::Machine::kVoltsFullScale);
+	check(pk <= bound, "and within the mix stage's swing (peak " + juce::String(juce::Decibels::gainToDecibels(pk), 1) + " dBFS, bound " +
+	                       juce::String(juce::Decibels::gainToDecibels(bound), 1) + ")");
+}
+
+} // namespace
+
+int main(int argc, char **argv)
+{
+	juce::ScopedJuceInitialiser_GUI gui;
+	const char *env = std::getenv("R100_ROMS");
+	const juce::File dir = juce::File(env != nullptr ? juce::String(env) : juce::String(R100_ROMS)).getChildFile("r100");
+	if (!dir.getChildFile("kawai_6p13c.u18").loadFileAsData(g_u18) || !dir.getChildFile("kawai_6p14c.u16").loadFileAsData(g_u16) ||
+	    !dir.getChildFile("kawai_mn234001kaa.u20").loadFileAsData(g_u20) || !dir.getChildFile("hd44780_a00.bin").loadFileAsData(g_font)) {
+		std::printf("No ROMs in %s\n", dir.getFullPathName().toRawUTF8());
+		return 2;
+	}
+	dir.getChildFile("other-kits/r50e-kab.bin").loadFileAsData(g_kab);
+	dir.getChildFile("other-kits/r50-kac.bin").loadFileAsData(g_kac);
+	testLcdWrap();
+	testTypedText();
+	testBoot();
+	testPanel();
+	testSleep();
+	testState();
+	testPower();
+	testOutputs();
+	testMetronome();
+	testKits();
+	testSync();
+	testStress();
+	if (argc > 1 && std::strcmp(argv[1], "--panel") == 0) {
+		std::printf("Panel\n");
+		auto p = makeWithKits(std::getenv("R100_NO_ARTWORK") != nullptr ? lemus::Artwork{} : privateArtwork());
+		p->prepareToPlay(kRate, kBlock);
+		run(*p, 0.3);
+		if (std::getenv("R100_SNAPSHOT_STOPPED") == nullptr) // the website's pictures: as a new instance starts
+			tapKey(*p, r100::kStart);
+		run(*p, 0.2);
+		std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
+		check(ed != nullptr && ed->getWidth() > 0, "the editor opens");
+		if (argc > 3 && std::strcmp(argv[2], "--snapshot") == 0 && ed != nullptr) {
+			auto &v = static_cast<R100Editor *>(ed.get())->viewForTests();
+			v.timerCallbackForTests();
+			const juce::File out(juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]));
+			out.createDirectory();
+			auto shot = [&](const juce::String &name, float scale = 1.0f) {
+				juce::PNGImageFormat png;
+				juce::FileOutputStream os(out.getChildFile("r100-" + name));
+				os.setPosition(0);
+				os.truncate();
+				png.writeImageToStream(v.createComponentSnapshot(v.getLocalBounds(), true, scale), os);
+			};
+			shot("panel.png");
+			shot("panel-2x.png", 2.0f);
+			for (int i = 4; i + 1 < argc; ++i)
+				if (juce::String(argv[i]) == "--scale") {
+					const float sc = juce::String(argv[i + 1]).getFloatValue();
+					if (sc > 0)
+						shot("panel-" + juce::String(sc, 2) + "x.png", sc);
+				}
+			v.showHelpForTests(true);
+			shot("keys.png");
+			v.showHelpForTests(false);
+			using View = r100::HardwareView::View;
+			using P = R100Processor;
+			auto outputs = [&](P &proc, std::initializer_list<int> on) {
+				auto l = proc.getBusesLayout();
+				for (int b = 1; b < l.outputBuses.size(); ++b)
+					l.outputBuses.getReference(b) = std::find(on.begin(), on.end(), b) != on.end() ? juce::AudioChannelSet::mono() : juce::AudioChannelSet::disabled();
+				proc.releaseResources();
+				const bool ok = proc.setBusesLayout(l);
+				proc.prepareToPlay(kRate, kBlock);
+				return ok;
+			};
+			// REAR: as it comes, then the METRONOME cable (its output off, then on), some outputs, all
+			v.show(View::Rear);
+			shot("rear.png");
+			shot("rear-2x.png", 2.0f);
+			const auto metro = v.jackForTests("METRO.");
+			v.clickRearForTests(metro);
+			check(p->metronomeCable(), "a click on METRO. plugs a cable in");
+			check(outputs(*p, {1, 4}), "OUTPUTS 1 and 4 on");
+			v.timerCallbackForTests();
+			v.hoverForTests(metro);
+			shot("rear-metro-off.png");
+			v.hoverForTests(v.jackForTests("3"));
+			shot("rear-out3.png");
+			v.hoverForTests({});
+			check(outputs(*p, {1, 2, 3, 4, 5, 6, 7, 8, 9}), "every output on");
+			v.timerCallbackForTests();
+			shot("rear-all.png");
+			shot("rear-all-2x.png", 2.0f);
+			v.clickRearForTests(v.jackForTests("3"));
+			check(p->metronomeCable() && p->outputOn(3) && p->powered(), "a click on an OUTPUT jack does nothing");
+			v.clickRearForTests(metro);
+			check(!p->metronomeCable(), "a second click on METRO. pulls it out");
+			outputs(*p, {});
+
+			// SERVICE: the board, its sound ROM
+			v.clickBarForTests(v.servicePillForTests().getCentre());
+			shot("service.png");
+			shot("service-2x.png", 2.0f);
+			v.hoverForTests(v.u24ForTests());
+			shot("service-u24.png");
+			v.clickRomForTests(v.u24ForTests());
+			check(p->kit() == (g_kab.isEmpty() ? P::kJazz : P::kElectronic) || (g_kab.isEmpty() && g_kac.isEmpty()), "a click on U24 fits the next ROM there is");
+			v.clickRomForTests(v.romForTests(P::kJazz));
+			check(p->kit() == P::kJazz || g_kac.isEmpty(), "a click on one under the board fits that one");
+			v.timerCallbackForTests();
+			v.hoverForTests(v.romForTests(P::kStock));
+			shot("service-jazz.png");
+			v.hoverForTests({});
+			v.zoomForTests(3.0f, v.u24ForTests());
+			shot("service-zoom.png");
+			shot("service-zoom-2x.png", 2.0f);
+			v.zoomForTests(0.01f, {});
+			v.clickRomForTests(v.romForTests(P::kStock));
+			check(p->kit() == P::kStock, "and the stock one again");
+			{
+				auto bare = make();
+				bare->prepareToPlay(kRate, kBlock);
+				run(*bare, 0.3);
+				std::unique_ptr<juce::AudioProcessorEditor> ed2(bare->createEditor());
+				auto &w = static_cast<R100Editor *>(ed2.get())->viewForTests();
+				w.show(View::Service);
+				w.clickRomForTests(w.u24ForTests());
+				w.clickRomForTests(w.romForTests(P::kJazz));
+				check(bare->kit() == P::kStock, "with no other ROM there, neither click changes it");
+				auto *k = bare->params().getParameter(P::kKitId);
+				k->setValueNotifyingHost(k->convertTo0to1(float(P::kJazz)));
+				w.timerCallbackForTests();
+				w.hoverForTests(w.romForTests(P::kJazz));
+				juce::PNGImageFormat png;
+				juce::FileOutputStream os(out.getChildFile("r100-service-missing.png"));
+				os.setPosition(0);
+				os.truncate();
+				png.writeImageToStream(w.createComponentSnapshot(w.getLocalBounds(), true, 1.0f), os);
+			}
+			std::printf("  snapshots in %s\n", out.getFullPathName().toRawUTF8());
+		}
+	}
+	std::printf("\n%s\n", g_failures == 0 ? "All checks passed." : "Some checks FAILED.");
+	return g_failures == 0 ? 0 : 1;
+}

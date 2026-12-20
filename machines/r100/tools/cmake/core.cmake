@@ -1,0 +1,17 @@
+# The R-100's core library (no JUCE): the M50734 (MAME's, BSD-3), the board, the PCM chips, the
+# LCD, the audio path after the DAC and the metronome, the machine.
+if(NOT TARGET lemus_r100core)
+  set(_r1 ${R100_DIR}/core)
+  add_library(lemus_r100core STATIC ${_r1}/m50734.cpp ${_r1}/board.cpp ${_r1}/pcm.cpp ${_r1}/hd44780.cpp ${_r1}/analog.cpp ${_r1}/metronome.cpp ${_r1}/machine.cpp)
+  get_filename_component(_r1_machines ${R100_DIR}/.. ABSOLUTE)
+  target_include_directories(lemus_r100core PUBLIC ${_r1_machines} ${_r1})
+  target_compile_features(lemus_r100core PUBLIC cxx_std_17)
+  set_target_properties(lemus_r100core PROPERTIES POSITION_INDEPENDENT_CODE ON)
+  if(MSVC)
+    target_compile_options(lemus_r100core PRIVATE /O2 /W3)
+  else()
+    target_compile_options(lemus_r100core PRIVATE -O3 -Wall -Wextra)
+  endif()
+  get_filename_component(_r1_roms ${LEMUS_PRIVATE_DIR}/roms ABSOLUTE)
+  target_compile_definitions(lemus_r100core PUBLIC LEMUS_R100_PRIVATE_ROMS="${_r1_roms}")
+endif()

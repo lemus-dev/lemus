@@ -1,0 +1,3640 @@
+{
+ "about": "Kawai R-100 top panel and rear, measured by tools/panel/measure.py from photos (docs/panel.md). mm; origin the case's top-left corner seen from above (the rear face's foot, left end); x right, y toward the front. Boxes are [x, y, w, h]. The panel's slope is drawn in plan: depths along it times cos 8.0 deg.",
+ "size": [
+  422.8,
+  288.8
+ ],
+ "scale": {
+  "width_mm": 422.8,
+  "width_without_recess_correction_mm": 429.7,
+  "published_mm": [
+   436,
+   251,
+   74
+  ],
+  "lcd_pitch_px_T3": 37.04,
+  "lcd_pitch_fit_rms_px": 0.41,
+  "opening_pitches_T3": 17.24,
+  "opening_fraction_of_width_T1": 0.14244,
+  "lcd_depth_below_opening_mm": 5.9,
+  "T3_distance_mm": 367.7,
+  "T1_px_per_mm_at_lcd": 7.72,
+  "T1_f_assumed_px": 2912.0,
+  "T1_f_from_right_angle_px": 2060.1,
+  "T1_camera_height_mm": 348.6,
+  "calibration_line_rms_px": {
+   "left": 0.58,
+   "right": 0.51,
+   "strip_top": 1.29,
+   "crease": 0.68
+  },
+  "T3_to_T1_print_fit_rms_px": 2.92,
+  "T3_to_T1_print_points": 114,
+  "window_plate_offset_px": [
+   -3.4,
+   -7.9
+  ],
+  "depth": {
+   "rear_face_band": 5.8,
+   "rear_edge_to_bend": 47.3,
+   "bend_side_photo": 44.4,
+   "bend_to_crease": 225.7,
+   "bevel": 10.0,
+   "total": 288.8,
+   "bend_skew_mm_per_mm": 0.0072
+  },
+  "height": {
+   "shell": 47.2,
+   "with_tray": 67.0
+  },
+  "slope_deg": 8.0,
+  "rear_section_tilt_deg": 1.5,
+  "depth_over_width": {
+   "T1": 0.683,
+   "side_and_rear_photos": 0.704,
+   "published": 0.576
+  },
+  "pad_pitch_mm": [
+   31.66,
+   0.4
+  ],
+  "row_col_spread_mm": {
+   "row k7 k8 k9": 0.47,
+   "row k4 k5 k6": 0.2,
+   "row k1 k2 k3": 0.27,
+   "row kdec k0 kinc": 0.0,
+   "row tempo timing tap": 0.2,
+   "col k7 k4 k1 kdec": 0.45,
+   "col k8 k5 k2 k0": 0.22,
+   "col k9 k6 k3 kinc": 0.3,
+   "rockers y": 0.3,
+   "pads y": 0.36,
+   "pads w, h": [
+    0.7,
+    0.3
+   ]
+  },
+  "knob_cap_height_mm": 8.6,
+  "knob_cap_axis_miss_mm": 0.8
+ },
+ "colours": {
+  "case": "#434449",
+  "panel": "#434449",
+  "rear_section": "#434449",
+  "key": "#6e6d60",
+  "key_ink": null,
+  "rocker": "#77766a",
+  "pad": "#b0af9b",
+  "start": "#d8622a",
+  "stop": "#3a64b8",
+  "legend": "#f1f4f3",
+  "print_orange": "#e8784a",
+  "strip": "#e87434",
+  "strip_ink": "#6b4636",
+  "window": "#1a1a18",
+  "knob": "#080c0b",
+  "knob_mark": "#e3e9ee",
+  "slot": "#232326",
+  "lip": "#050504",
+  "about": "measure.py COLOURS are the faces as each photo shows them; the case, keys, strip and START/STOP here are front.py's, away from the glare. key_ink: none; no key carries print, every legend is on the panel.",
+  "slot_edge": "#5d5f64"
+ },
+ "lcd": {
+  "opening": [
+   173.8,
+   79.1,
+   60.3,
+   14.0
+  ],
+  "glass": [
+   173.8,
+   79.1,
+   60.3,
+   14.0
+  ],
+  "chars": [
+   175.9,
+   80.3,
+   56.2,
+   11.5
+  ],
+  "pitch": 3.55,
+  "char": [
+   2.95,
+   5.55
+  ],
+  "row_pitch": 5.95,
+  "lit": "#566246",
+  "ink": "#1f2a1d",
+  "off": "#a39c74",
+  "depth": 5.9,
+  "about": "opening = the window's cut-out; seen from above the glass fills it. chars: 16 x 2 at the standard module's pitch, centred across (T3: equal margins to 0.1 mm), centred down (not measured)."
+ },
+ "window": [
+  136.2,
+  66.7,
+  264.2,
+  35.2
+ ],
+ "cart_slot": [
+  24.2,
+  66.7,
+  57.0,
+  18.1
+ ],
+ "led": {
+  "d": 2.2,
+  "on": "#f81161",
+  "off": "#231111",
+  "off_green": "#314932",
+  "on_green": null,
+  "about": "d: the bezel, circle fits in T1. PLAY BACK's LED is green (its lens, both photos); never lit in any photo, so its lit colour is not measured. The others are red; on = T3's lit PATTERN, INST 1. Names are ids: the panel prints PATTERN .. PAN., PLAY BACK, REC., SAVE/LOAD and TEMPO beside their LEDs; the three right of INST. SELECT and the two right of ERASE/NOTE carry no print (numbered top to bottom)."
+ },
+ "leds": [
+  {
+   "led": "PATTERN",
+   "c": [
+    43.2,
+    123.6
+   ],
+   "colour": "red"
+  },
+  {
+   "led": "SONG",
+   "c": [
+    43.2,
+    132.4
+   ],
+   "colour": "red"
+  },
+  {
+   "led": "CHAIN",
+   "c": [
+    43.2,
+    141.3
+   ],
+   "colour": "red"
+  },
+  {
+   "led": "FUNCTION",
+   "c": [
+    43.2,
+    150.1
+   ],
+   "colour": "red"
+  },
+  {
+   "led": "LEVEL",
+   "c": [
+    43.2,
+    163.4
+   ],
+   "colour": "red"
+  },
+  {
+   "led": "SENS.",
+   "c": [
+    43.2,
+    170.3
+   ],
+   "colour": "red"
+  },
+  {
+   "led": "TUNE",
+   "c": [
+    43.2,
+    177.2
+   ],
+   "colour": "red"
+  },
+  {
+   "led": "PAN.",
+   "c": [
+    43.2,
+    184.0
+   ],
+   "colour": "red"
+  },
+  {
+   "led": "INST. SELECT 1",
+   "c": [
+    43.2,
+    200.3
+   ],
+   "colour": "red"
+  },
+  {
+   "led": "INST. SELECT 2",
+   "c": [
+    43.2,
+    207.2
+   ],
+   "colour": "red"
+  },
+  {
+   "led": "INST. SELECT 3",
+   "c": [
+    43.2,
+    214.1
+   ],
+   "colour": "red"
+  },
+  {
+   "led": "ERASE/NOTE 1",
+   "c": [
+    43.2,
+    249.9
+   ],
+   "colour": "red"
+  },
+  {
+   "led": "ERASE/NOTE 2",
+   "c": [
+    43.2,
+    256.8
+   ],
+   "colour": "red"
+  },
+  {
+   "led": "PLAY BACK",
+   "c": [
+    322.9,
+    224.0
+   ],
+   "colour": "green"
+  },
+  {
+   "led": "REC.",
+   "c": [
+    322.9,
+    232.8
+   ],
+   "colour": "red"
+  },
+  {
+   "led": "SAVE/LOAD",
+   "c": [
+    322.9,
+    241.7
+   ],
+   "colour": "red"
+  },
+  {
+   "led": "TEMPO",
+   "c": [
+    338.1,
+    188.2
+   ],
+   "colour": "red"
+  }
+ ],
+ "keys": [
+  {
+   "key": 32,
+   "name": "0",
+   "legend": [],
+   "box": [
+    367.1,
+    169.7,
+    9.1,
+    9.2
+   ]
+  },
+  {
+   "key": 33,
+   "name": "1",
+   "legend": [],
+   "box": [
+    343.6,
+    153.2,
+    9.1,
+    9.2
+   ]
+  },
+  {
+   "key": 34,
+   "name": "2",
+   "legend": [],
+   "box": [
+    367.1,
+    153.2,
+    9.1,
+    9.2
+   ]
+  },
+  {
+   "key": 35,
+   "name": "3",
+   "legend": [],
+   "box": [
+    390.4,
+    153.2,
+    9.1,
+    9.2
+   ]
+  },
+  {
+   "key": 36,
+   "name": "4",
+   "legend": [],
+   "box": [
+    343.6,
+    136.4,
+    9.1,
+    9.2
+   ]
+  },
+  {
+   "key": 37,
+   "name": "5",
+   "legend": [],
+   "box": [
+    367.1,
+    136.4,
+    9.1,
+    9.2
+   ]
+  },
+  {
+   "key": 38,
+   "name": "6",
+   "legend": [],
+   "box": [
+    390.4,
+    136.4,
+    9.1,
+    9.2
+   ]
+  },
+  {
+   "key": 39,
+   "name": "7",
+   "legend": [],
+   "box": [
+    343.6,
+    119.9,
+    9.1,
+    9.2
+   ]
+  },
+  {
+   "key": 40,
+   "name": "8",
+   "legend": [],
+   "box": [
+    367.1,
+    119.9,
+    9.1,
+    9.2
+   ]
+  },
+  {
+   "key": 41,
+   "name": "9",
+   "legend": [],
+   "box": [
+    390.4,
+    119.9,
+    9.1,
+    9.2
+   ]
+  },
+  {
+   "key": 42,
+   "name": "<",
+   "legend": [],
+   "box": [
+    343.6,
+    169.7,
+    9.1,
+    9.2
+   ]
+  },
+  {
+   "key": 43,
+   "name": ">",
+   "legend": [],
+   "box": [
+    390.4,
+    169.7,
+    9.1,
+    9.2
+   ]
+  },
+  {
+   "key": 44,
+   "name": "TEMPO",
+   "legend": [],
+   "box": [
+    343.2,
+    191.4,
+    9.3,
+    9.4
+   ]
+  },
+  {
+   "key": 45,
+   "name": "TIMING ADJUST",
+   "legend": [],
+   "box": [
+    366.6,
+    191.4,
+    9.3,
+    9.4
+   ]
+  },
+  {
+   "key": 46,
+   "name": "TAP",
+   "legend": [],
+   "box": [
+    390.2,
+    191.4,
+    9.3,
+    9.4
+   ]
+  },
+  {
+   "key": 48,
+   "name": "START",
+   "legend": [],
+   "box": [
+    342.3,
+    220.1,
+    25.5,
+    25.1
+   ]
+  },
+  {
+   "key": 49,
+   "name": "STOP/CONT. START",
+   "legend": [],
+   "box": [
+    373.6,
+    220.1,
+    25.5,
+    25.1
+   ]
+  },
+  {
+   "key": 50,
+   "name": "GROUP SELECT",
+   "legend": [],
+   "box": [
+    23.6,
+    131.7,
+    9.9,
+    9.6
+   ]
+  },
+  {
+   "key": 51,
+   "name": "MULTI",
+   "legend": [],
+   "box": [
+    23.6,
+    168.7,
+    9.9,
+    9.6
+   ]
+  },
+  {
+   "key": 52,
+   "name": "INST. SELECT",
+   "legend": [],
+   "box": [
+    23.6,
+    202.0,
+    9.9,
+    9.6
+   ]
+  },
+  {
+   "key": 53,
+   "name": "ERASE/NOTE",
+   "legend": [],
+   "box": [
+    23.6,
+    248.2,
+    9.9,
+    9.6
+   ]
+  }
+ ],
+ "rockers": [
+  {
+   "n": 1,
+   "box": [
+    72.9,
+    161.7,
+    7.4,
+    24.7
+   ]
+  },
+  {
+   "n": 2,
+   "box": [
+    105.1,
+    161.7,
+    7.4,
+    24.7
+   ]
+  },
+  {
+   "n": 3,
+   "box": [
+    137.4,
+    161.7,
+    7.4,
+    24.7
+   ]
+  },
+  {
+   "n": 4,
+   "box": [
+    168.9,
+    161.7,
+    7.4,
+    24.7
+   ]
+  },
+  {
+   "n": 5,
+   "box": [
+    200.5,
+    161.7,
+    7.4,
+    24.7
+   ]
+  },
+  {
+   "n": 6,
+   "box": [
+    232.1,
+    161.7,
+    7.4,
+    24.7
+   ]
+  },
+  {
+   "n": 7,
+   "box": [
+    263.6,
+    161.7,
+    7.4,
+    24.7
+   ]
+  },
+  {
+   "n": 8,
+   "box": [
+    295.5,
+    161.7,
+    7.4,
+    24.7
+   ]
+  }
+ ],
+ "pads": [
+  {
+   "pad": 0,
+   "name": "BD",
+   "box": [
+    64.7,
+    219.5,
+    25.8,
+    25.5
+   ]
+  },
+  {
+   "pad": 1,
+   "name": "SD",
+   "box": [
+    96.4,
+    219.5,
+    25.8,
+    25.5
+   ]
+  },
+  {
+   "pad": 2,
+   "name": "TOM HI",
+   "box": [
+    128.3,
+    219.5,
+    25.8,
+    25.5
+   ]
+  },
+  {
+   "pad": 3,
+   "name": "TOM MID",
+   "box": [
+    159.9,
+    219.5,
+    25.8,
+    25.5
+   ]
+  },
+  {
+   "pad": 4,
+   "name": "TOM LO",
+   "box": [
+    191.5,
+    219.5,
+    25.8,
+    25.5
+   ]
+  },
+  {
+   "pad": 5,
+   "name": "HH",
+   "box": [
+    223.0,
+    219.5,
+    25.8,
+    25.5
+   ]
+  },
+  {
+   "pad": 6,
+   "name": "RIDE",
+   "box": [
+    254.6,
+    219.5,
+    25.8,
+    25.5
+   ]
+  },
+  {
+   "pad": 7,
+   "name": "CRASH",
+   "box": [
+    286.3,
+    219.5,
+    25.8,
+    25.5
+   ]
+  }
+ ],
+ "print": [
+  {
+   "text": "GROUP",
+   "box": [
+    21.3,
+    121.95,
+    13.9,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "left",
+   "colour": "legend",
+   "group": "section",
+   "foot": 124.8
+  },
+  {
+   "text": "SELECT",
+   "box": [
+    21.3,
+    125.25,
+    16.3,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "left",
+   "colour": "legend",
+   "group": "section",
+   "foot": 128.1
+  },
+  {
+   "text": "PATTERN",
+   "box": [
+    45.35,
+    121.95,
+    16.1,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 124.4
+  },
+  {
+   "text": "SONG",
+   "box": [
+    45.35,
+    130.75,
+    9.9,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 133.2
+  },
+  {
+   "text": "CHAIN",
+   "box": [
+    45.35,
+    139.75,
+    10.6,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 142.2
+  },
+  {
+   "text": "FUNCTION",
+   "box": [
+    45.35,
+    148.65,
+    17.6,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 151.1
+  },
+  {
+   "text": "MULTI",
+   "box": [
+    21.3,
+    161.95,
+    12.4,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "left",
+   "colour": "legend",
+   "group": "section",
+   "foot": 164.8
+  },
+  {
+   "text": "LEVEL",
+   "box": [
+    45.35,
+    162.05,
+    11.8,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 164.5
+  },
+  {
+   "text": "SENS.",
+   "box": [
+    45.35,
+    168.95,
+    9.4,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 171.4
+  },
+  {
+   "text": "TUNE",
+   "box": [
+    45.35,
+    175.85,
+    9.5,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 178.3
+  },
+  {
+   "text": "PAN.",
+   "box": [
+    45.35,
+    182.85,
+    7.4,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 185.3
+  },
+  {
+   "text": "INST.",
+   "box": [
+    21.3,
+    192.55,
+    10.0,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "left",
+   "colour": "legend",
+   "group": "section",
+   "foot": 195.4
+  },
+  {
+   "text": "SELECT",
+   "box": [
+    21.3,
+    195.85,
+    16.5,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "left",
+   "colour": "legend",
+   "group": "section",
+   "foot": 198.7
+  },
+  {
+   "text": "ERASE/",
+   "box": [
+    22.95,
+    238.85,
+    14.7,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "left",
+   "colour": "legend",
+   "group": "section",
+   "foot": 241.7
+  },
+  {
+   "text": "NOTE",
+   "box": [
+    22.95,
+    242.05,
+    10.4,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "left",
+   "colour": "legend",
+   "group": "section",
+   "foot": 244.9
+  },
+  {
+   "text": "CALL",
+   "box": [
+    71.4,
+    122.25,
+    9.6,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 124.7
+  },
+  {
+   "text": "PATTERN",
+   "box": [
+    71.4,
+    125.15,
+    16.3,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 127.6
+  },
+  {
+   "text": "REAL TIME",
+   "box": [
+    102.9,
+    122.25,
+    19.4,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 124.7
+  },
+  {
+   "text": "REC.",
+   "box": [
+    102.9,
+    125.15,
+    7.2,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 127.6
+  },
+  {
+   "text": "STEP REC.",
+   "box": [
+    134.5,
+    122.25,
+    17.8,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 124.7
+  },
+  {
+   "text": "REFRAME",
+   "box": [
+    165.35,
+    122.25,
+    16.8,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 124.7
+  },
+  {
+   "text": "SWING",
+   "box": [
+    196.6,
+    122.25,
+    10.9,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 124.7
+  },
+  {
+   "text": "BAR PUNCH",
+   "box": [
+    229.3,
+    122.25,
+    20.1,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 124.7
+  },
+  {
+   "text": "IN/OUT",
+   "box": [
+    229.3,
+    125.15,
+    11.7,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 127.6
+  },
+  {
+   "text": "EXCHANGE",
+   "box": [
+    260.9,
+    122.25,
+    19.0,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 124.7
+  },
+  {
+   "text": "COPY",
+   "box": [
+    294.7,
+    122.25,
+    9.2,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 124.7
+  },
+  {
+   "text": "CALL",
+   "box": [
+    71.4,
+    131.1,
+    10.0,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 133.55
+  },
+  {
+   "text": "SONG",
+   "box": [
+    71.4,
+    134.1,
+    9.7,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 136.55
+  },
+  {
+   "text": "BUILD",
+   "box": [
+    102.9,
+    131.1,
+    11.2,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 133.55
+  },
+  {
+   "text": "INSERT",
+   "box": [
+    134.5,
+    131.1,
+    12.7,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 133.55
+  },
+  {
+   "text": "DELETE",
+   "box": [
+    165.35,
+    131.1,
+    14.3,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 133.55
+  },
+  {
+   "text": "LEVEL",
+   "box": [
+    196.6,
+    131.1,
+    11.6,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 133.55
+  },
+  {
+   "text": "CHANGE",
+   "box": [
+    196.6,
+    134.1,
+    14.2,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 136.55
+  },
+  {
+   "text": "TEMPO",
+   "box": [
+    229.3,
+    131.1,
+    12.3,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 133.55
+  },
+  {
+   "text": "CHANGE",
+   "box": [
+    229.3,
+    134.1,
+    14.2,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 136.55
+  },
+  {
+   "text": "REPEAT/",
+   "box": [
+    260.9,
+    131.1,
+    15.1,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 133.55
+  },
+  {
+   "text": "JUMP",
+   "box": [
+    260.9,
+    134.1,
+    10.0,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 136.55
+  },
+  {
+   "text": "COPY",
+   "box": [
+    294.7,
+    131.1,
+    9.4,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 133.55
+  },
+  {
+   "text": "CALL",
+   "box": [
+    71.4,
+    139.95,
+    9.5,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 142.4
+  },
+  {
+   "text": "CHAIN",
+   "box": [
+    71.4,
+    142.9,
+    10.8,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 145.35
+  },
+  {
+   "text": "BUILD",
+   "box": [
+    102.9,
+    139.95,
+    11.1,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 142.4
+  },
+  {
+   "text": "INSERT",
+   "box": [
+    134.5,
+    139.95,
+    12.9,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 142.4
+  },
+  {
+   "text": "DELETE",
+   "box": [
+    165.35,
+    139.95,
+    14.2,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 142.4
+  },
+  {
+   "text": "LEVEL",
+   "box": [
+    196.6,
+    139.95,
+    11.7,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 142.4
+  },
+  {
+   "text": "CHANGE",
+   "box": [
+    196.6,
+    142.9,
+    14.1,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 145.35
+  },
+  {
+   "text": "TEMPO",
+   "box": [
+    229.3,
+    139.95,
+    12.2,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 142.4
+  },
+  {
+   "text": "CHANGE",
+   "box": [
+    229.3,
+    142.9,
+    14.3,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 145.35
+  },
+  {
+   "text": "REPEAT/",
+   "box": [
+    260.9,
+    139.95,
+    15.3,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 142.4
+  },
+  {
+   "text": "JUMP",
+   "box": [
+    260.9,
+    142.9,
+    9.9,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 145.35
+  },
+  {
+   "text": "COPY",
+   "box": [
+    294.7,
+    139.95,
+    9.4,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 142.4
+  },
+  {
+   "text": "OVER DUB",
+   "box": [
+    71.4,
+    148.7,
+    18.3,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 151.15
+  },
+  {
+   "text": "MIDI CH",
+   "box": [
+    102.9,
+    148.7,
+    13.4,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 151.15
+  },
+  {
+   "text": "MIDI IN",
+   "box": [
+    134.5,
+    148.7,
+    12.6,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 151.15
+  },
+  {
+   "text": "COMMANDS",
+   "box": [
+    134.5,
+    151.85,
+    19.8,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 154.3
+  },
+  {
+   "text": "MIDI OUT",
+   "box": [
+    165.35,
+    148.7,
+    15.5,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 151.15
+  },
+  {
+   "text": "COMMANDS",
+   "box": [
+    165.35,
+    151.85,
+    19.5,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 154.3
+  },
+  {
+   "text": "MIDI",
+   "box": [
+    196.6,
+    148.7,
+    7.2,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 151.15
+  },
+  {
+   "text": "DATA DUMP",
+   "box": [
+    196.6,
+    151.85,
+    19.8,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 154.3
+  },
+  {
+   "text": "SYNC",
+   "box": [
+    229.3,
+    148.7,
+    9.1,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 151.15
+  },
+  {
+   "text": "ASSIGN",
+   "box": [
+    260.9,
+    148.7,
+    12.4,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 151.15
+  },
+  {
+   "text": "SAVE/",
+   "box": [
+    294.7,
+    148.7,
+    10.0,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 151.15
+  },
+  {
+   "text": "LOAD",
+   "box": [
+    294.7,
+    151.85,
+    9.3,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 154.3
+  },
+  {
+   "text": "B D 1",
+   "box": [
+    71.4,
+    198.95,
+    9.1,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 201.4,
+   "glyphs": "B D I"
+  },
+  {
+   "text": "S D 1",
+   "box": [
+    104.2,
+    198.95,
+    8.7,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 201.4,
+   "glyphs": "S D I"
+  },
+  {
+   "text": "TOM HI",
+   "box": [
+    134.5,
+    198.95,
+    12.0,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 201.4
+  },
+  {
+   "text": "TOM MID",
+   "box": [
+    165.35,
+    198.95,
+    15.0,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 201.4
+  },
+  {
+   "text": "TOM LO",
+   "box": [
+    196.6,
+    198.95,
+    13.1,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 201.4
+  },
+  {
+   "text": "HH CLOSE",
+   "box": [
+    227.0,
+    198.95,
+    17.7,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 201.4
+  },
+  {
+   "text": "RIDE 1",
+   "box": [
+    260.9,
+    198.95,
+    11.1,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 201.4,
+   "glyphs": "RIDE I"
+  },
+  {
+   "text": "CRASH 1",
+   "box": [
+    292.4,
+    198.95,
+    15.0,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 201.4,
+   "glyphs": "CRASH I"
+  },
+  {
+   "text": "B D 2",
+   "box": [
+    71.4,
+    206.0,
+    9.9,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 208.45
+  },
+  {
+   "text": "S D 2",
+   "box": [
+    104.2,
+    206.0,
+    9.5,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 208.45
+  },
+  {
+   "text": "COWBELL",
+   "box": [
+    134.5,
+    206.0,
+    17.0,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 208.45
+  },
+  {
+   "text": "CLAPS",
+   "box": [
+    165.35,
+    206.0,
+    11.5,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 208.45
+  },
+  {
+   "text": "SHAKER",
+   "box": [
+    196.6,
+    206.0,
+    13.8,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 208.45
+  },
+  {
+   "text": "HH OPEN",
+   "box": [
+    227.0,
+    206.0,
+    15.6,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 208.45
+  },
+  {
+   "text": "RIDE 2",
+   "box": [
+    260.9,
+    206.0,
+    11.9,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 208.45
+  },
+  {
+   "text": "CRASH 2",
+   "box": [
+    292.4,
+    206.0,
+    15.4,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 208.45
+  },
+  {
+   "text": "B D 3",
+   "box": [
+    71.4,
+    212.8,
+    9.8,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 215.25
+  },
+  {
+   "text": "S D 3",
+   "box": [
+    104.2,
+    212.8,
+    9.5,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 215.25
+  },
+  {
+   "text": "AGOGO",
+   "box": [
+    134.5,
+    212.8,
+    11.9,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 215.25
+  },
+  {
+   "text": "CONGA",
+   "box": [
+    165.35,
+    212.8,
+    11.8,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 215.25
+  },
+  {
+   "text": "TAMBOURINE",
+   "box": [
+    196.6,
+    212.8,
+    21.5,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 215.25
+  },
+  {
+   "text": "TIMBALE",
+   "box": [
+    227.0,
+    212.8,
+    15.5,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 215.25
+  },
+  {
+   "text": "CLAVES",
+   "box": [
+    260.9,
+    212.8,
+    13.5,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 215.25
+  },
+  {
+   "text": "CHINA",
+   "box": [
+    292.4,
+    212.8,
+    10.8,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 215.25
+  },
+  {
+   "text": "PLAY",
+   "box": [
+    326.0,
+    221.25,
+    8.9,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 223.7
+  },
+  {
+   "text": "BACK",
+   "box": [
+    326.0,
+    224.25,
+    9.5,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 226.7
+  },
+  {
+   "text": "REC.",
+   "box": [
+    326.0,
+    231.55,
+    7.2,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 234.0
+  },
+  {
+   "text": "SAVE/",
+   "box": [
+    326.0,
+    238.95,
+    10.0,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 241.4
+  },
+  {
+   "text": "LOAD",
+   "box": [
+    326.0,
+    241.95,
+    9.1,
+    2.45
+   ],
+   "cap": 2.45,
+   "align": "left",
+   "colour": "legend",
+   "group": "label",
+   "foot": 244.4
+  },
+  {
+   "text": "START",
+   "box": [
+    348.9,
+    249.25,
+    13.1,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "centre",
+   "colour": "legend",
+   "group": "section",
+   "foot": 252.1
+  },
+  {
+   "text": "STOP/",
+   "box": [
+    374.25,
+    249.25,
+    12.5,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "left",
+   "colour": "legend",
+   "group": "section",
+   "foot": 252.1
+  },
+  {
+   "text": "CONT. START",
+   "box": [
+    374.25,
+    252.65,
+    25.9,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "left",
+   "colour": "legend",
+   "group": "section",
+   "foot": 255.5
+  },
+  {
+   "text": "TEMPO",
+   "box": [
+    340.9,
+    186.45,
+    14.3,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "left",
+   "colour": "legend",
+   "group": "section",
+   "foot": 189.3
+  },
+  {
+   "text": "TIMING",
+   "box": [
+    365.0,
+    183.25,
+    14.0,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "left",
+   "colour": "legend",
+   "group": "section",
+   "foot": 186.1
+  },
+  {
+   "text": "ADJUST",
+   "box": [
+    365.0,
+    186.45,
+    15.4,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "left",
+   "colour": "legend",
+   "group": "section",
+   "foot": 189.3
+  },
+  {
+   "text": "TAP",
+   "box": [
+    391.4,
+    186.45,
+    7.8,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "centre",
+   "colour": "legend",
+   "group": "section",
+   "foot": 189.3
+  },
+  {
+   "text": "BACK/",
+   "box": [
+    365.0,
+    202.8,
+    12.6,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "left",
+   "colour": "legend",
+   "group": "section",
+   "foot": 205.65
+  },
+  {
+   "text": "FLAM",
+   "box": [
+    365.0,
+    206.05,
+    11.7,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "left",
+   "colour": "legend",
+   "group": "section",
+   "foot": 208.9
+  },
+  {
+   "text": "ENTER/",
+   "box": [
+    387.95,
+    202.8,
+    14.9,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "left",
+   "colour": "legend",
+   "group": "section",
+   "foot": 205.65
+  },
+  {
+   "text": "REPEAT",
+   "box": [
+    387.95,
+    206.05,
+    15.8,
+    2.85
+   ],
+   "cap": 2.85,
+   "align": "left",
+   "colour": "legend",
+   "group": "section",
+   "foot": 208.9
+  },
+  {
+   "text": "7",
+   "box": [
+    347.1,
+    114.8,
+    2.1,
+    2.3
+   ],
+   "cap": 2.3,
+   "align": "centre",
+   "colour": "legend",
+   "group": "digit",
+   "foot": 117.1
+  },
+  {
+   "text": "8",
+   "box": [
+    370.4,
+    114.8,
+    2.5,
+    2.3
+   ],
+   "cap": 2.3,
+   "align": "centre",
+   "colour": "legend",
+   "group": "digit",
+   "foot": 117.1
+  },
+  {
+   "text": "9",
+   "box": [
+    393.95,
+    114.8,
+    2.0,
+    2.3
+   ],
+   "cap": 2.3,
+   "align": "centre",
+   "colour": "legend",
+   "group": "digit",
+   "foot": 117.1
+  },
+  {
+   "text": "4",
+   "box": [
+    346.85,
+    131.7,
+    2.6,
+    2.3
+   ],
+   "cap": 2.3,
+   "align": "centre",
+   "colour": "legend",
+   "group": "digit",
+   "foot": 134.0
+  },
+  {
+   "text": "5",
+   "box": [
+    370.3,
+    131.7,
+    2.7,
+    2.3
+   ],
+   "cap": 2.3,
+   "align": "centre",
+   "colour": "legend",
+   "group": "digit",
+   "foot": 134.0
+  },
+  {
+   "text": "6",
+   "box": [
+    393.85,
+    131.7,
+    2.2,
+    2.3
+   ],
+   "cap": 2.3,
+   "align": "centre",
+   "colour": "legend",
+   "group": "digit",
+   "foot": 134.0
+  },
+  {
+   "text": "1",
+   "box": [
+    347.4,
+    148.5,
+    1.5,
+    2.3
+   ],
+   "cap": 2.3,
+   "align": "centre",
+   "colour": "legend",
+   "group": "digit",
+   "foot": 150.8
+  },
+  {
+   "text": "2",
+   "box": [
+    370.25,
+    148.5,
+    2.8,
+    2.3
+   ],
+   "cap": 2.3,
+   "align": "centre",
+   "colour": "legend",
+   "group": "digit",
+   "foot": 150.8
+  },
+  {
+   "text": "3",
+   "box": [
+    393.8,
+    148.5,
+    2.3,
+    2.3
+   ],
+   "cap": 2.3,
+   "align": "centre",
+   "colour": "legend",
+   "group": "digit",
+   "foot": 150.8
+  },
+  {
+   "text": "<",
+   "box": [
+    346.55,
+    165.2,
+    3.2,
+    2.3
+   ],
+   "cap": 2.3,
+   "align": "centre",
+   "colour": "legend",
+   "group": "digit",
+   "foot": 167.5
+  },
+  {
+   "text": "0",
+   "box": [
+    370.35,
+    165.2,
+    2.6,
+    2.3
+   ],
+   "cap": 2.3,
+   "align": "centre",
+   "colour": "legend",
+   "group": "digit",
+   "foot": 167.5
+  },
+  {
+   "text": ">",
+   "box": [
+    393.6,
+    165.2,
+    2.7,
+    2.3
+   ],
+   "cap": 2.3,
+   "align": "centre",
+   "colour": "legend",
+   "group": "digit",
+   "foot": 167.5
+  },
+  {
+   "text": "METRONOME",
+   "box": [
+    270.85,
+    81.55,
+    24.8,
+    2.75
+   ],
+   "cap": 2.75,
+   "align": "left",
+   "colour": "legend",
+   "group": "window",
+   "foot": 84.3
+  },
+  {
+   "text": "VOLUME",
+   "box": [
+    270.85,
+    85.35,
+    16.4,
+    2.75
+   ],
+   "cap": 2.75,
+   "align": "left",
+   "colour": "legend",
+   "group": "window",
+   "foot": 88.1
+  },
+  {
+   "text": "STEREO",
+   "box": [
+    343.75,
+    81.75,
+    15.6,
+    2.75
+   ],
+   "cap": 2.75,
+   "align": "left",
+   "colour": "legend",
+   "group": "window",
+   "foot": 84.5
+  },
+  {
+   "text": "VOLUME",
+   "box": [
+    343.75,
+    85.05,
+    16.7,
+    2.75
+   ],
+   "cap": 2.75,
+   "align": "left",
+   "colour": "legend",
+   "group": "window",
+   "foot": 87.8
+  },
+  {
+   "text": "1",
+   "box": [
+    76.1,
+    189.75,
+    1.0,
+    2.2
+   ],
+   "cap": 2.2,
+   "align": "centre",
+   "colour": "strip_ink",
+   "group": "strip",
+   "foot": 191.95
+  },
+  {
+   "text": "2",
+   "box": [
+    107.7,
+    189.75,
+    2.2,
+    2.2
+   ],
+   "cap": 2.2,
+   "align": "centre",
+   "colour": "strip_ink",
+   "group": "strip",
+   "foot": 191.95
+  },
+  {
+   "text": "3",
+   "box": [
+    140.05,
+    189.75,
+    2.1,
+    2.2
+   ],
+   "cap": 2.2,
+   "align": "centre",
+   "colour": "strip_ink",
+   "group": "strip",
+   "foot": 191.95
+  },
+  {
+   "text": "4",
+   "box": [
+    171.45,
+    189.75,
+    2.3,
+    2.2
+   ],
+   "cap": 2.2,
+   "align": "centre",
+   "colour": "strip_ink",
+   "group": "strip",
+   "foot": 191.95
+  },
+  {
+   "text": "5",
+   "box": [
+    203.15,
+    189.75,
+    2.1,
+    2.2
+   ],
+   "cap": 2.2,
+   "align": "centre",
+   "colour": "strip_ink",
+   "group": "strip",
+   "foot": 191.95
+  },
+  {
+   "text": "6",
+   "box": [
+    234.65,
+    189.75,
+    2.3,
+    2.2
+   ],
+   "cap": 2.2,
+   "align": "centre",
+   "colour": "strip_ink",
+   "group": "strip",
+   "foot": 191.95
+  },
+  {
+   "text": "7",
+   "box": [
+    266.35,
+    189.75,
+    1.9,
+    2.2
+   ],
+   "cap": 2.2,
+   "align": "centre",
+   "colour": "strip_ink",
+   "group": "strip",
+   "foot": 191.95
+  },
+  {
+   "text": "8",
+   "box": [
+    298.05,
+    189.75,
+    2.3,
+    2.2
+   ],
+   "cap": 2.2,
+   "align": "centre",
+   "colour": "strip_ink",
+   "group": "strip",
+   "foot": 191.95
+  }
+ ],
+ "note_symbols": [
+  {
+   "pad": 0,
+   "symbol": "quarter note",
+   "box": [
+    76.65,
+    247.3,
+    1.9,
+    3.3
+   ],
+   "colour": "print_orange"
+  },
+  {
+   "pad": 0,
+   "symbol": "triplet quarter note",
+   "box": [
+    75.7,
+    253.6,
+    3.8,
+    7.0
+   ],
+   "colour": "print_orange"
+  },
+  {
+   "pad": 1,
+   "symbol": "quarter rest",
+   "box": [
+    108.5,
+    247.3,
+    1.6,
+    3.3
+   ],
+   "colour": "print_orange"
+  },
+  {
+   "pad": 1,
+   "symbol": "triplet quarter rest",
+   "box": [
+    107.6,
+    253.6,
+    3.4,
+    7.0
+   ],
+   "colour": "print_orange"
+  },
+  {
+   "pad": 2,
+   "symbol": "eighth note",
+   "box": [
+    139.9,
+    247.3,
+    2.6,
+    3.3
+   ],
+   "colour": "print_orange"
+  },
+  {
+   "pad": 2,
+   "symbol": "triplet eighth note",
+   "box": [
+    139.55,
+    253.6,
+    3.3,
+    7.0
+   ],
+   "colour": "print_orange"
+  },
+  {
+   "pad": 3,
+   "symbol": "eighth rest",
+   "box": [
+    171.75,
+    247.3,
+    2.1,
+    3.3
+   ],
+   "colour": "print_orange"
+  },
+  {
+   "pad": 3,
+   "symbol": "triplet eighth rest",
+   "box": [
+    171.15,
+    253.6,
+    3.3,
+    7.0
+   ],
+   "colour": "print_orange"
+  },
+  {
+   "pad": 4,
+   "symbol": "sixteenth note",
+   "box": [
+    203.25,
+    247.3,
+    2.3,
+    3.3
+   ],
+   "colour": "print_orange"
+  },
+  {
+   "pad": 4,
+   "symbol": "triplet sixteenth note",
+   "box": [
+    202.75,
+    253.6,
+    3.3,
+    7.0
+   ],
+   "colour": "print_orange"
+  },
+  {
+   "pad": 5,
+   "symbol": "sixteenth rest",
+   "box": [
+    234.7,
+    247.3,
+    2.4,
+    3.3
+   ],
+   "colour": "print_orange"
+  },
+  {
+   "pad": 5,
+   "symbol": "triplet sixteenth rest",
+   "box": [
+    234.2,
+    253.6,
+    3.4,
+    7.0
+   ],
+   "colour": "print_orange"
+  },
+  {
+   "pad": 6,
+   "symbol": "thirty-second note",
+   "box": [
+    266.3,
+    247.3,
+    2.4,
+    3.3
+   ],
+   "colour": "print_orange"
+  },
+  {
+   "pad": 6,
+   "symbol": "triplet thirty-second note",
+   "box": [
+    265.75,
+    253.6,
+    3.5,
+    7.0
+   ],
+   "colour": "print_orange"
+  },
+  {
+   "pad": 7,
+   "symbol": "thirty-second rest",
+   "box": [
+    297.8,
+    247.3,
+    2.8,
+    3.3
+   ],
+   "colour": "print_orange"
+  },
+  {
+   "pad": 7,
+   "symbol": "triplet thirty-second rest",
+   "box": [
+    297.45,
+    253.6,
+    3.5,
+    7.0
+   ],
+   "colour": "print_orange"
+  }
+ ],
+ "lines": [
+  [
+   41.2,
+   119.7,
+   62.9,
+   119.7,
+   0.25,
+   "legend"
+  ],
+  [
+   64.8,
+   119.7,
+   310.4,
+   119.7,
+   0.25,
+   "legend"
+  ],
+  [
+   41.2,
+   128.6,
+   62.9,
+   128.6,
+   0.25,
+   "legend"
+  ],
+  [
+   64.8,
+   128.6,
+   310.4,
+   128.6,
+   0.25,
+   "legend"
+  ],
+  [
+   41.2,
+   137.4,
+   62.9,
+   137.4,
+   0.25,
+   "legend"
+  ],
+  [
+   64.8,
+   137.4,
+   310.4,
+   137.4,
+   0.25,
+   "legend"
+  ],
+  [
+   41.2,
+   146.25,
+   62.9,
+   146.25,
+   0.25,
+   "legend"
+  ],
+  [
+   64.8,
+   146.25,
+   310.4,
+   146.25,
+   0.25,
+   "legend"
+  ],
+  [
+   41.2,
+   155.1,
+   62.9,
+   155.1,
+   0.25,
+   "legend"
+  ],
+  [
+   64.8,
+   155.1,
+   310.4,
+   155.1,
+   0.25,
+   "legend"
+  ],
+  [
+   41.2,
+   159.15,
+   62.9,
+   159.15,
+   0.25,
+   "legend"
+  ],
+  [
+   41.2,
+   165.8,
+   62.9,
+   165.8,
+   0.25,
+   "legend"
+  ],
+  [
+   41.2,
+   172.75,
+   62.9,
+   172.75,
+   0.25,
+   "legend"
+  ],
+  [
+   41.2,
+   179.75,
+   62.9,
+   179.75,
+   0.25,
+   "legend"
+  ],
+  [
+   41.2,
+   186.65,
+   62.9,
+   186.65,
+   0.25,
+   "legend"
+  ],
+  [
+   64.8,
+   196.25,
+   310.4,
+   196.25,
+   0.25,
+   "legend"
+  ],
+  [
+   64.8,
+   202.9,
+   310.4,
+   202.9,
+   0.25,
+   "legend"
+  ],
+  [
+   64.8,
+   209.85,
+   310.4,
+   209.85,
+   0.25,
+   "legend"
+  ],
+  [
+   64.8,
+   216.55,
+   310.4,
+   216.55,
+   0.25,
+   "legend"
+  ],
+  [
+   338.8,
+   181.35,
+   403.6,
+   181.35,
+   0.25,
+   "legend"
+  ],
+  [
+   338.8,
+   210.55,
+   403.6,
+   210.55,
+   0.25,
+   "legend"
+  ],
+  [
+   64.8,
+   251.95,
+   310.4,
+   251.95,
+   0.4,
+   "print_orange"
+  ]
+ ],
+ "strip": [
+  64.8,
+  188.9,
+  245.7,
+  3.8
+ ],
+ "knobs": [
+  {
+   "id": "metronome",
+   "name": "METRONOME VOLUME",
+   "c": [
+    306.8,
+    84.8
+   ],
+   "ring_d": 20.5,
+   "scale": [
+    {
+     "angle": -149.5,
+     "r": [
+      9.0,
+      12.9
+     ]
+    },
+    {
+     "angle": 0.8,
+     "r": [
+      11.2,
+      12.8
+     ]
+    },
+    {
+     "angle": 150.1,
+     "r": [
+      9.4,
+      12.8
+     ]
+    }
+   ],
+   "pointer": {
+    "from": 0.0,
+    "to": 1.0,
+    "width": 0.56
+   },
+   "label": [
+    270.8,
+    81.4,
+    24.9,
+    6.7
+   ],
+   "d": 14.6
+  },
+  {
+   "id": "volume",
+   "name": "STEREO VOLUME",
+   "c": [
+    371.7,
+    84.7
+   ],
+   "ring_d": 20.8,
+   "scale": [
+    {
+     "angle": -148.5,
+     "r": [
+      9.7,
+      12.8
+     ]
+    },
+    {
+     "angle": -0.5,
+     "r": [
+      10.6,
+      12.8
+     ]
+    },
+    {
+     "angle": 150.5,
+     "r": [
+      9.9,
+      12.7
+     ]
+    }
+   ],
+   "pointer": {
+    "from": 0.0,
+    "to": 1.0,
+    "width": 0.54
+   },
+   "label": [
+    343.7,
+    81.8,
+    16.7,
+    6.0
+   ],
+   "d": 14.6
+  }
+ ],
+ "logos": [
+  {
+   "place": "maker",
+   "box": [
+    23.4,
+    33.3,
+    42.4,
+    13.5
+   ],
+   "photo_box": [
+    21.3,
+    32.2,
+    45.3,
+    15.6
+   ],
+   "parts": {
+    "KAWAI": [
+     23.5,
+     33.3,
+     42.2,
+     10.1
+    ],
+    "DIGITAL DRUM MACHINE": [
+     23.4,
+     43.6,
+     42.4,
+     3.2
+    ]
+   }
+  },
+  {
+   "place": "name",
+   "box": [
+    71.8,
+    33.3,
+    76.4,
+    13.2
+   ],
+   "photo_box": [
+    70.0,
+    31.4,
+    79.0,
+    17.1
+   ]
+  }
+ ],
+ "faces": [
+  {
+   "face": "rear face (leans back, seen from above)",
+   "y": [
+    0.0,
+    5.8
+   ],
+   "colour": "#434449"
+  },
+  {
+   "face": "rear section (level)",
+   "y": [
+    5.8,
+    53.1
+   ],
+   "colour": "#434449"
+  },
+  {
+   "face": "slope (the panel, 8.0 deg)",
+   "y": [
+    53.1,
+    278.8
+   ],
+   "colour": "#434449"
+  },
+  {
+   "face": "front bevel and lip (black)",
+   "y": [
+    278.8,
+    288.8
+   ],
+   "colour": "#050504"
+  }
+ ],
+ "fonts": {
+  "legend": "Helvetica Bold caps (upright), white",
+  "cap": 2.9,
+  "cap_range": [
+   2.61,
+   3.1
+  ],
+  "squeeze": 0.9,
+  "squeeze_spread": [
+   0.82,
+   1.0
+  ],
+  "about": "cap = the box height of each line (no descenders in the panel's print); squeeze = printed width over Helvetica Bold's at that cap height, median of 99 lines. The pad legends' digits are a flagged 1 and letter-spaced (B D 1, S D 2: printed so). Window print (METRONOME VOLUME, STEREO VOLUME) the same face."
+ },
+ "rear": {
+  "about": "Seen from behind, straight on, drawn flat; origin the shell's foot (POWER end) and its top edge. tools/panel/rear.py; docs/panel.md, \"The rear\". A label's w is its printed width.",
+  "size": [
+   434.5,
+   53.6
+  ],
+  "shell": {
+   "top_inset": 2.2,
+   "r": 8.5
+  },
+  "face": {
+   "top": 3.4,
+   "bottom": 51.4,
+   "inset": [
+    5.5,
+    2.8
+   ],
+   "r": 4.5
+  },
+  "tray": {
+   "inset": [
+    9.0,
+    17.0
+   ],
+   "bottom": 68.0
+  },
+  "cord": {
+   "c": [
+    45.1,
+    61.4
+   ],
+   "d": 11.0,
+   "cable": 4.8,
+   "screw": [
+    35.5,
+    60.2,
+    4.6
+   ]
+  },
+  "jacks": [
+   {
+    "name": "TAPE/CLK IN",
+    "kind": "jack6.3",
+    "c": [
+     277.6,
+     18.24
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "TAPE OUT",
+    "kind": "jack6.3",
+    "c": [
+     295.6,
+     18.24
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "CLK OUT",
+    "kind": "jack6.3",
+    "c": [
+     313.6,
+     18.24
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "HH",
+    "kind": "jack6.3",
+    "c": [
+     331.6,
+     18.24
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "START/STOP",
+    "kind": "jack6.3",
+    "c": [
+     349.6,
+     18.24
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "TRIG.OUT",
+    "kind": "jack6.3",
+    "c": [
+     367.6,
+     18.24
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "METRO.",
+    "kind": "jack6.3",
+    "c": [
+     385.6,
+     18.24
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "PHONES",
+    "kind": "jack6.3",
+    "c": [
+     174.8,
+     37.3
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "R",
+    "kind": "jack6.3",
+    "c": [
+     196.7,
+     37.3
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "L(MONO)",
+    "kind": "jack6.3",
+    "c": [
+     214.4,
+     37.3
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "8",
+    "kind": "jack6.3",
+    "c": [
+     259.6,
+     37.3
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "7",
+    "kind": "jack6.3",
+    "c": [
+     277.6,
+     37.3
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "6",
+    "kind": "jack6.3",
+    "c": [
+     295.6,
+     37.3
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "5",
+    "kind": "jack6.3",
+    "c": [
+     313.6,
+     37.3
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "4",
+    "kind": "jack6.3",
+    "c": [
+     331.6,
+     37.3
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "3",
+    "kind": "jack6.3",
+    "c": [
+     349.6,
+     37.3
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "2",
+    "kind": "jack6.3",
+    "c": [
+     367.6,
+     37.3
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "1",
+    "kind": "jack6.3",
+    "c": [
+     385.6,
+     37.3
+    ],
+    "d": 11.6
+   },
+   {
+    "name": "THRU",
+    "kind": "din5",
+    "c": [
+     152.7,
+     14.3
+    ],
+    "d": 16.2
+   },
+   {
+    "name": "OUT",
+    "kind": "din5",
+    "c": [
+     174.7,
+     14.3
+    ],
+    "d": 16.2
+   },
+   {
+    "name": "IN",
+    "kind": "din5",
+    "c": [
+     196.6,
+     14.3
+    ],
+    "d": 16.2
+   },
+   {
+    "name": "SYNC IN/OUT",
+    "kind": "din5",
+    "c": [
+     226.3,
+     14.3
+    ],
+    "d": 16.2
+   },
+   {
+    "name": "POWER",
+    "kind": "power",
+    "box": [
+     29.3,
+     7.2,
+     21.6,
+     15.4
+    ],
+    "opening": [
+     32.7,
+     10.2,
+     14.1,
+     10.1
+    ]
+   }
+  ],
+  "screws": [
+   {
+    "c": [
+     138.7,
+     14.9
+    ],
+    "d": 6.2
+   },
+   {
+    "c": [
+     210.6,
+     14.9
+    ],
+    "d": 6.2
+   }
+  ],
+  "labels": [
+   {
+    "text": "ON",
+    "c": [
+     24.6,
+     15.6
+    ],
+    "w": 4.2,
+    "cap": 2.2
+   },
+   {
+    "text": "OFF",
+    "c": [
+     57.4,
+     15.6
+    ],
+    "w": 6.3,
+    "cap": 2.2
+   },
+   {
+    "text": "POWER",
+    "c": [
+     40.3,
+     27.0
+    ],
+    "w": 11.9,
+    "cap": 2.4
+   },
+   {
+    "text": "MIDI",
+    "c": [
+     133.5,
+     27.1
+    ],
+    "w": 7.2,
+    "cap": 2.35
+   },
+   {
+    "text": "THRU",
+    "c": [
+     153.2,
+     27.1
+    ],
+    "w": 9.25,
+    "cap": 2.35
+   },
+   {
+    "text": "OUT",
+    "c": [
+     175.0,
+     27.1
+    ],
+    "w": 6.8,
+    "cap": 2.35
+   },
+   {
+    "text": "IN",
+    "c": [
+     197.1,
+     27.1
+    ],
+    "w": 3.1,
+    "cap": 2.35
+   },
+   {
+    "text": "SYNC IN/OUT",
+    "c": [
+     226.6,
+     27.1
+    ],
+    "w": 22.0,
+    "cap": 2.35
+   },
+   {
+    "text": "TAPE/CLK IN",
+    "c": [
+     274.2,
+     28.0
+    ],
+    "w": 21.3,
+    "cap": 2.35
+   },
+   {
+    "text": "TAPE OUT",
+    "c": [
+     295.8,
+     28.0
+    ],
+    "w": 16.7,
+    "cap": 2.35
+   },
+   {
+    "text": "CLK OUT",
+    "c": [
+     314.5,
+     28.0
+    ],
+    "w": 14.8,
+    "cap": 2.35
+   },
+   {
+    "text": "HH",
+    "c": [
+     331.7,
+     28.0
+    ],
+    "w": 4.5,
+    "cap": 2.35
+   },
+   {
+    "text": "START/STOP",
+    "c": [
+     348.8,
+     28.0
+    ],
+    "w": 21.3,
+    "cap": 2.35
+   },
+   {
+    "text": "TRIG.OUT",
+    "c": [
+     369.8,
+     28.0
+    ],
+    "w": 15.5,
+    "cap": 2.35
+   },
+   {
+    "text": "METRO.",
+    "c": [
+     386.6,
+     28.0
+    ],
+    "w": 12.0,
+    "cap": 2.35
+   },
+   {
+    "text": "PHONES",
+    "c": [
+     175.0,
+     47.2
+    ],
+    "w": 14.0,
+    "cap": 2.35
+   },
+   {
+    "text": "R",
+    "c": [
+     196.9,
+     47.2
+    ],
+    "w": 2.0,
+    "cap": 2.35
+   },
+   {
+    "text": "L(MONO)",
+    "c": [
+     214.4,
+     47.2
+    ],
+    "w": 13.2,
+    "cap": 2.35
+   },
+   {
+    "text": "OUTPUTS",
+    "c": [
+     239.2,
+     47.2
+    ],
+    "w": 16.1,
+    "cap": 2.35
+   },
+   {
+    "text": "8",
+    "c": [
+     259.6,
+     47.2
+    ],
+    "w": 2.1,
+    "cap": 2.35
+   },
+   {
+    "text": "7",
+    "c": [
+     277.5,
+     47.2
+    ],
+    "w": 2.0,
+    "cap": 2.35
+   },
+   {
+    "text": "6",
+    "c": [
+     295.6,
+     47.2
+    ],
+    "w": 2.1,
+    "cap": 2.35
+   },
+   {
+    "text": "5",
+    "c": [
+     313.8,
+     47.2
+    ],
+    "w": 2.0,
+    "cap": 2.35
+   },
+   {
+    "text": "4",
+    "c": [
+     331.7,
+     47.2
+    ],
+    "w": 2.1,
+    "cap": 2.35
+   },
+   {
+    "text": "3",
+    "c": [
+     349.9,
+     47.2
+    ],
+    "w": 2.1,
+    "cap": 2.35
+   },
+   {
+    "text": "2",
+    "c": [
+     367.8,
+     47.2
+    ],
+    "w": 2.1,
+    "cap": 2.35
+   },
+   {
+    "text": "1",
+    "c": [
+     385.6,
+     47.2
+    ],
+    "w": 0.5,
+    "cap": 2.35
+   }
+  ],
+  "dash_w": 0.36,
+  "lines": [
+   [
+    138.3,
+    27.1,
+    147.4,
+    27.1
+   ],
+   [
+    158.9,
+    27.1,
+    170.4,
+    27.1
+   ],
+   [
+    179.6,
+    27.1,
+    194.4,
+    27.1
+   ],
+   [
+    163.2,
+    47.2,
+    166.4,
+    47.2
+   ],
+   [
+    223.2,
+    47.2,
+    229.8,
+    47.2
+   ],
+   [
+    248.5,
+    47.2,
+    256.0,
+    47.2
+   ],
+   [
+    388.7,
+    47.2,
+    391.9,
+    47.2
+   ]
+  ],
+  "notice": {
+   "box": [
+    10.7,
+    32.6,
+    142.8,
+    16.1
+   ],
+   "r": 1.6,
+   "w": 0.45,
+   "lines": [
+    {
+     "text": "CAUTION:",
+     "x": 13.4,
+     "w": 15.8,
+     "foot": 37.35,
+     "cap": 2.9
+    },
+    {
+     "text": "TO REDUCE THE RISK OF",
+     "x": 30.2,
+     "w": 27.6,
+     "foot": 37.35,
+     "cap": 1.85
+    },
+    {
+     "text": "ELECTRIC SHOCK, DO NOT REMOVE COVER.",
+     "x": 13.3,
+     "w": 47.3,
+     "foot": 40.75,
+     "cap": 1.95
+    },
+    {
+     "text": "NO USER-SERVICEABLE PARTS INSIDE. REFER",
+     "x": 13.3,
+     "w": 50.0,
+     "foot": 43.85,
+     "cap": 1.95
+    },
+    {
+     "text": "SERVICING TO QUALIFIED SERVICE PERSONNEL.",
+     "x": 13.3,
+     "w": 52.1,
+     "foot": 46.9,
+     "cap": 1.95
+    },
+    {
+     "text": "AVIS: RISQUE DE CHOC ELECTRIQUE-",
+     "x": 67.7,
+     "w": 65.5,
+     "foot": 37.6,
+     "cap": 2.9
+    },
+    {
+     "text": "NE PAS OUVRIR.",
+     "x": 133.4,
+     "w": 17.5,
+     "foot": 37.6,
+     "cap": 1.85
+    },
+    {
+     "text": "WARNING:",
+     "x": 67.8,
+     "w": 16.4,
+     "foot": 43.8,
+     "cap": 2.9
+    },
+    {
+     "text": "TO REDUCE THE RISK OF FIRE OR ELECTRIC SHOCK",
+     "x": 85.2,
+     "w": 58.2,
+     "foot": 43.8,
+     "cap": 1.85
+    },
+    {
+     "text": "DO NOT EXPOSE THIS PRODUCT TO RAIN OR EXTREME MOISTURE.",
+     "x": 67.7,
+     "w": 72.3,
+     "foot": 46.9,
+     "cap": 1.95
+    }
+   ]
+  }
+ }
+}

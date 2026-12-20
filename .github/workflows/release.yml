@@ -68,6 +68,7 @@ jobs:
             {"plugin": "ro-drums-606", "machine": "tr606", "toolset": "ClangCL", "targets": "plugin_tr606_VST3 plugin_tr606_Standalone lemustest_tr606", "tests": "lemustest_tr606", "package": "windows"},
             {"plugin": "ro-drums-707", "machine": "tr707", "toolset": "ClangCL", "targets": "plugin_tr707_VST3 plugin_tr707_Standalone lemustest_tr707", "tests": "lemustest_tr707", "package": "windows"},
             {"plugin": "ya-drums-30", "machine": "ry30", "toolset": "ClangCL", "targets": "plugin_ry30_VST3 plugin_ry30_Standalone lemustest_ry30", "tests": "lemustest_ry30", "package": "windows"},
+            {"plugin": "ka-drums-100", "machine": "r100", "toolset": "ClangCL", "targets": "plugin_r100_VST3 plugin_r100_Standalone lemustest_r100", "tests": "lemustest_r100", "package": "windows"},
             {"plugin": "pr-dist-r", "machine": "rat", "toolset": "ClangCL", "targets": "plugin_rat_VST3 lemustest_rat lemustest_fx ratplugintest", "tests": "lemustest_rat lemustest_fx ratplugintest", "package": "windows"},
             {"plugin": "lemus-plugin-manager", "machine": "tb303", "toolset": "", "configure": "-DLEMUS_TOOLS=OFF", "targets": "lemus_manager lemustest_manager", "tests": "lemustest_manager", "package": "manager-windows"}
           ]'

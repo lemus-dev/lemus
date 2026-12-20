@@ -1,0 +1,13 @@
+{
+  "r100.lemus": {
+    "label": "ka-drums-100",
+    "plugin": "ka-drums-100",
+    "channel": 10,
+    "names": {
+      "volume": "Stereo Volume",
+      "metronome": "Metronome Volume",
+      "sync": "Sync",
+      "kit": "Kit"
+    }
+  }
+}

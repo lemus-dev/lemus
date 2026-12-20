@@ -138,6 +138,16 @@ Copyright (c) m1macrophage (hd61602)
 Copyright (c) AJR, m1macrophage (roland_tr707)
 
 
+The Kawai R-100's M50734 is a port of MAME's M740 core (src/devices/cpu/m6502:
+m6502, m740) and its M50734 peripherals (m50734), and its LCD controller a port
+of MAME's HD44780 (src/devices/video/hd44780), all licensed under the BSD
+3-Clause licence (its text is above):
+
+Copyright (c) Olivier Galibert (m6502, m740)
+Copyright (c) AJR (m50734)
+Copyright (c) Sandro Ronco (hd44780)
+
+
 The Korg M1's V50 is a port of MAME's NEC V20/V30 core (src/devices/cpu/nec),
 and its interrupt controller, timer and serial unit follow MAME's V50
 (src/devices/cpu/nec/v5x), 8259 (src/devices/machine/pic8259), 8253
