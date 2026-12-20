@@ -15,13 +15,12 @@ const m = bySlug('lx-fx-v');
 const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
 
 const clips = [
-  { file: 'p01', title: 'Reflexion A', detail: 'preset 1' },
-  { file: 'p04', title: 'Centrifuge A', detail: 'preset 4' },
-  { file: 'p05', title: 'Aerosol A', detail: 'preset 5' },
-  { file: 'p09', title: 'Deja Vu A', detail: 'preset 9' },
-  { file: 'p11', title: 'Shimmer A', detail: 'preset 11' },
-  { file: 'p16', title: 'Fractal A', detail: 'preset 16' },
-  { file: 'dry', title: 'The line, dry', detail: 'plucks on ko-mono-20, what goes in' },
+  { file: 'p01', title: 'Reflexion A', detail: 'preset 1', dry: 'dry', dryDetail: 'Dry: plucks on ko-mono-20, what goes in' },
+  { file: 'p04', title: 'Centrifuge A', detail: 'preset 4', dry: 'dry', dryDetail: 'Dry: plucks on ko-mono-20, what goes in' },
+  { file: 'p05', title: 'Aerosol A', detail: 'preset 5', dry: 'dry', dryDetail: 'Dry: plucks on ko-mono-20, what goes in' },
+  { file: 'p09', title: 'Deja Vu A', detail: 'preset 9', dry: 'dry', dryDetail: 'Dry: plucks on ko-mono-20, what goes in' },
+  { file: 'p11', title: 'Shimmer A', detail: 'preset 11', dry: 'dry', dryDetail: 'Dry: plucks on ko-mono-20, what goes in' },
+  { file: 'p16', title: 'Fractal A', detail: 'preset 16', dry: 'dry', dryDetail: 'Dry: plucks on ko-mono-20, what goes in' },
 ];
 import rearShot from '../assets/lx-fx-v/rear.webp';
 const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
@@ -46,8 +45,8 @@ const thumb = {panelShot: await small(panelShot), rearShot: await small(rearShot
 <section id="hear" class="sheet">
 <div class="col sec">
 <h2 class="h2 tap">Hear it</h2>
-<Player plugin="lx-fx-v" tracks={clips.map((c) => ({ src: `/media/lx-fx-v/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
-<p class="note">These are our own line of plucks on ko-mono-20 through firmware 1.1's presets on bank A at the default INPUT of 3, each with its volume set to peak at −1 dBFS.</p>
+<Player plugin="lx-fx-v" tracks={clips.map((c) => ({ src: `/media/lx-fx-v/${c.file}.m4a`, title: c.title, detail: c.detail, dry: `/media/lx-fx-v/${c.dry}.m4a`, dryDetail: c.dryDetail }))} />
+<p class="note">These are our own line of plucks on ko-mono-20 through firmware 1.1's presets on bank A at the default INPUT of 3, each with its volume set to peak at −1 dBFS. Dry plays what went in, from the same point.</p>
 </div>
 </section>
 

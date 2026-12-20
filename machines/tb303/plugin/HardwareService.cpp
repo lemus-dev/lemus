@@ -2059,7 +2059,10 @@ void HardwareView::drawUnitMenu(juce::Graphics &g)
 		g.setColour(on ? kOrange.brighter(0.3f) : hot ? juce::Colour(0xffeef1f5) : juce::Colour(0xffc2c8d1));
 		g.drawText(tb303::unitDef(u).name, r.withTrimmedLeft(24).withTrimmedRight(8), juce::Justification::centredLeft, true);
 		// Factory's older rows: the versions that had them
-		const char *had = u == tb303::Unit::FactoryV2 ? "0.3.0, 0.3.1" : u == tb303::Unit::FactoryV1 ? "0.2.8 and earlier" : "";
+		const char *had = u == tb303::Unit::FactoryV3   ? "0.4.0, 0.4.1"
+		                  : u == tb303::Unit::FactoryV2 ? "0.3.0, 0.3.1"
+		                  : u == tb303::Unit::FactoryV1 ? "0.2.8 and earlier"
+		                                                : "";
 		g.setFont(fonts::mono(9.5f));
 		g.setColour(juce::Colour(0xff6f7884));
 		g.drawText(had, r.withTrimmedRight(10), juce::Justification::centredRight);
@@ -2096,12 +2099,32 @@ std::vector<HardwareView::UnitPart> HardwareView::unitParts(tb303::Unit u)
 	const juce::String minus = juce::String::fromUTF8("\xe2\x88\x92"), uF = juce::String::fromUTF8(" \xc2\xb5" "F");
 	auto mv = [&](double v) { const int m = juce::roundToInt(1e3 * v); return (m < 0 ? minus : juce::String()) + juce::String(std::abs(m)) + " mV"; };
 	track("CUT OFF", c.cutoffDialLow, c.cutoffDialHigh, f.cutoffDialLow, f.cutoffDialHigh);
+	// CUT OFF's pot: the part of its turn that does nothing (models 2 and 3: up to its track, with no first
+	// segment), how far up its track it sits at the stop (as RESONANCE's stop), where its two segments meet ("curved": bent towards the A law's curve; the A law alone has no
+	// knee), and R47 under it.
+	auto dead = [&](const tb303::Calibration &k) {
+		return k.cutoffDialLow > 0 && k.cutoffDialStart <= k.cutoffDialLow ? "0-" + pct(k.cutoffDialLow) + " %" : juce::String("none");
+	};
+	add("CUT OFF dead", dead(c), dead(f));
+	add("CUT OFF stop", sig(100 * c.cutoffStopTrack) + " %", sig(100 * f.cutoffStopTrack) + " %");
+	auto knee = [&](const tb303::Calibration &k) {
+		const double s = k.cutoffTaperShape >= 0 ? k.cutoffTaperShape : k.taperAShape;
+		return s <= 0 ? juce::String("A law") : pct(k.cutoffKnee) + " %" + (s < 1 ? " curved" : "");
+	};
+	add("CUT OFF knee", knee(c), knee(f));
+	add("R47", sig(c.r47Ohms / 1e3) + "k", sig(f.r47Ohms / 1e3) + "k");
 	track("RESONANCE", c.resDialLow, c.resDialHigh, f.resDialLow, f.resDialHigh);
 	add("RESONANCE stop", sig(100 * c.resTrackMax) + " %", sig(100 * f.resTrackMax) + " %");
 	track("ENV MOD", c.envModDialLow, c.envModDialHigh, f.envModDialLow, f.envModDialHigh);
 	// ENV MOD's law: its share of the track at mid rotation (its own, else CUT OFF's A law's)
 	auto envMid = [](const tb303::Calibration &k) { return k.envModTaperMid > 0 ? k.envModTaperMid : k.taperAMid; };
 	add("ENV MOD law", pct(envMid(c)) + " %", pct(envMid(f)) + " %");
+	// where ENV MOD's two segments meet (as CUT OFF's knee; the A law alone has none)
+	auto envKnee = [&](const tb303::Calibration &k) {
+		const double s = k.envModTaperShape >= 0 ? k.envModTaperShape : k.taperAShape;
+		return s <= 0 ? juce::String("A law") : pct(k.envModKnee) + " %" + (s < 1 ? " curved" : "");
+	};
+	add("ENV MOD knee", envKnee(c), envKnee(f));
 	track("DECAY", c.decayDialLow, c.decayDialHigh, f.decayDialLow, f.decayDialHigh);
 	add("DECAY law", pct(c.decayTaperMid) + " %", pct(f.decayTaperMid) + " %");
 	track("ACCENT", c.accentDialLow, c.accentDialHigh, f.accentDialLow, f.accentDialHigh);
@@ -2110,9 +2133,9 @@ std::vector<HardwareView::UnitPart> HardwareView::unitParts(tb303::Unit u)
 	add("MEG peak", sig(c.megPeakV) + " V", sig(f.megPeakV) + " V");
 	add("C13", sig(c.c13UF) + uF, sig(f.c13UF) + uF);
 	add("VR4-B", sig(c.vr4bOhms / 1e3) + "k", sig(f.vr4bOhms / 1e3) + "k");
+	add("R63", sig(c.r63Ohms / 1e3) + "k", sig(f.r63Ohms / 1e3) + "k");
 	add("R72", sig(c.r72Ohms / 1e3) + "k", sig(f.r72Ohms / 1e3) + "k");
-	add("R119", sig(c.r119Ohms / 1e3) + "k", sig(f.r119Ohms / 1e3) + "k");
-	add("R120", sig(c.r120Ohms / 1e3) + "k", sig(f.r120Ohms / 1e3) + "k");
+	add("R119/120", sig(c.r119Ohms / 1e3) + "k/" + sig(c.r120Ohms / 1e3) + "k", sig(f.r119Ohms / 1e3) + "k/" + sig(f.r120Ohms / 1e3) + "k");
 	// Where the BA662's output flattens the loud accents: models 1 and 2 had it follow VOLUME's load
 	// (vcaSwing of 5.4 V up to VOLUME 7, of 4.7 V at 10).
 	auto limit = [&](const tb303::Calibration &k) {
@@ -2134,28 +2157,30 @@ void HardwareView::drawUnitParts(juce::Graphics &g, juce::Rectangle<float> sc, c
 	g.setColour(juce::Colour(0xff2a2f37));
 	g.drawRoundedRectangle(sc, 4, 1);
 	// Three columns of five, top to bottom: each part's name, then the unit's value at the left and
-	// Factory's at the right, so Factory's line up down the column.
-	constexpr int kRows = 5;
-	const int cols = juce::jmin(3, int(parts.size() + kRows - 1) / kRows);
+	// Factory's at the right, so Factory's line up down the column. A longer list takes six a column,
+	// the value's line tucked closer under the name's.
+	const int kRows = parts.size() > 15 ? 6 : 5;
+	const float valueY = kRows > 5 ? 7.5f : 9.0f;
+	const int cols = juce::jmin(3, (int(parts.size()) + kRows - 1) / kRows);
 	const float cw = (sc.getWidth() - 12) / 3, rh = (sc.getHeight() - 8) / kRows;
 	const auto mono = fonts::mono(10.0f, fonts::Weight::Medium), small = fonts::mono(9.0f);
 	g.setColour(juce::Colour(0xff22272e));
 	for (int c = 1; c < cols; ++c)
 		g.fillRect(juce::Rectangle<float>(sc.getX() + 6 + float(c) * cw - 4, sc.getY() + 7, 1, sc.getHeight() - 14));
-	for (size_t i = 0; i < parts.size() && i < 3 * kRows; ++i) {
-		const float x = sc.getX() + 8 + float(i / kRows) * cw, y = sc.getY() + 4 + float(i % kRows) * rh, w = cw - 12;
+	for (size_t i = 0; i < parts.size() && i < size_t(3 * kRows); ++i) {
+		const float x = sc.getX() + 8 + float(i / size_t(kRows)) * cw, y = sc.getY() + 4 + float(i % size_t(kRows)) * rh, w = cw - 12;
 		g.setFont(sans(9.5f));
 		g.setColour(juce::Colour(0xff8f98a5));
 		g.drawText(parts[i].name, juce::Rectangle<float>(x, y, w, 9.5f), juce::Justification::centredLeft);
 		g.setFont(mono);
 		g.setColour(kOrange);
-		g.drawText(parts[i].value, juce::Rectangle<float>(x, y + 9, w, 10), juce::Justification::centredLeft);
+		g.drawText(parts[i].value, juce::Rectangle<float>(x, y + valueY, w, 10), juce::Justification::centredLeft);
 		const float vw = juce::GlyphArrangement::getStringWidth(mono, parts[i].value);
 		g.setFont(small);
 		g.setColour(juce::Colour(0xff6f7884));
 		// Where both don't fit on the value's line, Factory's goes at the end of the name's
 		const bool fits = vw + 6 + juce::GlyphArrangement::getStringWidth(small, parts[i].factory) <= w;
-		g.drawText(parts[i].factory, juce::Rectangle<float>(x, fits ? y + 9 : y, w, fits ? 10.0f : 9.5f), juce::Justification::centredRight);
+		g.drawText(parts[i].factory, juce::Rectangle<float>(x, fits ? y + valueY : y, w, fits ? 10.0f : 9.5f), juce::Justification::centredRight);
 	}
 }
 
@@ -2363,13 +2388,16 @@ juce::StringArray HardwareView::serviceSelfTest()
 		keyPressed(juce::KeyPress(juce::KeyPress::leftKey));
 		const bool back = m_proc.unit() == tb303::Unit::Factory && approx(value("tm3"), def("tm3")) && approx(value("fullcutoff"), def("fullcutoff")) && !offFactory();
 		const bool none = unitParts(m_proc.unit()).empty();
-		check(clean && byKey && next && back && listed > 0 && listed <= 15 && none,
+		check(clean && byKey && next && back && listed > 0 && listed <= 18 && none,
 		      juce::String("UNIT: up from TM1 picks it, its right arrow puts ") + tb303::unitDef(tb303::kUnitOrder[1]).name + " on the bench with its trims (" +
 		          juce::String(int(listed)) + (listed == 1 ? " part" : " parts") + " that differ listed on the scope's screen), left brings Factory back (none listed; the dot on SERVICE with them)");
-		bool fits = true; // every unit's list fits the screen's three columns of five
+		size_t most = 0; // every unit's list fits the screen's three columns (of five, or six when longer)
+		tb303::Unit longest = tb303::Unit::Factory;
 		for (int u = 0; u < tb303::kUnitCount; ++u)
-			fits = fits && unitParts(tb303::Unit(u)).size() <= 15;
-		check(fits, "UNIT: every unit's parts that differ fit the scope's screen");
+			if (const auto n = unitParts(tb303::Unit(u)).size(); n > most)
+				most = n, longest = tb303::Unit(u);
+		check(most <= 18, juce::String("UNIT: every unit's parts that differ fit the scope's screen (the most: ") + tb303::unitDef(longest).name + "'s " +
+		                      juce::String(int(most)) + ", of 18)");
 		// The arrows go through the list in its order, every unit once, and round to Factory.
 		bool order = true;
 		for (int i = 1; i <= tb303::kUnitCount; ++i) {
@@ -2377,7 +2405,7 @@ juce::StringArray HardwareView::serviceSelfTest()
 			order = order && m_proc.unit() == tb303::kUnitOrder[i % tb303::kUnitCount] &&
 			        m_proc.modelVersion() == tb303::unitModel(tb303::kUnitOrder[i % tb303::kUnitCount]);
 		}
-		check(order, "UNIT: the arrows step through Factory, Factory v2, v1, then the real units, each on its model");
+		check(order, "UNIT: the arrows step through Factory, Factory v3, v2, v1, then the real units, each on its model");
 		// The list: a click on the name opens it under the row, a click on a unit puts that on the bench and
 		// closes it; down then return take the next; esc, or a click outside it, closes it and changes nothing.
 		m_proc.chooseUnit(tb303::Unit::Factory);

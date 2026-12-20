@@ -119,15 +119,17 @@ CLEAR leaves it (16 steps, all rest). Pattern memory is saved with the session.
     double-click goes back: about where the recorded units' own pots land once calibrated to the
     notes' 2 ms (2.0-2.7 kHz). A typical unit reaches ~2.5 kHz (Whittle). Raising it
     brightens the whole upper half of CUT OFF, not only the top. Saved with the session. With it picked, the scope stays on TM3's TP6, the filter.
-  - **UNIT**, at the top of the instruments: which TB-303 is on the bench. Factory; Factory v2 and
-    v1, as earlier versions had it (a session saved with Factory by one of them loads with its row);
-    or one of five measured units, Adolf, AV, AV-RE303, Din Sync and KT, each fitted to its own
-    recordings (`docs/units.md`). Choosing one turns the
+  - **UNIT**, at the top of the instruments: which TB-303 is on the bench. Factory; Factory v3, v2
+    and v1, as earlier versions had it (a session saved with Factory by one of them loads with its row);
+    or one of five measured units, Adolf, AV, AV-RE303, Din Sync and KT, each fitted to
+    its own recordings (`docs/units.md`). Choosing one turns the
     trimmers and VR3 to where it has them, and with UNIT picked the scope's screen lists what else
     differs from Factory, the unit's value beside Factory's.
 - **Power:** VOLUME is ganged with the POWER switch, as on the unit: turned to OFF, the 303 is
-  off (silent, every LED dark, no keys or MIDI notes); turned back up, the CPU starts afresh,
-  stopped, with its pattern memory kept (battery backed). Automating VOLUME to 0 does the same.
+  off (silent, every LED dark, no keys or MIDI notes). The knob rests at the end until it is pulled
+  past the switch, off and on. Switched on, the panel stays dark for 0.66 s while the reset circuit
+  holds the CPU, then it starts afresh, stopped, with its pattern memory kept (battery backed).
+  MIDI notes play at once: they go straight to the voice. Automating VOLUME to 0 does the same.
 - **MIDI** plays the voice directly, as the TB-03 and the TD-3 do:
   velocity 100 or more is an accent, a note started while another is held slides to it.
   CC 74 cutoff, 71 resonance, 12 env mod, 75 (or 13) decay, 16 accent, 104 tuning, 11 volume.

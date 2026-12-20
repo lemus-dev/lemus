@@ -975,6 +975,21 @@ export const machines: Machine[] = [
     ],
   },
   {
+    slug: 'ev-fx-3000',
+    emulates: 'Eventide H3000',
+    year: 1989,
+    type: 'multi-effects',
+    status: 'working',
+    withoutRom: 'none',
+    standalone: false,
+    keywords: 'eventide h3000 h3000se h3000-se se ultra harmonizer ultra-harmonizer pitch shifter shift diatonic micropitch micro pitch reverse reverb delay flanger chorus multi effects rack',
+    nav: true,
+    release: { version: '0.1.0', tag: 'ev-fx-3000-v0.1.0', stage: 'beta', mac: 'ev-fx-3000-0.1.0-mac.pkg', windows: 'ev-fx-3000-0.1.0-windows.zip', linux: 'ev-fx-3000-0.1.0-linux.tar.gz' },
+    changes: [
+      { version: '0.1.0', notes: ['The first release, a beta.'] },
+    ],
+  },
+  {
     slug: 'em-drums-d',
     emulates: 'E-mu Drumulator',
     year: 1983,
@@ -1354,8 +1369,15 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: 'tr707 tr-707 707 rhythm composer roland drum machine drums sampled sequencer hd6303 house chicago 1985',
     nav: true,
-    release: { version: '0.1.1', tag: 'ro-drums-707-v0.1.1', stage: 'beta', mac: 'ro-drums-707-0.1.1-mac.pkg', windows: 'ro-drums-707-0.1.1-windows.zip', linux: 'ro-drums-707-0.1.1-linux.tar.gz' },
+    release: { version: '0.1.2', tag: 'ro-drums-707-v0.1.2', stage: 'beta', mac: 'ro-drums-707-0.1.2-mac.pkg', windows: 'ro-drums-707-0.1.2-windows.zip', linux: 'ro-drums-707-0.1.2-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.2',
+        notes: [
+          "The ride and crash were far too quiet against the rest of the kit, by about 13 dB. We'd modelled the cymbal circuit of later 707s, but every recording we've compared matches the early one, so that's what you get now.",
+          "We fitted the cymbals' decays and accent levels again to go with it, so the ride's decay is closer to real units.",
+        ],
+      },
       {
         version: '0.1.1',
         notes: [

@@ -1,6 +1,7 @@
 #include "HardwareView.h"
 #include "Fonts.h"
 #include "PanelData.h"
+#include "PowerSwitch.h"
 
 #include <cmath>
 #include <string_view>
@@ -619,117 +620,217 @@ void HardwareView::renderStatic(juce::Graphics &g)
 
 // ====================================================================== live parts
 
+namespace {
+
+// How squarely a face turned to `dir` (clockwise from up) meets the light from the upper left, 0-1.
+float lit(float dir)
+{
+	return 0.5f + 0.5f * std::cos(dir + kPi * 0.25f);
+}
+
+juce::Colour metal(float light)
+{
+	return juce::Colour(0xff5b5955).interpolatedWith(juce::Colour(0xfff0f0ed), light);
+}
+
+// A polished round base, lit from the upper left, with its shadow in the well.
+void drawKnobBase(juce::Graphics &g, juce::Point<float> c, float r)
+{
+	g.setColour(juce::Colours::black.withAlpha(0.35f));
+	g.fillEllipse(c.x - r + 0.5f, c.y - r + 0.9f, 2 * r + 0.4f, 2 * r + 0.4f);
+	g.setGradientFill(juce::ColourGradient(juce::Colour(0xffdededb), c.x - r * 0.7f, c.y - r * 0.7f, juce::Colour(0xff83837f), c.x + r * 0.7f,
+	                                       c.y + r * 0.7f, false));
+	g.fillEllipse(c.x - r, c.y - r, 2 * r, 2 * r);
+	g.setColour(juce::Colours::white.withAlpha(0.35f));
+	g.drawEllipse(c.x - r + 0.12f, c.y - r + 0.12f, 2 * r - 0.24f, 2 * r - 0.24f, 0.2f);
+}
+
+constexpr float kLift = 0.55f; // mm the tops lean up the panel, seen from in front
+
+// A sloping face's tone: below the satin top's whichever way it's turned, so the cut reads.
+juce::Colour slope(float dir)
+{
+	return metal(0.06f + 0.5f * lit(dir));
+}
+
+// A satin top face: `p` is already turned into place round `c`.
+void fillSatin(juce::Graphics &g, const juce::Path &p, juce::Point<float> c, float r, bool hover)
+{
+	juce::ColourGradient satin(juce::Colour(0xffe2e2df), c.x - r * 0.6f, c.y - r * 0.7f, juce::Colour(0xff9c9c98), c.x + r * 0.7f, c.y + r * 0.8f, true);
+	satin.addColour(0.45, col(c_knob_cap));
+	g.setGradientFill(satin);
+	g.fillPath(p);
+	g.setColour(juce::Colours::white.withAlpha(0.5f));
+	g.strokePath(p, juce::PathStrokeType(0.16f));
+	if (hover) {
+		g.setColour(juce::Colour(0x30ffffff));
+		g.fillPath(p);
+	}
+}
+
+// The pointer groove down a sloping face, from its top to its foot.
+void drawGroove(juce::Graphics &g, const juce::AffineTransform &turn, juce::Point<float> from, juce::Point<float> to, float w)
+{
+	const auto o = juce::Point<float>(0, 0).transformedBy(turn), side = (juce::Point<float>(1, 0).transformedBy(turn) - o) * (w * 0.5f);
+	juce::Path dark;
+	dark.startNewSubPath(from - side);
+	dark.lineTo(from + side);
+	dark.lineTo(to + side);
+	dark.lineTo(to - side);
+	dark.closeSubPath();
+	g.setColour(juce::Colour(0xff252422));
+	g.fillPath(dark);
+	g.setColour(juce::Colours::white.withAlpha(0.45f));
+	g.drawLine({from + side, to + side}, 0.16f);
+}
+
+} // namespace
+
+// A round base, a knurled body tapering to a satin cap, and on the pointer's side a flat face sloping
+// from the cap to the base: it cuts the cap straight, and the pointer is a groove down it. Sizes from
+// two photos taken from above (docs/panel.md, section 6).
 void HardwareView::drawKnob(juce::Graphics &g, const Knob &k, float v, bool hover)
 {
 	const Element &e = el(k.element);
 	const auto c = centreOf(e);
 	const bool large = e.extra > 15;
-	const float rSkirt = e.extra * 0.5f;
-	const float rCap = large ? 7.5f : 4.4f;
 	const float angle = juce::degreesToRadians(-150.0f + 300.0f * v);
+	const float rBase = large ? 9.75f : 6.5f, rFoot = large ? 8.2f : 4.95f, rCap = large ? 7.1f : 4.05f;
+	const float flat = rCap * (large ? 0.6f : 0.7f); // the cap's centre to its straight edge
+	const int ridges = large ? 50 : 30;
+	const auto top = c.translated(0.0f, -kLift);
+	const auto turn = juce::AffineTransform::rotation(angle).translated(c.x, c.y), turnTop = turn.translated(0.0f, -kLift);
 
-	// Shadow cast toward the front-right.
-	g.setColour(juce::Colours::black.withAlpha(0.35f));
-	g.fillEllipse(c.x - rSkirt + 0.5f, c.y - rSkirt + 0.9f, 2 * rSkirt + 0.4f, 2 * rSkirt + 0.4f);
+	drawKnobBase(g, c, rBase);
+	g.setColour(juce::Colours::black.withAlpha(0.28f));
+	g.fillEllipse(c.x - rFoot + 0.45f, c.y - rFoot + 0.6f, 2 * rFoot, 2 * rFoot);
 
-	// Knurled skirt: bright, high-contrast ridges lit from the upper left.
-	const int ridges = large ? 90 : 64;
+	// The knurl.
 	g.setColour(col(c_knob_knurl_dark));
-	g.fillEllipse(c.x - rSkirt, c.y - rSkirt, 2 * rSkirt, 2 * rSkirt);
+	g.fillEllipse(c.x - rFoot, c.y - rFoot, 2 * rFoot, 2 * rFoot);
 	for (int i = 0; i < ridges; ++i) {
-		const float a0 = angle + 2 * kPi * i / ridges;
-		const float a1 = a0 + 2 * kPi / ridges * 0.5f;
-		const float light = 0.5f + 0.5f * std::cos(a0 - (-2.4f)); // light from upper left
+		const float a0 = angle + 2 * kPi * (float(i) + 0.25f) / float(ridges), a1 = a0 + kPi / float(ridges);
+		const auto at = [](juce::Point<float> o, float r, float a) { return o + juce::Point<float>(r * std::sin(a), -r * std::cos(a)); };
 		juce::Path w;
-		w.addPieSegment(c.x - rSkirt, c.y - rSkirt, 2 * rSkirt, 2 * rSkirt, a0, a1, rCap / rSkirt * 0.98f);
-		g.setColour(col(c_knob_knurl_dark).interpolatedWith(col(c_knob_knurl_light), 0.25f + 0.75f * light));
+		w.startNewSubPath(at(c, rFoot, a0));
+		w.lineTo(at(c, rFoot, a1));
+		w.lineTo(at(top, rCap * 0.97f, a1));
+		w.lineTo(at(top, rCap * 0.97f, a0));
+		w.closeSubPath();
+		g.setColour(col(c_knob_knurl_dark).interpolatedWith(col(c_knob_knurl_light), 0.12f + 0.75f * lit(a0)));
 		g.fillPath(w);
 	}
-	// Skirt edge shading
-	juce::ColourGradient edge(juce::Colours::white.withAlpha(0.18f), c.x - rSkirt, c.y - rSkirt, juce::Colours::black.withAlpha(0.35f),
-	                          c.x + rSkirt, c.y + rSkirt, false);
-	g.setGradientFill(edge);
-	g.fillEllipse(c.x - rSkirt, c.y - rSkirt, 2 * rSkirt, 2 * rSkirt);
 
-	// Flat satin cap, very slightly offset away from the viewer (top-down perspective).
-	const auto cc = c.translated(0.0f, -0.25f);
-	juce::ColourGradient cap(juce::Colour(0xffe2e2df), cc.x - rCap * 0.6f, cc.y - rCap * 0.7f, juce::Colour(0xff9c9c98), cc.x + rCap * 0.7f,
-	                         cc.y + rCap * 0.8f, true);
-	cap.addColour(0.45, col(c_knob_cap));
-	g.setGradientFill(cap);
-	g.fillEllipse(cc.x - rCap, cc.y - rCap, 2 * rCap, 2 * rCap);
-	g.setColour(juce::Colours::white.withAlpha(0.45f));
-	g.drawEllipse(cc.x - rCap + 0.1f, cc.y - rCap + 0.1f, 2 * rCap - 0.2f, 2 * rCap - 0.2f, 0.18f);
-	// Pointer notch cut into the cap's rim.
-	{
-		juce::Path notch;
-		const float nw = large ? 1.5f : 1.15f, nd = large ? 1.4f : 1.0f;
-		notch.addRectangle(-nw * 0.5f, -rCap - 0.1f, nw, nd);
-		notch.applyTransform(juce::AffineTransform::rotation(angle).translated(cc.x, cc.y));
-		g.setColour(juce::Colour(0xff1e1d1b));
-		g.fillPath(notch);
-		// lit lower edge of the cut
-		juce::Path lip;
-		lip.addRectangle(-nw * 0.5f, -rCap - 0.1f + nd - 0.18f, nw, 0.18f);
-		lip.applyTransform(juce::AffineTransform::rotation(angle).translated(cc.x, cc.y));
-		g.setColour(juce::Colour(0xff8c8b87));
-		g.fillPath(lip);
+	// The sloping face, where a plane from the cap's straight edge to the foot cuts the taper.
+	juce::Path face;
+	constexpr int steps = 12;
+	for (int i = -steps; i <= steps; ++i) {
+		const float t = 1.0f - std::abs(float(i)) / float(steps);
+		const float r = rCap + (rFoot - rCap) * t, d = flat + (rFoot * 0.985f - flat) * t;
+		const float x = std::sqrt(juce::jmax(0.0f, r * r - d * d));
+		const auto p = [&](float side) { return juce::Point<float>(side * x, -d).transformedBy(turn).translated(0.0f, -kLift * (1.0f - t)); };
+		if (i == -steps)
+			face.startNewSubPath(p(-1));
+		else
+			face.lineTo(p(i <= 0 ? -1.0f : 1.0f));
+		if (i == 0)
+			face.lineTo(p(1));
 	}
-	if (std::strcmp(k.param, "volume") == 0) {
-		// The master unit's VOLUME cap shows an engraved radial line.
-		juce::Line<float> l(cc.x, cc.y, cc.x + (rCap - 1.0f) * std::sin(angle), cc.y - (rCap - 1.0f) * std::cos(angle));
-		g.setColour(juce::Colour(0xff6c6b67));
-		g.drawLine(l, 0.25f);
-	}
-	if (hover) {
-		g.setColour(juce::Colour(0x30ffffff));
-		g.fillEllipse(cc.x - rCap, cc.y - rCap, 2 * rCap, 2 * rCap);
-	}
+	face.closeSubPath();
+	g.setColour(slope(angle));
+	g.fillPath(face);
+	g.setColour(juce::Colours::black.withAlpha(0.3f));
+	g.strokePath(face, juce::PathStrokeType(0.14f));
+	const float notch = large ? 1.25f : 1.0f;
+	drawGroove(g, turn, juce::Point<float>(0, -flat).transformedBy(turnTop), juce::Point<float>(0, -rFoot * 0.985f).transformedBy(turn), notch * 0.6f);
+	if (large)
+		drawGroove(g, turn, juce::Point<float>(0, -rBase + 0.9f).transformedBy(turn), juce::Point<float>(0, -rBase + 0.05f).transformedBy(turn),
+		           notch * 0.6f); // it goes on in the base's rim
+
+	// The cap: a circle cut straight, the groove's end notched into the cut.
+	juce::Path cap;
+	const float half = std::acos(flat / rCap), depth = large ? 0.8f : 0.65f;
+	cap.addCentredArc(0, 0, rCap, rCap, 0, half, 2 * kPi - half, true);
+	cap.lineTo(-notch * 0.5f, -flat);
+	cap.lineTo(-notch * 0.5f, -flat + depth);
+	cap.lineTo(notch * 0.5f, -flat + depth);
+	cap.lineTo(notch * 0.5f, -flat);
+	cap.closeSubPath();
+	cap.applyTransform(turnTop);
+	juce::Path under;
+	under.addRectangle(-notch * 0.5f, -flat - 0.05f, notch, depth + 0.05f);
+	g.setColour(juce::Colour(0xff1e1d1b));
+	g.fillPath(under, turnTop);
+	fillSatin(g, cap, top, rCap, hover);
 }
 
+// A round base with a bar across it: a satin top, curved at the tail and cut straight at the pointer
+// end, where a grooved face slopes down to the base; its sides are hollow (docs/panel.md, section 6).
 void HardwareView::drawSwitch(juce::Graphics &g, const Switch &s, int pos, bool hover)
 {
 	const Element &e = el(s.element);
 	const auto c = centreOf(e);
 	const float rBase = e.extra * 0.5f;
 	const float angle = juce::degreesToRadians(s.detentsDeg[size_t(juce::jlimit(0, int(s.detentsDeg.size()) - 1, pos))]);
-	g.setColour(juce::Colours::black.withAlpha(0.35f));
-	g.fillEllipse(c.x - rBase + 0.5f, c.y - rBase + 0.9f, 2 * rBase + 0.4f, 2 * rBase + 0.4f);
-	juce::ColourGradient base(juce::Colour(0xffd8d8d5), c.x - rBase, c.y - rBase, juce::Colour(0xff6f6f6b), c.x + rBase, c.y + rBase, false);
-	g.setGradientFill(base);
-	g.fillEllipse(c.x - rBase, c.y - rBase, 2 * rBase, 2 * rBase);
-	g.setColour(juce::Colours::black.withAlpha(0.25f));
-	g.drawEllipse(c.x - rBase + 0.2f, c.y - rBase + 0.2f, 2 * rBase - 0.4f, 2 * rBase - 0.4f, 0.3f);
+	const auto turn = juce::AffineTransform::rotation(angle).translated(c.x, c.y), turnTop = turn.translated(0.0f, -kLift);
+	constexpr float half = 3.45f, foot = 5.5f, front = 5.8f, tail = 8.8f; // half widths; the top's ends from the centre
+	const float r = rBase - 0.15f;
+	drawKnobBase(g, c, rBase);
 
-	// The fin: a chrome bar across the full diameter, sloped ends, pointer end notched.
-	const float len = rBase * 2 - 0.4f, w = 7.0f;
-	juce::Graphics::ScopedSaveState ss(g);
-	g.addTransform(juce::AffineTransform::rotation(angle, 0, 0).translated(c.x, c.y));
-	// side faces (visible as darker edges)
-	g.setColour(juce::Colours::black.withAlpha(0.3f));
-	g.fillRoundedRectangle(-w * 0.5f + 0.5f, -len * 0.5f + 0.5f, w, len, 1.0f);
-	juce::ColourGradient fin(juce::Colour(0xff8a8a86), -w * 0.5f, 0, juce::Colour(0xff8a8a86), w * 0.5f, 0, false);
-	fin.addColour(0.2, juce::Colour(0xfff1f1ee));
-	fin.addColour(0.5, juce::Colour(0xffc9c9c6));
-	fin.addColour(0.8, juce::Colour(0xffa4a4a0));
-	g.setGradientFill(fin);
-	g.fillRoundedRectangle(-w * 0.5f, -len * 0.5f, w, len, 0.9f);
-	// flat top of the fin
-	juce::ColourGradient top(juce::Colour(0xffe9e9e6), 0, -len * 0.5f, juce::Colour(0xffb3b3af), 0, len * 0.5f, false);
-	g.setGradientFill(top);
-	g.fillRect(-w * 0.32f, -len * 0.5f + 2.2f, w * 0.64f, len - 4.4f);
-	// sloped ends
-	g.setColour(juce::Colour(0xff9a9a96));
-	g.fillRect(-w * 0.32f, -len * 0.5f + 0.6f, w * 0.64f, 1.6f);
-	g.setColour(juce::Colour(0xff7d7d79));
-	g.fillRect(-w * 0.32f, len * 0.5f - 2.2f, w * 0.64f, 1.6f);
-	// pointer step at the leading (top) end
-	g.setColour(juce::Colour(0xff4d4c49));
-	g.fillRect(-w * 0.32f, -len * 0.5f + 2.2f, w * 0.64f, 0.35f);
-	if (hover) {
-		g.setColour(juce::Colour(0x28ffffff));
-		g.fillRoundedRectangle(-w * 0.5f, -len * 0.5f, w, len, 0.9f);
+	// The hollow sides, steep under the top and flattening into the base.
+	for (const float side : {-1.0f, 1.0f}) {
+		juce::Path p;
+		const float in = std::asin((half - kLift) / r), out = std::asin(foot / r);
+		p.addCentredArc(0, 0, r, r, 0, side * in, side * out, true);
+		p.addCentredArc(0, 0, r, r, 0, side * (kPi - out), side * (kPi - in));
+		p.closeSubPath();
+		p.applyTransform(turn);
+		const float light = lit(angle + side * kPi * 0.5f);
+		const auto from = juce::Point<float>(side * half, 0).transformedBy(turn), to = juce::Point<float>(side * foot, 0).transformedBy(turn);
+		juce::ColourGradient hollow(metal(0.9f * light), from, metal(0.35f + 0.5f * light), to, false);
+		hollow.addColour(0.55, metal(0.1f + 0.85f * light));
+		g.setGradientFill(hollow);
+		g.fillPath(p);
+		juce::Path edge;
+		edge.startNewSubPath(side * foot, -std::sqrt(r * r - foot * foot));
+		edge.lineTo(side * foot, std::sqrt(r * r - foot * foot));
+		g.setColour(juce::Colours::white.withAlpha(0.45f));
+		g.strokePath(edge, juce::PathStrokeType(0.18f), turn);
 	}
+
+	// The sloping face at the pointer end, and the sliver of the tail's.
+	for (const bool pointer : {true, false}) {
+		juce::Path p;
+		const float a = std::asin(half / r), side = pointer ? half : -half, end = pointer ? -front : std::sqrt(tail * tail - half * half);
+		p.addCentredArc(0, 0, r, r, 0, pointer ? -a : kPi - a, pointer ? a : kPi + a, true);
+		p.applyTransform(turn);
+		p.lineTo(juce::Point<float>(side, end).transformedBy(turnTop));
+		p.lineTo(juce::Point<float>(-side, end).transformedBy(turnTop));
+		p.closeSubPath();
+		g.setColour(slope(pointer ? angle : angle + kPi));
+		g.fillPath(p);
+		g.setColour(juce::Colours::black.withAlpha(0.3f));
+		g.strokePath(p, juce::PathStrokeType(0.14f));
+	}
+	drawGroove(g, turn, juce::Point<float>(0, -front).transformedBy(turnTop), juce::Point<float>(0, -r).transformedBy(turn), 0.65f);
+
+	juce::Path top;
+	const float a = std::asin(half / tail);
+	constexpr float notch = 1.0f, depth = 0.7f;
+	top.addCentredArc(0, 0, tail, tail, 0, kPi - a, kPi + a, true);
+	top.lineTo(-half, -front);
+	top.lineTo(-notch * 0.5f, -front);
+	top.lineTo(-notch * 0.5f, -front + depth);
+	top.lineTo(notch * 0.5f, -front + depth);
+	top.lineTo(notch * 0.5f, -front);
+	top.lineTo(half, -front);
+	top.closeSubPath();
+	top.applyTransform(turnTop);
+	juce::Path under;
+	under.addRectangle(-notch * 0.5f, -front - 0.05f, notch, depth + 0.05f);
+	g.setColour(juce::Colour(0xff1e1d1b));
+	g.fillPath(under, turnTop);
+	fillSatin(g, top, c, tail, hover);
 }
 
 void HardwareView::drawKey(juce::Graphics &g, const Key &k, bool down)
@@ -1055,6 +1156,7 @@ void HardwareView::mouseMove(const juce::MouseEvent &e)
 	const Hit h = hitTest(e.position);
 	if (h.kind != m_hover.kind || h.index != m_hover.index) {
 		m_hover = h;
+		m_wheelPull = 0;
 		if (h.kind == HitKind::UnitItem)
 			m_unitMenuHot = h.index;
 		setMouseCursor(h.kind == HitKind::None || h.kind == HitKind::UnitList ? juce::MouseCursor::NormalCursor : juce::MouseCursor::PointingHandCursor);
@@ -1153,7 +1255,17 @@ void HardwareView::mouseDrag(const juce::MouseEvent &e)
 	if (m_drag.kind == HitKind::Knob) {
 		const float sens = e.mods.isShiftDown() ? 0.0008f : 0.004f;
 		const float dy = (m_dragStart.y - e.position.y) + (e.position.x - m_dragStart.x) * 0.3f;
-		setParamValue(m_knobs[size_t(m_drag.index)].param, m_dragStartValue + dy * sens);
+		const char *id = m_knobs[size_t(m_drag.index)].param;
+		float v = m_dragStartValue + dy * sens;
+		if (std::strcmp(id, "volume") == 0) {
+			bool clicked = false;
+			v = PowerSwitch::turn(paramValue(id), v, 16.0f * sens, clicked); // 16 px past the stop
+			if (clicked) {
+				m_dragStartValue = v;
+				m_dragStart = e.position;
+			}
+		}
+		setParamValue(id, v);
 	} else if (m_drag.kind == HitKind::Switch) {
 		const auto &s = m_switches[size_t(m_drag.index)];
 		const auto c = m_service ? servicePos(s.element) : centreOf(el(s.element)) * kPxPerMm;
@@ -1212,7 +1324,18 @@ void HardwareView::mouseWheelMove(const juce::MouseEvent &e, const juce::MouseWh
 	const Hit h = hitTest(e.position);
 	if (h.kind == HitKind::Knob) {
 		const char *id = m_knobs[size_t(h.index)].param;
-		setParamValue(id, paramValue(id) + w.deltaY * (e.mods.isShiftDown() ? 0.02f : 0.08f));
+		const float step = w.deltaY * (e.mods.isShiftDown() ? 0.02f : 0.08f), now = paramValue(id);
+		if (std::strcmp(id, "volume") != 0) {
+			setParamValue(id, now + step);
+			return;
+		}
+		// A scroll coasting on after the fingers leave doesn't work the switch.
+		if (m_wheelPull * step < 0 || w.isInertial)
+			m_wheelPull = 0;
+		bool clicked = false;
+		const float to = now + m_wheelPull + step, v = PowerSwitch::turn(now, to, w.isInertial ? 10.0f : 0.05f, clicked);
+		m_wheelPull = clicked || w.isInertial ? 0.0f : to - v;
+		setParamValue(id, v);
 	} else if (h.kind == HitKind::Switch) {
 		const auto &s = m_switches[size_t(h.index)];
 		const int n = int(s.detentsDeg.size());

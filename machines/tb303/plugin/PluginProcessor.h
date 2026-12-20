@@ -62,8 +62,10 @@ public:
 	// TM3 at the service notes' 2.0 ms and FULL CUT OFF 2.3 kHz (a session saved before it keeps the
 	// 2.5 ms and 2.3 kHz it saved). 3 (2026-12): VOLUME no longer moves where the VCA saturates (loud
 	// accents flattened ~1 dB sooner at full VOLUME), ACCENT's and RESONANCE's tracks refitted, and the
-	// VCA's turn-on click at each note's start.
-	static constexpr int kModelVersion = 3;
+	// VCA's turn-on click at each note's start. 4 (2026-12-17): CUT OFF opens from the start of its turn
+	// (models 2 and 3 did nothing over its first 18 %), its pot's law as a user's unit measures it at every
+	// position.
+	static constexpr int kModelVersion = 4;
 	static_assert(kModelVersion == tb303::kLatestModel);
 	// With SYNC, the sequencer's gate rises about 1.6 ms after the host's grid on average: the
 	// firmware's 1.8 ms interrupt polls the clock (each step lands 0.9-2.6 ms after its edge). The

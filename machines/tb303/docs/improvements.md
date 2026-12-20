@@ -17,6 +17,21 @@ agreed before it ships.
 
 ### Sound
 
+- **One user's unit's resonance climbs with the cutoff faster than the model's** (2026-12-19): the stop at
+  98 % splits it, low cutoffs ~1 dB hot and the top (CUT OFF 9-10) ~1 dB short. No part tried gives the
+  shape (Done, 2026-12-19); the next thing to look at is what in the loop gains with the ladder current.
+- **Note attacks brighter than one user's unit.** The first ~10 ms of each note carry 1.5-5 dB more 0.5-8 kHz
+  than that unit's at ENV MOD 3-10, while the note body is within about 1 dB (2026-12-19, measured by time
+  since note-on, so the unit's notes starting ~2 ms late don't count). Not the MEG: model 4's C62, C55 and
+  MEG follow SPICE within 0.02 V from 0.3 ms after note-on, one sample (~25 us) ahead before that
+  (`TB303_MEGCIRCUIT=1` for `tools/spice`'s comparisons: without it they run model 3's MEG, which does rise
+  about twice as fast).
+- **That unit's resonance starts low over a run's first notes.** After silence its ringing sits 200-240 cents
+  under the run's own level on the first note and 50-95 under on the second at ENV MOD 8-10 (ours 150-185 and
+  0-15); at ENV MOD 0 the first note alone, 215 (ours 90). SPICE's MEG is full by the second note at DECAY
+  0.9, as ours is. Neither a shorter Q38 pulse (C54) nor a slower C62 charge (R152) gives the pattern: what
+  moves the second note 60 cents drops the first 300-600. Waits on data: a note repeated after a long rest
+  at ENV MOD 0 and 10 would show whether the first note's dip is the unit's or the recording's.
 - **Every knob near half: 0.6-3.2 kHz** (the A/B scan, 2026-12-03). The long-term spectrum against
   the recording, mean over 0.63-3.2 kHz, since ENV MOD's dial (Done, 2026-12-05; before it): Din
   Sync's every knob 50 % +1.6 / +0.7 dB saw / square (+4.9 / +3.7), ADSR Sounds' "half" takes +2.0 to
@@ -205,11 +220,6 @@ agreed before it ships.
   unit plays C2 + 5 cents (TUNING not stated); acidvoice's octave is ~2.03 : 1 (its TM5 out of trim,
   which SERVICE's TM5 can set); Adolf's, uncalibrated, C1-C4 at −5.5 / −5.3 / −3.4 / −1.4 cents
   with TUNING at 5, octaves 1200.2-1201.9 cents (`owner.py pitch`), drifting ~3 cents between takes.
-- **The MEG's discharge isn't solved to convergence.** C62's current into DECAY and the diode string
-  is four damped fixed-point steps a sample, a fixed count: it comes out 2-5 % under the string's own
-  solution over most of the MEG's fall (C62 from its top down to ~3 V), so the MEG falls a few %
-  slower than the circuit as transcribed. The unit's DECAY and MEG were fitted with it; converging it means fitting them
-  again (a sound change). Found by the solver check, 2026-11-16.
 - **Pin 1's current near zero.** The BA662's I_ABC solve stops within 1e-11 A, absolute: under a
   nanoamp (a note's first ~0.2 ms, the end of its release) that leaves the VCA's current good to
   tens of per cent only, and where in that band it lands depends on the iterations' path. Against
@@ -284,6 +294,10 @@ No paid sets, and no real unit here to measure.
 
 ## Plan, in order
 
+**Planned, not started: changing patterns from the DAW** (decided 2026-12-12, every machine with a
+sequencer). Asked on ro-mono-303 (GitHub #12): its pattern keys as host parameters, so a DAW can
+record and play back pattern changes. One way for every machine, in the host; how is not decided.
+
 1. **Baseline** (tooling): the whole check set on today's code, golden renders kept as
    `build/tb303-golden-0`, the bench re-run against the budget. Every round starts from it.
 2. **Decision:** confirm the CPU budget above (cpu).
@@ -331,7 +345,11 @@ No paid sets, and no real unit here to measure.
     (Known inaccuracies). Waits on data: an ACCENT sweep at RESONANCE 0 from the unit that set
     model 3's law at RESONANCE 10, or another unit's ACCENT sweep at RESONANCE 10, would tell
     whether one side is unit spread or the sweep depends on RESONANCE in a way the schematic doesn't.
-    Each unit on the bench (UNIT, 2026-12-12) narrows it without closing it: the accent's 0.5-4 kHz
+    **Answered 2026-12-16** by that unit's ACCENT sweep at RESONANCE 0: ACCENT 7, 8, 9 and 10 come
+    closest at 7.0, 8.2, 9.0 and 9.6 up on the law fitted to its sweep at RESONANCE 10, so ACCENT's law
+    doesn't change with RESONANCE there (ours ~2 dB short at 8 is those 2 % of the turn). What is
+    left on Din Sync's and Adolf's is taken as their units' own. Nothing to do.
+    Each unit on the bench (UNIT, 2026-12-12) narrowed it without closing it: the accent's 0.5-4 kHz
     in its second period, Din Sync's ACCENT 75 % saw -8.8 → -4.9 dB, Adolf's ACCENT 8 -7.9 → -3.9;
     all lines RMS 3.31 → 2.79 (Din Sync's unit) and 2.75 (Adolf's).
 18. **Adolf's E2 and S1 note by note** (accuracy): the filter envelope at every knob 5 (within
@@ -470,6 +488,13 @@ Waits on data:
 
 ## Tried and dropped
 
+- 2026-12-19, voice model 4: **R63 in the other rows.** With R63 a unit part, every other row refitted on
+  model 4 with its MEG peak, DECAY's pot, ENV MOD's ends and law and R63 (220k, 5 %) free (`rowrefit.py`,
+  long-term spectrum + 0.3 x frames over each unit's scenes at their recordings' phases): Adolf's and the
+  RE-303's don't move (2.905, 2.559); AV's 4.207 -> 4.148 with C13 +5 % (three clips); Din Sync's, with its
+  new CUT OFF top held, 2.502 -> 2.485 with DECAY's pot +6 %. R63 stays at 220k in every row, and the gains,
+  under 0.06 dB, aren't taken. (A first scan without `--unitfit` scored model 3's fitted units, not the rows,
+  and read 185-210k as better for all four; `rowrefit.py` itself scored model 3 until this day, below.)
 - 2026-12-14, voice model 4 (58309c07, reverted): **Din Sync's, Adolf's and the RE-303's rows at the
   Factory's pin 1** (-0.08 V), so their VCA opens over ~5 ms as the units' does (plan 23). The
   opening, ours minus real, RMS over 0.5-8 ms (`openenv.py`): 1.59 → 0.77 dB, 1.82 → 0.87, 1.50 →
@@ -626,6 +651,201 @@ Waits on data:
   unit's value. Model 3 keeps the limit at 1.09 V whatever VOLUME. A/B 1034-1043 (scenes/vca-swing/).
 
 ## Done
+
+- 2026-12-19, tools: **`tb303render`'s slides at recorded timing.** A note's `shift` (its recorded timing) moved its
+  key-up with it, so a slide whose next note was recorded later let the key go first and played a new note: 8 of
+  the 22 slides in Adolf's two S1 takes (heard in the A/B, 1.4-2.1 s into S1 at 120 BPM). A slide now holds its key
+  until the next note's own start. Those slides follow the unit's within 0.3 semitones; the unit's other recordings
+  have no slides with shifts. The note-by-note checks over Adolf's sets barely move (0.4.1 against now, both
+  rendered again: resonant peak 52 -> 63 and 33 -> 35 cents, as before). The plugin plays MIDI, so it never had this.
+- 2026-12-19, accuracy (unreleased, model 4): **Every unit against 0.4.1, by knob position.** `unitcheck.py` run
+  against the released 0.4.1's renderer (built from its tag) found that not every unit was closer: Din Sync's CUT OFF
+  0 at RESONANCE 75-100 % rang 1-2.4 semitones under the unit (0.4.1 within 10 cents), AV's resonant peak 5 -> 22
+  cents off, Adolf's 55 -> 65 and the RE-303's 56 -> 64, with their spectra the same. Two causes, both scores that
+  averaged a set: Din Sync's CUT OFF top refit (below) lowered FULL CUT OFF and moved the track's ends, and with TM3
+  held at the dial's centre that took the bottom down too (a whole-set median of the peaks hid it: 6 of 168 clips);
+  the MEG refit of 2026-12-18 was scored on the spectrum alone, and on model 3. The check now also cuts each set by
+  knob position (CUT OFF 0, 2.5 ... RESONANCE 0 ...; 3 or more clips), flags a position that moved away, and adds the
+  resonant peak at 200-240 ms (the 10-50 ms reading swings with a few ms of timing when the envelope is up);
+  `rowrefit.py`'s score weights each knob's positions alike.
+  Din Sync: its pot's stop 3 % up the track (`cutoffStopTrack`, model 4's first segment ends at 2.5, a recorded
+  position, so only CUT OFF 0 moves): those clips back to 0.4.1's (resonant peak 99 -> 7 cents, height 2.8 -> 0.3 dB,
+  brightness 43 -> 17 cents), the CUT OFF 10 fix kept. Against 0.4.1 over its 168 clips: resonant peak 135 -> 131
+  cents, late 100 -> 85, spectrum 1.56 -> 1.52 dB, frames 3.25 -> 3.18; five positions 9-16 cents further on readings
+  70-180 cents off in both (ACCENT 5, CUT OFF 5 late, DECAY 2.5 late, ENV MOD 5, ACCENT 2.5's height). A refit of its
+  CUT OFF law instead traded positions against each other.
+  AV: refitted on model 4 (TM3 2.908 -> 2.966 ms, R63 219k, C13 1.065 uF, R72 94.3k, VR4-B 41.8k): against 0.4.1
+  resonant peak 4.9 -> 1.6 cents, height 0.72 -> 0.30 dB, brightness 25 -> 19 cents, spectrum 2.69 -> 2.63 dB.
+  Adolf and the RE-303 keep their rows: refits found trade the resonance readings against the spectrum and move other
+  positions away; none beats 0.4.1 on every measure on model 4. What's left against 0.4.1: Adolf's first set peaks
+  55 -> 65 cents, late 21 -> 31 (its second set the same), the RE-303's peaks 56 -> 64, spectra the same.
+  Factory against the four stock units' clips: closer (Din Sync 3.78 -> 3.68 dB, Adolf 3.40 / 4.02 -> 3.35 / 3.97,
+  AV 3.75 -> 3.72, the RE-303 2.72 -> 2.68); against the modded unit's further, all from CUT OFF opening from the
+  start (518 against 468 Hz at its CUT OFF 2). KT: closer on every set. Checks: goldens bit-exact (models 4 and 3,
+  `build/tb303-golden-24`), plugin and host tests pass, corners 0 unconverged at 44.1/48/96 kHz, auval passes,
+  SERVICE self-test 0 FAIL; no CPU cost.
+- 2026-12-19, process: **Every set, note by note, before and after.** One user's R63 216k and RESONANCE stop at
+  98 % were fitted on his ENV MOD sweep alone and rechecked on his other sets only by the long-term spectrum, which
+  went closer (his CUT OFF sweep 0.96 -> 0.88 dB) while that sweep's resonant peak went 45 -> 60 cents off (CUT OFF 0
+  +1 -> +51) and his first set's 16 -> 27; the refit on both sweeps (below) was spent undoing it.
+  `private/tb303/reference/units/tools/unitcheck.py UNIT|all` now renders a unit's row over every recording set it
+  has (Din Sync's 168 clips, Adolf's 34, AV's 3, that user's three sets, 58 clips, the RE-303's 32) and measures each
+  note against the recording: the VCO's pitch, the level (the set's gain matched once), the attack's brightness, the
+  resonant peak's frequency and height, plus abscan's spectrum and frames per scene. `--cal` compares the row with
+  candidate values, `--save` / `--against` across a build; a scene or set that moved away by more than its tolerance
+  (5 c pitch, 10 c peak, 25 c brightness, 0.5 dB level and height, 0.2 / 0.3 dB spectrum and frames) is flagged and the
+  exit code is 2. On that change it flags the CUT OFF sweep and the first set; the day's KT changes together move no
+  set away (resonant peak 16 -> 10, 46 -> 11, 45 -> 44 cents mean abs over the three sets), with a few low-cutoff
+  attacks ~25 cents brighter, the 98 % stop's known cost. `rowrefit.py` scores with its J (mean abs over every set
+  and measure, in tolerances; `--spectrum` for the old one-set score) and ends with its report, best against the row.
+  Any one number can fall while a set moves away (J did, 6.21 -> 6.06, on that change), so the flags are the guard.
+- 2026-12-19, accuracy (unreleased, model 4): **One user's unit on both its sweeps.** That unit's R63 216k and
+  RESONANCE stop at 98 % (the entries below), fitted on its ENV MOD sweep, put its CUT OFF sweep 30-50
+  cents sharp on the resonant peak (each mark's median over its 28 notes, 10-50 ms): CUT OFF 0 +65, 10 +53,
+  where both had been within ~10. The unit's own CUT OFF 2 and ENV MOD 0 clips (same knobs, different
+  days) agree within 1 Hz, so it was ours. TM3, R63, VR4-B and ENV MOD's law refitted on both sweeps
+  together (`kfit.py`-style coordinate descent; score the ENV MOD sweep's plain and accent peaks, ENV MOD 0
+  and 10 weighted 3, plus the CUT OFF marks' mean abs): TM3 2.418 -> 2.491 ms, R63 216k -> 214k, VR4-B
+  44.5k -> 42.8k, ENV MOD from 17.75 -> 14.75 % of the turn, its law's share at mid 0.21 -> 0.225 and knee
+  59.75 -> 61.6 %. Score 104.8 -> 82.1: ENV MOD plain notes 35.8 -> 28.5 cents (ENV MOD 0 +37 -> +6, 7 +27
+  -> +5, 10 +9 -> -3), the accent 36.6 -> 37.6, the CUT OFF marks 62.6 -> 44.1 (0 +65 -> -5, 10 +53 -> +4).
+  R63 alone can't take it: 1 % moves ENV MOD 10 about 17 cents and the low end too, so TM3 moves with it.
+  CUT OFF 3-5 stay -105, -105, -174: ours matches them with the knob at 3.16, 4.25, 5.36 (1-9 all within
+  0.41 of a mark), and the unit's 5 -> 6 step is +221 cents against ~400 for its neighbours, so they follow
+  its knob. Long-term spectrum: 47 clips 0.536 -> 0.479 dB, the CUT OFF set 0.881 -> 0.852; resonance
+  height within ~1 dB as before (CUT OFF 0 -1.6 -> +0.1, 4-5 -0.4 -> -1.2). Checks: goldens bit-exact
+  (models 4 and 3), plugin and host tests pass, corners 0 unconverged at 44.1/48/96 kHz, auval passes,
+  SERVICE self-test 0 FAIL; no CPU cost.
+- 2026-12-19, accuracy (unreleased, model 4): **Din Sync's CUT OFF top.** On a listen, Din Sync's scene at
+  CUT OFF 10 and ENV MOD 5 was wrong. Its resonant peak note by note (spectrum whitened by the saw's 1/k,
+  every RESONANCE 75-100 % scene): at CUT OFF 10 the row rang 1.5-2 semitones above the unit once each
+  note's envelope had decayed (median +145 cents, as in 0.4.1), at CUT OFF 7.5 on pitch (+13). Ending its
+  track sooner on the turn lowers CUT OFF 10 but brightens 7.5 by 2-5 dB at 1.5-4 kHz (TM3 holds the
+  dial's centre, so the track's ends move the whole range); a lower FULL CUT OFF lowers both. The two
+  together: FULL CUT OFF 2088 -> 1939 Hz (full CUT OFF's ring at its TM3 1450 -> 1304 Hz) with the track
+  21-93.5 % of the turn (was 22.5-95.5 %). The peak's median CUT OFF 10 +145 -> -11 cents (mean abs 148 ->
+  84), 7.5 +13 -> -26 (116 -> 118), 2.5 0 -> 0 (98 -> 112); all 131 -> 111. Its 168 scenes: long-term
+  spectrum 1.537 -> 1.550 dB, frames 3.285 -> 3.173 (model 4). Checks: goldens bit-exact (models 4 and
+  3), plugin and host tests pass, corners 0 unconverged at 44.1/48/96 kHz, auval passes, SERVICE self-test
+  0 FAIL; no CPU cost. A session saved with Din Sync keeps the FULL CUT OFF it stored.
+  Found on the way: `rowrefit.py` called `unitscan.score` without a model, whose default is 3, so it
+  scored model 3's MEG. The 2026-12-18 refit ("every unit refitted to the circuit's MEG", below) was fitted
+  and scored there: its figures (Din Sync 1.59 dB, Adolf 1.67, AV-RE303 0.84, AV 2.56) are model 3's. On
+  model 4 the same rows score Din Sync 1.537, Adolf 1.673, the RE-303 0.831, AV 2.676, and a refit there
+  (the entry under Tried and dropped) moves them by under 0.06 dB. `rowrefit.py` now scores the plugin's
+  model (`--model`, default tb303render's pick).
+- 2026-12-19, accuracy (unreleased): **One user's unit's resonance at high cutoffs.** On a listen to ENV MOD 9
+  and 10 the unit's plain notes rang more than ours. Measured as the resonant peak's height over the octave
+  below it: within 0.5 dB at ENV MOD 0-6 and CUT OFF 0-3 (RESONANCE 10, ENV MOD 0), then short as the cutoff
+  climbs, 1-1.7 dB at CUT OFF 5-7 and 3.7-4.5 at 9-10, with the bass 4.5 dB strong against the peak there.
+  Tried: Q21's beta (lowers it alike at every cutoff), Q20's tail current (fits the shape, but the level
+  moves: the 47 clips 0.48 -> 0.60 dB), R62's drive (as the stop, no more), the loss at the top (0.1 dB).
+  The unit's RESONANCE stop 96 -> 98 %: ENV MOD 7-10 within ~1 dB (were 1-2.6 short), CUT OFF 0-3 ~1 dB
+  hot; the CUT OFF set 0.952 -> 0.881 dB, the 47 clips 0.483 -> 0.500, ENV MOD's accent peaks 44 -> 37 cents.
+  The A/B of ENV MOD 6-10 all closer (0.5/1.7/1.0/1.9/0.8 -> 0.3/0.5/1.1/1.3/0.8 dB, against 0.5.0 as held).
+  Other units and models bit-exact; tests, corners, SERVICE self-test and auval pass.
+- 2026-12-19, accuracy (unreleased, model 4): **R63 a unit part; one user's ENV MOD 10.** At ENV MOD 10, the
+  knob's end stop, one user's unit's plain notes played 84 cents over ours: past the end of ENV MOD's track
+  only the circuit sets the depth, and R63 (ENV MOD's wiper into the summing node, 220k) was fixed in the code.
+  It's a 5 % part, and 1 % of it moves the peak at full ENV MOD about 40 cents. `Calibration::r63Ohms`
+  (220k; `tb303render` key `r63Ohms`; a WHAT DIFFERS row): that unit's R63 216k, its ENV MOD law refitted
+  with it (`envfit5.py`: plain notes' and the accent's resonant peaks, the end stops counted three times as
+  the only marks a hand sets exactly). ENV MOD 10 -84 -> -5 cents, 7 +81 -> -1, 9 -54 -> -5; the plain notes
+  61 -> 36 cents from the unit's (mean abs over 0-10), the accent 46 -> 44. Its other sets: the 47 clips
+  0.485 -> 0.483 dB, the CUT OFF set 0.963 -> 0.952. Every other unit and model bit-exact (golden-21,
+  golden-20-m3 at model 3), so no CPU cost; plugin and host tests pass, corners 0 unconverged at 44.1/48/96
+  kHz, SERVICE self-test 0 FAIL (that unit's 18 parts fit the scope's screen), auval passes. The note body
+  (10-60 ms) at ENV MOD 10 comes within 0.5 dB at 2.8-3.6 kHz (the old row 1 dB under), but the attack there
+  gains 3 dB on an attack already too bright (Known inaccuracies), so the loop's long-term spectrum reads
+  0.7 -> 1.1 dB at ENV MOD 10.
+- 2026-12-18, accuracy (unreleased, model 4): **Every unit refitted to the circuit's MEG.** Each row had been
+  fitted on the old MEG, and on the new one every unit but one scored slightly further from its recordings
+  (long-term spectrum, mean over its scenes): Din Sync 1.62 -> 1.71 dB, Adolf 1.68 -> 1.69, AV 2.62 -> 2.67,
+  AV-RE303 0.86 -> 0.93; one user's unit 0.51 -> 0.50. Din Sync lost most at full ENV MOD with accents.
+  Refitted with the rest of each row held (`rowrefit.py`: the MEG's peak, DECAY's pot, ENV MOD's ends): Din
+  Sync 1.59 dB (MEG peak 9.61 -> 9.90 V, ENV MOD from 14.5 % of the turn), Adolf 1.67 (10.12 -> 10.22 V,
+  VR6 899k -> 847k, ENV MOD from 5 %), AV-RE303 0.84 (9.49 -> 9.58 V, ENV MOD from 23.5 %), AV 2.56 (9.64 ->
+  9.82 V with its accent sweep's C13, R72 and VR4-B and its BA662 limit, the MEG feeding the sweep; its three
+  clips don't move with ENV MOD or DECAY): every unit closer than before. The faster fall now solved is why
+  the peaks went up.
+  The user's unit at ENV MOD 8 played its plain notes darker than its recording, with the accent right: on
+  the old MEG no ENV MOD law fitted both. On the new one its law was fitted to the plain notes' and the
+  accent's resonant peaks together over the ENV MOD 0-10 sweep (the peak read on the spectrum whitened by
+  the saw's 1/k, so a weak resonance isn't taken for the 2nd harmonic): its track 17-93 % of the turn,
+  its two segments meeting 56 % of the way round (`envModKnee`, listed under WHAT DIFFERS as "ENV MOD
+  knee"). Plain notes 80 -> 61 cents from the unit's (mean abs), the accent 78 -> 46; at ENV MOD 8 the plain
+  notes' level above 1 kHz against 250-500 Hz went from 1.2-1.7 dB under the unit's to within 0.3 (0-80 ms
+  of each note). What's left swings with the position (ENV MOD 6 -60 cents, 7 +81, 8 +9), as a knob set by
+  hand does, and no smooth law follows it. Its 58 clips 0.60 dB on the old MEG, 0.58 now. Checks: plugin and host
+  tests, corners (none unconverged), SERVICE's self-test, auval; models 1-3 bit for bit; bench 108.2 ->
+  111.6 % summed over 18 workloads against model 3 (~0.2 % of a core each); goldens `build/tb303-golden-21`.
+
+- 2026-12-18, accuracy (unreleased, model 4): **The MEG as the circuit makes it.** At ENV MOD 8 a unit's
+  plain notes played darker than its recording while its accents matched, and a refit of ENV MOD's law
+  that brought the plain notes in put the accents 0.3-1.1 semitones high at 5-9. Against
+  `tools/spice/env.cir` the model departed the same way, more with ENV MOD: plain notes 16 cents low at
+  ENV MOD 0 to 65 at 10, an accent's rise over them 17 to 82 cents too high (12-25 ms; 37 to 118 at
+  25-55 ms). Three simplifications, all three now the circuit in model 4 (`Calibration::megCircuit`):
+  C62 charged from an ideal 11.2 V for 1.3 ms (every note peaked alike: SPICE's first note 11.19 V, in a
+  run 11.31, after an accent 11.23, on an accent 11.26, at DECAY 0.9), now Q38 with C54, C55 and the
+  collector's loads; the fall's four fixed-point steps (2-5 % short, C62 up to 0.22 V high), now solved;
+  the Darlington as 1.25 V with a floor at 0, now Q41/Q40 into J39 with the ENV MOD and accent pots'
+  loads (node E holds the MEG ~20 mV up at the bottom, as in SPICE). After: C62's peaks within 20 mV of
+  SPICE's, 6 between note contexts; C62's fall within ~0.03 V; plain notes 7-12 cents low at every ENV
+  MOD (node E and the MEG's scale, both calibration); an accent's rise within 8 cents of SPICE's in
+  both windows; the MEG to 10 % 176 / 536 / 2459 ms against 174 / 530 / 2437. Models 1-3 bit for bit
+  (`TB303_MODEL=3 tb303bench check`); the plugin sleeps once a quiet MEG is under 0.25 V on model 4 (it
+  never quite reaches 0). Three solves more (Q38 at most 7 iterations, the fall 8, the buffer 22); corners
+  none unconverged; bench +3.4 % summed over 18 workloads against model 3, back to back (~0.2 % of a core each). Golden
+  renders `build/tb303-golden-20` (before) and `-20-m3`. The units refitted to it in the entry above.
+
+- 2026-12-18, accuracy (unreleased): **UNIT's KT at CUT OFF 0.** Heard against the unit's recording,
+  KT at CUT OFF 0 was darker: its resonant peak sat 1.4 semitones low (-139 cents, plain notes, median),
+  about 6 dB short at 500-630 Hz. The unit's peak moves only a semitone from 0 to 1. A row can now
+  start CUT OFF's first segment some way up the track (`cutoffStopTrack`); KT's starts 7.8 % up and
+  reaches the track's place at 1 a tenth of the way round. CUT OFF 0: -139 -> 0 cents; 1-10, Factory
+  and the other units render bit for bit as before (`docs/units.md`). WHAT DIFFERS lists it as "CUT OFF
+  stop" (the track's share at the stop, as RESONANCE's), and a list longer than 15 takes six rows a column
+  (KT's is 16). Checks: plugin and host tests, corners (none unconverged), SERVICE's self-test, auval.
+
+- 2026-12-17, accuracy (unreleased): **CUT OFF opens from the start of its turn: model 4.** A user's
+  report: CUT OFF did nothing from 0 to about 2, where a real unit's opens from 0. Model 2's track
+  started 18 % into the turn, fitted to recordings at 0 and 25 % that can't tell a dead start from a
+  slow one. Model 4 (a new one: the model 4 of 2026-12-15, the click, was folded into model 3 before
+  it shipped) gives the pot's first quarter a segment of its own, from the stop to where the track is
+  at 25 % (`docs/model.md`, "CUT OFF from the start"). Factory at CUT OFF 0, 1, 2: 449, 484, 518 Hz
+  (model 3: 449, 449, 468); from 2.5 up, the same to the hertz. Every measured unit's score as it was.
+  UNIT's Factory v3 is model 3 (0.4.0, 0.4.1), and sessions saved with it load with it. KT's
+  row refitted to its CUT OFF 0-10 set: its own pot law and R47 6.8k, 2.47 -> 1.20 dB, its other clips
+  as they were (`docs/units.md`). WHAT DIFFERS lists a dead CUT OFF start, CUT OFF's knee and R47;
+  R119 and R120 share a line, so the longest list (KT's, 15) fits. CPU: one comparison a
+  block; `tb303bench time 3` at 48 kHz: midi 7.35 %, sequencer 7.13 %, idle 1.01 % of a core (7.1 / 7.0 /
+  1.0 on 2026-12-13, before this and the other work since). Checks: plugin test (2 new: CUT OFF 0 -> 1.5 brightens a note 0.89 dB, model 3 none), host
+  tests, SERVICE's self-test, auval. Open: with KT's unit on the bench the scope times TP6's
+  ring at 2.73 ms where TM3 says 2.42 (2.66 against 2.39 before this change), the only unit off by
+  more than 0.15 ms.
+
+- 2026-12-16, accuracy and UX (unreleased): **POWER holds its knob and takes its time.** VOLUME swept
+  into OFF with nothing to stop it, and the CPU started the moment it came back up. Now a drag rests
+  at the OFF end until it is pulled 16 px past it, off and on (the wheel likewise, and a coasting
+  scroll never switches it), and switch-on keeps the panel dark for the reset circuit's 0.66 s
+  (`firmware.md`, Power-up). In SYNC, RUN and the clocks wait for the CPU, so a 303 switched on under
+  a playing host starts on step 1 and on the 16ths. A loaded session still opens as it was saved.
+  Cost: a song that automates VOLUME to 0 and back has the sequencer silent 0.65 s longer. Waits on
+  data: the delay timed on a unit. Checks: plugin test (4 new), host tests, SERVICE's self-test, auval.
+- 2026-12-16, UX (unreleased): **the knobs and selectors have their real shapes**, on every unit and
+  in SERVICE. They were drawn as full circles and an even bar. Two photos from above show each cap
+  cut straight on the pointer's side, with a grooved face sloping from the cut to the foot, and the
+  bar knobs cut straight and grooved at the pointer end and curved at the tail. Fitted: the cut at
+  0.7 of the small caps' radius and 0.6 of the large ones', about 30 and 50 ridges (64 and 90 were
+  drawn). The line across VOLUME's cap was that groove misread, and is gone. Sizes in `panel.md`,
+  section 6. Drawing only: SERVICE's self-test and auval pass.
+- 2026-12-16, accuracy (unreleased): **UNIT's KT gets its ENV MOD law.** 24 more clips from the unit
+  (ENV MOD 0-10, ACCENT 0-10 at RESONANCE 0, VOLUME 5 and 10). ENV MOD's track 20-95 % of the turn
+  with 18 % at mid: ENV MOD 0-10 1.45 -> 0.74 dB (frame by frame 2.99 -> 2.62), all 47 clips 0.68 ->
+  0.52, none more than 0.13 dB further (docs/units.md). The ACCENT sweep answers plan 17. Factory and
+  the other units are untouched. Checks: plugin and host tests, corners (none unconverged), SERVICE's
+  self-test, auval.
 
 - 2026-12-15, by ear (unreleased): **model 3 heard against the units before release: all as the
   real ones.** Five scenes (`private/tb303/reference/scenes/release-check/`), each the real

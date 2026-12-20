@@ -20,22 +20,14 @@ const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320
 const thumb = { panelShot: await small(panelShot), rearShot: await small(rearShot) };
 
 const clips = [
-  { file: 'pocket-change', title: 'Pocket Change', detail: 'Bass: COMPRESS, PEAK REDUCTION 40, GAIN 41, about 5 dB' },
-  { file: 'paper-kites', title: 'Paper Kites', detail: 'Guitar: COMPRESS, PEAK REDUCTION 36, GAIN 36, about 3 dB' },
-  { file: 'underpass', title: 'Underpass', detail: 'Acid line: LIMIT, PEAK REDUCTION 76, GAIN 50, about 10 dB' },
-  { file: 'after-hours', title: 'After Hours', detail: 'Bass: LIMIT, PEAK REDUCTION 53, GAIN 52, about 11 dB' },
-  { file: 'backbeat', title: 'Backbeat', detail: 'Guitar: COMPRESS, PEAK REDUCTION 47, GAIN 41, about 5 dB' },
-  { file: 'loose-bolts', title: 'Loose Bolts', detail: 'Drums: LIMIT, PEAK REDUCTION 57, GAIN 45, about 4 dB' },
-  { file: 'fireflies', title: 'Fireflies', detail: 'Synth: COMPRESS, PEAK REDUCTION 35, GAIN 38, about 4 dB' },
-  { file: 'tide-pools', title: 'Tide Pools', detail: 'Guitar: COMPRESS, PEAK REDUCTION 38, GAIN 37, about 3 dB' },
-  { file: 'pocket-change-dry', title: 'Pocket Change, dry', detail: 'mo-mono-mmd, what goes in' },
-  { file: 'paper-kites-dry', title: 'Paper Kites, dry', detail: 'a direct-recorded guitar, what goes in' },
-  { file: 'underpass-dry', title: 'Underpass, dry', detail: 'ro-mono-303, what goes in' },
-  { file: 'after-hours-dry', title: 'After Hours, dry', detail: 'se-mono-p1, what goes in' },
-  { file: 'backbeat-dry', title: 'Backbeat, dry', detail: 'a direct-recorded guitar, what goes in' },
-  { file: 'loose-bolts-dry', title: 'Loose Bolts, dry', detail: 'ro-drums-909, what goes in' },
-  { file: 'fireflies-dry', title: 'Fireflies, dry', detail: 'ro-mono-101, what goes in' },
-  { file: 'tide-pools-dry', title: 'Tide Pools, dry', detail: 'a direct-recorded guitar, what goes in' },
+  { file: 'pocket-change', title: 'Pocket Change', detail: 'Bass: COMPRESS, PEAK REDUCTION 40, GAIN 41, about 5 dB', dry: 'pocket-change-dry', dryDetail: 'Dry: mo-mono-mmd, what goes in' },
+  { file: 'paper-kites', title: 'Paper Kites', detail: 'Guitar: COMPRESS, PEAK REDUCTION 36, GAIN 36, about 3 dB', dry: 'paper-kites-dry', dryDetail: 'Dry: a direct-recorded guitar, what goes in' },
+  { file: 'underpass', title: 'Underpass', detail: 'Acid line: LIMIT, PEAK REDUCTION 76, GAIN 50, about 10 dB', dry: 'underpass-dry', dryDetail: 'Dry: ro-mono-303, what goes in' },
+  { file: 'after-hours', title: 'After Hours', detail: 'Bass: LIMIT, PEAK REDUCTION 53, GAIN 52, about 11 dB', dry: 'after-hours-dry', dryDetail: 'Dry: se-mono-p1, what goes in' },
+  { file: 'backbeat', title: 'Backbeat', detail: 'Guitar: COMPRESS, PEAK REDUCTION 47, GAIN 41, about 5 dB', dry: 'backbeat-dry', dryDetail: 'Dry: a direct-recorded guitar, what goes in' },
+  { file: 'loose-bolts', title: 'Loose Bolts', detail: 'Drums: LIMIT, PEAK REDUCTION 57, GAIN 45, about 4 dB', dry: 'loose-bolts-dry', dryDetail: 'Dry: ro-drums-909, what goes in' },
+  { file: 'fireflies', title: 'Fireflies', detail: 'Synth: COMPRESS, PEAK REDUCTION 35, GAIN 38, about 4 dB', dry: 'fireflies-dry', dryDetail: 'Dry: ro-mono-101, what goes in' },
+  { file: 'tide-pools', title: 'Tide Pools', detail: 'Guitar: COMPRESS, PEAK REDUCTION 38, GAIN 37, about 3 dB', dry: 'tide-pools-dry', dryDetail: 'Dry: a direct-recorded guitar, what goes in' },
 ];
 ---
 <Base title="te-comp-2a · Lemus" description="te-comp-2a emulates the Teletronix LA-2A leveling amplifier, part by part from its 1966 schematic, checked against ngspice, the manual's specifications and recordings of a real LA-2A. Free for macOS, Windows and Linux." current="te-comp-2a">
@@ -56,8 +48,8 @@ const clips = [
 <section id="hear" class="sheet">
 <div class="col sec">
 <h2 class="h2 tap">Hear it</h2>
-<Player plugin="te-comp-2a" tracks={clips.map((c) => ({ src: `/media/te-comp-2a/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
-<p class="note">The clips are one part each, from our own plugins (mo-mono-mmd, ro-mono-303, se-mono-p1, ro-drums-909 and ro-mono-101) and a direct-recorded guitar (Freepats' Electric Guitar FSBS, CC0), through one te-comp-2a and nothing else, and then each one dry. The dB is the average gain reduction, and each clip's gain alone is set so it peaks at −1 dBFS.</p>
+<Player plugin="te-comp-2a" tracks={clips.map((c) => ({ src: `/media/te-comp-2a/${c.file}.m4a`, title: c.title, detail: c.detail, dry: `/media/te-comp-2a/${c.dry}.m4a`, dryDetail: c.dryDetail }))} />
+<p class="note">The clips are one part each, from our own plugins (mo-mono-mmd, ro-mono-303, se-mono-p1, ro-drums-909 and ro-mono-101) and a direct-recorded guitar (Freepats' Electric Guitar FSBS, CC0), through one te-comp-2a and nothing else. The dB is the average gain reduction, and each clip's gain alone is set so it peaks at −1 dBFS. Dry plays what went in, from the same point.</p>
 </div>
 </section>
 

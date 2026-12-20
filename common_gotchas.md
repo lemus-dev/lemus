@@ -88,6 +88,17 @@ Entry: **the bug.** What to do, and the plugins it hit. Check: how to find it in
   Check: the first note after a power-on, a session load and a wake (with a control moved while
   asleep) starts as a later note does.
 
+- **A converged Newton step refused.** A Newton solve kept inside a bracket replaces a step that
+  isn't strictly inside it with the midpoint, and only then tests the step's size. At the root the
+  step lands on the bracket's end (the last residual's sign put the end there) and is refused, and
+  the solve bisects from scratch: an unreleased compressor's side chain took 22-40 iterations on
+  5 % of the samples of a drum loop, its worst block 4 times its mean (2026-12-19); ob-poly-xp's
+  CEM3374 events stopped up to 0.14 us short until its retry (2026-11-16). Test the step's size
+  first.
+  Check: in each bracketed Newton solve, a step under the tolerance is taken before the bracket test
+  (or a step on or a hair past the bracket's end is clamped to it, as ob-poly-xp's retry does); a
+  histogram of its iterations over a loud workload has no tail at the bisection count.
+
 ## Firmware
 
 - **LCD line 2 stale.** An HD44780 in 2-line mode counts its address 27h → 40h and 67h → 00h (and
@@ -175,8 +186,10 @@ Entry: **the bug.** What to do, and the plugins it hit. Check: how to find it in
   source first plays nothing of the effect there. The dry takes always go last (al-fx-quad,
   al-fx-quad2, al-fx-quadgt, lx-fx-v, al-comp-3630 and bb-exciter-362 all opened on the dry source
   until 2026-12-13).
-  Check: on each effect's page the clips with the effect come first and the dry ones last, and its
-  `cardClips` entry is the first clip.
+  Since 2026-12-19 an effect's clips carry their dry take (`dry` in the page's clips; the player's
+  Wet/Dry switch plays it from the same point), so no dry take is a clip of its own.
+  Check: on each effect's page every clip with the effect names its dry take, none of the clips is
+  a dry take, and its `cardClips` entry is the first clip.
 - **A clip of the ROM's sounds.** A demo that plays a machine's ROM sounds one by one (each pad,
   each factory sound, each hit plain then accented) hands out the maker's samples, which are its
   copyrighted recordings: anyone can cut the hits back out. Demos are music played on the plugin,

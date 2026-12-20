@@ -75,7 +75,7 @@ Render values are white-balanced suggestions. "Measured" values are medians from
 | `keycap_face` | `#B9B9B6` | Soundgas `#B4B5B5` | Satin silver-grey key caps. The Sims photo's `#A48E73` is warm reflection from the room. |
 | `keycap_hilite` / `keycap_shadow` | `#EDEDEB` / `#5E5E5A` | – | Cap bevels: light on the top edge, dark on the right and bottom. |
 | `key_hole` | `#121212` | – | Panel cut-out gap around each cap, ≈0.4 mm visible all round. |
-| `knob_cap` | `#C8C8C6` | Sims `#B0ACA9` | Flat satin top disc of the knobs. |
+| `knob_cap` | `#C8C8C6` | Sims `#B0ACA9` | Flat satin top of the knobs. |
 | `knob_knurl_light` / `knob_knurl_dark` | `#E4E4E2` / `#55514B` | Sims skirt `#595246` | Knurled skirt: strongly reflective metallised plastic, high contrast. |
 | `bezel_ring` / `bezel_gap` | `#D9D9D7` / `#151515` | – | Chrome-bright rim of the knob well, and the dark gap inside it. |
 | `case_front_rim` | `#A9A9A5` | Sims `#9C8465` (warm) | Case rim and step faces in shade. |
@@ -120,11 +120,10 @@ All rotation angles are measured from 12 o'clock, clockwise positive.
   - a bright chrome rim, OD 15.84 mm and about 1 mm wide;
   - a dark gap of about 0.7 mm;
   - the knob.
-- **Knob body:** a knurled cylinder, very slightly tapered.
-  - Ø about 12.4 mm at the skirt;
-  - height about 12 mm above the panel;
-  - fine straight knurl, roughly 60–70 ridges (pitch about 0.6 mm; this count is uncertain).
-- **Top:** a flat satin-aluminium disc, Ø about 8.8 mm. A **small rectangular notch** (≈1 mm wide, ≈0.7 mm deep) is cut in the disc's rim as the pointer. Close-ups (`soundgas/sn163700_Roland__TB-303_Bass_Line_4.jpg`) show no line across the cap.
+- **Base:** a smooth, polished round plate, Ø about 13 mm, that fills the well.
+- **Knob body:** a knurled taper standing on the base, Ø about 9.9 mm at the foot and 8.1 mm at the cap, about 12 mm high, with about 30 ridges (counted from two photos).
+- **Top:** a flat satin-aluminium cap, Ø about 8.1 mm, **cut straight on the pointer's side** at 0.7 of its radius (eight fits on two photos from above: 0.61-0.75). It isn't a full circle.
+- **Pointer:** from the straight edge a flat face slopes down to the foot of the knurl, with a groove down its middle. Seen from above the groove's end is a notch in the straight edge, about 1 mm wide and 0.65 mm deep. No line crosses the cap.
 - **Perspective:** the knobs are tall, so a top-down render should push the cap a little away from the panel centre and show some skirt on the far side, as the photo does.
 - **Scale:**
   - ticks run from r = 8.66 to 10.4 mm, about 0.4 mm wide, at −150, −120 … +150°;
@@ -135,13 +134,15 @@ All rotation angles are measured from 12 o'clock, clockwise positive.
 ### Large knobs (TEMPO, VOLUME; part N-194)
 
 - **Well:** chrome rim OD 23.4 mm.
-- **Knob:** knurled skirt Ø about 19.5 mm, flat cap Ø about 15 mm, height about 14 mm, with a notch pointer at the cap edge as on the small knobs. VOLUME on the master unit also shows an engraved radial line.
+- **Knob:** built like the small ones. Base Ø about 19.5 mm; knurl Ø about 16.4 mm at the foot, about 50 ridges; cap Ø about 14.2 mm, cut straight at 0.6 of its radius (four fits: 0.58-0.62); height about 14 mm. The pointer's groove runs down the sloping face and on through the base's rim.
 - **Scale:** ticks start at r = 12.8 mm. Long ticks reach r = 14.8 mm and short ticks reach r = 13.7 mm. Width is about 0.45 mm.
 
 ### Rotary switches (PATT.GROUP, MODE; knob N-198)
 
 - **Well and base:** same 23.4 mm chrome well; round base Ø about 19 mm.
-- **Fin:** a tall bar runs across the full diameter, about 7 mm wide and about 13 mm high. It has a flat top and sloped ends; one end is the pointer, marked by a small step or notch on its top edge.
+- **Bar:** a tall bar runs across the base, about 13 mm high, with hollow sides that flatten into the base about 5.5 mm either side of the middle.
+- **Top:** flat and satin, 6.9 mm wide. **The pointer end is cut straight**, 5.8 mm from the centre, with a notch 1 mm wide and 0.7 mm deep in its middle; **the tail is curved**, 8.8 mm from the centre, following the base.
+- **Pointer:** a face slopes from the straight end down to the base's edge, with a groove down its middle.
 - **Position dots:** Ø 0.9 mm, at r ≈ 13.6 mm (PATT.GROUP) and ≈ 13.4 mm (MODE). Dot centres are in the JSON (`dot_pattgroup_n`, `dot_mode_n`).
 - **PATT.GROUP legends:** black boxes about 3.0 × 2.3 mm with white figures 1–7, placed beside the dots, plus Times roman numerals and bracket keylines.
 

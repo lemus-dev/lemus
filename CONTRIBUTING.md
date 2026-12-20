@@ -248,6 +248,10 @@ improvements.md is the one tracker, and it is public: it names no one ("decided 
   spectral deficit.
 - A fit that pins a part at its tolerance bound is reporting missing physics: fit the constrained
   alternative too, compare on held-out data, write down which one shipped and why.
+- A fit scores every recording set of the unit at once, never only the set the gap showed in.
+- The recheck compares per event on every set, before and after (`tools/compare/`), and flags what moved
+  away. A whole-clip spectrum score is no guard: one went 0.08 dB closer while the resonance went 50 cents
+  sharp.
 - Stop when what's left is spread or needs data nobody has; mark it "waits on data", with what
   would settle it.
 

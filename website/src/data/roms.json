@@ -591,6 +591,67 @@
         }
       ]
     },
+    "ev-fx-3000": {
+      "machine": "h3000",
+      "roms": [
+        {
+          "name": "h3000se_216_rom1.bin",
+          "size": 65536,
+          "sha1": "dfe9f8f31f1b8292963e61a9769f5c51f64e3594",
+          "crc32": "105aba84",
+          "what": "OS ROM",
+          "optional": false
+        },
+        {
+          "name": "h3000se_216_rom2.bin",
+          "size": 131072,
+          "sha1": "bd0eba2985a16c1ca0a06b40605aef13594a1f43",
+          "crc32": "b0ddf0b2",
+          "what": "Algorithm ROM 1",
+          "optional": false
+        },
+        {
+          "name": "h3000se_216_rom3.bin",
+          "size": 131072,
+          "sha1": "db6f46e71077e006519b369b5fc0022b67d752a9",
+          "crc32": "f85af95f",
+          "what": "Algorithm ROM 2",
+          "optional": false
+        },
+        {
+          "name": "h3000se_216_sv.bin",
+          "size": 65536,
+          "sha1": "860dc49b35640208736e5c23c718e44abad5259e",
+          "crc32": "130239c9",
+          "what": "Presets ROM",
+          "optional": true,
+          "without": "no presets from 700 on"
+        },
+        {
+          "name": "hd44780_a00.bin",
+          "size": 4096,
+          "sha1": "65cf075a988cdcbb316b9afdd0529b374a1a65ec",
+          "crc32": "e459877c",
+          "what": "LCD font ROM",
+          "optional": false
+        }
+      ],
+      "artwork": "h3000.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "Eventide logo"
+        },
+        {
+          "id": "model",
+          "label": "MODEL H3000 SE legend"
+        },
+        {
+          "id": "name",
+          "label": "ULTRA-HARMONIZER logo"
+        }
+      ]
+    },
     "ko-digital-1": {
       "machine": "korgm1",
       "roms": [

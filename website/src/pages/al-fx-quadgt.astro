@@ -15,12 +15,11 @@ const m = bySlug('al-fx-quadgt');
 const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
 
 const clips = [
-  { file: 'p00', title: 'GUITARBYALESIS', detail: 'program 00' },
-  { file: 'p02', title: 'SOLID SOLO', detail: 'program 02' },
-  { file: 'p05', title: 'WATERFALLS', detail: 'program 05' },
-  { file: 'p12', title: "NOBODY'S FAULT", detail: 'program 12' },
-  { file: 'p30', title: 'METL INJECTION', detail: 'program 30' },
-  { file: 'dry', title: 'The guitar, dry', detail: 'a direct-recorded guitar, what goes in' },
+  { file: 'p00', title: 'GUITARBYALESIS', detail: 'program 00', dry: 'dry', dryDetail: 'Dry: a direct-recorded guitar, what goes in' },
+  { file: 'p02', title: 'SOLID SOLO', detail: 'program 02', dry: 'dry', dryDetail: 'Dry: a direct-recorded guitar, what goes in' },
+  { file: 'p05', title: 'WATERFALLS', detail: 'program 05', dry: 'dry', dryDetail: 'Dry: a direct-recorded guitar, what goes in' },
+  { file: 'p12', title: "NOBODY'S FAULT", detail: 'program 12', dry: 'dry', dryDetail: 'Dry: a direct-recorded guitar, what goes in' },
+  { file: 'p30', title: 'METL INJECTION', detail: 'program 30', dry: 'dry', dryDetail: 'Dry: a direct-recorded guitar, what goes in' },
 ];
 import rearShot from '../assets/al-fx-quadgt/rear.webp';
 const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
@@ -45,8 +44,8 @@ const thumb = {panelShot: await small(panelShot), rearShot: await small(rearShot
 <section id="hear" class="sheet">
 <div class="col sec">
 <h2 class="h2 tap">Hear it</h2>
-<Player plugin="al-fx-quadgt" tracks={clips.map((c) => ({ src: `/media/al-fx-quadgt/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
-<p class="note">The clips: a direct-recorded guitar (Freepats' Electric Guitar FSBS, CC0) through v1.03 factory programs, INPUT 7, OUTPUT 5, as rendered.</p>
+<Player plugin="al-fx-quadgt" tracks={clips.map((c) => ({ src: `/media/al-fx-quadgt/${c.file}.m4a`, title: c.title, detail: c.detail, dry: `/media/al-fx-quadgt/${c.dry}.m4a`, dryDetail: c.dryDetail }))} />
+<p class="note">The clips: a direct-recorded guitar (Freepats' Electric Guitar FSBS, CC0) through v1.03 factory programs, INPUT 7, OUTPUT 5, as rendered. Dry plays what went in, from the same point.</p>
 </div>
 </section>
 

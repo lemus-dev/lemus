@@ -8,6 +8,7 @@ import vortex from '../assets/lx-fx-v/panel.webp';
 import bbe362 from '../assets/bb-exciter-362/panel.webp';
 import la2a from '../assets/te-comp-2a/panel.webp';
 import a3630 from '../assets/al-comp-3630/panel.webp';
+import h3000 from '../assets/ev-fx-3000/panel.webp';
 import proteus from '../assets/em-digital-p1/panel.webp';
 import matrix1000 from '../assets/ob-poly-1000/panel.webp';
 import quadgt from '../assets/al-fx-quadgt/panel.webp';
@@ -29,6 +30,7 @@ export const shareImages: Record<string, ImageMetadata | string> = {
   'bb-exciter-362': bbe362,
   'te-comp-2a': la2a,
   'al-comp-3630': a3630,
+  'ev-fx-3000': h3000,
   'al-fx-quadgt': quadgt,
   'pr-dist-r': rat,
   'ob-poly-xp': '/media/ob-poly-xp/panel.png',

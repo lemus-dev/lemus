@@ -20,13 +20,10 @@ const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320
 const thumb = { panelShot: await small(panelShot), rearShot: await small(rearShot) };
 
 const clips = [
-  { file: 'drums-bus', title: 'Drum bus', detail: 'RMS, SOFT KNEE, 4:1, ATTACK 20 ms, RELEASE 150 ms, about 5 dB' },
-  { file: 'drums-pump', title: 'Drums pumping', detail: 'PEAK, HARD KNEE, 10:1, ATTACK 0.1 ms, RELEASE 200 ms, about 10 dB' },
-  { file: 'guitar', title: 'Guitar', detail: 'RMS, SOFT KNEE, 3:1, ATTACK 30 ms, RELEASE 300 ms, about 5 dB' },
-  { file: 'mix-bus', title: 'Mix bus', detail: 'RMS, SOFT KNEE, 2:1, ATTACK 50 ms, RELEASE 500 ms, about 3 dB' },
-  { file: 'drums-dry', title: 'The beat, dry', detail: 'ro-drums-909, what goes in' },
-  { file: 'guitar-dry', title: 'The guitar, dry', detail: 'a direct-recorded guitar, what goes in' },
-  { file: 'mix-dry', title: 'The mix, dry', detail: 'the beat over a ro-mono-303 line, what goes in' },
+  { file: 'drums-bus', title: 'Drum bus', detail: 'RMS, SOFT KNEE, 4:1, ATTACK 20 ms, RELEASE 150 ms, about 5 dB', dry: 'drums-dry', dryDetail: 'Dry: ro-drums-909, what goes in' },
+  { file: 'drums-pump', title: 'Drums pumping', detail: 'PEAK, HARD KNEE, 10:1, ATTACK 0.1 ms, RELEASE 200 ms, about 10 dB', dry: 'drums-dry', dryDetail: 'Dry: ro-drums-909, what goes in' },
+  { file: 'guitar', title: 'Guitar', detail: 'RMS, SOFT KNEE, 3:1, ATTACK 30 ms, RELEASE 300 ms, about 5 dB', dry: 'guitar-dry', dryDetail: 'Dry: a direct-recorded guitar, what goes in' },
+  { file: 'mix-bus', title: 'Mix bus', detail: 'RMS, SOFT KNEE, 2:1, ATTACK 50 ms, RELEASE 500 ms, about 3 dB', dry: 'mix-dry', dryDetail: 'Dry: the beat over a ro-mono-303 line, what goes in' },
 ];
 ---
 <Base title="al-comp-3630 · Lemus" description="al-comp-3630 emulates the Alesis 3630 compressor/limiter with gate, part by part from the schematics in its service manual, checked against ngspice, the manual's own tests and a recording of a real 3630. Free for macOS, Windows and Linux." current="al-comp-3630">
@@ -47,8 +44,8 @@ const clips = [
 <section id="hear" class="sheet">
 <div class="col sec">
 <h2 class="h2 tap">Hear it</h2>
-<Player plugin="al-comp-3630" tracks={clips.map((c) => ({ src: `/media/al-comp-3630/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
-<p class="note">The clips are our own TR-909 beat, the same beat over a TB-303 line (ro-drums-909 and ro-mono-303) and a direct-recorded guitar (Freepats' Electric Guitar FSBS, CC0), through al-comp-3630 with STEREO LINK on, and then each one dry. We set THRESHOLD for the gain reduction given, and each clip's gain alone is set so it peaks at −1 dBFS.</p>
+<Player plugin="al-comp-3630" tracks={clips.map((c) => ({ src: `/media/al-comp-3630/${c.file}.m4a`, title: c.title, detail: c.detail, dry: `/media/al-comp-3630/${c.dry}.m4a`, dryDetail: c.dryDetail }))} />
+<p class="note">The clips are our own TR-909 beat, the same beat over a TB-303 line (ro-drums-909 and ro-mono-303) and a direct-recorded guitar (Freepats' Electric Guitar FSBS, CC0), through al-comp-3630 with STEREO LINK on. We set THRESHOLD for the gain reduction given, and each clip's gain alone is set so it peaks at −1 dBFS. Dry plays what went in, from the same point.</p>
 </div>
 </section>
 

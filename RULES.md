@@ -57,9 +57,9 @@ hit two or more machines is in `common_gotchas.md`, with how to check for it.
 - The level standard (from 2026-12-01, for new machines; a released one keeps its level until it
   is changed on purpose with a `kModelVersion` bump): 0 VU = -18 dBFS (EBU R68). An instrument: a
   four-note chord of its default sound (C4 E4 G4 C5, velocity 100) at about -18 dBFS RMS over the
-  chord's first second, peaks around -6 dBFS; a drum machine: its default kit's loudest voice by
-  peak at its default level, peaks around -6 dBFS (on the SP-12 the loudest by peak and by RMS
-  differ). A monophonic instrument: one note of its default sound (C4, velocity 100) at about -18
+  chord's first second, peaks around -6 dBFS; a drum machine: its default kit's bass drum at full
+  velocity, at its default level, peaks around -6 dBFS. A monophonic
+  instrument: one note of its default sound (C4, velocity 100) at about -18
   dBFS RMS over its first second. The unit's own levels between its patches, voices and controls
   are kept, and its other outputs (channel jacks, a metronome out) keep their level against the
   main output, even where one hit there goes over 0 dBFS (the SP-12's jacks are 13 dB hotter than

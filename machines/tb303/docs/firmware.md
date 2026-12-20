@@ -258,4 +258,9 @@ from 0x27F and their flags from 0x2FF. `Machine::writePattern` writes patterns d
 format; it matches the RAM the firmware writes from the panel byte for byte.
 
 **Power-up.** With the MODE switch on PATTERN PLAY the firmware plays pattern A1 of the selected
-group without any key presses.
+group without any key presses. The reset circuit (p.4) holds the CPU first: C6 1 µF charges to 6 V
+through R21 1 MΩ into an IC6 Schmitt inverter, which drives pin 7 through R32, and D3 empties C6
+when the supply drops. With the 4584's typical upper threshold (2.9 V from the 5.4 V it gets through
+D7) that is 0.66 s; its limits give 0.4-1.0 s. COMPUTED, not timed on a unit. Released, the firmware
+lights its first LED 17 ms later (81 ms in PATTERN WRITE). `Machine::switchOn` does both;
+`powerOn` and a loaded session skip the wait. RUN/STOP's flip-flop and its LED work meanwhile.

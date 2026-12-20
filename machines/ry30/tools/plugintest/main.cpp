@@ -1,0 +1,854 @@
+// ry30plugintest: the processor headless. The firmware boots to its pattern screen from the factory
+// state; MIDI plays the voices through it; the panel's keys and pads reach it; the INDIV OUT jacks
+// (mono or off); sleep (exact zeros under the hiss); POWER; state round trip (the whole unit);
+// every readout typing back; Logic's SysEx at Play kept out; SYNC (clock from the host's transport);
+// random settings and long runs.
+//   ry30plugintest [--panel [--snapshot DIR [--scale S]...]]
+//   ry30plugintest --make-state FILE ACTION...   a session state for A/B scenes: from the factory
+//     state, each ACTION in turn (key:NAME[,NAME...] taps panel keys by their names on the panel,
+//     "SONG", "2", "START"; run:MS runs the unit), then the state into FILE as the shipped plugin
+//     saves it
+// The ROMs come from the private folder (RY30_ROMS, set by machine.cmake) or $RY30_ROMS. The panel
+// draws the private artwork; RY30_NO_ARTWORK=1 leaves its places blank (shots for the site).
+#include "PluginEditor.h"
+#include "PluginProcessor.h"
+
+#include <juce_audio_processors/juce_audio_processors.h>
+#include <juce_gui_basics/juce_gui_basics.h>
+
+#include <cmath>
+#include <cstdio>
+#include <cstdlib>
+#include <cstring>
+#include <map>
+#include <random>
+
+namespace {
+
+int g_failures = 0;
+void check(bool ok, const juce::String &what)
+{
+	std::printf("  [%s] %s\n", ok ? "ok" : "FAIL", what.toRawUTF8());
+	if (!ok)
+		++g_failures;
+}
+
+struct Roms {
+	juce::MemoryBlock program, wave1, wave2, font;
+} g_roms;
+constexpr double kRate = 48000;
+constexpr int kBlock = 480;
+
+std::unique_ptr<RY30Processor> make(lemus::Artwork artwork = {})
+{
+	return std::make_unique<RY30Processor>(&g_roms.program, &g_roms.wave1, &g_roms.wave2, &g_roms.font, std::move(artwork));
+}
+
+// The artwork places' files from the private folder (../private/ry30/artwork/<place>.svg or .png).
+lemus::Artwork privateArtwork()
+{
+	const lemus::ArtworkSpec spec{"ry30.svg", nullptr, ry30::artworkPlaces(), RY30Processor::kSharpPxPerMm};
+	const auto dir = juce::File(juce::String(RY30_ROMS)).getChildFile("../ry30/artwork");
+	lemus::RomSet files;
+	for (const auto &place : spec.places)
+		for (const char *ext : {".svg", ".png"}) {
+			juce::MemoryBlock b;
+			if (dir.getChildFile(place.id + ext).loadFileAsData(b)) {
+				files.add(lemus::ArtworkSpec::key(place.id), b, dir.getChildFile(place.id + ext));
+				break;
+			}
+		}
+	return lemus::Artwork::load(files, spec);
+}
+
+struct Head : juce::AudioPlayHead {
+	bool playing = false;
+	double ppq = 0, bpm = 120;
+	juce::Optional<PositionInfo> getPosition() const override
+	{
+		PositionInfo i;
+		i.setIsPlaying(playing);
+		i.setPpqPosition(ppq);
+		i.setBpm(bpm);
+		i.setPpqPositionOfLastBarStart(std::floor(ppq / 4.0) * 4.0);
+		i.setTimeSignature(TimeSignature{4, 4});
+		return i;
+	}
+};
+
+// Renders `seconds`: the main output (left, or the louder side); `jack`: also an INDIV OUT's samples.
+std::vector<float> run(RY30Processor &p, double seconds, std::vector<std::pair<int, juce::MidiMessage>> midi = {}, int jack = -1,
+                       std::vector<float> *jackOut = nullptr, Head *head = nullptr, juce::MidiBuffer *midiOut = nullptr)
+{
+	const int n = int(seconds * kRate);
+	std::vector<float> out;
+	out.reserve(size_t(n));
+	juce::AudioBuffer<float> buf(p.getTotalNumOutputChannels(), kBlock);
+	for (int pos = 0; pos < n; pos += kBlock) {
+		const int len = std::min(kBlock, n - pos);
+		juce::AudioBuffer<float> b(buf.getArrayOfWritePointers(), buf.getNumChannels(), len);
+		b.clear();
+		juce::MidiBuffer mb;
+		for (const auto &[at, m] : midi)
+			if (at >= pos && at < pos + len)
+				mb.addEvent(m, at - pos);
+		p.processBlock(b, mb);
+		if (midiOut != nullptr)
+			for (const auto e : mb)
+				midiOut->addEvent(e.getMessage(), pos + e.samplePosition);
+		for (int i = 0; i < len; ++i) {
+			const float l = b.getSample(0, i), r = b.getNumChannels() > 1 ? b.getSample(1, i) : l;
+			out.push_back(std::fabs(l) >= std::fabs(r) ? l : r);
+		}
+		if (jackOut != nullptr && jack >= 0) {
+			const int ch = p.getChannelIndexInProcessBlockBuffer(false, 1 + jack, 0);
+			for (int i = 0; i < len; ++i)
+				jackOut->push_back(b.getSample(ch, i));
+		}
+		if (head != nullptr && head->playing)
+			head->ppq += head->bpm / 60.0 * len / kRate;
+	}
+	return out;
+}
+
+float peak(const std::vector<float> &v, size_t from = 0, size_t to = SIZE_MAX)
+{
+	float m = 0;
+	for (size_t i = from; i < std::min(to, v.size()); ++i)
+		m = std::max(m, std::fabs(v[i]));
+	return m;
+}
+
+juce::String lcdLine(RY30Processor &p, int line)
+{
+	const auto d = p.display();
+	juce::String s;
+	for (int i = 0; i < ry30::kLcdColumns; ++i) {
+		const auto c = d.text[line][i];
+		s << juce::String::charToString(juce::juce_wchar(c >= 0x20 && c < 0x7f ? c : '#'));
+	}
+	return s;
+}
+
+void tapKey(RY30Processor &p, int key, double hold = 0.08, double after = 0.3)
+{
+	p.setKey(key, true);
+	run(p, hold);
+	p.setKey(key, false);
+	run(p, after);
+}
+
+juce::MidiMessage note(int n, int v = 127) { return juce::MidiMessage::noteOn(10, n, juce::uint8(v)); }
+
+// The LCD controller's address in 2-line mode wraps 27h -> 40h and 67h -> 00h, and back
+// (common_gotchas.md, "LCD line 2 stale"): a run of 80 writes fills both lines.
+void testLcdWrap()
+{
+	std::printf("LCD address\n");
+	ry30::Hd44780 l;
+	l.reset();
+	l.write(false, 0x80 | 0x27);
+	l.write(true, 'A');
+	check(l.addr == 0x40, "a write at 27h moves on to 40h, line 2's start");
+	l.write(false, 0x80 | 0x67);
+	l.write(true, 'B');
+	check(l.addr == 0x00, "a write at 67h moves on to 00h");
+	l.write(false, 0x04); // entry mode: decrement
+	l.write(false, 0x80 | 0x40);
+	l.write(true, 'C');
+	check(l.addr == 0x27, "decrementing, 40h steps back to 27h");
+	l.write(false, 0x80 | 0x00);
+	l.write(true, 'D');
+	check(l.addr == 0x67, "decrementing, 00h steps back to 67h");
+	l.write(false, 0x06); // increment
+	l.write(false, 0x80);
+	for (int i = 0; i < 80; ++i)
+		l.write(true, uint8_t('a' + i % 26));
+	check(l.addr == 0x00 && l.ddram[0x40] == uint8_t('a' + 40 % 26) && l.ddram[0x67] == uint8_t('a' + 79 % 26), "80 writes from 00h fill line 1 and then line 2, and end back at 00h");
+}
+
+void testBoot()
+{
+	std::printf("Boot\n");
+	auto p = make();
+	check(p->romLoaded(), "the ROMs load");
+	check(p->firmware() == "1.10", "the firmware's version: " + p->firmware());
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.3);
+	check(lcdLine(*p, 0).startsWith("PTN 01:SEL"), "the factory state on its pattern screen: " + lcdLine(*p, 0));
+}
+
+// The factory kit on MIDI channel 10? The firmware's own note map: find which notes sound.
+void testMidi()
+{
+	std::printf("MIDI\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.2);
+	int sounding = 0;
+	float loudest = 0;
+	int loudNote = -1;
+	for (int n = 24; n < 100; ++n) {
+		auto q = make();
+		q->prepareToPlay(kRate, kBlock);
+		const auto out = run(*q, 0.6, {{480, juce::MidiMessage::noteOn(1, n, juce::uint8(127))}});
+		const float pk = peak(out);
+		if (pk > 0.003f)
+			++sounding;
+		if (pk > loudest) {
+			loudest = pk;
+			loudNote = n;
+		}
+	}
+	check(sounding >= 12, "MIDI notes on channel 1 play the voices: " + juce::String(sounding) + " notes sound");
+	const float db = 20 * std::log10(std::max(1e-9f, loudest));
+	check(db < 0.5f, "the loudest voice (note " + juce::String(loudNote) + ", velocity 127) peaks at " + juce::String(db, 2) + " dBFS at VOLUME 8");
+	// the level standard: the factory kit's bass drum (pad L, Kik Dry2: note 1) at full velocity
+	auto q = make();
+	q->prepareToPlay(kRate, kBlock);
+	const float kick = 20 * std::log10(std::max(1e-9f, peak(run(*q, 0.6, {{480, juce::MidiMessage::noteOn(1, 1, juce::uint8(127))}}))));
+	check(kick > -7.0f && kick < -5.0f, "the level standard: the factory kit's bass drum (note 1, velocity 127) peaks at " + juce::String(kick, 2) + " dBFS at VOLUME 8");
+}
+
+void testPads()
+{
+	std::printf("Pads and keys\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.2);
+	p->setKey(RY30Processor::kPadBase + ry30::kPadG, true, 1.0f);
+	auto out = run(*p, 0.05);
+	p->setKey(RY30Processor::kPadBase + ry30::kPadG, false);
+	const auto rest = run(*p, 0.5);
+	out.insert(out.end(), rest.begin(), rest.end());
+	check(peak(out) > 0.01f, "pad G (BD) plays");
+	tapKey(*p, ry30::kUtility);
+	check(lcdLine(*p, 0).startsWith("UTL"), "UTILITY: " + lcdLine(*p, 0));
+	tapKey(*p, ry30::kPattern);
+	check(lcdLine(*p, 0).startsWith("PTN"), "PATTERN: back to " + lcdLine(*p, 0));
+}
+
+void testOuts()
+{
+	std::printf("INDIV OUT\n");
+	auto p = make();
+	auto layout = p->getBusesLayout();
+	layout.outputBuses.getReference(1) = juce::AudioChannelSet::stereo();
+	check(!p->checkBusesLayoutSupported(layout), "an INDIV OUT takes mono only");
+	layout.outputBuses.getReference(1) = juce::AudioChannelSet::mono();
+	layout.outputBuses.getReference(2) = juce::AudioChannelSet::mono();
+	check(p->setBusesLayout(layout), "both on, mono");
+	p->prepareToPlay(kRate, kBlock);
+	check(p->indivOn(0) && p->indivOn(1), "both report on");
+	std::vector<float> j1;
+	run(*p, 0.5, {{480, juce::MidiMessage::noteOn(1, 36, juce::uint8(127))}}, 0, &j1);
+	// the factory voices all go to the stereo pair: the jack carries hiss alone
+	check(peak(j1) < 0.002f, "INDIV OUT 1 is quiet with every voice on STEREO: " + juce::String(peak(j1), 5));
+}
+
+void testSleep()
+{
+	std::printf("Sleep\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.3, {{480, juce::MidiMessage::noteOn(1, 36, juce::uint8(127))}});
+	run(*p, 4.0);
+	check(p->asleep(), "asleep once the hit has died away");
+	auto out = run(*p, 0.1);
+	check(peak(out) < 5e-4f && peak(out) > 0, "asleep: the hiss alone, " + juce::String(20 * std::log10(std::max(1e-12f, peak(out))), 1) + " dBFS peak");
+	out = run(*p, 0.3, {{0, juce::MidiMessage::noteOn(1, 36, juce::uint8(127))}});
+	check(!p->asleep() || peak(out) > 0.01f, "a note wakes it");
+}
+
+void testPower()
+{
+	std::printf("POWER\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.2);
+	p->setPowered(false);
+	auto out = run(*p, 0.2, {{480, juce::MidiMessage::noteOn(1, 36, juce::uint8(127))}});
+	check(peak(out) == 0.0f, "off: silent");
+	check(!p->display().on, "off: the LCD dark");
+	p->setPowered(true);
+	run(*p, 1.0);
+	check(lcdLine(*p, 0).contains("YAMAHA"), "on again: the power-on screen, " + lcdLine(*p, 0));
+	// the firmware's own boot, not the load's head start; a good battery shows no warning
+	double ready = 0;
+	bool battery = false;
+	for (double t = 1.0; t < 6.0 && ready == 0; t += 0.05) {
+		run(*p, 0.05);
+		battery = battery || lcdLine(*p, 0).contains("Battery");
+		if (lcdLine(*p, 0).startsWith("PTN"))
+			ready = t + 0.05;
+	}
+	check(ready > 3.0 && ready < 4.5, "on again: the firmware boots to " + lcdLine(*p, 0) + " in " + juce::String(ready, 2) + " s (its logo, then WELCOME)");
+	check(!battery, "on again: no \"Change Battery\" (the backup cell reads good)");
+}
+
+void testReadouts()
+{
+	std::printf("Readouts\n");
+	auto p = make();
+	bool all = true;
+	for (auto *param : p->getParameters()) {
+		auto *r = dynamic_cast<juce::RangedAudioParameter *>(param);
+		if (r == nullptr)
+			continue;
+		for (float v : {0.0f, 0.13f, 0.5f, 0.77f, 1.0f}) {
+			const auto text = r->getText(v, 64);
+			const float back = r->getValueForText(text);
+			if (std::abs(r->convertFrom0to1(back) - r->convertFrom0to1(v)) > 0.006f * (r->getNormalisableRange().end - r->getNormalisableRange().start) + 0.01f) {
+				all = false;
+				std::printf("    %s: %s -> %f (want %f)\n", r->getName(32).toRawUTF8(), text.toRawUTF8(), back, v);
+			}
+		}
+	}
+	check(all, "every readout types back to its value");
+}
+
+void testState()
+{
+	std::printf("State\n");
+	auto a = make();
+	a->prepareToPlay(kRate, kBlock);
+	run(*a, 0.2);
+	tapKey(*a, ry30::kUtility);
+	auto &ram = a->machineForTests().board().ram();
+	ram[0x7f00] = 0x5a;
+	run(*a, 0.05);
+	juce::MemoryBlock state;
+	a->getStateInformation(state);
+	auto b = make();
+	b->setStateInformation(state.getData(), int(state.getSize()));
+	b->prepareToPlay(kRate, kBlock);
+	run(*a, 0.05);
+	run(*b, 0.05);
+	check(b->machineForTests().board().ram()[0x7f00] == 0x5a, "the unit's RAM comes back with the session");
+	check(lcdLine(*b, 0) == lcdLine(*a, 0), "the screen as it was: " + lcdLine(*b, 0));
+	// the same audio from both afterwards
+	const auto oa = run(*a, 0.5, {{480, juce::MidiMessage::noteOn(1, 38, juce::uint8(100))}});
+	const auto ob = run(*b, 0.5, {{480, juce::MidiMessage::noteOn(1, 38, juce::uint8(100))}});
+	float diff = 0;
+	size_t firstDiff = SIZE_MAX, onA = SIZE_MAX, onB = SIZE_MAX;
+	for (size_t i = 0; i < std::min(oa.size(), ob.size()); ++i) {
+		diff = std::max(diff, std::abs(oa[i] - ob[i]));
+		if (firstDiff == SIZE_MAX && std::abs(oa[i] - ob[i]) > 1e-4f)
+			firstDiff = i;
+		if (onA == SIZE_MAX && std::abs(oa[i]) > 1e-3f)
+			onA = i;
+		if (onB == SIZE_MAX && std::abs(ob[i]) > 1e-3f)
+			onB = i;
+	}
+	if (diff >= 1e-4f)
+		std::printf("    first difference at %zu; onsets %zu, %zu; asleep %d %d\n", firstDiff, onA, onB, int(a->asleep()), int(b->asleep()));
+	// the hiss isn't part of the state (a new stretch of it): within its peaks
+	check(diff < 1e-3f, "the restored unit plays on as the saved one: " + juce::String(diff, 7));
+}
+
+void testSysExAtPlay()
+{
+	std::printf("SysEx at Play\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.2);
+	std::vector<uint8_t> tuning(420, 0x10);
+	tuning.front() = 0xf0;
+	tuning[1] = 0x7f;
+	tuning.back() = 0xf7;
+	const auto sx = juce::MidiMessage::createSysExMessage(tuning.data() + 1, int(tuning.size()) - 2);
+	const auto out = run(*p, 0.3, {{0, sx}, {48, juce::MidiMessage::noteOn(1, 36, juce::uint8(127))}});
+	size_t first = 0;
+	while (first < out.size() && std::abs(out[first]) < 0.005f)
+		++first;
+	check(first < size_t(0.03 * kRate), "a host's 420-byte SysEx doesn't hold back the next note: it sounds " + juce::String(1000.0 * double(first) / kRate, 1) + " ms in");
+}
+
+// SYNC over many starts (one start doesn't show a start that is late only by where the firmware's
+// polling stands, or only when the host starts past a bar). The unit is in song mode, SYNC on, the
+// host stopped; `measure` is a measure of the song to start in.
+void syncStarts(RY30Processor &p, Head &head, int measure)
+{
+	const double clockMs = 60000.0 / head.bpm / 24.0;
+	auto start = [&](double ppq, double aheadMs, int idleSamples, double seconds) {
+		head.playing = false;
+		run(p, 1.2 + double(idleSamples) / kRate, {}, -1, nullptr, &head);
+		head.playing = true;
+		head.ppq = ppq + aheadMs / 1000.0 * head.bpm / 60.0;
+		const auto y = run(p, seconds, {}, -1, nullptr, &head);
+		head.playing = false;
+		return y;
+	};
+	auto firstMs = [](const std::vector<float> &v) {
+		size_t i = 0;
+		while (i < v.size() && std::abs(v[i]) < 0.005f)
+			++i;
+		return i < v.size() ? 1000.0 * double(i) / kRate : -1.0;
+	};
+	// envelopes in 1 ms frames, and the lag (ms) at which `b` best matches `a` from `fromMs` on
+	auto env = [](const std::vector<float> &v, double fromMs, int frames) {
+		std::vector<double> e(size_t(frames), 0.0);
+		const int w = int(kRate / 1000);
+		const long first = std::lround(fromMs * kRate / 1000.0);
+		for (int f = 0; f < frames; ++f)
+			for (long i = first + long(f) * w; i < first + long(f + 1) * w; ++i)
+				if (i >= 0 && size_t(i) < v.size())
+					e[size_t(f)] += double(v[size_t(i)]) * v[size_t(i)];
+		return e;
+	};
+	auto lagOf = [&](const std::vector<float> &a, double aFromMs, const std::vector<float> &b, double bFromMs, int frames, double *match) {
+		const auto ea = env(a, aFromMs, frames);
+		double best = -1, at = 0;
+		for (int l = -40; l <= 160; ++l) {
+			const auto eb = env(b, bFromMs + l, frames);
+			double ab = 0, aa = 0, bb = 0;
+			for (size_t i = 0; i < ea.size(); ++i)
+				ab += ea[i] * eb[i], aa += ea[i] * ea[i], bb += eb[i] * eb[i];
+			if (const double c = ab / std::sqrt(aa * bb + 1e-30); c > best)
+				best = c, at = l;
+		}
+		*match = best;
+		return at;
+	};
+	for (const bool songMode : {false, true}) {
+		head.playing = false;
+		run(p, 0.5, {}, -1, nullptr, &head); // (the mode keys do nothing while it runs)
+		tapKey(p, songMode ? ry30::kSong : ry30::kPattern);
+		check(lcdLine(p, 1).startsWith("00w") == songMode, songMode ? "song mode" : "pattern mode");
+		const juce::String mode = songMode ? "song mode, measure " + juce::String(measure) : juce::String("pattern mode, the top");
+		const double bar = songMode ? 4.0 * (measure - 1) : 0.0;
+		// 40 starts from the bar, the host stopped 0.37 ms longer before each
+		const auto onBar = start(bar, 0, 0, 1.6);
+		// its steps against the host's grid: each sound's onset (a 1 ms frame 4 times the loudest of
+		// the 4-20 ms before it), ms past the nearest 16th
+		{
+			const auto e = env(onBar, 0, 1600);
+			const double step = 60000.0 / head.bpm / 4.0, latencyMs = 1000.0 * p.getLatencySamples() / kRate;
+			double first = -1, lateLo = 1e9, lateHi = -1e9, last = -1e9;
+			int n = 0;
+			for (size_t k = 0; k < e.size(); ++k) {
+				double before = 0;
+				for (size_t j = k >= 20 ? k - 20 : 0; j + 4 <= k; ++j)
+					before = std::max(before, e[j]);
+				if (e[k] < 48 * 0.01 * 0.01 || e[k] < 16 * before || double(k) - last < 60)
+					continue;
+				last = double(k);
+				const double off = double(k) - step * std::round(double(k) / step);
+				if (first < 0)
+					first = off;
+				else
+					lateLo = std::min(lateLo, off), lateHi = std::max(lateHi, off), ++n;
+			}
+			std::printf("      %s: the first step %.0f ms after the host's bar, %d later ones %.0f to %.0f ms after their 16ths (reported latency %.1f ms)\n", mode.toRawUTF8(),
+			            first, n, lateLo, lateHi, latencyMs);
+			// (a third of a sync clock allowed: the onset is a sound's attack reaching the frame's threshold)
+			check(n >= 3 && lateLo > latencyMs - clockMs / 3 && lateHi < latencyMs + clockMs / 3,
+			      "SYNC, " + mode + ": the steps after the first fall on the host's grid, the reported latency after it");
+		}
+		double lo = 1e9, hi = -1e9, worst = 0;
+		for (int k = 0; k < 40; ++k) {
+			const auto y = start(bar, 0, 18 * k, 0.9);
+			const double t = firstMs(y);
+			lo = std::min(lo, t), hi = std::max(hi, t);
+			double m = 0;
+			const double lag = lagOf(onBar, 200, y, 200, 600, &m);
+			worst = std::max(worst, std::abs(lag));
+			if (std::getenv("RY30_SYNC_LAB") != nullptr)
+				std::printf("        start %2d: first %.1f ms, lag %+.0f (match %.3f), LCD \"%s\"\n", k, t, lag, m, lcdLine(p, 1).toRawUTF8());
+		}
+		std::printf("      %s, 40 starts: the first step %.1f to %.1f ms after the host's start, the later steps within %.0f ms of each other\n", mode.toRawUTF8(), lo, hi, worst);
+		check(lo >= 0 && hi - lo < 0.5 * clockMs && worst < 0.25 * clockMs, "SYNC, " + mode + ": none of 40 starts comes a clock or a step late");
+		// a host that compensates latency runs the track ahead of its timeline: a start from a bar
+		// comes with the first block already past it
+		bool ok = true;
+		for (const double aheadMs : {2.0, 7.0, 20.0, 45.0, 60.0}) {
+			const auto y = start(bar, aheadMs, 0, 1.6);
+			double m = 0;
+			const double lag = lagOf(onBar, 200 + aheadMs, y, 200, 1000, &m);
+			const double t = firstMs(y);
+			std::printf("      %s, a start %.0f ms past the bar: the first sound %.1f ms after the start, the later steps %+.0f ms off the grid (match %.3f)\n", mode.toRawUTF8(),
+			            aheadMs, t, lag, m);
+			ok = ok && t >= 0 && t < hi + 0.25 * clockMs && std::abs(lag) < 0.25 * clockMs && m > 0.9;
+		}
+		check(ok, "SYNC, " + mode + ": a start past a bar (a host running the track ahead) plays the bar's step at once and the next steps on the grid");
+	}
+	head.playing = false;
+	run(p, 0.3, {}, -1, nullptr, &head);
+}
+
+void testSync()
+{
+	std::printf("SYNC\n");
+	auto p = make();
+	Head head;
+	p->setPlayHead(&head);
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.3);
+	// a song recorded from the panel on the unit's own clock (SONG, REC, START, pattern numbers each
+	// with ENTER, STOP): for the mid-song starts below
+	tapKey(*p, ry30::kSong);
+	tapKey(*p, ry30::kRec);
+	tapKey(*p, ry30::kStart);
+	const int digit[10] = {ry30::kNum0, ry30::kNum1, ry30::kNum2, ry30::kNum3, ry30::kNum4, ry30::kNum5, ry30::kNum6, ry30::kNum7, ry30::kNum8, ry30::kNum9};
+	for (int part = 0; part < 48; ++part) { // a long song, which takes the unit longest to locate in
+		for (const char *c = part % 2 ? "106" : "100"; *c != 0; ++c)
+			tapKey(*p, digit[*c - '0'], 0.04, 0.06);
+		tapKey(*p, ry30::kEnter, 0.04, 0.1);
+	}
+	tapKey(*p, ry30::kStop, 0.08, 0.5);
+	const bool song = lcdLine(*p, 1).startsWith("00w");
+	// SYNC CLOCK = MIDI on the unit (UTILITY, page 4 SYSTEM, ENTER, JOB 01, INC), from its panel
+	tapKey(*p, ry30::kUtility);
+	for (int i = 0; i < 3; ++i)
+		tapKey(*p, ry30::kPagePlus);
+	tapKey(*p, ry30::kEnter);
+	tapKey(*p, ry30::kInc);
+	const bool midiClock = lcdLine(*p, 1).contains("MIDI");
+	tapKey(*p, ry30::kExit);
+	tapKey(*p, ry30::kExit);
+	// preset pattern 100 (Funk1V)
+	for (const int k : {ry30::kPattern, ry30::kNum1, ry30::kNum0, ry30::kNum0})
+		tapKey(*p, k, 0.08, 0.2);
+	check(midiClock && lcdLine(*p, 0).contains("Funk1V") && lcdLine(*p, 0).contains("Ext"), "SYNC CLOCK = MIDI set from the panel: the tempo reads Ext");
+	p->params().getParameter(RY30Processor::kSyncId)->setValueNotifyingHost(1.0f);
+	const auto stopped = run(*p, 0.5, {}, -1, nullptr, &head);
+	check(peak(stopped) < 0.002f, "the host stopped: the pattern waits");
+	head.playing = true;
+	head.ppq = 0;
+	const auto rolling = run(*p, 2.0, {}, -1, nullptr, &head);
+	size_t first = 0;
+	while (first < rolling.size() && std::abs(rolling[first]) < 0.005f)
+		++first;
+	check(peak(rolling) > 0.05f, "the host plays: the pattern plays");
+	check(first < size_t(0.012 * kRate), "its first step sounds " + juce::String(1000.0 * double(first) / kRate, 1) + " ms after the host's start");
+	head.playing = false;
+	run(*p, 0.3, {}, -1, nullptr, &head);
+	const auto after = run(*p, 1.0, {}, -1, nullptr, &head);
+	check(peak(after, size_t(0.6 * kRate)) < 0.002f, "the host stops: the pattern stops");
+	// song mode: the host starting mid-song (Song Position, Continue once located), a loop's wrap
+	tapKey(*p, ry30::kSong);
+	auto measure = [&] { return lcdLine(*p, 1).substring(5, 8).getIntValue(); };
+	// the song from the top, to compare with
+	head.playing = true;
+	head.ppq = 0;
+	const int from = 40; // 2 s a measure at 120 BPM
+	const auto top = run(*p, 2.0 * from + 2.0, {}, -1, nullptr, &head);
+	head.playing = false;
+	run(*p, 0.5, {}, -1, nullptr, &head);
+	head.playing = true;
+	head.ppq = 4.0 * (from - 1);
+	const auto mid = run(*p, 1.5, {}, -1, nullptr, &head);
+	const int at = measure();
+	// against the same stretch from the top: envelopes in 10 ms frames, the start's own lag allowed
+	auto env = [](const std::vector<float> &v, size_t start, int frames) {
+		std::vector<double> e(size_t(frames), 0.0);
+		for (int f = 0; f < frames; ++f)
+			for (size_t i = start + size_t(f) * 480; i < start + size_t(f + 1) * 480 && i < v.size(); ++i)
+				e[size_t(f)] += double(v[i]) * v[i];
+		return e;
+	};
+	auto corr = [](const std::vector<double> &a, const std::vector<double> &b) {
+		double ab = 0, aa = 0, bb = 0;
+		for (size_t i = 0; i < a.size() && i < b.size(); ++i)
+			ab += a[i] * b[i], aa += a[i] * a[i], bb += b[i] * b[i];
+		return ab / std::sqrt(aa * bb + 1e-30);
+	};
+	const size_t ref = size_t(double(from - 1) * 2.0 * kRate);
+	// (from 200 ms on: from the top, the last measure's tails ring into it; a start has none)
+	const auto em = env(mid, 20 * 480, 120);
+	double best = 0;
+	int lag = 0;
+	for (int l = 0; l < 4; ++l) // up to 30 ms late
+		if (const double c = corr(env(top, ref + 20 * 480 - size_t(l) * 480, 120), em); c > best)
+			best = c, lag = l;
+	check(at == from && best > 0.95, "a start mid-song (measure " + juce::String(from) + ") plays as the song does there: shown measure " + juce::String(at) +
+	                                     ", envelope match " + juce::String(best, 3) + " after 200 ms, " + juce::String(10 * lag) + " ms late");
+	// a loop's wrap back to there
+	head.ppq = 4.0 * (from - 1);
+	const auto wrapped = run(*p, 1.5, {}, -1, nullptr, &head);
+	// (from 200 ms on, as above)
+	double bestWrap = 0;
+	for (int l = 0; l < 4; ++l)
+		bestWrap = std::max(bestWrap, corr(env(top, ref + 20 * 480 - size_t(l) * 480, 120), env(wrapped, 20 * 480, 120)));
+	check(measure() == from && bestWrap > 0.95, "a loop's wrap plays on from the loop's start: envelope match " + juce::String(bestWrap, 3) + " after 200 ms");
+	head.playing = false;
+	run(*p, 0.3, {}, -1, nullptr, &head);
+	check(p->getLatencySamples() >= juce::roundToInt(0.003 * kRate), "the firmware's 3 ms lag is in the reported latency: " + juce::String(p->getLatencySamples()) + " samples");
+	syncStarts(*p, head, from);
+	p->setPlayHead(nullptr);
+}
+
+// The panel draws again only what has changed (an open panel at rest draws nothing): what its
+// repaints cover, painted alone tick by tick, must come to the same picture as drawing it whole.
+struct RepaintSpy final : juce::CachedComponentImage {
+	juce::Rectangle<int> whole;
+	std::vector<juce::Rectangle<int>> rects;
+	void paint(juce::Graphics &) override {}
+	bool invalidateAll() override { return invalidate(whole); }
+	bool invalidate(const juce::Rectangle<int> &r) override
+	{
+		if (const auto in = r.getIntersection(whole); !in.isEmpty())
+			rects.push_back(in);
+		return false;
+	}
+	void releaseResources() override {}
+};
+
+void testRepaints()
+{
+	std::printf("Panel repaints\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 3.0); // past the boot
+	std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
+	auto &v = static_cast<RY30Editor *>(ed.get())->viewForTests();
+	juce::Component frame;
+	frame.setBounds(ed->getLocalBounds());
+	auto *spy = new RepaintSpy;
+	spy->whole = frame.getLocalBounds();
+	frame.setCachedComponentImage(spy);
+	frame.addAndMakeVisible(*ed);
+	frame.setVisible(true);
+	const int w = frame.getWidth(), h = frame.getHeight();
+	juce::Image screen(juce::Image::ARGB, w, h, true);
+	auto paintSome = [&] {
+		for (const auto &r : spy->rects) {
+			juce::Graphics g(screen);
+			g.reduceClipRegion(r);
+			ed->paintEntireComponent(g, true);
+		}
+		int64_t area = 0;
+		for (const auto &r : spy->rects)
+			area += int64_t(r.getWidth()) * r.getHeight();
+		spy->rects.clear();
+		return area;
+	};
+	// ticks at the panel's 30 Hz, the audio running between
+	auto ticks = [&](double seconds, const std::vector<std::pair<int, juce::MidiMessage>> &midi = {}) {
+		int64_t area = 0;
+		for (int t = 0; t < juce::roundToInt(seconds * 30); ++t) {
+			std::vector<std::pair<int, juce::MidiMessage>> now;
+			for (const auto &[at, m] : midi)
+				if (at >= t * 1600 && at < (t + 1) * 1600)
+					now.push_back({at - t * 1600, m});
+			run(*p, 1.0 / 30, now);
+			v.timerCallbackForTests();
+			area += paintSome();
+		}
+		return double(area) / (double(w) * h) / seconds;
+	};
+	v.timerCallbackForTests();
+	spy->rects = {spy->whole};
+	paintSome();
+	const double rest = ticks(1.0);
+	check(rest < 0.01, "at rest it draws " + juce::String(100 * rest, 1) + " % of the panel a second");
+	// preset pattern 100 (Funk1V) playing (the LCD, the beat LED), pads hit from MIDI, keys held
+	// and let go
+	for (const int k : {ry30::kPattern, ry30::kNum1, ry30::kNum0, ry30::kNum0}) {
+		p->setKey(k, true);
+		ticks(0.1);
+		p->setKey(k, false);
+		ticks(0.2);
+	}
+	p->setKey(ry30::kStart, true);
+	ticks(0.2);
+	p->setKey(ry30::kStart, false);
+	std::vector<std::pair<int, juce::MidiMessage>> hits;
+	for (int i = 0; i < 6; ++i) {
+		hits.push_back({int(0.25 * kRate * i), note(36 + 2 * i)});
+		hits.push_back({int(0.25 * kRate * i + 0.1 * kRate), juce::MidiMessage::noteOff(10, 36 + 2 * i)});
+	}
+	const double playing = ticks(2.0, hits);
+	p->setKey(ry30::kStop, true);
+	ticks(0.2);
+	p->setKey(ry30::kStop, false);
+	ticks(0.5);
+	const auto whole = ed->createComponentSnapshot(ed->getLocalBounds(), true, 1.0f);
+	int differ = 0;
+	{
+		const juce::Image::BitmapData a(screen, juce::Image::BitmapData::readOnly), b(whole, juce::Image::BitmapData::readOnly);
+		for (int y = 0; y < h; ++y)
+			for (int x = 0; x < w; ++x)
+				differ += a.getPixelColour(x, y) != b.getPixelColour(x, y) ? 1 : 0;
+	}
+	check(playing > 0.0 && playing < 0.5, "a pattern playing, pads hit: it draws " + juce::String(100 * playing, 1) + " % of the panel a second");
+	check(differ == 0, "and what it drew again comes to the panel drawn whole: " + juce::String(differ) + " pixels differ");
+	ed.reset();
+}
+
+void testStress()
+{
+	std::printf("Stress\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	std::mt19937 rng(7);
+	std::vector<std::pair<int, juce::MidiMessage>> midi;
+	for (int i = 0; i < 400; ++i)
+		midi.push_back({int(rng() % uint32_t(kRate * 10)), juce::MidiMessage::noteOn(1, 30 + int(rng() % 60), juce::uint8(1 + rng() % 127))});
+	std::sort(midi.begin(), midi.end(), [](auto &a, auto &b) { return a.first < b.first; });
+	for (auto *param : p->getParameters())
+		param->setValueNotifyingHost(float(rng() % 1000) / 1000.0f);
+	const auto out = run(*p, 10.0, midi);
+	bool finite = true;
+	for (float v : out)
+		finite = finite && std::isfinite(v);
+	check(finite && peak(out) < 4.0f, "400 random notes over random settings: finite, peak " + juce::String(peak(out), 3));
+}
+
+} // namespace
+
+// --make-state: the panel's keys by name.
+int keyNamed(const juce::String &n)
+{
+	static const std::map<juce::String, int> keys = {
+		{"0", ry30::kNum0}, {"1", ry30::kNum1}, {"2", ry30::kNum2}, {"3", ry30::kNum3}, {"4", ry30::kNum4}, {"5", ry30::kNum5},
+		{"6", ry30::kNum6}, {"7", ry30::kNum7}, {"8", ry30::kNum8}, {"9", ry30::kNum9}, {"-", ry30::kMinus}, {"PAGE", ry30::kPage},
+		{"PATTERN", ry30::kPattern}, {"SONG", ry30::kSong}, {"UTILITY", ry30::kUtility}, {"TEMPO", ry30::kTempo},
+		{"PADBANK", ry30::kPadBank}, {"VOICEEDIT", ry30::kVoiceEdit}, {"MACROREC", ry30::kMacroRec}, {"PAGE-", ry30::kPageMinus},
+		{"PAGE+", ry30::kPagePlus}, {"MACRO", ry30::kMacro}, {"EXIT", ry30::kExit}, {"ENTER", ry30::kEnter}, {"REC", ry30::kRec},
+		{"STOP", ry30::kStop}, {"START", ry30::kStart}, {"DEC", ry30::kDec}, {"INC", ry30::kInc}, {"<", ry30::kLeft},
+		{">", ry30::kRight}, {"SENSE", ry30::kSense}, {"CLEAR", ry30::kClear}};
+	const auto it = keys.find(n);
+	return it == keys.end() ? -1 : it->second;
+}
+
+int makeState(int argc, char **argv)
+{
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.1);
+	for (int i = 3; i < argc; ++i) {
+		const juce::String a(argv[i]);
+		if (a.startsWith("key:")) {
+			for (const auto &n : juce::StringArray::fromTokens(a.fromFirstOccurrenceOf("key:", false, false), ",", "")) {
+				const int k = keyNamed(n);
+				if (k < 0) {
+					std::printf("no key %s\n", n.toRawUTF8());
+					return 2;
+				}
+				tapKey(*p, k, 0.08, 0.2);
+			}
+		} else if (a.startsWith("run:")) {
+			run(*p, a.fromFirstOccurrenceOf("run:", false, false).getDoubleValue() / 1000.0);
+		} else {
+			std::printf("unknown action %s\n", argv[i]);
+			return 2;
+		}
+	}
+	std::printf("%s\n%s\n", lcdLine(*p, 0).toRawUTF8(), lcdLine(*p, 1).toRawUTF8());
+	// as the shipped plugin saves it: the host's tree (host/LemusProcessor) around the machine's state
+	juce::MemoryBlock machineState, state;
+	p->getStateInformation(machineState);
+	juce::ValueTree tree("LEMUS");
+	tree.setProperty("version", 1, nullptr);
+	tree.setProperty("machine", "ry30", nullptr);
+	tree.setProperty("state", machineState, nullptr);
+	{
+		juce::MemoryOutputStream out(state, false);
+		tree.writeToStream(out);
+	}
+	return juce::File::getCurrentWorkingDirectory().getChildFile(argv[2]).replaceWithData(state.getData(), state.getSize()) ? 0 : 1;
+}
+
+int main(int argc, char **argv)
+{
+	juce::ScopedJuceInitialiser_GUI gui;
+	const char *env = std::getenv("RY30_ROMS");
+	const juce::File dir(juce::String(env != nullptr ? env : RY30_ROMS));
+	if (!dir.getChildFile("ry30/yamaha_ry30_prog.bin").loadFileAsData(g_roms.program) ||
+	    !dir.getChildFile("ry30/yamaha_ry30_wave_XJ293A00.bin").loadFileAsData(g_roms.wave1) ||
+	    !dir.getChildFile("ry30/yamaha_ry30_wave_XJ294B00.bin").loadFileAsData(g_roms.wave2) || !dir.getChildFile("ry30/hd44780_a00.bin").loadFileAsData(g_roms.font)) {
+		std::printf("No ROMs in %s\n", dir.getFullPathName().toRawUTF8());
+		return 2;
+	}
+	if (argc > 2 && std::strcmp(argv[1], "--make-state") == 0)
+		return makeState(argc, argv);
+	const bool panelOnly = argc > 1 && std::strcmp(argv[1], "--panel") == 0 && std::getenv("RY30_PANEL_ONLY") != nullptr;
+	if (argc > 1 && std::strcmp(argv[1], "--sync") == 0) {
+		testSync();
+		std::printf("\n%s\n", g_failures == 0 ? "All checks passed." : "Some checks FAILED.");
+		return g_failures == 0 ? 0 : 1;
+	}
+	if (!panelOnly) {
+		testLcdWrap();
+		testBoot();
+		testMidi();
+		testPads();
+		testOuts();
+		testSleep();
+		testPower();
+		testReadouts();
+		testState();
+		testSysExAtPlay();
+		testSync();
+		testRepaints();
+		testStress();
+	}
+	if (argc > 1 && std::strcmp(argv[1], "--panel") == 0) {
+		std::printf("Panel\n");
+		auto p = make(std::getenv("RY30_NO_ARTWORK") != nullptr ? lemus::Artwork{} : privateArtwork());
+		p->prepareToPlay(kRate, kBlock);
+		run(*p, 0.3);
+		std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
+		check(ed != nullptr && ed->getWidth() > 0, "the editor opens");
+		if (argc > 3 && std::strcmp(argv[2], "--snapshot") == 0 && ed != nullptr) {
+			auto &v = static_cast<RY30Editor *>(ed.get())->viewForTests();
+			v.timerCallbackForTests();
+			const juce::File out(juce::File::getCurrentWorkingDirectory().getChildFile(argv[3]));
+			out.createDirectory();
+			auto shot = [&](const juce::String &name, float scale = 1.0f) {
+				juce::PNGImageFormat png;
+				juce::FileOutputStream os(out.getChildFile(name));
+				os.setPosition(0);
+				os.truncate();
+				png.writeImageToStream(v.createComponentSnapshot(v.getLocalBounds(), true, scale), os);
+			};
+			shot("panel.png");
+			shot("panel-2x.png", 2.0f);
+			for (int i = 4; i + 1 < argc; ++i)
+				if (juce::String(argv[i]) == "--scale") {
+					const float sc = juce::String(argv[i + 1]).getFloatValue();
+					if (sc > 0)
+						shot("panel-" + juce::String(sc, 2) + "x.png", sc);
+				}
+			constexpr float k = ry30::HardwareView::kPxPerMm;
+			v.hoverForTests({112.0f * k, 177.0f * k});
+			shot("tip-pad.png");
+			v.hoverForTests({100.0f * k, 130.0f * k});
+			shot("tip-volume.png");
+			v.hoverForTests({51.0f * k, 128.0f * k});
+			shot("tip-wheel.png");
+			v.hoverForTests({65.0f, float(v.panelHeight()) + 20.0f});
+			shot("tip-sync.png");
+			v.hoverForTests({});
+			v.showHelpForTests(true);
+			shot("keys.png");
+			v.showHelpForTests(false);
+			v.showRear(true);
+			shot("rear.png"); // the INDIV OUTs off in the host: their tags dashed
+			{
+				// INDIV OUT 1 on, 2 off; then both on (common_gotchas "A cable you can't see")
+				auto layout = p->getBusesLayout();
+				layout.outputBuses.getReference(1) = juce::AudioChannelSet::mono();
+				p->releaseResources();
+				check(p->setBusesLayout(layout), "INDIV OUT 1 on");
+				p->prepareToPlay(kRate, kBlock);
+				shot("rear-indiv1.png");
+				layout.outputBuses.getReference(2) = juce::AudioChannelSet::mono();
+				p->releaseResources();
+				check(p->setBusesLayout(layout), "both INDIV OUTs on");
+				p->prepareToPlay(kRate, kBlock);
+				shot("rear-indiv.png");
+				shot("rear-2x.png", 2.0f);
+			}
+			v.showRear(false);
+			p->setPowered(false);
+			run(*p, 0.2);
+			v.timerCallbackForTests();
+			shot("panel-off.png");
+			std::printf("  snapshots in %s\n", out.getFullPathName().toRawUTF8());
+		}
+	}
+	std::printf("\n%s\n", g_failures == 0 ? "All checks passed." : "Some checks FAILED.");
+	return g_failures == 0 ? 0 : 1;
+}

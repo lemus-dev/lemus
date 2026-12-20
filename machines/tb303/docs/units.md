@@ -4,10 +4,11 @@ TB-303s differ from one another more than the schematic says. Trimmed differentl
 different ends of their tolerance, and some of them modded. The UNIT row in SERVICE picks which
 one is on the bench:
 
-- **Factory** - the unit Lemus plays: model 3's unit (`core/voice.h`, `unitCalibration`) at the
+- **Factory** - the unit Lemus plays: model 4's unit (`core/voice.h`, `unitCalibration`) at the
   service notes' trims (TM3 2.0 ms, 110 Hz) and FULL CUT OFF 2.3 kHz.
-- **Factory v2 and v1** - Factory as the released models 2 and 1 had it: v1 as 0.2.8 and earlier
-  shipped it (TM3 at a 2.5 ms ring), v2 as 0.3.0 and 0.3.1 did.
+- **Factory v3, v2 and v1** - Factory as the released models 3, 2 and 1 had it: v1 as 0.2.8 and
+  earlier shipped it (TM3 at a 2.5 ms ring), v2 as 0.3.0 and 0.3.1 did, v3 as 0.4.0 and 0.4.1 (CUT
+  OFF dead over its first 18 %).
 - **The measured units** - Adolf, AV (acidvoice.com's), AV-RE303 (acidvoice.com's RE-303), Din Sync
   and KT, listed by name: real TB-303s (and one replica) whose owners recorded them, each one fitted to its own recordings (`core/units.h`), on model 3's circuit without the click a note starts
   with; each has the factory's BA662 turn-on (that click) on top.
@@ -19,9 +20,8 @@ factory's trims back.
 
 A session keeps its unit. One saved with Factory by an older version loads with that version's
 Factory row, so it sounds as it did, and a change to Factory's sound adds a row for the Factory it
-replaces once it has been released (2026-12-15: the hidden model number became these rows; model
-3 never was, so a session saved with it loads with Factory). The measured units play on the
-latest model: each is the closest fit we have of that unit, so a refit or a model change moves it.
+replaces once it has been released (2026-12-15: the hidden model number became these rows). The
+measured units play on the latest model: each is the closest fit we have of that unit, so a refit or a model change moves it.
 
 ## How a unit is fitted
 
@@ -65,17 +65,17 @@ Factory and with the unit on the bench:
 
 | Unit | Recordings | Scenes | Factory | Unit | Closer / further | What moved most |
 |---|---|---|---|---|---|---|
-| Din Sync | every knob at 0, 25, 50, 75 and 100 %, note by note, saw and square | 168 | 3.75 | 1.63 | 135 / 6 | TM3 2.88 ms, CUT OFF's track 22-96 % of the turn, RESONANCE's 20-86 % |
-| Adolf | the record set: bass lines, sweeps and accents at stated knobs | 34 | 3.78 | 1.67 | 28 / 1 | TM3 2.80 ms, its accent sweep slower, the MEG's peak higher |
-| AV | three clips: CUT OFF 0, 60 and 100 %, RESONANCE and ACCENT full | 3 | 3.70 | 2.62 | 3 / 0 | its octave 25 cents wide, its accent sweep reaching higher, its loud accents flattening sooner |
-| KT | every RESONANCE and ACCENT position 0-10 (its CUT OFF range modded) | 23 | 4.20 | 0.43 | 23 / 0 | loud accents flatten later, RESONANCE's track from 8 %, its stop at 96 % |
-| AV-RE303 | one pattern at 16 knob settings, saw and square | 32 | 2.65 | 0.81 | 31 / 1 | CUT OFF's and RESONANCE's tracks 13-93 and 9-84 %, ENV MOD's law its own, VR4-B 21 % under |
+| Din Sync | every knob at 0, 25, 50, 75 and 100 %, note by note, saw and square | 168 | 3.65 | 1.59 | 141 / 5 | TM3 2.88 ms, CUT OFF's track 21-93.5 % of the turn with FULL CUT OFF 1939 Hz, its pot's stop 3 % up the track, RESONANCE's 20-86 % |
+| Adolf | the record set: bass lines, sweeps and accents at stated knobs | 34 | 3.74 | 1.67 | 27 / 1 | TM3 2.80 ms, its accent sweep slower, the MEG's peak higher |
+| AV | three clips: CUT OFF 0, 60 and 100 %, RESONANCE and ACCENT full | 3 | 3.71 | 2.56 | 2 / 0 | its octave 25 cents wide, its accent sweep reaching higher, its loud accents flattening sooner, TM3 2.97 ms, R63 219k |
+| KT | every CUT OFF, RESONANCE, ACCENT and ENV MOD position 0-10, ACCENT's also at RESONANCE 0, VOLUME 5 and 10 (its CUT OFF range modded) | 58 | 6.35 | 0.57 | 58 / 0 | CUT OFF's track 0-93 % with R47 6.8k, loud accents flatten later, RESONANCE's track from 8 %, its stop at 98 %, ENV MOD's 15-93 % with R63 214k, TM3 2.49 ms |
+| AV-RE303 | one pattern at 16 knob settings, saw and square | 32 | 2.66 | 0.84 | 26 / 0 | CUT OFF's and RESONANCE's tracks 13-93 and 9-84 %, ENV MOD's law its own, VR4-B 21 % under |
 
 (Each note at its recording's phase and timing, below, Factory as well; acidvoice.com's clips sit
 too far from their timeline for that, and are scored at the render's own phases. Closer or further:
-by more than 0.5 dB.) Din Sync's worst are ACCENT 75 % at CUT OFF 0 (+1.6 dB) and every knob 75 %
-with ENV MOD 100 % (+1.4 dB: its whistle at 2.5-6 kHz under the recording's), the rest within
-0.9 dB. A user's unit, fitted on half its clips (before the phases), brought the other half from
+by more than 0.5 dB. On model 4, 2026-12-18.) Din Sync's worst are every knob 75 % with ENV MOD 100 %
+(+1.0 dB: its whistle at 2.5-6 kHz under the recording's) and ACCENT 75 % at CUT OFF 0 (+1.0 dB), the
+rest within 0.75 dB. A user's unit, fitted on half its clips (before the phases), brought the other half from
 0.77 to 0.54 dB, so the parts it moves are the unit's, not the recordings'. On the A/B sets (scenes
 1072-1111, through the plugin) the anomaly cells, where ours stands 10 dB over the recording, drop
 from 3942 to 235 on Din Sync's and from 4349 to 1609 on Adolf's. The rest sit at note starts,
@@ -121,6 +121,73 @@ note (onsets aligned) in its six ENV MOD 0 saw clips, where at CUT OFF 31-80 % i
 semitones off (now within 0.5), and to the long-term spectrum of all 16 saw clips: TM3 2.53 ms,
 FULL CUT OFF 2.63 kHz, CUT OFF's track 13-93 % of the turn, ENV MOD's 23-86 % with 24 % of its track
 at mid. The same check on a user's unit found nothing to change.
+
+KT's ENV MOD law (2026-12-16) comes from a second set: ENV MOD 0-10 at RESONANCE and ACCENT
+10, ACCENT 0-10 at RESONANCE 0, VOLUME 5 and 10. The first had ENV MOD at 0 throughout, so the row
+played the model's own law, and ENV MOD 6-9 came out 2.4-3.8 dB off. Only that law moved: its track
+20-95 % of the turn (16-90 before), 18 % at mid (15). ENV MOD 0-10: 1.45 -> 0.74 dB; the other 36
+clips as they were. The best score is flat around it (a track from 25 % scores 3 % better and puts
+ENV MOD 3 0.45 dB further off; this one puts no clip more than 0.13 further). ENV MOD 7 and 9 pull
+opposite ways (1.65 and 1.98 dB), each by 2 % of the turn, about how closely a knob is set by hand.
+The ACCENT sweep at RESONANCE 0 lands on the law fitted at RESONANCE 10: ACCENT 7, 8, 9 and 10 come
+closest at 7.0, 8.2, 9.0 and 9.6 up. Five of the new clips (ENV MOD 8-10, ACCENT 9 and 10 at RESONANCE 0)
+have their accents' peaks cut flat at the same level, -0.5 to -0.7 dBFS, which looks like the
+recording's input and not the unit, so the BA662's limit is not refitted to them.
+
+KT's CUT OFF law (2026-12-17) comes from a third set: CUT OFF 0-10 at RESONANCE and ACCENT
+10, ENV MOD 0. The row had model 2's track, starting 18 % into the turn, so CUT OFF 0 and 1 played
+the same and 1.2-1.6 semitones high. Its pot measured note by note (the resonant peak of each plain
+note): the track from the start of the turn to 93 %, its two segments meeting at 78 % and bent half
+way to the A law's curve, and R47 6.8k (10k printed: the mod that takes its range lower), with TM3
+2.42 ms and FULL CUT OFF 2.43 kHz refitted. Each dial position plays within 0.07 of the turn of
+where the unit's does. 0 first played 0.07 lower, 1.4 semitones under the unit's peak, and was heard
+so (2026-12-18): the unit's peak moves only a semitone from 0 to 1 (254 to 265 Hz on the plain notes),
+less than its track's slope there allows. So at its stop the pot sits 7.8 % up its track, and the first
+tenth of the turn runs from there to where the track is at 1 (`cutoffStopTrack`, `cutoffDialStart`
+0.1). 0 now plays the unit's peak to the cent; 1-10 render bit for bit as before. The CUT OFF set: 2.47 -> 1.20 dB; the 47 earlier
+clips as they were (0.51). Those were set at CUT OFF 0.063, where the old law put the resonance
+recorded at the dial's 2; they are now set at 2, as the knob stood. At Factory they score further off
+than before (6.32 dB, 4.26 at 0.063): Factory now opens from 0 (model 4, `model.md`, "CUT OFF from
+the start"), and the unit's mod takes the bottom of its range far under a stock unit's.
+
+KT's ENV MOD law was fitted again on model 4's MEG (2026-12-18), after a listen to ENV MOD 8 found
+the plain notes darker than the unit's and the accent right. On the old MEG, which peaked alike on
+every note, no law fitted both: one that brought the plain notes in put the accents 0.3-1.1 semitones
+high at 5-9. The circuit's MEG peaks higher in a run of notes than on an accent or a note after a
+gap, as the unit does. Fitted to the plain notes' and the accent's resonant peaks together over
+ENV MOD 0-10: the track 17-93 % of the turn, 18 % at mid, its two segments meeting 56 % of the way
+round (`envModKnee`). Plain notes 80 -> 61 cents from the unit's (mean abs), the accent 78 -> 46.
+What's left swings from one position to the next (ENV MOD 6 -60 cents, 7 +81, 8 +9), as a knob
+set by hand does.
+
+At ENV MOD 10, the knob's end stop, the plain notes still played 84 cents under the unit's: at the end
+of its track the law has no say, and R63 220k (ENV MOD's wiper into the summing node) ran out of depth
+before the unit did. R63 is a 5 % part, and 1 % of it moves the peak at full ENV MOD about 40 cents.
+KT has R63 216k (2026-12-19), with the law fitted again and the end stops counted three times, as the
+only marks a hand sets exactly: ENV MOD 10 -84 -> -5 cents, 7 +81 -> -1, 9 -54 -> -5; the plain notes
+61 -> 36 cents (mean abs), the accent 46 -> 44. Its 47 earlier clips 0.485 -> 0.483 dB, the CUT OFF set
+0.963 -> 0.952.
+Those, and RESONANCE's stop at 98 % (below), were fitted on the ENV MOD sweep and put the CUT OFF sweep
+30-50 cents sharp (CUT OFF 0 and 10 both +53), though the unit's own clips at the same knobs from the two
+days agree within 1 Hz. Refitted on both sweeps together (2026-12-19): TM3 2.418 -> 2.491 ms, R63 214k,
+VR4-B 42.8k, ENV MOD from 14.75 % of the turn with its knee at 61.6 %. The ENV MOD sweep's plain notes
+35.8 -> 28.5 cents (mean abs; ENV MOD 0 +37 -> +6, 10 +9 -> -3), the accent 36.6 -> 37.6; the CUT OFF
+marks 62.6 -> 44.1 (0 +65 -> -5, 10 +53 -> +4). CUT OFF 3-5 stay 105-174 cents under: on ours, knobs at
+3.16, 4.25 and 5.36 match them, and the unit's own step from 5 to 6 is half its neighbours', so they follow
+where its knob sat. Its 47 earlier clips 0.536 -> 0.479 dB, the CUT OFF set 0.881 -> 0.852.
+
+KT's resonance climbs with the cutoff faster than the model's. At RESONANCE 10 with ENV MOD 0 its plain
+notes' peak stands as far over the octave below it as ours up to CUT OFF 3 (within 0.5 dB), then pulls
+ahead: 1-1.7 dB at 5-7, 3.7-4.5 at 9-10, and ENV MOD 9 and 10 rang more on a listen. No single part gives
+the shape: Q21's beta lowers the resonance alike everywhere, Q20's tail current moves the level and the
+47 clips go 0.48 -> 0.60 dB, R62's drive and the loss at the top of the range barely tilt it. RESONANCE's
+stop 96 -> 98 % (2026-12-19) splits it: ENV MOD 7-10 within ~1 dB (were 1-2.6 dB short), the low
+cutoffs ~1 dB hotter; the CUT OFF set 0.952 -> 0.881 dB, the 47 clips 0.483 -> 0.500, the accents' peaks
+44 -> 37 cents.
+
+On model 4's MEG the other units' MEG peaks went up 0.1-0.3 V (the faster fall now solved), with
+ENV MOD's start and Adolf's DECAY pot moving a little; each scores as close as before or closer
+(improvements.md, 2026-12-18).
 
 ### What the score can't see
 

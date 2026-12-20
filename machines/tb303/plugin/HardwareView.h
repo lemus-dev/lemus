@@ -184,6 +184,7 @@ private:
 	Hit m_hover, m_drag;
 	float m_dragStartValue = 0;
 	juce::Point<float> m_dragStart;
+	float m_wheelPull = 0; // the wheel's pull on VOLUME's switch so far
 	lemus::panel::Keys m_held; // the keys held by the mouse and the computer keyboard
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
 	int m_barSync = -1, m_barService = -1;

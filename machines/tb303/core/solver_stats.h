@@ -39,10 +39,14 @@ enum Solver {
 	kSolverD35,
 	kSolverD36,
 	kSolverVcaNodes, // the BA662's mirror nodes (model 3), per internal sample
+	kSolverQ38,      // Q38's base and collector during the MEG's attack (megCircuit 1), 3 us steps
+	kSolverD37,      // D37 with R152 into C62, within Q38's
+	kSolverMegFall,  // C62's current into DECAY and the diode string (megCircuit 1), per host sample
+	kSolverMegBuffer, // Q41/Q40 into J39: the MEG from C62 (megCircuit 1), per host sample
 	kSolverCount
 };
 inline constexpr const char *kSolverNames[kSolverCount] = {"ladder", "shaper", "accent", "pin1", "gate", "c41",
                                                            "c42",    "expo",   "D24",    "D27",  "D35",  "D36",
-                                                           "vcanodes"};
+                                                           "vcanodes", "Q38",   "D37",    "megfall", "megbuffer"};
 
 } // namespace tb303

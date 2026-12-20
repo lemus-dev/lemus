@@ -1,0 +1,185 @@
+---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../layouts/Base.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
+import { bySlug } from '../data/machines';
+import panelShot from '../assets/ev-fx-3000/panel.webp';
+
+const m = bySlug('ev-fx-3000');
+const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
+// Small copies for the view thumbnails.
+const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
+const thumb = { panelShot: await small(panelShot) };
+
+const clips = [
+  { file: 'headlands', title: 'Headlands', detail: 'Guitar: 231 MICROPITCHSHIFT', dry: 'headlands-dry', dryDetail: 'Dry: a direct-recorded guitar, what goes in' },
+  { file: 'gunmetal', title: 'Gunmetal', detail: 'ro-drums-707: 223 GATED REVERB', dry: 'gunmetal-dry', dryDetail: 'Dry: ro-drums-707, what goes in' },
+  { file: 'tide-clock', title: 'Tide Clock', detail: 'Guitar: 642 CRYSTAL ECHOES', dry: 'tide-clock-dry', dryDetail: 'Dry: a direct-recorded guitar, what goes in' },
+  { file: 'slipstream', title: 'Slipstream', detail: 'ro-mono-303: 222 FLANGER', dry: 'slipstream-dry', dryDetail: 'Dry: ro-mono-303, what goes in' },
+  { file: 'skylark', title: 'Skylark', detail: 'se-mono-p1: 100 DIATONIC SHIFT', dry: 'skylark-dry', dryDetail: 'Dry: se-mono-p1, what goes in' },
+  { file: 'side-door', title: 'Side Door', detail: 'Guitar: 513 INSTANT PHASER', dry: 'side-door-dry', dryDetail: 'Dry: a direct-recorded guitar, what goes in' },
+  { file: 'salt-flat', title: 'Salt Flat', detail: 'Guitar: 581 CANYON', dry: 'salt-flat-dry', dryDetail: 'Dry: a direct-recorded guitar, what goes in' },
+  { file: 'clockwork', title: 'Clockwork', detail: 'ro-mono-101: 226 H949', dry: 'clockwork-dry', dryDetail: 'Dry: ro-mono-101, what goes in' },
+  { file: 'slow-dance', title: 'Slow Dance', detail: 'ob-poly-xp: 709 BIG CHORUS ROOM', dry: 'slow-dance-dry', dryDetail: 'Dry: ob-poly-xp, what goes in' },
+  { file: 'switchback', title: 'Switchback', detail: 'mo-mono-mmd: 217 DUAL H910S', dry: 'switchback-dry', dryDetail: 'Dry: mo-mono-mmd, what goes in' },
+  { file: 'night-train', title: 'Night Train', detail: 'Guitar: 708 BIG AND LONG', dry: 'night-train-dry', dryDetail: 'Dry: a direct-recorded guitar, what goes in' },
+  { file: 'blue-hour', title: 'Blue Hour', detail: 'ob-poly-1000: 723 HEAVEN', dry: 'blue-hour-dry', dryDetail: 'Dry: ob-poly-1000, what goes in' },
+];
+---
+<Base title="ev-fx-3000 · Lemus" description="ev-fx-3000 emulates the Eventide H3000-SE Ultra-Harmonizer: OS 2.16 on an emulated 68A09, its algorithms on three emulated TMS32010s, and the converters and analog stages from the 1989 schematics. Free for macOS, Windows and Linux." current="ev-fx-3000">
+<PluginTop machine={m}>
+<Fragment slot="data">
+<div><dt class="lbl">ROM images</dt><dd>the SE's three EPROMs with OS 2.16, the optional S-V EPROM and <span class="mono">hd44780_a00.bin</span>, not included</dd></div>
+<div><dt class="lbl">Inputs</dt><dd>the left and right inputs (on a mono track, the left alone, like a cable into the left input)</dd></div>
+<div><dt class="lbl">Outputs</dt><dd>the left and right outputs (on a mono track, the two mixed)</dd></div>
+<div><dt class="lbl">CPU</dt><dd>About 14 % of one core at 48 kHz on 100 DIATONIC SHIFT, the busiest workload. Apple M5 Max, one thread. After 1.6 s of silence, once the effect has died away, the DSPs sleep, and the hiss carries on.</dd></div>
+</Fragment>
+</PluginTop>
+
+<Panel src={panel.src} thumb={thumb.panelShot} alt="ev-fx-3000: the H3000-SE's 2U front panel with the INPUT LEVELS bars and LEVELS, the display showing 100 DIATONIC SHIFT over the four soft keys, PROGRAM, FUNCTION and PARAMETER, the knob, the cream keypad, POWER and LINE, its brand marks' places left blank" width={1255} height={265} caption={"The H3000-SE's front panel on program 100, DIATONIC SHIFT."} />
+
+{clips.length > 0 && (
+<section id="hear" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="ev-fx-3000" tracks={clips.map((c) => ({ src: `/media/ev-fx-3000/${c.file}.m4a`, title: c.title, detail: c.detail, dry: `/media/ev-fx-3000/${c.dry}.m4a`, dryDetail: c.dryDetail }))} />
+<p class="note">Each clip is one part, from our own plugins (ro-drums-707, ro-mono-303, se-mono-p1, ro-mono-101, ob-poly-xp, mo-mono-mmd and ob-poly-1000) or a direct-recorded guitar (Freepats' Electric Guitar FSBS, CC0), through one factory program as it loads after a reinitialization. These programs put out the effect alone, so each clip is the part with the H3000's output mixed in at one level, as on a DAW send. Each clip peaks at −1 dBFS. Dry plays what went in, from the same point.</p>
+</div>
+</section>
+)}
+
+<section id="made" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">The unit's own OS and algorithms on emulated chips, the analog side from the schematics, and free recordings of a real H3000 D/SE to check it against.</p>
+
+<div class="numbers">
+<div class="measure">
+<div class="figure">
+<div class="big">5 cents</div>
+<div class="what">or closer, the pitch shifts against a real H3000</div>
+<div class="dim small">Measured in 5-cent steps, 642 CRYSTAL ECHOES shifts by +1195 cents on both ours and the real unit, and 724 HELL by −885 on both. On 723 HEAVEN the real one reads +1200 and ours +1195.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">0.2 dB</div>
+<div class="what">or closer, how wet two of its rooms sound on drums</div>
+<div class="dim small">We ran the same drum track through 213 DARK ROOM and 248 SMALL ROOM and compared the level between the hits with the level on them. Both land within 0.2 dB of the real unit, and 230 LOCKER ROOM comes out 2.1 dB drier than the real one's.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">9 / 9</div>
+<div class="what">of the service manual's analog checks pass</div>
+<div class="dim small">A +4 dBm tone comes out at +19.9 dBu, where the manual says about +20, and it clips evenly top and bottom. The distortion just under clipping is 0.003 %, under the .01 % spec. The response is within 0.5 dB from 5 Hz to 20 kHz, and the dynamic range is 94.4 dB A-weighted, where the spec asks for over 92.</div>
+</div>
+</div>
+</div>
+
+<ol class="steps">
+<li>
+<div class="step-n">01</div>
+<div class="step">
+<h3 class="h3">The OS</h3>
+<p class="dim">OS 2.16 runs from reset on an emulated 68A09, MAME's 6809 core, as our Xpander uses it. The board around it, from the keys and the knob to the display, MIDI and the battery-backed RAM, comes from the 1989 schematics. The first time it starts, it reinitializes the unit the way the manual does it, holding FUNCTION at power-up and answering Yes twice, so it comes up on program 100 DIATONIC SHIFT with every factory program in place.</p>
+</div>
+</li>
+<li>
+<div class="step-n">02</div>
+<div class="step">
+<h3 class="h3">The three DSPs</h3>
+<p class="dim">The effects run on three TMS32010 signal processors, which Eventide calls PELs, on MAME's TMS320C1x core. They share the delay memory and a bus with the 68A09, and we run all four in lockstep, 104 DSP cycles to each 44.1 kHz sample, as the board's clocks have it. The OS loads each algorithm into them the way the unit does, through each chip's boot PROM, which in ours is a 14-word loader we wrote from the technical reference's description of it.</p>
+</div>
+</li>
+<li>
+<div class="step-n">03</div>
+<div class="step">
+<h3 class="h3">The analog side</h3>
+<p class="dim">Everything from the input receivers to the output drivers comes from the schematics, with the level controls, the pre- and de-emphasis, the anti-alias and output filters, the sample-and-hold, the A/D and the two D/As on their own clocks. The bypass relay and the INPUT LEVELS bars work as the board wires them too. We checked the stages against ngspice, and the worst of them is 0.10 dB off.</p>
+</div>
+</li>
+<li>
+<div class="step-n">04</div>
+<div class="step">
+<h3 class="h3">The real unit</h3>
+<p class="dim">The recordings are of an H3000 D/SE, 27 clips of a guitar part and 57 of a drum kit, each the dry part with the unit's return mixed over it. 22 of the guitar programs and 11 of the drum ones are on the SE too, so we ran the same parts through ours on those programs, mixed them the same way and compared the pitch, the spectrum, the levels and how wet each one sounds. A D/SE's programs can be set differently from the SE's copies of them, and we think that's behind most of what still differs.</p>
+</div>
+</li>
+</ol>
+</div>
+</section>
+
+<Fold id="accuracy" heading="Accuracy" summary="We know of 9 places where ours still differs from a real one." open big>
+<dl class="diffs">
+<div><dt>Each program's level</dt><dd>Against the D/SE's recordings, some programs' effect comes out up to 10 dB louder in ours and others up to 10 dB quieter: 642 CRYSTAL ECHOES and 723 HEAVEN louder, 231 MICROPITCHSHIFT and 709 BIG CHORUS ROOM quieter. With the levels matched they sound alike, so we think the D/SE's copies of those programs set other output levels.</dd></div>
+<div><dt>652 PSYCHO-PANNER</dt><dd>Its effect is 7.3 dB louder against the dry guitar than the real one's, and at the end it dies away where the real one hangs on at a low level. We think the D/SE's copy of the program holds other values.</dd></div>
+<div><dt>The rooms' first echoes</dt><dd>On 213 DARK ROOM, 230 LOCKER ROOM and 248 SMALL ROOM every early echo lands at the same time as the real unit's, but ours are about 4 dB louder over the first 25 ms. From 250 ms on they're level.</dd></div>
+<div><dt>214 DEATH FLANGE</dt><dd>On the real unit the flange comes and goes, swinging over about 12 dB against the guitar, while ours stays within about 5 dB. The sweeps run at the same speed and over the same range, and over the whole clip the two are level.</dd></div>
+<div><dt>The delays' timing</dt><dd>On 708 BIG AND LONG, 712, 716 and 718 ECHO BOUND our echoes come 3 ms later than the real ones. It could be the D/SE's copies of the programs or our model.</dd></div>
+<div><dt>The analog feedback</dt><dd>The feedback path back to the A/D runs 45 µs late in ours. It would only show on a program with analog feedback around a very short delay, and none of the recordings has one.</dd></div>
+<div><dt>The filters' exact shape</dt><dd>The anti-alias and output filters are sealed modules, and the manuals only say they're 9th order, so ours are a filter of that type fitted to the unit's level. The meter's fall time isn't on the schematic either, and we take it as 0.3 s.</dd></div>
+<div><dt>Distortion</dt><dd>Ours measures 0.003 % just under clipping, where the manual says a unit typically gives .007 %. It's within the spec, and a typical figure isn't one unit's measurement, so we left it.</dd></div>
+<div><dt>The knob</dt><dd>It's an encoder with no stops, and we don't know how many steps a real one has in a turn, so on the panel it turns 0.1 radian a step.</dd></div>
+</dl>
+<div class="not">
+<h3 class="h3">Not emulated</h3>
+<p class="dim">The jumpers for −10 dBm inputs (it runs at the factory's +4), MIDI THRU and the expansion ports later units have on the back.</p>
+</div>
+<div id="help" class="help">
+<div class="help-text">
+<h3 class="h3">Own an H3000-SE?</h3>
+<p>A recording of an SE running any of the programs above, with its dry signal next to it, would tell us whether those differences are ours or the D/SE's programs. A Reverb Factory program, 214 DEATH FLANGE, 652 PSYCHO-PANNER or a delay like 708 BIG AND LONG would help most. How many steps the knob takes in a full turn would settle that too.</p>
+</div>
+<a href="https://lemus.discourse.group" class="btn red">The forum</a>
+</div>
+</Fold>
+
+<RomArtwork machine={m} heading="ROM images">
+<p>The OS, the algorithms and the factory programs belong to Eventide, so we can't include them. ev-fx-3000 needs an SE's three EPROMs with OS 2.16 (<span class="mono">h3000se_216_rom1.bin</span> to <span class="mono">h3000se_216_rom3.bin</span>) and the display controller's character ROM as MAME has it, <span class="mono">hd44780_a00.bin</span>. The S-V EPROM (<span class="mono">h3000se_216_sv.bin</span>) is optional, and adds the programs from 700 on. Without the others there's nothing to run. <a href="/ev-fx-3000/guide#roms">The ROMs</a></p>
+</RomArtwork>
+
+<Changes machine={m} />
+</Base>
+
+<style>
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
+.small { font-size: 15px; }
+.mono { font-size: 0.9em; color: var(--ink); }
+
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
+.measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
+.measure + .measure { border-top: 1px solid var(--rule); }
+.figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.big { font: 700 56px/1 var(--display); font-variant-numeric: tabular-nums; }
+.what { font-weight: 500; }
+
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
+.steps > li + li { border-top: 1px solid var(--rule); }
+.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
+.step p { margin: 0; max-width: 52em; }
+
+.diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
+.diffs > div + div { border-top: 1px solid var(--rule); }
+.diffs > div::before { content: '≠'; grid-row: span 2; font: 700 24px/1.05 var(--mono); color: var(--red); }
+.diffs dt { font-family: var(--display); font-weight: 600; font-size: 23px; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; }
+.diffs dd { margin: 0; color: var(--ink2); font-size: 16px; }
+.not { max-width: 62em; display: flex; flex-direction: column; gap: 8px; }
+.not .h3 { font-size: 26px; letter-spacing: 0.02em; }
+.not p { margin: 0; font-size: 16px; }
+.help { max-width: 62em; box-sizing: border-box; border: 2px dashed var(--red); padding: 24px 26px; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px 32px; }
+.help-text { flex: 1 1 360px; min-width: 0; display: flex; flex-direction: column; gap: 6px; }
+.help .h3 { font-size: 28px; font-weight: 700; letter-spacing: 0; }
+.help p { margin: 0; font-size: 16px; }
+</style>

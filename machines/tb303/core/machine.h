@@ -37,12 +37,19 @@ public:
 	static constexpr double kCpuHz = 454545.0;      // LC oscillator, 2.2 us
 	static constexpr double kCycleHz = kCpuHz / 4;   // machine cycles per second
 	static constexpr double kIrqSeconds = 0.0018;    // INT oscillator (TM2)
+	// The power-on reset: C6 (1 uF) charges to 6 V through R21 (1 M) up to IC6's upper threshold, which a
+	// 4584 has at 2.7 V from 5 V and 5.3 V from 10 V (typical): 2.9 V from the 5.4 V it gets through D7.
+	static constexpr double kResetSeconds = 0.66;
 	static constexpr int kRamNibbles = 3 * 1024;
 
 	Machine();
 	bool setRom(const uint8_t *data, size_t size);
 	bool romLoaded() const { return m_rom.size() == 2048; }
 	void powerOn(); // CPU reset; pattern RAM is battery backed and kept
+	// POWER switched on: the panel is dark while the reset circuit holds the CPU (kResetSeconds), then it
+	// starts as powerOn() does.
+	void switchOn();
+	bool inReset() const { return m_resetLeft > 0; }
 
 	// Panel
 	void setKey(Key k, bool down);
@@ -143,6 +150,7 @@ private:
 	// Timing
 	double m_cycleAcc = 0;
 	double m_irqAcc = 0;
+	double m_resetLeft = 0;
 	double m_irqSeconds = kIrqSeconds;
 
 	// Outputs

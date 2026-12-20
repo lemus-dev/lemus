@@ -1,0 +1,1260 @@
+{
+ "geometry": {
+  "keys": [
+   {
+    "name": "PATTERN",
+    "box": [
+     138.17,
+     108.35,
+     20.16,
+     6.51
+    ]
+   },
+   {
+    "name": "SONG",
+    "box": [
+     163.37,
+     108.35,
+     19.74,
+     6.51
+    ]
+   },
+   {
+    "name": "UTILITY",
+    "box": [
+     188.15,
+     108.35,
+     20.16,
+     6.51
+    ]
+   },
+   {
+    "name": "7",
+    "box": [
+     219.44,
+     108.35,
+     19.74,
+     6.93
+    ]
+   },
+   {
+    "name": "8",
+    "box": [
+     244.22,
+     108.56,
+     20.16,
+     6.72
+    ]
+   },
+   {
+    "name": "9",
+    "box": [
+     269.63,
+     108.56,
+     20.16,
+     6.72
+    ]
+   },
+   {
+    "name": "TEMPO",
+    "box": [
+     138.17,
+     119.9,
+     20.16,
+     6.72
+    ]
+   },
+   {
+    "name": "PAD BANK",
+    "box": [
+     163.37,
+     119.9,
+     19.74,
+     6.93
+    ]
+   },
+   {
+    "name": "VOICE EDIT",
+    "box": [
+     188.15,
+     119.9,
+     20.16,
+     6.93
+    ]
+   },
+   {
+    "name": "4",
+    "box": [
+     219.44,
+     120.32,
+     19.74,
+     6.51
+    ]
+   },
+   {
+    "name": "5",
+    "box": [
+     244.22,
+     120.32,
+     20.16,
+     6.93
+    ]
+   },
+   {
+    "name": "6",
+    "box": [
+     269.63,
+     120.32,
+     20.16,
+     6.93
+    ]
+   },
+   {
+    "name": "MACRO REC",
+    "box": [
+     138.17,
+     131.87,
+     20.16,
+     6.72
+    ]
+   },
+   {
+    "name": "PAGE-",
+    "box": [
+     163.37,
+     131.87,
+     19.74,
+     6.72
+    ]
+   },
+   {
+    "name": "PAGE+",
+    "box": [
+     188.15,
+     131.87,
+     20.16,
+     6.72
+    ]
+   },
+   {
+    "name": "1",
+    "box": [
+     219.44,
+     132.29,
+     19.74,
+     6.51
+    ]
+   },
+   {
+    "name": "2",
+    "box": [
+     244.22,
+     132.29,
+     20.16,
+     6.51
+    ]
+   },
+   {
+    "name": "3",
+    "box": [
+     269.63,
+     132.29,
+     20.37,
+     6.51
+    ]
+   },
+   {
+    "name": "MACRO",
+    "box": [
+     138.17,
+     143.63,
+     20.16,
+     6.51
+    ]
+   },
+   {
+    "name": "EXIT",
+    "box": [
+     163.37,
+     143.63,
+     19.74,
+     6.93
+    ]
+   },
+   {
+    "name": "ENTER",
+    "box": [
+     188.15,
+     143.84,
+     20.16,
+     6.72
+    ]
+   },
+   {
+    "name": "PAGE",
+    "box": [
+     219.44,
+     143.84,
+     19.74,
+     6.93
+    ]
+   },
+   {
+    "name": "0",
+    "box": [
+     244.22,
+     144.26,
+     20.16,
+     6.51
+    ]
+   },
+   {
+    "name": "-",
+    "box": [
+     269.63,
+     144.26,
+     20.37,
+     6.51
+    ]
+   },
+   {
+    "name": "REC",
+    "box": [
+     300.7,
+     108.56,
+     29.61,
+     10.71
+    ]
+   },
+   {
+    "name": "STOP/CONTINUE",
+    "box": [
+     301.12,
+     124.31,
+     29.19,
+     11.13
+    ]
+   },
+   {
+    "name": "START",
+    "box": [
+     301.12,
+     140.48,
+     29.19,
+     10.71
+    ]
+   },
+   {
+    "name": "DEC",
+    "box": [
+     42.0,
+     166.94,
+     18.9,
+     13.02
+    ]
+   },
+   {
+    "name": "INC",
+    "box": [
+     65.31,
+     167.36,
+     18.48,
+     12.6
+    ]
+   },
+   {
+    "name": "<",
+    "box": [
+     42.0,
+     185.84,
+     18.9,
+     12.6
+    ]
+   },
+   {
+    "name": ">",
+    "box": [
+     65.31,
+     185.84,
+     18.48,
+     13.02
+    ]
+   },
+   {
+    "name": "SENSE",
+    "box": [
+     42.0,
+     204.74,
+     18.9,
+     12.6
+    ]
+   },
+   {
+    "name": "CLEAR",
+    "box": [
+     65.31,
+     204.74,
+     18.48,
+     12.6
+    ]
+   }
+  ],
+  "pads": [
+   {
+    "letter": "A",
+    "name": "TOM1",
+    "box": [
+     97.43,
+     167.36,
+     29.61,
+     20.37
+    ]
+   },
+   {
+    "letter": "B",
+    "name": "TOM2",
+    "box": [
+     138.17,
+     167.36,
+     29.61,
+     20.79
+    ]
+   },
+   {
+    "letter": "C",
+    "name": "TOM3",
+    "box": [
+     178.49,
+     167.57,
+     29.82,
+     20.79
+    ]
+   },
+   {
+    "letter": "D",
+    "name": "HH OPEN",
+    "box": [
+     219.44,
+     167.99,
+     29.19,
+     20.37
+    ]
+   },
+   {
+    "letter": "E",
+    "name": "RIDE",
+    "box": [
+     259.76,
+     167.99,
+     30.24,
+     20.79
+    ]
+   },
+   {
+    "letter": "F",
+    "name": "PERC1",
+    "box": [
+     300.7,
+     168.2,
+     29.61,
+     20.58
+    ]
+   },
+   {
+    "letter": "G",
+    "name": "BD",
+    "box": [
+     97.43,
+     196.97,
+     29.61,
+     20.37
+    ]
+   },
+   {
+    "letter": "H",
+    "name": "SD",
+    "box": [
+     138.17,
+     197.18,
+     29.61,
+     20.58
+    ]
+   },
+   {
+    "letter": "I",
+    "name": "TOM4",
+    "box": [
+     178.49,
+     197.18,
+     29.82,
+     20.79
+    ]
+   },
+   {
+    "letter": "J",
+    "name": "HH CLOSE",
+    "box": [
+     219.44,
+     197.6,
+     29.19,
+     20.37
+    ]
+   },
+   {
+    "letter": "K",
+    "name": "CRASH",
+    "box": [
+     259.76,
+     197.6,
+     30.03,
+     20.79
+    ]
+   },
+   {
+    "letter": "L",
+    "name": "PERC2",
+    "box": [
+     300.7,
+     197.81,
+     29.61,
+     20.79
+    ]
+   }
+  ],
+  "selector": [
+   73.5,
+   107.3,
+   7.56,
+   43.26
+  ],
+  "volume": [
+   97.01,
+   107.3,
+   6.3,
+   42.63
+  ],
+  "data": [
+   116.12,
+   107.72,
+   6.3,
+   42.84
+  ],
+  "wheel_housing": [
+   33.39,
+   104.15,
+   31.5,
+   49.56
+  ],
+  "wheel": [
+   42.21,
+   112.97,
+   17.64,
+   32.13
+  ],
+  "lcd_bezel": [
+   138.38,
+   52.08,
+   151.19,
+   35.28
+  ],
+  "lcd_window": [
+   173.03,
+   60.69,
+   81.48,
+   18.06
+  ],
+  "top_face": [
+   7.56,
+   42.42,
+   356.98,
+   206.63
+  ],
+  "rear_band": [
+   7.56,
+   2.1,
+   356.98,
+   37.17
+  ],
+  "size": [
+   370.0,
+   252.2
+  ]
+ },
+ "scale": "4.762 px/mm: the drawing's footprint (343-2105 px at 300 dpi) = 370 mm",
+ "about": "The RY30's top panel and rear for plugin/HardwareView. Millimetres from the case's top-left corner. \"geometry\" and \"print\" are measured by tools/panel/measure.py from the owner's manual's drawing (p. 7) at the scale below: the controls' outlines, and the print's places and cap heights (the rows holding a third of the fullest row's ink). The drawing only dithers the brand marks: their boxes (\"logos\") are measured by tools/panel/photo.py from a photo of a real unit, rectified onto the panel by the controls (2.5 px/mm, 1.3 mm rms), against the tagline the drawing does show. The colours: \"colours_about\". The rear (\"rear\"): measured by tools/panel/rear.py from the manual's drawing of it, seen from behind (pp. 11-12).",
+ "colours": {
+  "case": "#131415",
+  "face": "#18191a",
+  "rear_band": "#101011",
+  "edge": "#0b0b0c",
+  "key": "#202223",
+  "key_legend": "#e4e6e3",
+  "rec_legend": "#e5463a",
+  "pad": "#5d5f5e",
+  "pad_legend": "#dcdedb",
+  "print": "#d2d4d0",
+  "slot": "#050505",
+  "cap": "#1b1c1d",
+  "cap_line": "#dadada",
+  "wheel": "#141414",
+  "wheel_rib": "#303030",
+  "housing": "#0c0c0d",
+  "lcd_bezel": "#0b0c0b",
+  "lcd_lit": "#a4cc2c",
+  "lcd_ink": "#1b2a0c",
+  "lcd_off": "#2b3122",
+  "led_on": "#ff3b2a",
+  "led_off": "#3a1512",
+  "key_rim": "#4a4d4e"
+ },
+ "legends": {
+  "PATTERN": [
+   "PATTERN"
+  ],
+  "SONG": [
+   "SONG"
+  ],
+  "UTILITY": [
+   "UTILITY"
+  ],
+  "TEMPO": [
+   "TEMPO"
+  ],
+  "PAD BANK": [
+   "PAD BANK"
+  ],
+  "VOICE EDIT": [
+   "VOICE EDIT"
+  ],
+  "MACRO REC": [
+   "MACRO REC"
+  ],
+  "PAGE-": [
+   "PAGE-"
+  ],
+  "PAGE+": [
+   "PAGE+"
+  ],
+  "MACRO": [
+   "MACRO"
+  ],
+  "EXIT": [
+   "EXIT"
+  ],
+  "ENTER": [
+   "ENTER"
+  ],
+  "7": [
+   "7",
+   "VWX"
+  ],
+  "8": [
+   "8",
+   "YZ/"
+  ],
+  "9": [
+   "9",
+   "-.'"
+  ],
+  "4": [
+   "4",
+   "MNO"
+  ],
+  "5": [
+   "5",
+   "PQR"
+  ],
+  "6": [
+   "6",
+   "STU"
+  ],
+  "1": [
+   "1",
+   "DEF"
+  ],
+  "2": [
+   "2",
+   "GHI"
+  ],
+  "3": [
+   "3",
+   "JKL"
+  ],
+  "PAGE": [
+   "PAGE"
+  ],
+  "0": [
+   "0",
+   "ABC"
+  ],
+  "-": [
+   "-",
+   "SPACE"
+  ],
+  "REC": [
+   "REC"
+  ],
+  "STOP/CONTINUE": [
+   "STOP/",
+   "CONTINUE"
+  ],
+  "START": [
+   "START"
+  ],
+  "DEC": [
+   "DEC"
+  ],
+  "INC": [
+   "INC"
+  ],
+  "<": [
+   "<"
+  ],
+  ">": [
+   ">"
+  ],
+  "SENSE": [
+   "SENSE"
+  ],
+  "CLEAR": [
+   "CLEAR"
+  ]
+ },
+ "print": {
+  "above": {
+   "7": "VELOCITY",
+   "8": "PITCH",
+   "9": "DECAY",
+   "4": "PAN",
+   "5": "FILTER",
+   "6": "BALANCE",
+   "3": "ALL",
+   "-": "INST CHANGE"
+  },
+  "below": {
+   "EXIT": "NO",
+   "ENTER": "YES",
+   "-": "EVENT TYPE"
+  },
+  "key_cap": 2.1,
+  "label_cap": 1.89,
+  "pad_cap": 2.73,
+  "letter_cap": 2.31,
+  "selector": {
+   "names": [
+    "PITCH",
+    "DECAY",
+    "PAN",
+    "FILTER",
+    "BALANCE"
+   ],
+   "y": [
+    114.12,
+    121.48,
+    129.04,
+    136.49,
+    143.94
+   ],
+   "x": 82.32,
+   "dash": [
+    79.8,
+    81.06
+   ]
+  },
+  "sliders": {
+   "y": 156.65
+  },
+  "tagline": {
+   "text": "RHYTHM PROGRAMMER",
+   "box": [
+    47.88,
+    68.25,
+    34.65,
+    1.89
+   ]
+  },
+  "rear_band": [
+   {
+    "text": "POWER",
+    "x": 54.81,
+    "line": 0
+   },
+   {
+    "mark": "power",
+    "x0": 45.78,
+    "x1": 64.68,
+    "line": 1
+   },
+   {
+    "text": "DC 15V IN",
+    "x": 74.97,
+    "line": 0
+   },
+   {
+    "mark": "dc",
+    "x0": 69.93,
+    "x1": 80.01,
+    "line": 1
+   },
+   {
+    "text": "PHONES",
+    "x": 89.78,
+    "line": 0
+   },
+   {
+    "text": "OUTPUT",
+    "x": 118.12,
+    "line": 0,
+    "rule": [
+     103.2,
+     133.23
+    ],
+    "rule_y": 7.35
+   },
+   {
+    "text": "L/MONO",
+    "x": 108.56,
+    "line": 1
+   },
+   {
+    "text": "R",
+    "x": 127.78,
+    "line": 1
+   },
+   {
+    "text": "INDIV OUT",
+    "x": 156.02,
+    "line": 0,
+    "rule": [
+     141.52,
+     171.13
+    ],
+    "rule_y": 7.35
+   },
+   {
+    "text": "1",
+    "x": 146.68,
+    "line": 1
+   },
+   {
+    "text": "2",
+    "x": 165.47,
+    "line": 1
+   },
+   {
+    "text": "FOOT SW",
+    "x": 183.95,
+    "line": 0
+   },
+   {
+    "text": "CASSETTE",
+    "x": 200.96,
+    "line": 0
+   },
+   {
+    "text": "IN/OUT",
+    "x": 200.96,
+    "line": 1
+   },
+   {
+    "text": "MIDI",
+    "x": 240.65,
+    "line": 0,
+    "rule": [
+     226.15,
+     256.39
+    ],
+    "rule_y": 7.56
+   },
+   {
+    "text": "IN",
+    "x": 227.84,
+    "line": 1
+   },
+   {
+    "text": "OUT",
+    "x": 253.04,
+    "line": 1
+   },
+   {
+    "text": "WAVE CARD",
+    "x": 299.96,
+    "line": 0
+   }
+  ],
+  "rear_band_y": [
+   5.14,
+   10.08
+  ],
+  "rear_cap": 1.89,
+  "above_gap": 1.52,
+  "below_gap": 1.57,
+  "digit_cap": 2.94,
+  "letters_cap": 1.89,
+  "digit_x": 0.25,
+  "letters_x": 0.65,
+  "scale": {
+   "count": 16,
+   "y": [
+    6.93,
+    36.49
+   ],
+   "dx": 0.95,
+   "len": 3.99
+  },
+  "letter_at": [
+   4.2,
+   4.04
+  ],
+  "pad_name_y": 10.29,
+  "rear_band_marks_about": "The two marks in the band's second line, the push switch's ON and OFF positions round ON/ OFF and the adaptor plug's polarity under DC 15V IN: their ends from the drawing's ink (p. 7), drawn as the manual's drawing of the rear (pp. 11-12) shows them larger (\"rear\", tools/panel/rear.py)."
+ },
+ "logos": [
+  {
+   "place": "maker",
+   "label": "YAMAHA logo",
+   "box": [
+    46.4,
+    58.0,
+    35.1,
+    8.6
+   ],
+   "about": "The rectified photo (tools/panel/photo.py) reads 35.0 x 9.1 mm, its left edge within 0.2 mm of this box."
+  },
+  {
+   "place": "model",
+   "label": "RY30 logo",
+   "box": [
+    46.4,
+    72.0,
+    64.2,
+    8.6
+   ],
+   "about": "From the photo rectified onto the panel (tools/panel/photo.py): 64.1 x 9.1 mm, its left edge with YAMAHA's. The photo reads YAMAHA 0.1 mm narrow and 0.5 mm tall against its box, so 64.2 x 8.6; the tagline between them reads within 0.1 % of the drawing's width. (The drawing only dithers this mark.)"
+  }
+ ],
+ "leds": [
+  {
+   "led": "beat",
+   "c": [
+    335.2,
+    129.4
+   ]
+  },
+  {
+   "led": "sense",
+   "c": [
+    36.3,
+    210.6
+   ]
+  }
+ ],
+ "led_d": 2.2,
+ "lcd": {
+  "pitch": 3.22,
+  "char": [
+   2.72,
+   4.9
+  ],
+  "row_pitch": 5.9
+ },
+ "rear": {
+  "about": "Measured by tools/panel/rear.py from the owner's manual's drawing of the rear, seen from behind (\"Rear Panel\", pp. 11-12, 300 dpi; the halves overlap at FOOT SW and INDIV OUT and agree within 0.2 mm): 8.884 px/mm, the case's top section 370 mm end to end. Millimetres from that section's top-left corner, seen from behind. The YAMAHA RY30 at the top left isn't drawn: a photo would show whether it is print or moulding.",
+  "size": [
+   370.0,
+   66.1
+  ],
+  "top": {
+   "bottom": 29.0,
+   "inset": 4.3,
+   "radius": 2.5
+  },
+  "ledge": [
+   29.0,
+   31.0
+  ],
+  "bracket": {
+   "outer": [
+    [
+     0.4,
+     31.0
+    ],
+    [
+     2.9,
+     47.0
+    ]
+   ],
+   "bottom": 52.0,
+   "inner": 16.2,
+   "corner": [
+    8.9,
+    52.0
+   ]
+  },
+  "panel": [
+   [
+    16.9,
+    31.0
+   ],
+   [
+    353.1,
+    31.0
+   ],
+   [
+    348.4,
+    63.2
+   ],
+   [
+    21.9,
+    63.2
+   ]
+  ],
+  "side_below": [
+   [
+    16.4,
+    52.0
+   ],
+   [
+    18.4,
+    63.2
+   ]
+  ],
+  "bottom": 63.2,
+  "feet": [
+   [
+    42.2,
+    52.2
+   ],
+   [
+    318.1,
+    328.2
+   ]
+  ],
+  "feet_bottom": 66.1,
+  "tab": [
+   60.5,
+   80.7,
+   65.1
+  ],
+  "label_y": [
+   19.6,
+   24.5
+  ],
+  "label_cap": 2.1,
+  "rule_y": 22.1,
+  "rules": [
+   [
+    114.3,
+    145.0
+   ],
+   [
+    200.3,
+    230.4
+   ],
+   [
+    238.1,
+    268.8
+   ]
+  ],
+  "print": [
+   {
+    "text": "OUT",
+    "x": 117.2,
+    "line": 0
+   },
+   {
+    "text": "IN",
+    "x": 142.8,
+    "line": 0
+   },
+   {
+    "text": "CASSETTE",
+    "x": 169.8,
+    "line": 0
+   },
+   {
+    "text": "2",
+    "x": 205.9,
+    "line": 0
+   },
+   {
+    "text": "1",
+    "x": 224.8,
+    "line": 0
+   },
+   {
+    "text": "R",
+    "x": 243.7,
+    "line": 0
+   },
+   {
+    "text": "L/MONO",
+    "x": 262.9,
+    "line": 0
+   },
+   {
+    "mark": "dc",
+    "x0": 291.5,
+    "x1": 302.0,
+    "line": 0
+   },
+   {
+    "mark": "power",
+    "x0": 308.0,
+    "x1": 327.2,
+    "line": 0
+   },
+   {
+    "text": "WAVE CARD",
+    "x": 70.6,
+    "line": 1
+   },
+   {
+    "text": "MIDI",
+    "x": 130.0,
+    "line": 1
+   },
+   {
+    "text": "IN/OUT",
+    "x": 169.9,
+    "line": 1
+   },
+   {
+    "text": "FOOT SW",
+    "x": 186.9,
+    "line": 1
+   },
+   {
+    "text": "INDIV OUT",
+    "x": 215.2,
+    "line": 1
+   },
+   {
+    "text": "OUTPUT",
+    "x": 253.3,
+    "line": 1
+   },
+   {
+    "text": "PHONES",
+    "x": 281.8,
+    "line": 1
+   },
+   {
+    "text": "DC 15V IN",
+    "x": 296.8,
+    "line": 1
+   },
+   {
+    "text": "POWER",
+    "x": 316.8,
+    "line": 1
+   }
+  ],
+  "jacks": [
+   {
+    "name": "MIDI OUT",
+    "kind": "din",
+    "x": 117.1,
+    "y": 41.9,
+    "d": 15.5,
+    "foot": false,
+    "power": false
+   },
+   {
+    "name": "MIDI IN",
+    "kind": "din",
+    "x": 142.8,
+    "y": 41.9,
+    "d": 15.3,
+    "foot": false,
+    "power": false
+   },
+   {
+    "name": "CASSETTE",
+    "kind": "mini",
+    "x": 169.9,
+    "y": 46.0,
+    "d": 8.0,
+    "hole": 4.2,
+    "foot": false,
+    "power": false
+   },
+   {
+    "name": "FOOT SW",
+    "kind": "phone",
+    "x": 187.0,
+    "y": 46.1,
+    "w": 13.1,
+    "h": 11.6,
+    "rings": [
+     9.0,
+     7.0
+    ],
+    "foot": true,
+    "power": false
+   },
+   {
+    "name": "INDIV OUT 2",
+    "kind": "phone",
+    "x": 205.9,
+    "y": 46.1,
+    "w": 13.1,
+    "h": 11.6,
+    "rings": [
+     9.0,
+     7.0
+    ],
+    "out": 3,
+    "foot": false,
+    "power": false
+   },
+   {
+    "name": "INDIV OUT 1",
+    "kind": "phone",
+    "x": 224.8,
+    "y": 45.8,
+    "w": 13.1,
+    "h": 11.3,
+    "rings": [
+     9.0,
+     7.0
+    ],
+    "out": 2,
+    "foot": false,
+    "power": false
+   },
+   {
+    "name": "OUTPUT R",
+    "kind": "phone",
+    "x": 243.8,
+    "y": 45.9,
+    "w": 13.2,
+    "h": 11.5,
+    "rings": [
+     9.0,
+     7.0
+    ],
+    "out": 1,
+    "foot": false,
+    "power": false
+   },
+   {
+    "name": "OUTPUT L/MONO",
+    "kind": "phone",
+    "x": 263.0,
+    "y": 45.8,
+    "w": 13.1,
+    "h": 11.3,
+    "rings": [
+     9.0,
+     7.0
+    ],
+    "out": 0,
+    "foot": false,
+    "power": false
+   },
+   {
+    "name": "PHONES",
+    "kind": "phone",
+    "x": 282.0,
+    "y": 45.8,
+    "w": 12.8,
+    "h": 11.3,
+    "rings": [
+     9.0,
+     7.0
+    ],
+    "foot": false,
+    "power": false
+   },
+   {
+    "name": "DC 15V IN",
+    "kind": "dc",
+    "x": 296.9,
+    "y": 46.8,
+    "w": 10.7,
+    "h": 12.4,
+    "socket": [
+     -1.0,
+     6.8
+    ],
+    "foot": false,
+    "power": false
+   },
+   {
+    "name": "POWER",
+    "kind": "button",
+    "x": 316.9,
+    "y": 45.8,
+    "d": 12.5,
+    "foot": false,
+    "power": true
+   }
+  ],
+  "screws": [
+   [
+    130.0,
+    41.9
+   ],
+   [
+    159.4,
+    37.3
+   ],
+   [
+    196.4,
+    37.4
+   ],
+   [
+    234.4,
+    37.2
+   ],
+   [
+    272.5,
+    37.1
+   ],
+   [
+    330.0,
+    37.1
+   ]
+  ],
+  "screw_d": 6.8,
+  "screw_head": 4.2,
+  "slots": [
+   [
+    8.4,
+    33.4,
+    6.8,
+    3.2
+   ],
+   [
+    8.4,
+    45.6,
+    6.8,
+    3.4
+   ],
+   [
+    354.9,
+    33.2,
+    6.8,
+    3.4
+   ],
+   [
+    354.9,
+    45.4,
+    6.8,
+    3.4
+   ]
+  ],
+  "card": {
+   "x": 70.6,
+   "y": 47.8,
+   "w": 65.6,
+   "h": 12.5,
+   "opening": [
+    61.6,
+    8.4
+   ]
+  }
+ },
+ "colours_about": "Fitted to two photos of black units (docs/photos, polynominal repair and whatsapp; flash and a green cast, neutralised by eye against the white print): the case near-black, the keys black with a light rim, the pads mid grey, the print white. The LCD's LED backlight is yellow-green (green on one photo, yellow on the other: between). The advert shows a grey unit under a heavy cast."
+}

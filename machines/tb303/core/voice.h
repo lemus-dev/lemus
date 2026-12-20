@@ -33,11 +33,28 @@ struct Calibration {
 	double megPeakV = 10.0;     // MEG output at the top of the attack
 	double decayPotOhms = 1e6;  // VR6 DECAY end to end (1M A)
 	double megCapUF = 1.0;      // C62, the MEG's hold capacitor (1 uF electrolytic)
+	// How C62 charges on each note (§5.1-5.2). 0 (models 1-3): through D37 and R152 from an ideal
+	// 11.2 V for 1.3 ms, so every note's MEG peaks at megPeakV. 1: the circuit: Q38 (2SA733) driven
+	// through C54 and R148 against R149, its emitter on C55 47 uF behind R150 22R, its collector
+	// loaded by R151 22k and D36/R134 as well as D37/R152 into C62. The peak then depends on what C62
+	// still holds from the note before (C55 sags as it refills it), on DECAY and on the accent (both
+	// load C62 while D37's drop falls), as tools/spice/env.cir gives it. With 1 C62's fall into DECAY
+	// and the diode string is solved each sample, where 0 takes four fixed-point steps that leave the
+	// current 2-5 % short (the MEG falling a few % slower than the circuit); and the MEG is the
+	// Darlington Q41/Q40 into J39 (2SK30A) with the ENV MOD pot's 60k to node E and, on an accent,
+	// VR7's 50k (its base current drawn from C62), where 0 takes C62 less 1.25 V, floored at 0. The
+	// MEG is then scaled so that the buffer's output at C62 11.2 V is megPeakV, as with 0.
+	int megCircuit = 0;
 	double taperAMid = 0.15;    // CUT OFF and ENV MOD (one part, 50k A): share of the track at mid rotation
 	double taperAShape = 0;     // their law: 0 exponential, 1 two straight segments meeting at mid
 	double cutoffTaperMid = 0;  // CUT OFF's own share at mid when > 0 (a unit whose CUT OFF pot differs:
 	                            // with TM3 holding cutoff centre, it sets how high full CUT OFF reaches)
 	double envModTaperMid = 0;  // ENV MOD's own share at mid when > 0 (a unit whose ENV MOD pot differs)
+	double envModKnee = 0.5;    // ENV MOD's two straight segments meet this far into its track's turn (as cutoffKnee)
+	double envModTaperShape = -1; // ENV MOD's own law when >= 0 (as taperAShape; a unit whose ENV MOD pot differs)
+	double cutoffKnee = 0.5;    // CUT OFF's two straight segments (taperAShape 1) meet this far into its track's turn
+	double cutoffTaperShape = -1; // CUT OFF's own law when >= 0 (as taperAShape; a unit whose CUT OFF pot differs)
+	double r47Ohms = 10e3;      // R47, CUT OFF pot's pin 1 to node E (a unit modded to reach lower has it smaller)
 	double decayTaperMid = 0.15; // DECAY (1M A): the same
 	double decayTaperShape = 0;
 	double pin1ShiftV = 0;      // the BA662's I_ABC input (pin 1) against Q31's V_EB, from nominal: how deep Q31
@@ -51,6 +68,13 @@ struct Calibration {
 	// The knobs against their dials: each pot's track runs from <knob>DialLow to <knob>DialHigh of
 	// the knob's turn (0 and 1: the dial is the track), before its law (taperA, taperB).
 	double cutoffDialLow = 0, cutoffDialHigh = 1, resDialLow = 0, resDialHigh = 1;
+	// CUT OFF's first segment: the turn up to cutoffDialStart, where that is past cutoffDialLow, runs
+	// straight from the pot's stop to where its track is at cutoffDialStart, so no part of the turn is
+	// dead. 0: none (models 2 and 3 left the turn dead up to cutoffDialLow).
+	double cutoffDialStart = 0;
+	// Where on its track CUT OFF's pot is at its stop (share of the track's turn): the first segment starts
+	// there, not at the track's end (a unit whose pot has resistance left at the stop). 0: the end.
+	double cutoffStopTrack = 0;
 	double envModDialLow = 0, envModDialHigh = 1, decayDialLow = 0, decayDialHigh = 1;
 	double accentDialLow = 0, accentDialHigh = 1;
 	// The top of the range. ladderIMax: where Q11's saturation soft-limits the ladder current (its
@@ -58,6 +82,7 @@ struct Calibration {
 	// with the ladder current, the loop's gain over 1 + (I / resLossI)^2 (0: none).
 	double ladderIMax = 0.65e-3, resLossI = 0;
 	double r72Ohms = 100e3;     // R72, the accent sweep's wiper into the cutoff summing node
+	double r63Ohms = 220e3;     // R63, ENV MOD's wiper into the cutoff summing node: how far ENV MOD at 10 opens the filter
 	double resTrackMax = 1;     // RESONANCE at the end of its turn: the share of its track both gangs' wipers reach
 	// The hiss a note carries: the BA662's input noise (nV/sqrt(Hz), white; 0: none). It goes through
 	// the VCA with the signal, so it comes and goes with each note.
@@ -78,7 +103,7 @@ struct Calibration {
 // RESONANCE stops at 97 % of its track and the VCA clicks as each note starts. From
 // model 2 the plugin ships this unit with TM3 at the service notes' 2.0 ms (its factory trims), not at
 // the fitted ring below; tb303render --unit is the unit as fitted.
-constexpr int kLatestModel = 3;
+constexpr int kLatestModel = 4;
 inline Calibration unitCalibration(int model = kLatestModel)
 {
 	Calibration c;
@@ -181,6 +206,17 @@ inline Calibration unitCalibration(int model = kLatestModel)
 		c.vcaPnpNodePf = 20;
 		c.vcaNpnNodePf = 7;
 		c.vcaNodeLeakGOhm = 1;
+	}
+	if (model >= 4) {
+		// CUT OFF opens from the start of its turn. Models 2 and 3 left its first 18 % dead: fitted to the
+		// measured units at CUT OFF 0, 25, 50, 75 and 100 %, which can't tell a dead start from a slow
+		// one, while a unit recorded at every dial position (0-10) opens from 0. The pot's first quarter
+		// is a segment of its own, straight from the stop to where the track is at 25 %: every recorded
+		// position unchanged, the filter rising over the first quarter instead of standing still.
+		c.cutoffDialStart = 0.25;
+		// C62 charged as the circuit charges it (megCircuit above): the MEG's peak follows the note
+		// before. Within ~0.5 % of SPICE's peak on a first note, in a run, after and on an accent.
+		c.megCircuit = 1;
 	}
 	return c;
 }

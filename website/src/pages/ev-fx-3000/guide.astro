@@ -1,0 +1,403 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shot from '../../components/Shot.astro';
+import Num from '../../components/Num.astro';
+import panel from '../../assets/ev-fx-3000/panel.webp';
+
+// The plugin's view at its default size, 1255 × 265: the panel y 0–225 (2.6 px a millimetre),
+// the bottom bar y 225–265. The top bar is the host's, above it, and isn't in the shot.
+const base = { w: 1255, h: 265 };
+// A box by its top-left corner and size in panel millimetres (machines/h3000/docs/panel.json) as view pixels.
+const mm = (x: number, y: number, w: number, h: number) => ({ x: x * 2.6, y: y * 2.6, w: w * 2.6, h: h * 2.6 });
+// A key by its centre and size.
+const at = (cx: number, cy: number, w: number, h: number) => mm(cx - w / 2, cy - h / 2, w, h);
+const cream = (cx: number, cy: number) => at(cx, cy, 9.25, 7.8);
+const place = {
+  maker: mm(28.4, 3.7, 36.7, 7.9),
+  model: mm(208.3, 5.6, 77.6, 6.2),
+  name: mm(295.8, 74.8, 126.3, 7.9),
+  meter: mm(33.5, 18.5, 17.6, 26.5),
+  levels: at(43.9, 64.2, 17.2, 16.8),
+  lcd: mm(72.6, 22.2, 158.8, 19.2),
+  soft: mm(85.7, 55.6, 131.7, 17.0),
+  program: at(270.9, 25.6, 16.5, 9.0),
+  function: at(270.9, 46.4, 16.4, 8.9),
+  parameter: at(270.6, 67.1, 16.4, 8.9),
+  knob: at(323.9, 44.8, 45.7, 45.7),
+  keypad: mm(366.6, 19.6, 53.0, 48.1),
+  ent: cream(414.2, 63.25),
+  cxl: cream(414.3, 50.15),
+  power: at(440.8, 30.0, 16.2, 20.7),
+  line: at(439.1, 64.3, 17.2, 16.8),
+};
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'first-start', title: 'The first start' },
+    { id: 'roms', title: 'The ROMs' },
+    { id: 'artwork', title: 'Panel artwork' },
+    { id: 'first-sound', title: 'Your first sound' },
+  ] },
+  { id: 'panel', title: 'The panel', sub: [
+    { id: 'programs', title: 'Loading a program' },
+    { id: 'editing', title: 'PARAMETER and the soft keys' },
+    { id: 'mix', title: 'Wet and dry' },
+    { id: 'function', title: 'FUNCTION' },
+    { id: 'levels', title: 'LEVELS and the meter' },
+    { id: 'line', title: 'LINE' },
+    { id: 'power', title: 'POWER' },
+    { id: 'reinit', title: 'Reinitializing' },
+  ] },
+  { id: 'bars', title: 'The bars', sub: [
+    { id: 'top-bar', title: 'The top bar' },
+    { id: 'state', title: 'State' },
+    { id: 'bottom-bar', title: 'The bottom bar' },
+  ] },
+  { id: 'midi', title: 'MIDI and your DAW', sub: [
+    { id: 'midi-in', title: 'MIDI in' },
+    { id: 'midi-out', title: 'MIDI out' },
+    { id: 'automation', title: 'Automation and sessions' },
+  ] },
+  { id: 'keyboard', title: 'Keyboard and mouse', sub: [
+    { id: 'keys', title: 'Computer keys' },
+    { id: 'mouse', title: 'Mouse' },
+  ] },
+];
+---
+<Base title="ev-fx-3000 user guide · Lemus" description="How to use ev-fx-3000: the ROMs, panel artwork, loading and editing programs, wet and dry, FUNCTION, LEVELS and the meter, LINE, POWER, reinitializing, MIDI and your DAW." current="ev-fx-3000">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/ev-fx-3000">ev-fx-3000</a> / User guide</nav>
+<h1><span class="nowrap">ev-fx-3000</span> user guide</h1>
+<p class="lede">ev-fx-3000 runs the H3000-SE's own OS and algorithms, so what you know from an H3000 applies here, and its manual covers the programs, the algorithms and their parameters, the function generator and MIDI. This guide covers what the plugin adds or leaves out. It's an effect, so put it on a track or bus with audio. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+
+<h3 id="first-start">The first start</h3>
+<p>The OS, the algorithms and the factory programs belong to Eventide, so we can't include them, and without them ev-fx-3000 has nothing to run. Until it has them, the input goes straight through to the output, as it does on a unit that's switched off. The first time it starts without its ROMs it asks for them. <span class="k">Locate ROM…</span> takes a file, a zip holding it, or a folder. It checks a file and copies it into the ROM folder, and a folder becomes the ROM folder.</p>
+<p>Then the OS boots. The first time, it reinitializes itself the way the manual does it, as if switched on holding FUNCTION with Yes to both questions, so every program and setting is the factory's and it comes up on program 100, DIATONIC SHIFT. After that it starts from the memory the session keeps.</p>
+
+<h3 id="roms">The ROMs</h3>
+<p>It needs the SE's three EPROMs with OS 2.16 and the display's character ROM, and the S-V EPROM is optional. It finds them by checksum anywhere in the <a href="/support#rom">ROM folder</a>, whatever they're called.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">SHA1</th><th scope="col">Holds</th></tr></thead>
+<tbody>
+<tr><td class="mono">h3000se_216_rom1.bin</td><td class="num">65,536 bytes</td><td class="mono">dfe9f8f31f1b8292963e61a9769f5c51f64e3594</td><td>SEROM1 (U53), the OS 2.16</td></tr>
+<tr><td class="mono">h3000se_216_rom2.bin</td><td class="num">131,072 bytes</td><td class="mono">bd0eba2985a16c1ca0a06b40605aef13594a1f43</td><td>SEROM2, the algorithms</td></tr>
+<tr><td class="mono">h3000se_216_rom3.bin</td><td class="num">131,072 bytes</td><td class="mono">db6f46e71077e006519b369b5fc0022b67d752a9</td><td>SEROM3, the algorithms and the factory programs</td></tr>
+<tr><td class="mono">h3000se_216_sv.bin</td><td class="num">65,536 bytes</td><td class="mono">860dc49b35640208736e5c23c718e44abad5259e</td><td>The S-V EPROM, optional, with the 106 programs from 700 on. Without it they're empty</td></tr>
+<tr><td class="mono">hd44780_a00.bin</td><td class="num">4,096 bytes</td><td class="mono">65cf075a988cdcbb316b9afdd0529b374a1a65ec</td><td>The display controller's character ROM, as in MAME's sets. The display's characters are drawn from it</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The three blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={panel} base={base} alt="The panel with the three blank artwork places outlined: maker at the top left, model over the display, name under the keypad" marks={[{ ...place.maker, n: 'maker' }, { ...place.model, n: 'model' }, { ...place.name, n: 'name' }]} caption="The three places." />
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">ev-fx-3000-maker.svg or .png</td><td>Eventide logo</td><td>36.7 × 7.9 mm</td></tr>
+<tr><td class="mono">ev-fx-3000-model.svg or .png</td><td>"MODEL H3000 SE" over the display</td><td>77.6 × 6.2 mm</td></tr>
+<tr><td class="mono">ev-fx-3000-name.svg or .png</td><td>ULTRA-HARMONIZER under the keypad</td><td>126.3 × 7.9 mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>The plain names (<span class="mono">maker.svg</span>…) in <span class="path">artwork/h3000/</span> or <span class="mono">artwork/h3000.zip</span> work too, and win over these.</p>
+
+<h3 id="first-sound">Your first sound</h3>
+<Shot src={panel} base={base} alt="PROGRAM, the keypad, ENT, the display and the soft keys outlined" crop={{ x: 160, y: 0, w: 960, h: 225 }} marks={[{ ...place.program, n: 1 }, { ...place.keypad, n: 2 }, { ...place.lcd, n: 3 }, { ...place.soft, n: 4 }]} />
+<ul>
+<li>Play audio through the track. A new instance is on program 100, DIATONIC SHIFT, and at the reinitialized levels it comes out at about the level it goes in.</li>
+<li>Press PROGRAM <Num n="1" />, type a program's number on the keypad <Num n="2" /> and press ENT, and it loads. The display <Num n="3" /> shows its name as you type, and the soft keys <Num n="4" /> answer what the display's second line shows.</li>
+<li>Some programs are all effect, with no dry signal in them, so on an insert you'll hear only the effect (<a href="#mix">Wet and dry</a>).</li>
+</ul>
+</section>
+
+<!-- ===================================================================== -->
+<section id="panel">
+<div class="eyebrow">2</div>
+<h2>The panel</h2>
+<p>It's the unit's, measured from photos. Every key goes through the OS's own key scan, the knob is the encoder the OS reads, and the display shows the controller's dots from its character ROM.</p>
+
+<h3 id="programs">Loading a program</h3>
+<ul>
+<li><span class="k">PROGRAM</span> shows "Selected Program" with a number and its name. Type a number and press ENT to load it, or turn the knob or press the keypad's arrows to find one and press the first soft key, Load. The second, Origin, shows which algorithm the program comes from.</li>
+<li>With the S-V EPROM in, the programs from 700 on are there too. The manual lists the factory programs.</li>
+</ul>
+
+<h3 id="editing">PARAMETER and the soft keys</h3>
+<p>The display's second line labels the four soft keys under it, and each one picks what it names. <span class="k">PARAMETER</span> goes into a program's pages. Many factory programs open on their soft functions, four parameters picked for that program, and pressing PARAMETER again goes on to the algorithm's own pages. The knob, the arrows or a number and ENT change the parameter the top line shows, and CXL goes back a page. Saving an edited program goes as the manual describes.</p>
+<Shot src={panel} base={base} alt="The display, the four soft keys, PROGRAM, FUNCTION, PARAMETER, the knob, CXL and ENT outlined" crop={{ x: 160, y: 0, w: 960, h: 225 }} marks={[{ ...place.lcd, n: 1 }, { ...place.soft, n: 2 }, { ...place.program, n: 3 }, { ...place.function, n: 4 }, { ...place.parameter, n: 5 }, { ...place.knob, n: 6 }, { ...place.cxl, n: 7 }, { ...place.ent, n: 8 }]} />
+
+<h3 id="mix">Wet and dry</h3>
+<p>The H3000 has no wet/dry knob, and neither has the plugin. Many algorithms have a mix among their parameters, from 0 % (all dry) to 100 % (all effect), and each program keeps its own. Some factory programs, such as 231 MICROPITCHSHIFT and 581 CANYON, are all effect, with no dry signal in them. On a send in your DAW they work as they are. On an insert, set the program's mix, or move the plugin to a send.</p>
+
+<h3 id="function">FUNCTION</h3>
+<p><span class="k">FUNCTION</span> steps through the unit's own setup pages, among them the function generator, the user-defined functions and MIDI (<a href="#midi-in">MIDI in</a>), as the manual describes.</p>
+
+<h3 id="levels">LEVELS and the meter</h3>
+<Shot src={panel} base={base} alt="The INPUT LEVELS bars and LEVELS outlined" crop={{ x: 0, y: 0, w: 320, h: 225 }} marks={[{ ...place.meter, n: 1 }, { ...place.levels, n: 2 }]} />
+<ul>
+<li>The INPUT LEVELS bars <Num n="1" /> show each input after its level control, 3 dB a light, with the red CLIP at the top. The manual's advice is to set the input so the yellow light under it just flickers.</li>
+<li><span class="k">LEVELS</span> <Num n="2" /> lets the knob set both input levels, and pressing it again both output levels. The soft keys pick one of the four on its own. The unit keeps these for every program.</li>
+<li>Reinitialized, the levels are −8 dB in and out, and a tone at −18 dBFS comes out at −18 dBFS. In the plugin, 0 dBFS is +22 dBu at the unit's inputs and outputs, so −18 dBFS is the unit's +4 dBu.</li>
+</ul>
+
+<h3 id="line">LINE</h3>
+<p><span class="k">LINE</span> <Num n="1" /> is the bypass relay. With its light on you hear the H3000, and with it off the input goes straight to the output, past everything, as on the unit.</p>
+<Shot src={panel} base={base} alt="LINE and POWER outlined" crop={{ x: 1100, y: 0, w: 155, h: 225 }} marks={[{ ...place.line, n: 1 }, { ...place.power, n: 2 }]} />
+
+<h3 id="power">POWER</h3>
+<p><span class="k">POWER</span> <Num n="2" /> turns the unit off and on. Off, the relay drops out and the input goes straight through, and the unit keeps its memory as the battery does. On, it boots from that memory in its own time, and the relay picks up once the program is in. A new instance or a session load doesn't need it, because the plugin starts on.</p>
+
+<h3 id="reinit">Reinitializing</h3>
+<p>A right-click holds a key down, and held keys stay down through POWER, so you can start the unit the way the manual does. Hold FUNCTION and switch POWER off and on, and it asks "Remove all presets ?" and then "Reset the Operating System ?". Yes to both puts every program and setting back to the factory's, on program 100. The status bar names the keys held, and Escape lets go of them.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="bars">
+<div class="eyebrow">3</div>
+<h2>The bars</h2>
+
+<h3 id="top-bar">The top bar</h3>
+<ul>
+<li><span class="k">BETA</span> after the name means this version is a beta. About shows the version.</li>
+<li><span class="k">ROMs</span> shows the ROM folder, the ROMs and the <a href="#artwork">artwork</a>, with their full paths, and Show, Change… and Rescan for the folder.</li>
+<li><span class="k">State</span> is below, in <a href="#state">State</a>.</li>
+<li><span class="k">About</span> shows the version, the ROM folder and artwork in use, the <a href="/support#updates">update check</a>, and links to this guide, the site and the forum. A newer version shows as a button in the bar.</li>
+</ul>
+
+<h3 id="state">State</h3>
+<ul>
+<li><span class="k">Save to file…</span> saves the instance: the whole unit as it is, with the battery RAM, every user program, the edits and the settings.</li>
+<li><span class="k">Load from file…</span> loads one.</li>
+<li><span class="k">Reset…</span> makes it a new instance, reinitialized with the factory programs.</li>
+</ul>
+
+<h3 id="bottom-bar">The bottom bar</h3>
+<dl class="legend">
+<div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
+</dl>
+</section>
+
+<!-- ===================================================================== -->
+<section id="midi">
+<div class="eyebrow">4</div>
+<h2>MIDI and your DAW</h2>
+
+<h3 id="midi-in">MIDI in</h3>
+<p>The DAW's MIDI goes to the OS through the unit's MIDI IN, byte by byte, at the board's own rate, and it does with it what the unit does. Reinitialized, it listens on every channel (Omni) and a program change loads the program with that number, so 100 loads 100 DIATONIC SHIFT. The MIDI pages under FUNCTION set the channel, a bank for the programs a program change can't reach on its own, a map from program changes to any program, and the controllers that move parameters, as the manual describes. Other makers' SysEx stays out, so that a DAW's tuning messages at Play don't hold up a program change.</p>
+
+<h3 id="midi-out">MIDI out</h3>
+<p>What the unit sends from its MIDI OUT comes out of the plugin's MIDI output, such as the dumps it sends on request. Route it to another track to record it.</p>
+
+<h3 id="automation">Automation and sessions</h3>
+<p>The unit has no knobs for a DAW to automate, only keys and an encoder, so it's automated over MIDI as the manual has it, with program changes and controllers patched to parameters.</p>
+<p>A session saves the whole unit as <a href="#state">State</a> does, and opens on the same screen without booting again.</p>
+<p>After 1.6 s of silence at the input, once the effect has died away, the three DSPs sleep. The 68A09 keeps running, so the display carries on, and the hiss goes on too. Sound at the input, a key or MIDI wakes it. ev-fx-3000 reports a 30 s tail, and a latency of 40 samples at 48 kHz for its converters.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="keyboard">
+<div class="eyebrow">5</div>
+<h2>Keyboard and mouse</h2>
+
+<h3 id="keys">Computer keys</h3>
+<p>Click the panel first.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Keys</th><th scope="col">Panel</th></tr></thead>
+<tbody>
+<tr><td class="mono">0-9 . -</td><td>The keypad</td></tr>
+<tr><td class="mono">Up, Down</td><td>The keypad's arrows</td></tr>
+<tr><td class="mono">Return</td><td>ENT</td></tr>
+<tr><td class="mono">Backspace, Delete</td><td>CXL</td></tr>
+<tr><td class="mono">Q W E R</td><td>The soft keys, left to right</td></tr>
+<tr><td class="mono">P, F, M</td><td>PROGRAM, FUNCTION, PARAMETER</td></tr>
+<tr><td class="mono">L</td><td>LEVELS</td></tr>
+<tr><td class="mono">B</td><td>LINE</td></tr>
+<tr><td class="mono">Left, Right</td><td>Turn the knob a step</td></tr>
+<tr><td class="mono">?</td><td>The key list</td></tr>
+<tr><td class="mono">Escape</td><td>Closes the key list and lets go of held keys</td></tr>
+</tbody>
+</table>
+</div>
+<p>The soft keys go by place, so Q W E R are the four left to right on any keyboard layout. Some DAWs keep letter keys for themselves.</p>
+
+<h3 id="mouse">Mouse</h3>
+<ul>
+<li><span class="k">The knob:</span> drag up to turn it clockwise, a step every 4 pixels, or use the mouse wheel. It has no stops, like the unit's.</li>
+<li><span class="k">Keys</span> stay held while the button is. A right-click holds a key.</li>
+<li><span class="k">Window:</span> drag the bottom-right corner to resize it.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.card { border: 2px solid var(--ink); padding: 18px 20px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

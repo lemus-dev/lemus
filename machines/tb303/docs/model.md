@@ -130,9 +130,16 @@ VCA current is under 10 % ~13 ms after gate-off, as SPICE gives (12.3–14.9 ms 
 spread) and Whittle measured (~16 ms). A Q38 one-shot (~1.3 ms) fires on each rising gate edge
 only, so tied and slid notes retrigger nothing.
 
-**MEG.** C62 1 µF charged to ~11.2 V through D37/R152 during the pulse, discharged through R138
-68 k + DECAY (1 M A) into the D28/D27/D26 string (with R117's bias), buffered by the Darlington
-(two V_BE, floor at 0 V): τ 68 ms to 1.07 s. On accented notes IC12-B shorts DECAY.
+**MEG.** C62 1 µF charged through D37/R152 during the pulse, discharged through R138 68 k + DECAY
+(1 M A) into the D28/D27/D26 string (with R117's bias), buffered by the Darlington: τ 68 ms to
+1.07 s. On accented notes IC12-B shorts DECAY. Model 4 runs the circuit: Q38 (Ebers-Moll) driven
+through C54/R148 against R149, its emitter on C55 47 µF behind R150 22 Ω, its collector into R151,
+D36/R134 and D37/R152 (~3 µs steps while it conducts); the fall into the string solved each sample;
+Q41/Q40 into J39 (2SK30A Y, ~2 mA) with the ENV MOD pot's 60 k to node E and, on an accent, VR7's
+50 k. So the peak follows the note before: C55 sags ~0.18 V refilling an empty C62, and D37's drop
+keeps falling through the pulse unless DECAY or the accent loads C62 (in a run 11.31 V, a first
+note 11.19, an accent 11.26 at DECAY 0.9). Models 1-3 charged C62 from an ideal 11.2 V, took four
+fixed-point steps for the fall (2-5 % short) and the Darlington as 1.25 V with a floor at 0 V.
 
 **Accent.** IC12-A passes the MEG to ACCENT (50 k B) only on accented notes. The wiper node is
 solved implicitly against its two loads: R119 47 k / C36 33 nF / R120 22 k / D27 into the VCA
@@ -180,7 +187,7 @@ against the emulation, pass or fail (16 of 16 pass):
   (notes: 4 : 1 ± 0.5 %); TUNING ±700 cents (notes: approx. ±700 cents).
 - VCF adjustment (C key, saw, CUT OFF centre, RES max, the rest min): ring period 1.97 ms
   (service-notes calibration), within 2 ± 0.5 ms.
-- MEG: 173 ms to 2.47 s to 10 %; the notes print 200 ms to 2.5 s.
+- MEG: 176 ms to 2.46 s to 10 % (model 4); the notes print 200 ms to 2.5 s.
 - Gate: 3 of 6 clocks per sixteenth (firmware), held across ties and slides.
 
 ### SPICE (the schematic)
@@ -204,10 +211,12 @@ AS662 clone; its gm at 500 µA (8430 µS) lands in the clone's published range. 
 | VCF, saw and square | C2/C4 × 3 cutoffs × RES 0/0.5/1: level, spectrum | levels within ±0.8 dB; spectral distance ≤ 0.5 dB except full cutoff with full resonance (~3.5 dB, the self-oscillation threshold) |
 | VCF, full resonance | ring after a kick: decay rate at cutoff 0 / 0.5 / 0.75 / 1, and what is left after 300 ms | −242 / −245 / −247 / −184 against −251 / −249 / −242 / −174 dB per 100 ms; neither self-oscillates with any parts in the spread. With Q21 at the top of its F rank (gain 435) SPICE's top of the range decays only ~5 dB per 100 ms, ours 26 |
 | Gate conditioning | note-start delay (first note, later notes); release (VCA current under 10 % after gate-off) | 6.7 / 7.0 ms, 5.8 / 5.8 ms; 13.8 / 14.1 ms (SPICE 12.3-15.3 ms across the spread) |
-| MEG | peak; fall to 10 % at DECAY min / mid / max | 10.00 / 10.04 V; 173 / 173, 530 / 530, 2469 / 2437 ms |
+| MEG | peak; fall to 10 % at DECAY min / mid / max | 9.96 / 10.04 V (megPeakV, a calibration, sets it); 176 / 173, 536 / 530, 2459 / 2437 ms (models 1-3: 10.00 V; 173, 530, 2469 ms) |
+| MEG per note | C62's peak on a first note, after an accent, in a run, on an accent (16ths at 132 BPM, DECAY 0.9) | 11.173 / 11.210 / 11.299 / 11.243 against 11.193 / 11.225 / 11.313 / 11.258 V (models 1-3: 11.20 for all) |
+| MEG into the filter | that pattern, ENV MOD 0-10: plain notes' ladder current; an accent's rise over them, 12-25 and 25-55 ms | −7 to −12 cents throughout; within 8 cents of SPICE's (models 1-3: plain −16 to −65, the accent up to 82 / 118 cents over) |
 | VEG | VCA current peak; 240 ms into the note | 47.0 / 47.2 µA; 43.2 / 43.3 µA |
-| Accent | VCA current boost at ACCENT half / full | +4.1 / +4.1 dB; +8.9 / +9.0 dB (SPICE +3.7 to +4.7, +8.3 to +9.8 dB across the spread) |
-| Accent sweep | wiper excursion at RES full / 0 | 1.09 / 1.08 V; 2.53 / 2.63 V |
+| Accent | VCA current boost at ACCENT half / full | +4.1 / +4.2 dB; +8.8 / +9.0 dB (SPICE +3.7 to +4.7, +8.3 to +9.8 dB across the spread; models 1-3 +4.1, +8.9) |
+| Accent sweep | wiper excursion at RES full / 0 | 1.08 / 1.08 V; 2.56 / 2.63 V (models 1-3: 1.09, 2.53) |
 | Cutoff converter | ladder current at rest; full env mod peak; accented, RES 0 | 18.0 / 18.2 µA; 49.8 / 49.3 µA; 145 / 146 µA |
 | VCA input, output, VOLUME | gain VCF OUT to output at 30 Hz / 100 Hz / 1 kHz, RES × VOLUME | within 0.0-0.4 dB (bass roll-off, resonance compensation, VOLUME law) |
 | BA662 gain | gain against I_ABC, 5-300 µA | within 0.11 dB (at the ends of the chip's unknowns SPICE is 0.8 dB lower to 0.13 dB higher, 5-170 µA) |
@@ -294,7 +303,7 @@ cutoffDialLow` ..., before the pot's own law), fitted with the unit refitted aro
 
 | | Model 1 | Model 2 |
 |---|---|---|
-| CUT OFF's track | 0-100 % of the turn | 18-100 % |
+| CUT OFF's track | 0-100 % of the turn | 18-100 %. Model 4: its first 25 % a segment of its own, from the stop (below, "CUT OFF from the start") |
 | ENV MOD's | 0-100 % | 16-90 % (from 2026-12-05, fitted on the A/B scan's measures) |
 | DECAY's | 0-100 % | 0-100 % |
 | RESONANCE's | 0-100 % | 18-90 %. Model 3: the same, its wipers stopping at 97 % of the track (below, "Full RESONANCE") |
@@ -460,6 +469,19 @@ offset turned into a step by I_ABC (the other way an OTA clicks): a TB-303's sel
 measures 30 µV (Open Music Labs), and even the data sheets' 3 mV maximum gives a burst 10 dB
 short and 1 ms late, after I_ABC's ~1 ms rise. The nodes don't move a note's timing or its attack
 (each note against its recording's, within 0.1 ms and 1 dB of the model without them); the CPU is ~4 % more.
+
+**CUT OFF from the start (model 4, 2026-12-17).** Model 2's CUT OFF track starts 18 % into the turn,
+fitted to recordings at 0, 25, 50, 75 and 100 %, which can't tell a dead start from a slow one: over
+the first 18 % nothing moved. A unit recorded at every dial position (KT's, CUT OFF 0-10 at
+RESONANCE and ACCENT full, ENV MOD 0) opens from 0, its resonance at 285, 311 and 374 Hz at 0, 1 and
+2. Model 4 gives the pot's first quarter a segment of its own (`Calibration::cutoffDialStart`),
+straight from the stop to where the track is at 25 %: every position from 2.5 up plays as before,
+and no recorded unit's score moves. Factory's resonance at CUT OFF 0, 1, 2 and 2.5: 449, 484, 518 and
+533 Hz (model 3: 449, 449, 468, 533). Two segments alone can't open from 0 and keep the rest: the
+best such law misses model 3 at 2.5-10 by 73 cents RMS (180 at 2.5), and the measured unit's pot
+shape puts Din Sync's plain notes 1.28 dB off where their own law gives 0.53. So each unit keeps its
+law above 2.5 and they share the first segment (the RE-303's ends at 2, where it is recorded on its
+track). Sessions saved with model 3 load as Factory v3.
 
 **The accent sweep.** Over an accent's first ~40 ms the resonant peak climbs as C13 charges
 through D24, R46 and VR4-B (circuit.md §5.5). On acidvoice.com's "303_60" (RESONANCE and ACCENT

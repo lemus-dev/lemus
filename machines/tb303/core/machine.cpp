@@ -1,6 +1,7 @@
 #include "machine.h"
 
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 
 namespace tb303 {
@@ -92,6 +93,22 @@ void Machine::powerOn()
 	m_cycleAcc = 0;
 	m_irqAcc = 0;
 	m_cpu.reset();
+}
+
+void Machine::switchOn()
+{
+	powerOn();
+	m_resetLeft = kResetSeconds;
+	m_portC = 0;
+	m_ledNow = 0;
+	m_ledMux = 0;
+	m_ledCycle = false;
+	m_ledSumSeconds = 0;
+	m_ledOn.fill(0);
+	m_pcHold.fill(0);
+	m_ledLevel.fill(0);
+	m_ledSum.fill(0);
+	m_ledSeen.fill(0);
 }
 
 void Machine::setKey(Key k, bool down)
@@ -265,6 +282,12 @@ bool Machine::tick(double rate)
 		return false;
 	m_linesChanged = false;
 	const double dt = 1.0 / rate;
+	if (m_resetLeft > 0) {
+		m_resetLeft -= dt;
+		m_irqAcc = std::fmod(m_irqAcc + dt, m_irqSeconds); // the INT oscillator runs already
+		updateLeds(dt);
+		return false;
+	}
 	m_cycleAcc += kCycleHz * dt;
 	m_irqAcc += dt;
 	if (m_irqAcc >= m_irqSeconds) {
@@ -389,6 +412,7 @@ bool Machine::loadState(const std::vector<uint8_t> &v)
 		return false;
 	std::memcpy(m_xram.data(), v.data() + pos, m_xram.size());
 	pos += m_xram.size();
+	m_resetLeft = 0;
 	ucom43::Cpu::State s{};
 	if (!get(v, pos, s)) {
 		powerOn(); // RAM only: cold boot

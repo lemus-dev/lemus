@@ -127,8 +127,8 @@ Copyright (c) Wilbert Pol (z80ctc)
 Copyright (c) Joakim Larsson Edstrom, Vas Crabb (z80sio)
 
 
-The Roland TR-707's HD6303X is a port of MAME's Motorola 6800/6801 cores
-(src/devices/cpu/m6800) and its LCD controller a port of MAME's HD61602
+The Roland TR-707's HD6303X and the Yamaha RY30's HD6303Y are ports of MAME's Motorola
+6800/6801 cores (src/devices/cpu/m6800), the TR-707's LCD controller a port of MAME's HD61602
 (src/devices/video/hd61602); its board and voicing circuit follow MAME's TR-707
 driver (src/mame/roland/roland_tr707.cpp). All are licensed under the BSD
 3-Clause licence (its text is above):

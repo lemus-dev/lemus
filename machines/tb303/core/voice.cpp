@@ -40,17 +40,28 @@ constexpr double kFullScaleVolts = 2.72;
 
 // Pot laws. Japanese A (audio) taper: `mid` of the track at mid rotation (15 % nominal), as an
 // exponential curve (shape 0) or as the two straight resistive segments carbon pots are made of,
-// meeting at mid rotation (shape 1).
-double taperA(double x, double mid = 0.15, double shape = 0)
+// meeting at mid rotation (shape 1), or at `knee` of the turn where a unit's pot has them elsewhere.
+double taperA(double x, double mid = 0.15, double shape = 0, double knee = 0.5)
 {
 	const double s = 1 / mid - 1; // (sqrt(b)-1)/(b-1) = 1/(sqrt(b)+1) = mid
 	const double b = s * s;
 	x = std::clamp(x, 0.0, 1.0);
 	const double curve = (std::pow(b, x) - 1) / (b - 1);
-	const double segments = x < 0.5 ? 2 * mid * x : mid + (1 - mid) * (2 * x - 1);
+	const double segments = x < knee ? mid * x / knee : mid + (1 - mid) * (x - knee) / (1 - knee);
 	return curve + shape * (segments - curve);
 }
 double taperB(double x) { return std::clamp(x, 0.0, 1.0); }
+
+// CUT OFF's knob to the share of its track's turn the law takes (Calibration::cutoffDialLow, cutoffDialHigh),
+// below cutoffDialStart the pot's first segment, straight from the stop (cutoffStopTrack up the track) to where
+// the track is there.
+double cutoffDial(double x, const Calibration &c)
+{
+	const auto dial = [&](double v) { return std::clamp((v - c.cutoffDialLow) / (c.cutoffDialHigh - c.cutoffDialLow), 0.0, 1.0); };
+	if (c.cutoffDialStart > c.cutoffDialLow && x < c.cutoffDialStart)
+		return c.cutoffStopTrack + std::max(x, 0.0) / c.cutoffDialStart * (dial(c.cutoffDialStart) - c.cutoffStopTrack);
+	return dial(x);
+}
 
 // Diode current for voltage v (Shockley, with the exponent limited so Newton stays sane).
 struct Diode {
@@ -213,6 +224,13 @@ struct Voice::Impl {
 	// Q37's collector rises and C54 charges through R143 from Q36's base, which keeps Q36 on
 	// for a little longer.
 	double c54 = 0.03 - 11.85;
+	// Q38 and C55 when megCircuit is 1: C55's voltage (Q38's emitter), Q38's intrinsic base and
+	// collector, its collector pin over the last step (0 when off), D37's and D36's drops in its solve.
+	double v55 = 11.85, q38Vb = 11.85, q38Vc = 0, nc38 = 0, vdD37 = 0.5, vdD36q = 0.5;
+	bool q38On = false, retrigWas = false;
+	double iMegFall = 0; // C62's current into DECAY and the string, last sample (megCircuit 1)
+	// The MEG buffer's output before megPeakV's scale, Q40's V_BE and Q41's base current (megCircuit 1)
+	double megRaw = 0, megVbe = 0.3, megIb41 = 0;
 	bool gateIn = false, gateWas = false;
 	double pulse = 0; // Q38 one-shot, seconds remaining
 	double pulseSec = 1.3e-3;
@@ -243,14 +261,15 @@ struct Voice::Impl {
 	double tm3 = 106e3; // calibrated in calibrate()
 	// A pot's taper, kept for its last knob position (controlStep needs three, several times).
 	struct Taper {
-		double x = -1, mid = 0, shape = 0, value = 0;
-		double operator()(double knob, double m, double s)
+		double x = -1, mid = 0, shape = 0, knee = 0.5, value = 0;
+		double operator()(double knob, double m, double s, double k = 0.5)
 		{
-			if (knob != x || m != mid || s != shape) {
+			if (knob != x || m != mid || s != shape || k != knee) {
 				x = knob;
 				mid = m;
 				shape = s;
-				value = taperA(knob, m, s);
+				knee = k;
+				value = taperA(knob, m, s, k);
 			}
 			return value;
 		}
@@ -333,15 +352,15 @@ struct Voice::Impl {
 		for (int it = 0; it < 30; ++it) {
 			double vth, rth;
 			envModThevenin(0, 0, vth, rth);
-			const double g5 = 1 / (rth + 220e3), g71 = 1 / 2.2e3;
+			const double g5 = 1 / (rth + cal.r63Ohms), g71 = 1 / 2.2e3;
 			const double vs = (vth * g5 + nodeE * g71) / (g5 + g71);
 			const double v71 = vs - nodeE;
 			i = ladderK * ladderCurrent(1.0, v71);
 			double vth3, rth3, ra3;
 			cutoffPot(1.0, vth3, rth3, &ra3);
 			const double iE10 = i / std::exp(std::min(v71 / kVt, 30.0));
-			const double i63 = (vth - vs) / (rth + 220e3);
-			const double raE = 10e3 + 50e3 * envModTaper(0, envModMid(), cal.taperAShape) + 1;
+			const double i63 = (vth - vs) / (rth + cal.r63Ohms);
+			const double raE = 10e3 + 50e3 * envModTaper(0, envModMid(), envModShape(), cal.envModKnee) + 1;
 			nodeE = nodeEFor((vth3 - (iE10 + i / 300) * rth3 - nodeE) / ra3 + iE10 + (vth - i63 * rth - nodeE) / raE +
 			                 (vs - nodeE) / 2.2e3 + i);
 		}
@@ -362,8 +381,8 @@ struct Voice::Impl {
 	static constexpr double kQ11Is = 3.3e-14; // 2SC945: V_BE 0.62 V at 1 mA (data sheet)
 	void cutoffPot(double knob, double &vth, double &rth, double *raOut = nullptr)
 	{
-		const double t = cutoffTaper(knob, cal.cutoffTaperMid > 0 ? cal.cutoffTaperMid : cal.taperAMid, cal.taperAShape);
-		const double ra = 10e3 + 50e3 * t + 1; // R47 + pin1..wiper
+		const double t = cutoffTaper(knob, cal.cutoffTaperMid > 0 ? cal.cutoffTaperMid : cal.taperAMid, cal.cutoffTaperShape >= 0 ? cal.cutoffTaperShape : cal.taperAShape, cal.cutoffKnee);
+		const double ra = cal.r47Ohms + 50e3 * t + 1; // R47 + pin1..wiper
 		const double rb = 50e3 * (1 - t) + 1;
 		vth = nodeE + (kV12 - nodeE) * ra / (ra + rb);
 		rth = ra * rb / (ra + rb);
@@ -397,10 +416,11 @@ struct Voice::Impl {
 	}
 
 	double envModMid() const { return cal.envModTaperMid > 0 ? cal.envModTaperMid : cal.taperAMid; }
+	double envModShape() const { return cal.envModTaperShape >= 0 ? cal.envModTaperShape : cal.taperAShape; }
 	// Env-mod pot wiper Thevenin (§4.5): pin 3 = MEG, pin 1 via R61 10k to node E.
 	void envModThevenin(double knob, double vMeg, double &vth, double &rth)
 	{
-		const double t = envModTaper(knob, envModMid(), cal.taperAShape);
+		const double t = envModTaper(knob, envModMid(), envModShape(), cal.envModKnee);
 		const double ra = 10e3 + 50e3 * t + 1;
 		const double rb = 50e3 * (1 - t) + 1;
 		vth = nodeE + (vMeg - nodeE) * ra / (ra + rb);
@@ -416,17 +436,17 @@ struct Voice::Impl {
 		for (int it = 0; it < 20; ++it) {
 			double vth, rth;
 			envModThevenin(0, 0, vth, rth);
-			const double vs = (vth / (rth + 220e3) + nodeE / 2.2e3) / (1 / (rth + 220e3) + 1 / 2.2e3);
+			const double vs = (vth / (rth + cal.r63Ohms) + nodeE / 2.2e3) / (1 / (rth + cal.r63Ohms) + 1 / 2.2e3);
 			const double factor = std::exp((vs - nodeE) / kVt);
 			// Solve for tm3: target = factor * (vth3 - E - V_BE11(target))/(rth3 + 100k + tm3)
 			// CUT OFF at its dial's centre, as the service notes set it.
-			const double centre = std::clamp((0.5 - cal.cutoffDialLow) / (cal.cutoffDialHigh - cal.cutoffDialLow), 0.0, 1.0);
+			const double centre = cutoffDial(0.5, cal);
 			double vth3, rth3, ra3;
 			cutoffPot(centre, vth3, rth3, &ra3);
 			const double vbe11 = kVt * std::log(target / kQ11Is);
 			tm3 = std::max(0.0, factor * (vth3 - nodeE - vbe11) / target - rth3 - 100e3);
 			const double iE10 = target / factor;
-			const double i63 = (vth - vs) / (rth + 220e3);
+			const double i63 = (vth - vs) / (rth + cal.r63Ohms);
 			const double iE9 = (vth3 - iE10 * rth3 - nodeE) / ra3 + iE10 + (vth - i63 * rth - nodeE) / (10e3 + 1) +
 			                   (vs - nodeE) / 2.2e3 + target;
 			nodeE = nodeEFor(iE9);
@@ -446,7 +466,17 @@ struct Voice::Impl {
 		const bool g = lines.gate && !retrigger;
 		if (g && !gateWas) {
 			pulse = pulseSec;
+			if (cal.megCircuit) {
+				// The plugin's own retrigger (two MIDI notes touching) drops the gate for one step,
+				// too short for C54 to recover: it restarts the envelopes as a long gap would.
+				if (retrigWas)
+					c54 = -c72;
+				q38On = true;
+				q38Vb = v55 - 0.72;
+				q38Vc = v55 - 0.05;
+			}
 		}
+		retrigWas = retrigger;
 		gateWas = g;
 		gateIn = g;
 		accent = lines.accent;
@@ -496,7 +526,8 @@ struct Voice::Impl {
 				double i143;
 				if (gateIn) {
 					i143 = (kV12 - c72 - 0.03) / 10e3;
-					c54 += ((0.03 - kV12) - c54) * c54Gate;
+					if (!q38On) // while Q38 conducts, its solve charges C54 (megCircuit 1)
+						c54 += ((0.03 - kV12) - c54) * c54Gate;
 				} else {
 					i143 = std::max(0.0, (kV12 - c72 - kV12 - c54) / 30e3);
 					c54 += h * i143 / 0.047e-6;
@@ -515,7 +546,10 @@ struct Voice::Impl {
 		const double rDecay = 68e3 + (accent ? 0.0 : cal.decayPotOhms * decayTaper(k.decay, cal.decayTaperMid, cal.decayTaperShape));
 		const double c62F = cal.megCapUF * 1e-6;
 		oneShot = pulse > 0;
-		if (pulse > 0) {
+		if (cal.megCircuit) {
+			stepQ38(dt, c62F);
+			pulse = std::max(0.0, pulse - dt);
+		} else if (pulse > 0) {
 			const double vTop = kV12 - 0.05 - 0.6; // Q38 saturated, D37
 			const double tau = 100 * c62F;
 			c62 = vTop - (vTop - c62) * std::exp(-dt / tau);
@@ -530,7 +564,30 @@ struct Voice::Impl {
 			// with them (docs/model.md); converging it changes the sound (docs/improvements.md).
 			static const double vStr0 = kSignalDiode.nvt * std::log1p(0.19e-3 / kSignalDiode.is);
 			double i = 0;
-			for (int it = 0; it < 4 && c62 > vStr0; ++it) {
+			if (cal.megCircuit) {
+				// Solved (Newton on the string's current from the last sample's): the MEG falls as the
+				// circuit lets it, a few % faster than the fixed count below.
+				if (c62 > vStr0) {
+					i = iMegFall;
+					int it = 0;
+					bool converged = false;
+					for (; it < 30; ++it) {
+						const double a = (i + kSignalDiode.is) / kSignalDiode.nvt, b = (i + 0.19e-3 + kSignalDiode.is) / kSignalDiode.nvt;
+						const double vStr = 2 * kSignalDiode.nvt * std::log1p(i / kSignalDiode.is) +
+						                    kSignalDiode.nvt * std::log1p((i + 0.19e-3) / kSignalDiode.is);
+						const double f = i * rDecay + vStr - c62;
+						const double step = f / (rDecay + 2 / a + 1 / b);
+						i = std::max(0.0, i - step);
+						if (std::abs(step) < 1e-13) {
+							converged = true;
+							break;
+						}
+					}
+					tally(stats[kSolverMegFall], converged, converged ? it + 1 : it);
+				}
+				iMegFall = i;
+			}
+			for (int it = 0; it < 4 && c62 > vStr0 && !cal.megCircuit; ++it) {
 				const double vStr = it == 0 ? vStr0
 				                            : 2 * kSignalDiode.nvt * std::log1p(i / kSignalDiode.is) +
 				                                  kSignalDiode.nvt * std::log1p((i + 0.19e-3) / kSignalDiode.is);
@@ -540,8 +597,21 @@ struct Voice::Impl {
 			c62 -= i * dt / c62F;
 			c62 = std::max(c62, 0.0);
 		}
-		// Darlington Q41/Q40 into the Q39 current sink: two V_BE below, never below 0 V.
-		meg = std::max(0.0, c62 - 1.25) * (cal.megPeakV / (kV12 - 0.05 - 0.6 - 1.25));
+		// Darlington Q41/Q40 into the Q39 current sink: two V_BE below, never below 0 V (megCircuit 0),
+		// or solved (1).
+		if (cal.megCircuit) {
+			static const double ref = [] {
+				// C62 at the old model's top, node E at its usual 3.25 V, no accent
+				double x = 0.64, raw = 10;
+				for (int i = 0; i < 4; ++i)
+					raw = solveMegBuffer(kV12 - 0.05 - 0.6, 3.25, raw, false, x, nullptr, nullptr);
+				return raw;
+			}();
+			megRaw = solveMegBuffer(c62, nodeE, megRaw, accent, megVbe, &stats[kSolverMegBuffer], &megIb41);
+			c62 = std::max(0.0, c62 - megIb41 * dt / c62F);
+			meg = megRaw * cal.megPeakV / ref;
+		} else
+			meg = std::max(0.0, c62 - 1.25) * (cal.megPeakV / (kV12 - 0.05 - 0.6 - 1.25));
 
 		// --- Accent switch IC12-A into VR7 (50k B, pin 1 to ground). With the switch open the
 		// pot's top floats and the wiper sits on up to 50k to ground.
@@ -609,7 +679,7 @@ struct Voice::Impl {
 		// R71 2.2k to node E.
 		double vth5, rth5;
 		envModThevenin(k.envMod, meg, vth5, rth5);
-		const double g5 = 1 / (rth5 + 220e3), g71 = 1 / 2.2e3;
+		const double g5 = 1 / (rth5 + cal.r63Ohms), g71 = 1 / 2.2e3;
 		vSum = (vth5 * g5 + sweepWiper * g72 + nodeE * g71) / (g5 + g72 + g71);
 		vR71 = vSum - nodeE;
 		ifPrev = ifNow;
@@ -623,8 +693,8 @@ struct Voice::Impl {
 			cutoffPot(k.cutoff, vth3, rth3, &ra3);
 			const double iE10 = iRaw / std::exp(std::min(vR71 / kVt, 30.0));
 			const double iPot = iE10 + iRaw / 300;
-			const double i63 = (vth5 - vSum) / (rth5 + 220e3);
-			const double raE = 10e3 + 50e3 * envModTaper(k.envMod, envModMid(), cal.taperAShape) + 1;
+			const double i63 = (vth5 - vSum) / (rth5 + cal.r63Ohms);
+			const double raE = 10e3 + 50e3 * envModTaper(k.envMod, envModMid(), envModShape(), cal.envModKnee) + 1;
 			const double iE9 = (vth3 - iPot * rth3 - nodeE) / ra3 + iE10 + (vth5 - i63 * rth5 - nodeE) / raE +
 			                   (vSum - nodeE) / 2.2e3 + iRaw;
 			nodeE = nodeEFor(iE9);
@@ -913,6 +983,143 @@ struct Voice::Impl {
 		return vcfOut;
 	}
 
+	// The MEG buffer with megCircuit 1 (§5.2): Q41 and Q40 (2SC945, I_S, beta, VAF and RB as
+	// tools/spice/models-datasheet.lib) as a Darlington from C62 into J39 (2SK30A Y: V_P -1.5 V,
+	// beta 0.89 mA/V^2, so ~2 mA; below 1.5 V it leaves saturation), with the ENV MOD pot's 60k to node
+	// E (R61 + VR5 end to end, whatever the knob) and, on an accent, VR7's 50k to ground. Solved for
+	// Q40's V_BE x (Newton, from the last sample's): the MEG is C62 less both V_BEs. At the bottom of
+	// the fall node E's current through the pot holds it ~20 mV up, as SPICE has it. Returns the MEG
+	// (unscaled); prevMeg sets the transistors' V_CE.
+	static double solveMegBuffer(double c62v, double vE, double prevMeg, bool acc, double &x, SolverStats *st, double *ib41)
+	{
+		constexpr double is = 3.3e-14, bf = 300, vaf = 100, rb = 50, bj = 0.89e-3, vp = 1.5, lam = 0.01;
+		const double early40 = 1 + std::max(0.0, kV12 - prevMeg) / vaf;
+		const double early41 = 1 + std::max(0.0, kV12 - prevMeg - 0.65) / vaf;
+		const double gLoad = 1 / 60e3 + (acc ? 1 / 50e3 : 0.0);
+		double meg = prevMeg, ie41 = 0;
+		int it = 0;
+		bool converged = false;
+		for (; it < 40; ++it) {
+			const double e = std::exp(std::min(x / kVt, 40.0));
+			const double ic40 = is * (e - 1) * early40, ie40 = ic40 + is / bf * (e - 1);
+			ie41 = is / bf * (e - 1);
+			const double dIe40 = is * e / kVt * (early40 + 1 / bf), dIe41 = is / bf * e / kVt;
+			const double s41 = is * (1 + 1 / bf) * early41;
+			const double y = kVt * std::log1p(std::max(ie41, -0.999 * s41) / s41);
+			const double dy = kVt * dIe41 / (s41 + ie41);
+			meg = c62v - x - y - rb * ie41;
+			const double dMeg = -1 - dy - rb * dIe41;
+			// J39 at V_GS 0, V_DS = MEG (its square law and triode region), and the loads
+			double iJ, dJ;
+			if (meg >= vp) {
+				iJ = bj * vp * vp * (1 + lam * meg);
+				dJ = bj * vp * vp * lam;
+			} else {
+				iJ = bj * meg * (2 * vp - meg) * (1 + lam * meg);
+				dJ = bj * ((2 * vp - 2 * meg) * (1 + lam * meg) + meg * (2 * vp - meg) * lam);
+			}
+			const double h = iJ + (meg - vE) / 60e3 + (acc ? meg / 50e3 : 0.0) - ie40;
+			const double dh = (dJ + gLoad) * dMeg - dIe40;
+			const double step = std::clamp(h / dh, -0.05, 1.0); // x up opens the junctions: limited
+			x -= step;
+			if (std::abs(step) < 1e-11) {
+				converged = true;
+				break;
+			}
+		}
+		if (st)
+			tally(*st, converged, converged ? it + 1 : it);
+		if (ib41)
+			*ib41 = ie41 / (1 + bf);
+		return meg;
+	}
+
+	// The MEG's attack with megCircuit 1 (§5.1-5.2). Q38 (2SA733, Ebers-Moll with the I_S, betas, RB
+	// and RC of tools/spice/models-datasheet.lib) while it conducts, in ~3 us steps: its base fed
+	// through R148 10k from C54 (Q37's collector at 0.03 V) against R149 10k to the rail; its emitter
+	// on C55 47 uF, which R150 22R refills from the rail; its collector into R151 22k, D36/R134 22k
+	// (C41 as stepVeg last left it) and D37/R152 100R into C62. C54 and C62 step implicitly through
+	// their resistors, C55 explicitly (its 1 ms against the ~3 us step). Between pulses C55 refills.
+	// The pulse ends as C54 charges and starves the base (~1.3-1.5 ms), or when the gate falls.
+	void stepQ38(double dt, double c62F)
+	{
+		constexpr double tauC55 = 22 * 47e-6;
+		if (q38On && !gateIn)
+			q38On = false; // Q37 lets go: C54 lifts Q38's base above its emitter
+		if (!q38On) {
+			nc38 = 0;
+			if (v55 != kV12) {
+				v55 = kV12 - (kV12 - v55) * std::exp(-dt / tauC55);
+				if (std::abs(kV12 - v55) < 1e-12)
+					v55 = kV12;
+			}
+			return;
+		}
+		constexpr double is = 3.3e-14, bf = 300, br = 5, rb = 50, rc = 1, c54F = 0.047e-6, c55F = 47e-6;
+		const int n = std::max(1, int(std::ceil(dt / 3e-6)));
+		const double h = dt / n;
+		const double r54 = 10e3 + h / c54F, r37 = 100 + h / c62F, gb = 1 / 10e3 + 1 / r54;
+		double sum = 0, ic = 0, vc = 0;
+		for (int s = 0; s < n; ++s) {
+			const double nc54 = 0.03 - c54;
+			double x1 = q38Vb, x2 = q38Vc, ib = 0, vb = 0, i37 = 0;
+			int it = 0;
+			bool converged = false;
+			for (; it < 40; ++it) {
+				const double eF = std::exp(std::min((v55 - x1) / kVt, 40.0));
+				const double eR = std::exp(std::min((x2 - x1) / kVt, 40.0));
+				const double iF = is * (eF - 1), iR = is * (eR - 1), gF = is / kVt * eF, gR = is / kVt * eR;
+				ic = iF - iR * (1 + 1 / br);
+				ib = iF / bf + iR / br;
+				vb = x1 - rb * ib;
+				vc = x2 - rc * ic;
+				double g37 = 0, i36 = 0, g36 = 0;
+				i37 = 0;
+				if (vc > c62) {
+					vdD37 = kSignalDiode.solve(vc - c62, r37, vdD37, stats[kSolverD37]);
+					i37 = std::max(0.0, (vc - c62 - vdD37) / r37);
+					const double sl = kSignalDiode.slope(vdD37);
+					g37 = sl / (1 + r37 * sl);
+				}
+				if (vc > vb32) {
+					vdD36q = kSignalDiode.solve(vc - vb32, 22e3, vdD36q, stats[kSolverD36]);
+					i36 = std::max(0.0, (vc - vb32 - vdD36q) / 22e3);
+					const double sl = kSignalDiode.slope(vdD36q);
+					g36 = sl / (1 + 22e3 * sl);
+				}
+				const double f1 = ib + (kV12 - vb) / 10e3 - (vb - nc54) / r54;
+				const double f2 = ic - vc / 22e3 - i36 - i37;
+				const double dic1 = -gF + gR * (1 + 1 / br), dic2 = -gR * (1 + 1 / br);
+				const double dib1 = -gF / bf - gR / br, dib2 = gR / br;
+				const double dvb1 = 1 - rb * dib1, dvb2 = -rb * dib2;
+				const double dvc1 = -rc * dic1, dvc2 = 1 - rc * dic2;
+				const double gl = 1 / 22e3 + g36 + g37;
+				const double j11 = dib1 - gb * dvb1, j12 = dib2 - gb * dvb2;
+				const double j21 = dic1 - gl * dvc1, j22 = dic2 - gl * dvc2;
+				const double det = j11 * j22 - j12 * j21;
+				// Limited where a step opens a junction (x1 down, x2 up); free the other way.
+				const double d1 = std::clamp((f1 * j22 - f2 * j12) / det, -1.0, 0.05);
+				const double d2 = std::clamp((j11 * f2 - j21 * f1) / det, -0.05, 1.0);
+				x1 -= d1;
+				x2 -= d2;
+				if (std::abs(d1) < 1e-9 && std::abs(d2) < 1e-9) {
+					converged = true;
+					break;
+				}
+			}
+			tally(stats[kSolverQ38], converged, converged ? it + 1 : it);
+			q38Vb = x1;
+			q38Vc = x2;
+			c54 = 0.03 - (nc54 + h * (vb - nc54) / r54 / c54F);
+			c62 += h * i37 / c62F;
+			v55 += h / c55F * ((kV12 - v55) / 22 - ic - ib);
+			sum += vc;
+		}
+		nc38 = sum / n;
+		if (ic < 1e-6 && vc < 0.05) // the base starved: off until the next note
+			q38On = false;
+	}
+
 	// The VEG capacitor C42 (node N, Q31's base). The pulse charges C41 through D36 and R134 22k
 	// and Q32 empties C42 through R132 100R; after the pulse C41 can only discharge through
 	// Q32's own base, so Q32 keeps conducting for some 100 ms, sinking a few uA that hold C42
@@ -934,8 +1141,9 @@ struct Voice::Impl {
 			for (; it < 30; ++it) {
 				const auto net = [&](double x) {
 					double i134 = 0;
-					if (oneShot) {
-						const double drive = 11.7 - x; // Q38 saturated
+					if (cal.megCircuit ? nc38 > 0 : oneShot) {
+						// Q38's collector: saturated at 11.7 V (megCircuit 0), or as its solve left it
+						const double drive = (cal.megCircuit ? nc38 : 11.7) - x;
 						if (drive > 0) {
 							vD = kSignalDiode.solve(drive, 22e3, vD, stats[kSolverD36]);
 							i134 = std::max(0.0, (drive - vD) / 22e3);
@@ -1318,7 +1526,7 @@ void Voice::render(float *out, int n, float *s1, float *tp6)
 	const auto dial = [](double x, double lo, double hi) { return std::clamp((x - lo) / (hi - lo), 0.0, 1.0); };
 	k.resonance = std::min(dial(k.resonance, v.cal.resDialLow, v.cal.resDialHigh), v.cal.resTrackMax);
 	k.accent = dial(k.accent, v.cal.accentDialLow, v.cal.accentDialHigh);
-	k.cutoff = dial(k.cutoff, v.cal.cutoffDialLow, v.cal.cutoffDialHigh);
+	k.cutoff = cutoffDial(k.cutoff, v.cal);
 	k.envMod = dial(k.envMod, v.cal.envModDialLow, v.cal.envModDialHigh);
 	k.decay = dial(k.decay, v.cal.decayDialLow, v.cal.decayDialHigh);
 	// TUNING: 50k B pot; the expo sees a fraction of its wiper (§3.2).

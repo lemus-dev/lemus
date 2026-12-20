@@ -2,7 +2,9 @@
 // sequencer follows a fake host transport (DIN sync), that MIDI plays the voice, that the
 // internal RUN/STOP clock works, and that state (parameters + pattern memory) round-trips.
 //   plugintest [OUT_DIR]   (writes sync.wav, midi.wav, internal.wav and pattern4.state when given)
+#include "HardwareView.h"
 #include "PluginProcessor.h"
+#include "PowerSwitch.h"
 #include "tb303/core/patterns.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
@@ -496,6 +498,29 @@ void syncChecks(const juce::MemoryBlock &rom)
 			}
 		check(ok && after >= 8, "after the host's position skips off the 16ths, the steps are back on them");
 	}
+	{
+		// Switched on while the host plays: RUN and the clocks wait for the CPU's reset.
+		auto *vol = p.params().getParameter("volume");
+		const float was = vol->getValue();
+		bool ok = true;
+		double first = 1e9;
+		for (double q : {0.0, 3.17, 9.6}) {
+			vol->setValueNotifyingHost(0.0f);
+			labStop(p, ph, 0.2, rate);
+			LabHost h;
+			h.songAt = from(q);
+			const bool silent = labRun(p, ph, h, 0.3).empty();
+			vol->setValueNotifyingHost(was);
+			h.songAt = from(q + 0.3 * bpm / 60);
+			const auto r = labRun(p, ph, h, 2.0);
+			ok = ok && silent && r.size() >= 8 && r[0].note == 36;
+			first = std::min(first, r.empty() ? 0.0 : r[0].t);
+			for (size_t i = 1; i < r.size(); ++i)
+				ok = ok && std::abs(labLag(r[i], bpm)) < 1.5;
+		}
+		std::printf("      switched on under a playing host: the first step %.0f ms later at the soonest\n", first * 1000);
+		check(ok && first > tb303::Machine::kResetSeconds, "switched on while the host plays, it starts after the reset, on step 1 and the host's 16ths");
+	}
 }
 } // namespace
 
@@ -670,6 +695,67 @@ int main(int argc, char **argv)
 		check(rms(again, 0, again.getNumSamples()) > 1e-3, "and RUN plays the pattern memory");
 		p.toggleRun();
 		run(p, ph, 0.3, rate);
+
+		// The reset holds the CPU after switch-on: dark until it ends, but for RUN, which is wired to
+		// its flip-flop. RUN pressed meanwhile plays once the CPU is up.
+		const auto lit = [&p] {
+			const auto snap = p.snapshot();
+			int n = 0;
+			for (size_t l = 0; l < snap.leds.size(); ++l)
+				n += l != size_t(tb303::Machine::Led::Run) && snap.leds[l] > 0.05f ? 1 : 0;
+			return n;
+		};
+		const int before = lit();
+		vol->setValueNotifyingHost(0.0f);
+		run(p, ph, 0.1, rate);
+		vol->setValueNotifyingHost(was);
+		p.toggleRun();
+		run(p, ph, tb303::Machine::kResetSeconds - 0.03, rate);
+		const int held = lit();
+		const bool runLit = p.snapshot().running;
+		const auto woke = gateRises(p, ph, 0.5, rate);
+		const int up = lit();
+		std::printf("      switch-on: %d LEDs lit before, %d just before the reset ends, %d after; the first note %.0f ms after switch-on\n", before, held, up,
+		            woke.empty() ? 0.0 : (tb303::Machine::kResetSeconds - 0.03 + woke[0]) * 1000);
+		check(before > 0 && held == 0 && up > 0 && runLit && !woke.empty(), "switched on, it stays dark until the reset ends, then starts");
+		p.toggleRun();
+		run(p, ph, 0.3, rate);
+
+		// The switch's click: a turn rests at the OFF end, either side, until it is pulled on past it.
+		bool clicked = false;
+		const float slack = 0.06f, rest = PowerSwitch::kRest;
+		bool ok = PowerSwitch::turn(0.5f, 0.3f, slack, clicked) == 0.3f && !clicked;
+		ok = ok && PowerSwitch::turn(0.1f, -0.03f, slack, clicked) == rest && !clicked && rest >= PowerSwitch::kOnFrom;
+		ok = ok && PowerSwitch::turn(rest, -0.07f, slack, clicked) == 0.0f && clicked;
+		ok = ok && PowerSwitch::turn(0.0f, 0.04f, slack, clicked) == 0.0f && !clicked;
+		ok = ok && PowerSwitch::turn(0.0f, 0.07f, slack, clicked) == rest && clicked;
+		check(ok, "VOLUME rests at its OFF end until it is pulled past the switch, off and on");
+
+		// The same on the panel, with the mouse: down to the stop, past it, and back up.
+		HardwareView view(p);
+		view.setBounds(0, 0, HardwareView::kWidth, HardwareView::kHeight);
+		const juce::Point<float> at(1049.2f, 206.9f); // VOLUME, 262.3 x 51.73 mm at 4 px/mm
+		const auto mouse = [&](float down) {
+			const auto now = juce::Time::getCurrentTime();
+			return juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), at.translated(0, down), juce::ModifierKeys::leftButtonModifier, 1.0f,
+			                        0.0f, 0.0f, 0.0f, 0.0f, &view, &view, now, at, now, 1, true);
+		};
+		vol->setValueNotifyingHost(0.1f); // 25 px above the end at 0.004 a px
+		view.mouseDown(mouse(0));
+		std::vector<float> got;
+		for (float y : {10.0f, 30.0f, 38.0f, 45.0f, 35.0f, 25.0f, 5.0f}) {
+			view.mouseDrag(mouse(y));
+			got.push_back(vol->getValue());
+		}
+		view.mouseUp(mouse(5));
+		std::printf("      VOLUME dragged down and back:");
+		for (float v : got)
+			std::printf(" %.4f", v);
+		std::printf("\n");
+		check(std::abs(got[0] - 0.06f) < 1e-4f && got[1] == rest && got[2] == rest && got[3] == 0.0f && got[4] == 0.0f && got[5] == rest && got[6] > 0.08f,
+		      "and dragging the panel's knob does so");
+		vol->setValueNotifyingHost(was);
+		run(p, ph, 1.0, rate);
 	}
 
 	// 5. Stress: random knob settings with accented and sliding MIDI notes stay finite.
@@ -1059,6 +1145,43 @@ int main(int argc, char **argv)
 		check(two->modelVersion() == 2 && two->unit() == tb303::Unit::FactoryV2 && two7 - two10 > 0.5,
 		      "a session saved by model 2 stays model 2, as Factory v2 (its accents flatten sooner at full VOLUME)");
 		check(std::abs(now7 - now10) < 0.2, "VOLUME doesn't move how far an accent stands over a plain note");
+	}
+	{
+		// Model 4: CUT OFF opens from the start of its turn, where models 2 and 3 did nothing over its first
+		// 18 %. A session saved by model 3 keeps that, as Factory v3. How bright a note is: its slope's level
+		// against its own (RESONANCE full, ENV MOD 0), at CUT OFF 0 and 1.5 of the dial.
+		ph.playing = false;
+		auto bright = [&](int model, float cutoff, tb303::Unit &unit) {
+			auto u = std::make_unique<TB303Processor>(&rom);
+			u->setPlayHead(&ph);
+			u->prepareToPlay(rate, 512);
+			auto x = juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize()));
+			x->setAttribute("model", model);
+			juce::MemoryBlock b;
+			juce::AudioProcessor::copyXmlToBinary(*x, b);
+			u->setStateInformation(b.getData(), int(b.getSize()));
+			unit = u->unit();
+			for (auto [id, v] : {std::pair{"cutoff", cutoff}, {"resonance", 1.0f}, {"envmod", 0.0f}, {"decay", 0.5f}, {"accent", 0.0f}, {"volume", 0.7f}})
+				u->params().getParameter(id)->setValueNotifyingHost(v);
+			juce::MidiBuffer mb;
+			mb.addEvent(juce::MidiMessage::noteOn(1, 36, uint8_t(64)), int(0.1 * rate));
+			mb.addEvent(juce::MidiMessage::noteOff(1, 36), int(0.5 * rate));
+			const auto out = run(*u, ph, 0.6, rate, &mb);
+			double s = 0, d = 0;
+			for (int i = int(0.15 * rate); i < int(0.45 * rate); ++i) {
+				const double a = out.getSample(0, i), p = out.getSample(0, i - 1);
+				s += a * a;
+				d += (a - p) * (a - p);
+			}
+			return 10 * std::log10(d / s);
+		};
+		tb303::Unit u4, u3, unused;
+		const double now0 = bright(TB303Processor::kModelVersion, 0.0f, u4), now15 = bright(TB303Processor::kModelVersion, 0.15f, unused);
+		const double v3_0 = bright(3, 0.0f, u3), v3_15 = bright(3, 0.15f, unused);
+		std::printf("      CUT OFF 0 -> 1.5 brightens a note by %+.2f dB (model 3: %+.2f dB)\n", now15 - now0, v3_15 - v3_0);
+		check(u4 == tb303::Unit::Factory && now15 - now0 > 0.5, "CUT OFF opens from the start of its turn");
+		check(u3 == tb303::Unit::FactoryV3 && std::abs(v3_15 - v3_0) < 0.2,
+		      "a session saved by model 3 stays model 3, as Factory v3 (CUT OFF dead over its first 18 %)");
 	}
 	juce::MemoryBlock state2;
 	q.getStateInformation(state2);

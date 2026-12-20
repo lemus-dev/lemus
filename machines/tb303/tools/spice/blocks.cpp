@@ -42,8 +42,12 @@
 
 namespace {
 
+// The data-sheet calibration (Calibration's defaults); TB303_MEGCIRCUIT=1 charges C62 through Q38
+// as model 4 does (Calibration::megCircuit).
 void useCalibration(tb303::Voice::Impl &v, const std::string &)
 {
+	if (const char *m = std::getenv("TB303_MEGCIRCUIT"))
+		v.cal.megCircuit = std::atoi(m);
 	v.applyCalibration();
 }
 
@@ -194,6 +198,15 @@ int env(int argc, char **argv)
 		return 1;
 	std::printf("tcut=%.6f tenv=%.6f tdec=%.6f xacc=%.6f wres=%.6f tm3=%.1f\n", tb303::taperA(k.cutoff), tb303::taperA(k.envMod),
 	            tb303::taperA(k.decay), tb303::taperB(k.accent), tb303::taperB(k.resonance), v.tm3);
+	// The model's own pot fractions under its calibration (its laws, knees and DECAY pot), for a SPICE run
+	// that puts the pots where the model has them.
+	{
+		const auto &c = v.cal;
+		std::printf("mtcut=%.6f mtenv=%.6f mtdec=%.6f\n",
+		            tb303::taperA(k.cutoff, c.cutoffTaperMid > 0 ? c.cutoffTaperMid : c.taperAMid, c.cutoffTaperShape >= 0 ? c.cutoffTaperShape : c.taperAShape, c.cutoffKnee),
+		            tb303::taperA(k.envMod, v.envModMid(), v.envModShape(), c.envModKnee),
+		            c.decayPotOhms / 1e6 * tb303::taperA(k.decay, c.decayTaperMid, c.decayTaperShape));
+	}
 	tb303::CpuLines lines;
 	for (long i = 0; i < long(seconds * fs); ++i) {
 		const double t = i / fs;
@@ -207,7 +220,8 @@ int env(int argc, char **argv)
 		lines.gate = gate;
 		lines.accent = accent;
 		v.controlStep(k, lines, false);
-		std::fprintf(out, "%.6f %.5f %.5f %.4e %.5f %.4e %.5f\n", t, v.gateInt, v.meg, v.iAbcNow, v.sweepWiper, v.ifNow, v.c42);
+		std::fprintf(out, "%.6f %.5f %.5f %.4e %.5f %.4e %.5f %.6f %.6f %.6f %.6f\n", t, v.gateInt, v.meg, v.iAbcNow, v.sweepWiper, v.ifNow,
+		             v.c42, v.vSum, v.nodeE, v.c62, v.v55);
 	}
 	std::fclose(out);
 	return 0;

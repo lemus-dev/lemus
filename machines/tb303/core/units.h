@@ -19,23 +19,23 @@ namespace tb303 {
 // units play on the latest model: each is the closest fit we have of that unit, so it may move.
 // Indices are the "unit" parameter's (and tb303render --unitfit's): new rows go at the end; the
 // list shows them in kUnitOrder: the Factory rows, then the measured units by name.
-enum class Unit : int { Factory = 0, DinSync, Adolf, AcidvoiceTb303, KT, AcidvoiceRe303, FactoryV2, FactoryV1, Count };
+enum class Unit : int { Factory = 0, DinSync, Adolf, AcidvoiceTb303, KT, AcidvoiceRe303, FactoryV2, FactoryV1, FactoryV3, Count };
 constexpr int kUnitCount = int(Unit::Count);
-constexpr Unit kUnitOrder[kUnitCount] = {Unit::Factory,        Unit::FactoryV2, Unit::FactoryV1,
+constexpr Unit kUnitOrder[kUnitCount] = {Unit::Factory,        Unit::FactoryV3, Unit::FactoryV2, Unit::FactoryV1,
                                          Unit::Adolf,          Unit::AcidvoiceTb303 /* AV */,
                                          Unit::AcidvoiceRe303 /* AV-RE303 */, Unit::DinSync, Unit::KT};
 
 // The model of the voice a unit plays on: Factory vN on model N, every other on the latest.
 constexpr int unitModel(Unit u)
 {
-	return u == Unit::FactoryV1 ? 1 : u == Unit::FactoryV2 ? 2 : kLatestModel;
+	return u == Unit::FactoryV1 ? 1 : u == Unit::FactoryV2 ? 2 : u == Unit::FactoryV3 ? 3 : kLatestModel;
 }
 // Factory as model `model` had it: Factory vN for a released older model, else Factory itself.
 constexpr Unit factoryOfModel(int model)
 {
-	return model <= 1 ? Unit::FactoryV1 : model == 2 ? Unit::FactoryV2 : Unit::Factory;
+	return model <= 1 ? Unit::FactoryV1 : model == 2 ? Unit::FactoryV2 : model == 3 ? Unit::FactoryV3 : Unit::Factory;
 }
-static_assert(kLatestModel == 3, "a new model, once the one before it is released, adds a Factory row for it");
+static_assert(kLatestModel == 4, "a new model, once the one before it is released, adds a Factory row for it");
 
 struct UnitDef {
 	const char *name;    // as the UNIT row shows it
@@ -52,17 +52,18 @@ inline const UnitDef &unitDef(Unit u)
 		{"Factory", "A TB-303 as Roland trimmed it: the service notes' 2.0 ms ring and 110 Hz, every part as printed or typical.",
 		 2.0, 2300, 0, 2},
 		{"Din Sync", "Din Sync's TB-303. Trims and parts as measured, the rest as Factory.",
-		 2.875, 2088, 0, 2},
+		 2.875, 1939, 0, 2},
 		{"Adolf", "Adolf's TB-303. Trims and parts as measured, the rest as Factory.",
 		 2.800, 2069, -3.1, 2.00146},
 		{"AV", "AV's TB-303. Trims and parts as measured, the rest as Factory.",
-		 2.908, 2856, -2.5, 2.0319},
+		 2.966, 2856, -2.5, 2.0319},
 		{"KT", "A user's TB-303, its CUT OFF range modded lower. Trims and parts as measured, the rest as Factory.",
-		 2.388, 2329, 0, 2},
+		 2.491, 2429, 0, 2},
 		{"AV-RE303", "AV's RE-303, a replica of the TB-303's boards. Trims and parts as measured, the rest as Factory.",
 		 2.532, 2635, 3.1, 2},
 		{"Factory v2", "Factory as 0.3.0 and 0.3.1 had it. Sessions saved with those versions load with it.", 2.0, 2300, 0, 2},
 		{"Factory v1", "Factory as 0.2.8 and earlier had it, TM3 at a 2.5 ms ring. Sessions saved with those versions load with it.", 2.5, 2300, 0, 2},
+		{"Factory v3", "Factory as 0.4.0 and 0.4.1 had it. Sessions saved with those versions load with it.", 2.0, 2300, 0, 2},
 	};
 	return defs[std::clamp(int(u), 0, kUnitCount - 1)];
 }
@@ -76,27 +77,38 @@ inline void applyUnitParts(Unit u, int model, Calibration &c)
 	case Unit::Factory:
 	case Unit::FactoryV2:
 	case Unit::FactoryV1:
+	case Unit::FactoryV3:
 	case Unit::Count:
 		break;
 	case Unit::DinSync:
 		// 168 scenes (every knob at 0-100 %, saw and square): 4.00 -> 1.75 dB at Factory, 142 closer, 6 further
 		// (the worst +1.4). CUT OFF's track 22-96 % of the turn, RESONANCE's 20-86 %, ACCENT's 11-89 % and ENV
-		// MOD's 13-89 %, its loud accents flattening a little sooner with 14 % less accent current, the accent
+		// MOD's 14.5-89 %, its loud accents flattening a little sooner with 14 % less accent current, the accent
 		// sweep's VR4-B and R72 within their tolerance, the VCA quicker to open.
-		// RESONANCE's stop held at model 3's (its full-RESONANCE ring measured; docs/units.md).
+		// RESONANCE's stop held at model 3's (its full-RESONANCE ring measured; docs/units.md). The MEG's peak and
+		// ENV MOD's start refitted on model 4's MEG (2026-12-18): 1.62 -> 1.59 dB (1.71 before the refit).
+		// CUT OFF's top (2026-12-19): at CUT OFF 10 the row rang 1.5-2 semitones above the unit once each note's
+		// envelope had decayed (median +145 cents on the resonant peak, every RESONANCE 75-100 % scene), CUT OFF 7.5
+		// on pitch. FULL CUT OFF 2088 -> 1939 Hz with the track 21-93.5 % of the turn (was 22.5-95.5 %): CUT OFF 10
+		// -11 cents, 7.5 -26; long-term spectrum 1.537 -> 1.550 dB, frames 3.285 -> 3.173 (model 4).
 		c.vcaSatV = 0.9083;
 		c.r119Ohms = 54408;
 		c.r120Ohms = 25468;
 		c.accentDialLow = 0.11;
 		c.accentDialHigh = 0.89;
 		c.c13UF = 1.197;
-		c.megPeakV = 9.607;
+		c.megPeakV = 9.897;
 		c.decayPotOhms = 866.4e3;
-		c.envModDialLow = 0.13;
+		c.envModDialLow = 0.145;
 		c.envModDialHigh = 0.8925;
 		c.pin1ShiftV = -0.13;
-		c.cutoffDialLow = 0.225;
-		c.cutoffDialHigh = 0.955;
+		c.cutoffDialLow = 0.21;
+		c.cutoffDialHigh = 0.935;
+		// Its pot's stop 3 % up the track (2026-12-19): the top's refit above (FULL CUT OFF 1939 Hz, the track 21-93.5 %)
+		// took CUT OFF 0 down with it, 1-2.4 semitones under the unit's resonance at RESONANCE 75-100 % (0.4.1 within
+		// 10 cents; a whole-set median hid it). The stop alone moves only CUT OFF 0 (model 4's first segment ends at 2.5,
+		// a recorded position): its clips back to 0.4.1's, resonant peak 99 -> 7 cents, height 2.8 -> 0.3 dB.
+		c.cutoffStopTrack = 0.03;
 		c.resDialLow = 0.195;
 		c.resDialHigh = 0.855;
 		c.vr4bOhms = 42.87e3;
@@ -111,15 +123,17 @@ inline void applyUnitParts(Unit u, int model, Calibration &c)
 		// 1.57 kHz put it 2-2.5 semitones high at 8-10, for 0.035 dB of long-term spectrum). Its loud accents flatten at 0.7 V (measured on them; the fit went to 0.5 V with 20 % less accent
 		// current, 0.13 dB closer), its accent sweep slower, the MEG's peak higher, the VCA quicker to open.
 		// RESONANCE's stop held at model 3's (its full-RESONANCE ring measured; docs/units.md).
+		// The MEG's peak, DECAY's pot and ENV MOD's start refitted on model 4's MEG (2026-12-18): 1.68 -> 1.67 dB
+		// (1.69 before).
 		c.vcaSatV = 0.7;
 		c.r119Ohms = 51848;
 		c.r120Ohms = 24269;
 		c.accentDialLow = 0;
 		c.accentDialHigh = 0.9425;
 		c.c13UF = 1.452;
-		c.megPeakV = 10.12;
-		c.decayPotOhms = 898.9e3;
-		c.envModDialLow = 0.065;
+		c.megPeakV = 10.22;
+		c.decayPotOhms = 847.3e3;
+		c.envModDialLow = 0.05;
 		c.envModDialHigh = 0.885;
 		c.pin1ShiftV = -0.135;
 		c.cutoffDialHigh = 1.0;
@@ -137,31 +151,78 @@ inline void applyUnitParts(Unit u, int model, Calibration &c)
 		// both had set the base 0.3 semitones high. VR4-B and R72 within their tolerance; the MEG's peak
 		// fitted with them. TM3 then 0.12 semitones under the fit's: by ear the first notes (no accent
 		// before them) still sat a hair high; it costs the notes an accent lifts 0.1 semitone.
-		c.vcaSatV = 0.6089;
-		c.c13UF = 1.088;
+		// The MEG's peak and the accent sweep's parts refitted on model 4's MEG (2026-12-18), which feeds it: 2.62 ->
+		// 2.56 dB (2.67 before; ENV MOD and DECAY don't move its three clips).
+		// 2026-12-19: refitted on model 4 note by note over all its recordings (unitcheck.py's score: each note's pitch,
+		// level, brightness and resonant peak, and the spectrum), after the MEG refit of 2026-12-18, scored on the
+		// spectrum alone, had moved its resonant peak away from the unit's: TM3 2.908 -> 2.966 ms, R63 219k,
+		// C13, R72 and VR4-B: peaks 22 -> 1.5 cents (0.4.1 4.9), height 0.9 -> 0.3 dB, spectrum 2.68 -> 2.63 dB.
+		c.vcaSatV = 0.5799;
+		c.c13UF = 1.065;
 		c.resTrackMax = 0.9855;
-		c.vr4bOhms = 44.34e3;
-		c.r72Ohms = 90.26e3;
-		c.megPeakV = 9.639;
+		c.vr4bOhms = 41.79e3;
+		c.r72Ohms = 94.27e3;
+		c.r63Ohms = 218.9e3;
+		c.megPeakV = 9.817;
 		break;
 	case Unit::KT:
 		// 23 clips (every RESONANCE and ACCENT position 0-10): 4.20 -> 0.43 dB at Factory with each note at its
 		// recording's phase, all closer (docs/units.md). Its loud accents flatten later, RESONANCE's track from 8 %
 		// of the turn and its stop at 96 %, ACCENT's from 11 %, VR4-B 11 % under its 50k, 10 % more accent
-		// current, the MEG's peak lower, the VCA quicker.
+		// current, the MEG's peak lower, the VCA quicker. ENV MOD's law from a second set (2026-12-16: ENV MOD and
+		// ACCENT 0-10, the latter at RESONANCE 0, and VOLUME 5 and 10): its track 20-95 % of the turn, 18 % at mid.
+		// CUT OFF's law from a third set (2026-12-17: CUT OFF 0-10 at RESONANCE and ACCENT 10, ENV MOD 0), the resonant
+		// peak of each plain note: the track from the start of the turn (Factory's dead first 18 % isn't there: the
+		// filter opens from 0) to 93 %, its two segments meeting at 78 % of the turn and half way to the exponential
+		// A law, and R47 6.8k (10k printed: the mod that takes it lower). TM3 2.42 ms and FULL CUT OFF 2429 Hz refitted
+		// with it. Every dial within 0.07 of the owner's knob but 0; the 47 earlier clips at CUT OFF 2 (now played at 2)
+		// unchanged. At its stop the pot sits 7.8 % up its track, and the first segment runs from there to where the
+		// track is at 1 (2026-12-18, after a listen to CUT OFF 0, which played 1.4 semitones under the unit's peak): 0
+		// to 1 moves the peak a semitone, as on the unit, and 1 up is unchanged. ENV MOD refitted on model 4's MEG
+		// (2026-12-18, after a listen to ENV MOD 8, whose plain notes played darker than the unit's) to the plain notes'
+		// and the accent's resonant peaks together: its track 17-93 % of the turn, its two segments meeting 56 % of the
+		// way round; the peaks 80 -> 61 cents from the unit's (plain notes, mean) and 78 -> 46 (the accent). Then R63 216k
+		// (2026-12-19: at ENV MOD 10, the knob's end stop, the plain notes played 84 cents under the
+		// unit's: 220k ran out of depth before the unit did), with the law refitted, the end stops counted three times
+		// (the only marks a hand sets exactly): ENV MOD 10 -84 -> -5 cents, the plain notes 61 -> 36 (mean), the accent
+		// 46 -> 44. R63 is a 5 % part, and 1 % of it moves the peak at full ENV MOD about 40 cents.
+		// RESONANCE's stop 96 -> 98 % (2026-12-19, after a listen to ENV MOD 9 and 10, where the unit's plain
+		// notes rang more): the unit's resonant peak climbs with the cutoff faster than the model's (CUT OFF
+		// 0-10 at RESONANCE 10: within 0.5 dB up to 3, 1-1.7 dB short at 5-7, 3.7-4.5 at 9-10). No one part
+		// gives its shape (Q21's beta, the tail current, R62's drive and the loss at the top all tried); the
+		// stop splits it: the low cutoffs ~1 dB hotter, ENV MOD 7-10 within ~1 dB (were 1-2.6 short).
+		// Those two, fitted on the ENV MOD sweep, put the CUT OFF sweep 30-50 cents sharp (2026-12-19: CUT OFF 0
+		// +53, 10 +53; the unit's own CUT OFF 2 and ENV MOD 0 clips, from different days, agree within 1 Hz). TM3,
+		// R63, VR4-B and ENV MOD's law refitted on both sweeps together (resonant peaks: ENV MOD's plain notes and
+		// accent, each CUT OFF mark's median): TM3 2.418 -> 2.491 ms, R63 214k, VR4-B 42.8k, ENV MOD from 14.75 %
+		// with its knee at 61.6 %. ENV MOD plain notes 35.8 -> 28.5 cents (mean abs; 0 +37 -> +6, 10 +9 -> -3), the
+		// accent 36.6 -> 37.6, CUT OFF marks 62.6 -> 44.1 (0 +65 -> -5, 10 +53 -> +4). What's left at CUT OFF 3-5
+		// (-105, -105, -174) follows the unit's own knob: its 5 -> 6 step is half its neighbours'.
 		c.r119Ohms = 42604;
 		c.r120Ohms = 19942;
 		c.c13UF = 1.196;
 		c.vcaSatV = 1.57;
 		c.accentDialLow = 0.11;
 		c.accentDialHigh = 0.9463;
-		c.resTrackMax = 0.9625;
+		c.resTrackMax = 0.98;
 		c.megPeakV = 9.209;
 		c.pin1ShiftV = -0.11;
 		c.resDialLow = 0.08;
-		c.vr4bOhms = 44.52e3;
+		c.vr4bOhms = 42.81e3;
 		c.r72Ohms = 91.24e3;
 		c.megCapUF = 1.04;
+		c.envModDialLow = 0.1475;
+		c.envModDialHigh = 0.9275;
+		c.envModTaperMid = 0.225;
+		c.envModKnee = 0.61625;
+		c.r63Ohms = 214.1e3;
+		c.cutoffDialLow = 0;
+		c.cutoffDialHigh = 0.927;
+		c.cutoffKnee = 0.778;
+		c.cutoffTaperShape = 0.5;
+		c.r47Ohms = 6.8e3;
+		c.cutoffDialStart = 0.1;
+		c.cutoffStopTrack = 0.078;
 		break;
 	case Unit::AcidvoiceRe303:
 		// 32 clips (one pattern at 16 knob settings, saw and square): 2.72 -> 1.11 dB at Factory with each note at
@@ -171,20 +232,22 @@ inline void applyUnitParts(Unit u, int model, Calibration &c)
 		// the resonance note by note, onsets aligned, in its six ENV MOD 0 settings (at CUT OFF 31-80 % it sat 0.9-2.3
 		// semitones off; now within 0.5) and the long-term spectrum of all 16: CUT OFF's track 13-93 % of the turn,
 		// ENV MOD's 23-86 % with 24 % at mid, TM3 2.53 ms; 32 clips 1.09 -> 0.81 dB, 15 closer, 8 further.
+		// The MEG's peak and ENV MOD's start refitted on model 4's MEG (2026-12-18): 0.86 -> 0.84 dB (0.93 before).
 		c.vcaSatV = 0.7633;
 		c.r119Ohms = 53113;
 		c.r120Ohms = 24861;
 		c.accentDialLow = 0;
 		c.accentDialHigh = 0.86;
 		c.resTrackMax = 0.9944;
-		c.megPeakV = 9.489;
+		c.megPeakV = 9.583;
 		c.decayPotOhms = 811.3e3;
 		c.envModTaperMid = 0.2356;
-		c.envModDialLow = 0.2297;
+		c.envModDialLow = 0.235;
 		c.envModDialHigh = 0.8647;
 		c.pin1ShiftV = -0.13;
 		c.cutoffDialLow = 0.1268;
 		c.cutoffDialHigh = 0.9339;
+		c.cutoffDialStart = 0.2; // CUT OFF's first segment to 2, the lowest it is recorded at on its track
 		c.resDialLow = 0.09;
 		c.resDialHigh = 0.84;
 		c.vr4bOhms = 39.69e3;

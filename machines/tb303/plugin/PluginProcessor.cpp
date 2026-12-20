@@ -1,5 +1,6 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
+#include "PowerSwitch.h"
 
 
 #include <algorithm>
@@ -9,8 +10,6 @@
 namespace {
 juce::String knobText(float v) { return juce::String(v * 10.0f, 2); }
 
-// POWER SW, ganged with VOLUME: it clicks on just clockwise of OFF, so VOLUME under this is off.
-constexpr float kPowerOnFrom = 0.005f;
 
 // FULL CUT OFF (SERVICE, PARTS: VR3's law): how high the cutoff reaches at full CUT OFF (the ring at
 // full RESONANCE, no env mod), 1.2 to 3 kHz, as a unit whose CUT OFF pot has the share of its
@@ -84,7 +83,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout TB303Processor::createLayout
 	p.push_back(std::make_unique<AudioParameterFloat>(
 		ParameterID{"volume", 1}, "Volume", NormalisableRange<float>(0.0f, 1.0f, 0.0f), 0.7f,
 		AudioParameterFloatAttributes()
-			.withStringFromValueFunction([](float v, int) { return v < kPowerOnFrom ? String("Off") : knobText(v); })
+			.withStringFromValueFunction([](float v, int) { return v < PowerSwitch::kOnFrom ? String("Off") : knobText(v); })
 			.withValueFromStringFunction([number](const String &t) {
 				return t.trim().equalsIgnoreCase("off") ? 0.0f : jlimit(0.0f, 1.0f, number(t) / 10.0f);
 			})));
@@ -200,8 +199,12 @@ void TB303Processor::renderVoice(float *out, int n, int at)
 	m_quietSamples += n;
 	if (m_quietSamples < int(0.1 * m_rate))
 		return;
-	if (std::abs(p.meg - m_quietFrom.meg) > 1e-4 || std::abs(p.accentSweep - m_quietFrom.accentSweep) > 1e-4 ||
-	    std::abs(p.veg - m_quietFrom.veg) > 1e-9) {
+	// Model 4's MEG never quite reaches 0 (node E's current through the ENV MOD pot holds it ~20 mV up
+	// while C62 creeps down to the diode string's knee, as in SPICE): under 0.25 V it counts as at
+	// rest. Silent, it moves nothing heard, and the next note's attack refills C62 within 0.3 ms.
+	const bool megMoving = std::abs(p.meg - m_quietFrom.meg) > 1e-4 &&
+	                       (!m_voice.calibration().megCircuit || std::max(p.meg, m_quietFrom.meg) >= 0.25);
+	if (megMoving || std::abs(p.accentSweep - m_quietFrom.accentSweep) > 1e-4 || std::abs(p.veg - m_quietFrom.veg) > 1e-9) {
 		m_quietFrom = p; // still settling: watch the next 100 ms
 		m_quietSamples = n;
 		return;
@@ -412,7 +415,7 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		wake();
 	}
 	// The scope taps this block, if it is on, the unit is on and the block fits them.
-	const bool scope = m_scopeOn.load() && m_volume->load() >= kPowerOnFrom && n <= int(m_tap[0].size());
+	const bool scope = m_scopeOn.load() && m_volume->load() >= PowerSwitch::kOnFrom && n <= int(m_tap[0].size());
 	if (scope)
 		wake();
 	const auto controls = currentControls();
@@ -426,12 +429,12 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	m_voice.setControls(controls);
 
 	// POWER SW: off, the unit is dark and silent and takes no keys or notes; on again, the CPU
-	// starts afresh, as at power-on (pattern RAM is battery backed).
-	const bool power = controls.volume >= kPowerOnFrom;
+	// starts afresh once its reset circuit lets it (pattern RAM is battery backed).
+	const bool power = controls.volume >= PowerSwitch::kOnFrom;
 	if (power != m_powered) {
 		m_powered = power;
 		if (power) {
-			m_machine.powerOn();
+			m_machine.switchOn();
 		} else {
 			m_internalRun = false;
 			m_midi.allNotesOff();
@@ -554,7 +557,9 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			const double at = ppq + i * perSample, phase = at * 24.0;
 			const auto songClock = int64_t(std::floor(phase)); // the song's clock now
 			const bool high = phase - std::floor(phase) < 0.5;
-			if (m_syncStopLeft > 0) {
+			if (m_machine.inReset()) {
+				// just switched on: RUN and the clocks wait for the CPU, so it starts on one of the song's 16ths
+			} else if (m_syncStopLeft > 0) {
 				--m_syncStopLeft;
 			} else if (!m_syncRun) {
 				m_syncRun = true;
@@ -725,7 +730,7 @@ void TB303Processor::setStateInformation(const void *data, int sizeInBytes)
 			m_machine.loadState(std::vector<uint8_t>(p, p + mo.getDataSize()));
 			m_internalRun = false;
 			m_linesStale = true;
-			if (m_volume->load() >= kPowerOnFrom)
+			if (m_volume->load() >= PowerSwitch::kOnFrom)
 				m_powered = true;
 		}
 	}

@@ -4,7 +4,7 @@
 //              [--model N] [--cal vcfRingHz=400 --cal q21Beta=600 --cal q21TailmA=0.45 ...] [--top HZ]
 //   tb303render --fullcutoff [--unit] [--cal ...] [--top HZ]     print how high CUT OFF reaches, Hz
 //   --unitfit N: a unit on the bench as the plugin's UNIT row puts it there (core/units.h, 0 Factory):
-//   the model's unit (--unit), its parts, and its trims (TM3's ring, FULL CUT OFF read at the factory's
+//   the unit's model (Factory vN's N, else the latest; --model overrides), its parts, and its trims (TM3's ring, FULL CUT OFF read at the factory's
 //   TM3, TM4, TM5). Factory is at the service notes' trims, as the plugin ships.
 //
 // The voice starts from the schematic's nominal values (tb303::Calibration's defaults); --unit
@@ -106,7 +106,13 @@ bool render(const juce::var &spec, const juce::File &outDir, double rate)
 		const int note = parseNote(n["note"].toString());
 		const double shift = double(n.getProperty("shift", 0.0)) / 1000;
 		events.push_back({start * lineSec + shift, -int(i), true, note, vel});
-		events.push_back({end * lineSec + shift, 1 << 20, false, note, 0});
+		// A slide holds its key until the next note's own (shifted) start: with only its own shift, a next note
+		// recorded later than this one let the key go first, and the slide played as a new note (2026-12-19,
+		// Adolf's S1 takes: 8 of their 22 slides).
+		double off = end * lineSec + shift;
+		if (bool(n.getProperty("slide", false)) && i + 1 < notes.size())
+			off = std::max(off, double(notes[i + 1]["line"]) * lineSec + double(notes[i + 1].getProperty("shift", 0.0)) / 1000);
+		events.push_back({off, 1 << 20, false, note, 0});
 		const double phase = n.hasProperty("phase") ? double(n["phase"]) : g_phase;
 		if (phase >= 0) {
 			bool legato = false;
@@ -187,7 +193,7 @@ int main(int argc, char **argv)
 	double topHz = 0;
 	bool printTop = false, unit = false;
 	int unitFit = -1;
-	int model = tb303::kLatestModel;
+	int model = 0; // 0: the latest, or with --unitfit the unit's own (tb303::unitModel)
 	for (int i = 1; i < argc; ++i) {
 		const juce::String a(argv[i]);
 		if (a == "--out" && i + 1 < argc)
@@ -213,6 +219,8 @@ int main(int argc, char **argv)
 		else
 			specs.add(a);
 	}
+	if (model <= 0)
+		model = unitFit >= 0 ? tb303::unitModel(tb303::Unit(std::clamp(unitFit, 0, tb303::kUnitCount - 1))) : tb303::kLatestModel;
 	if (unit)
 		g_cal = tb303::unitCalibration(model);
 	if (unitFit >= 0) {
@@ -252,6 +260,8 @@ int main(int argc, char **argv)
 		else if (key == "decayTaperMid") g_cal.decayTaperMid = v;
 		else if (key == "cutoffTaperMid") g_cal.cutoffTaperMid = v;
 		else if (key == "envModTaperMid") g_cal.envModTaperMid = v;
+		else if (key == "envModKnee") g_cal.envModKnee = v;
+		else if (key == "envModTaperShape") g_cal.envModTaperShape = v;
 		else if (key == "decayTaperShape") g_cal.decayTaperShape = v;
 		else if (key == "pin1ShiftV") g_cal.pin1ShiftV = v;
 		else if (key == "vcaSwing") g_cal.vcaSwing = v;
@@ -264,12 +274,19 @@ int main(int argc, char **argv)
 		else if (key == "resDialHigh") g_cal.resDialHigh = v;
 		else if (key == "accentDialLow") g_cal.accentDialLow = v;
 		else if (key == "cutoffDialLow") g_cal.cutoffDialLow = v;
+		else if (key == "cutoffDialStart") g_cal.cutoffDialStart = v;
+		else if (key == "cutoffStopTrack") g_cal.cutoffStopTrack = v;
+		else if (key == "megCircuit") g_cal.megCircuit = int(v);
 		else if (key == "ladderIMax") g_cal.ladderIMax = v;
 		else if (key == "resLossI") g_cal.resLossI = v;
 		else if (key == "r72Ohms") g_cal.r72Ohms = v;
+		else if (key == "r63Ohms") g_cal.r63Ohms = v;
 		else if (key == "resTrackMax") g_cal.resTrackMax = v;
 		else if (key == "vcaNoiseNv") g_cal.vcaNoiseNv = v;
 		else if (key == "cutoffDialHigh") g_cal.cutoffDialHigh = v;
+		else if (key == "cutoffKnee") g_cal.cutoffKnee = v;
+		else if (key == "cutoffTaperShape") g_cal.cutoffTaperShape = v;
+		else if (key == "r47Ohms") g_cal.r47Ohms = v;
 		else if (key == "envModDialLow") g_cal.envModDialLow = v;
 		else if (key == "envModDialHigh") g_cal.envModDialHigh = v;
 		else if (key == "decayDialLow") g_cal.decayDialLow = v;

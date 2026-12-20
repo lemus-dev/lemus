@@ -1,10 +1,13 @@
 ---
 // A plugin page's clips in one player: play, the previous and next clip, the clip's name and
-// settings, how far it has got, and a numbered button per clip to jump to it.
+// settings, how far it has got, and a numbered button per clip to jump to it. An effect's clips
+// carry their dry take too: the Wet/Dry switch plays the other one from the same point, to A/B.
 interface Track {
   src: string;
   title: string;
   detail?: string; // what it plays, or the knob settings it was played at
+  dry?: string; // the same take without the effect, what goes in
+  dryDetail?: string; // what plays in the dry take
 }
 interface Props {
   plugin: string;
@@ -13,6 +16,7 @@ interface Props {
 }
 const { plugin, tracks, link } = Astro.props;
 const first = tracks[0];
+const ab = tracks.some((t) => t.dry);
 ---
 <div class="player" data-player data-plugin={plugin} data-tracks={JSON.stringify(tracks)}>
 <div class="deck">
@@ -29,6 +33,12 @@ const first = tracks[0];
 <span class="t" data-title>{first.title}</span>
 <span class="d" data-detail>{first.detail}</span>
 </div>
+{ab && (
+<div class="ab" role="group" aria-label="With or without the effect">
+<button type="button" data-ab="wet" aria-pressed="true">Wet</button>
+<button type="button" data-ab="dry" aria-pressed="false">Dry</button>
+</div>
+)}
 </div>
 <div class="progress" aria-hidden="true"><span class="line"><span class="fill" data-fill></span></span><span class="time" data-time>0:00</span></div>
 {tracks.length > 1 && (
@@ -47,13 +57,24 @@ const clock = (t: number) => `${Math.floor(t / 60)}:${String(Math.floor(t % 60))
 
 for (const box of document.querySelectorAll<HTMLElement>('[data-player]')) {
   const plugin = box.dataset.plugin!;
-  const tracks: { src: string; title: string; detail?: string }[] = JSON.parse(box.dataset.tracks!);
+  const tracks: { src: string; title: string; detail?: string; dry?: string; dryDetail?: string }[] = JSON.parse(box.dataset.tracks!);
   const audio = box.querySelector('audio')!;
   const play = box.querySelector<HTMLButtonElement>('[data-play]')!;
   const fill = box.querySelector<HTMLElement>('[data-fill]')!;
   const time = box.querySelector<HTMLElement>('[data-time]')!;
   const chips = [...box.querySelectorAll<HTMLButtonElement>('.chip')];
+  const abs = [...box.querySelectorAll<HTMLButtonElement>('[data-ab]')];
   let i = 0;
+  let dry = false; // stays across clips
+  const isDry = () => dry && !!tracks[i].dry;
+  const srcOf = () => (isDry() ? tracks[i].dry! : tracks[i].src);
+  // the other take of the clip, loaded ahead so the switch is quick
+  const ahead = new Audio();
+  ahead.preload = 'auto';
+  const loadAhead = () => {
+    const t = tracks[i];
+    if (t.dry) ahead.src = isDry() ? t.src : t.dry;
+  };
 
   const show = () => {
     const t = tracks[i];
@@ -61,7 +82,11 @@ for (const box of document.querySelectorAll<HTMLElement>('[data-player]')) {
     play.setAttribute('aria-label', `${audio.paused ? 'Play' : 'Pause'} ${plugin}: ${t.title}`);
     box.querySelector('[data-pos]')!.textContent = `${i + 1} / ${tracks.length}`;
     box.querySelector('[data-title]')!.textContent = t.title;
-    box.querySelector('[data-detail]')!.textContent = t.detail ?? '';
+    box.querySelector('[data-detail]')!.textContent = (isDry() ? t.dryDetail ?? 'Dry: what goes in' : t.detail) ?? '';
+    abs.forEach((b) => {
+      b.disabled = !t.dry;
+      b.setAttribute('aria-pressed', String((b.dataset.ab === 'dry') === isDry()));
+    });
     chips.forEach((c, j) => (j === i ? c.setAttribute('aria-current', 'true') : c.removeAttribute('aria-current')));
   };
   const tick = () => {
@@ -71,12 +96,30 @@ for (const box of document.querySelectorAll<HTMLElement>('[data-player]')) {
   };
   const go = (k: number, start: boolean) => {
     i = (k + tracks.length) % tracks.length;
-    audio.src = tracks[i].src;
+    audio.src = srcOf();
     fill.style.width = '0';
     time.textContent = '0:00';
     if (start) audio.play();
+    if (start) loadAhead();
     show();
   };
+  // Wet or Dry: the other take from the same point, still playing if it was
+  const flip = (toDry: boolean) => {
+    if (!tracks[i].dry || toDry === isDry()) return;
+    const at = audio.currentTime, playing = !audio.paused;
+    dry = toDry;
+    audio.src = srcOf();
+    // before it has loaded, this is where it starts
+    audio.currentTime = at;
+    audio.addEventListener('loadedmetadata', () => {
+      if (Math.abs(audio.currentTime - at) > 0.05) audio.currentTime = Math.min(at, audio.duration || at);
+    }, { once: true });
+    if (playing) audio.play();
+    else audio.load();
+    loadAhead();
+    show();
+  };
+  abs.forEach((b) => b.addEventListener('click', () => flip(b.dataset.ab === 'dry')));
 
   play.addEventListener('click', () => (audio.paused ? audio.play() : audio.pause()));
   box.querySelector('[data-prev]')!.addEventListener('click', () => go(i - 1, !audio.paused));
@@ -85,6 +128,7 @@ for (const box of document.querySelectorAll<HTMLElement>('[data-player]')) {
   // one clip at a time across the page
   audio.addEventListener('play', () => document.querySelectorAll('audio').forEach((a) => a !== audio && a.pause()));
   audio.addEventListener('play', show);
+  audio.addEventListener('play', loadAhead, { once: true });
   audio.addEventListener('pause', show);
   audio.addEventListener('ended', () => { audio.currentTime = 0; show(); });
   audio.addEventListener('timeupdate', tick);
@@ -113,6 +157,12 @@ for (const box of document.querySelectorAll<HTMLElement>('[data-player]')) {
 .line { position: relative; flex: 1; height: 2px; background: var(--rule); }
 .fill { position: absolute; left: 0; top: -1px; height: 4px; width: 0; background: var(--wire); }
 .time { font: 13px var(--mono); color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.ab { display: flex; border: 2px solid var(--ink); }
+.ab button { min-height: 44px; min-width: 64px; padding: 0 16px; border: 0; background: none; color: var(--ink); font: 700 15px var(--mono); text-transform: uppercase; letter-spacing: 0.04em; cursor: pointer; }
+.ab button + button { border-left: 2px solid var(--ink); }
+.ab button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+.ab button:not([aria-pressed='true']):hover { color: var(--wire-text); }
+.ab button:disabled { opacity: 0.35; cursor: default; }
 .chips { list-style: none; margin: 0; padding: 14px 24px 16px; border-top: 1px solid var(--rule); display: flex; flex-wrap: wrap; gap: 8px; }
 .chip { min-height: 44px; padding: 0 14px; border: 1.5px solid var(--rule); background: none; color: var(--ink); font: inherit; font-size: 15px; display: inline-flex; align-items: center; gap: 8px; cursor: pointer; text-align: left; }
 .chip:hover { border-color: var(--ink); }

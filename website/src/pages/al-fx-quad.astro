@@ -15,13 +15,12 @@ const m = bySlug('al-fx-quad');
 const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
 
 const clips = [
-  { file: 'p00', title: 'EQ+CRS+DLY+RVB', detail: 'program 00' },
-  { file: 'p06', title: 'PINGPONG DELAY', detail: 'program 06' },
-  { file: 'p19', title: 'LRG VOCALPLATE', detail: 'program 19' },
-  { file: 'p38', title: 'LOOSE LEZLIE', detail: 'program 38' },
-  { file: 'p88', title: 'RNG MOD+4 RHDS', detail: 'program 88, the Plus' },
-  { file: 'p89', title: 'RESONATION+RVB', detail: 'program 89, the Plus' },
-  { file: 'dry', title: 'The line, dry', detail: 'plucks on ko-mono-20, what goes in' },
+  { file: 'p00', title: 'EQ+CRS+DLY+RVB', detail: 'program 00', dry: 'dry', dryDetail: 'Dry: plucks on ko-mono-20, what goes in' },
+  { file: 'p06', title: 'PINGPONG DELAY', detail: 'program 06', dry: 'dry', dryDetail: 'Dry: plucks on ko-mono-20, what goes in' },
+  { file: 'p19', title: 'LRG VOCALPLATE', detail: 'program 19', dry: 'dry', dryDetail: 'Dry: plucks on ko-mono-20, what goes in' },
+  { file: 'p38', title: 'LOOSE LEZLIE', detail: 'program 38', dry: 'dry', dryDetail: 'Dry: plucks on ko-mono-20, what goes in' },
+  { file: 'p88', title: 'RNG MOD+4 RHDS', detail: 'program 88, the Plus', dry: 'dry', dryDetail: 'Dry: plucks on ko-mono-20, what goes in' },
+  { file: 'p89', title: 'RESONATION+RVB', detail: 'program 89, the Plus', dry: 'dry', dryDetail: 'Dry: plucks on ko-mono-20, what goes in' },
 ];
 import rearShot from '../assets/al-fx-quad/rear.webp';
 const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
@@ -46,8 +45,8 @@ const thumb = {panelShot: await small(panelShot), rearShot: await small(rearShot
 <section id="hear" class="sheet">
 <div class="col sec">
 <h2 class="h2 tap">Hear it</h2>
-<Player plugin="al-fx-quad" tracks={clips.map((c) => ({ src: `/media/al-fx-quad/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
-<p class="note">These are our own line of plucks on ko-mono-20 through v2.03's factory programs, INPUT 5.5 and OUTPUT 7.1, as rendered.</p>
+<Player plugin="al-fx-quad" tracks={clips.map((c) => ({ src: `/media/al-fx-quad/${c.file}.m4a`, title: c.title, detail: c.detail, dry: `/media/al-fx-quad/${c.dry}.m4a`, dryDetail: c.dryDetail }))} />
+<p class="note">These are our own line of plucks on ko-mono-20 through v2.03's factory programs, INPUT 5.5 and OUTPUT 7.1, as rendered. Dry plays what went in, from the same point.</p>
 </div>
 </section>
 

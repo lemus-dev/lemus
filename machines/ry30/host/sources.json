@@ -1,0 +1,14 @@
+{
+  "ry30.lemus": {
+    "label": "ya-drums-30",
+    "plugin": "ya-drums-30",
+    "channel": 1,
+    "names": {
+      "volume": "Volume",
+      "data": "Data",
+      "wheel": "Control Wheel",
+      "parameter": "Parameter Selector",
+      "sync": "Sync"
+    }
+  }
+}
