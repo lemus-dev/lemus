@@ -29,7 +29,7 @@ void check(bool ok, const juce::String &what)
 		++g_failures;
 }
 
-juce::MemoryBlock g_u18, g_u16, g_u20, g_font, g_kab, g_kac;
+juce::MemoryBlock g_u18, g_u16, g_u20, g_font, g_kab, g_kac, g_factory;
 constexpr double kRate = 48000;
 constexpr int kBlock = 480;
 
@@ -42,6 +42,12 @@ std::unique_ptr<R100Processor> make(lemus::Artwork artwork = {})
 std::unique_ptr<R100Processor> makeWithKits(lemus::Artwork artwork = {})
 {
 	return std::make_unique<R100Processor>(&g_u18, &g_u16, &g_u20, &g_font, std::move(artwork), &g_kab, &g_kac);
+}
+
+// With Kawai's factory settings SysEx (R100.syx) in the ROM folder.
+std::unique_ptr<R100Processor> makeWithFactory()
+{
+	return std::make_unique<R100Processor>(&g_u18, &g_u16, &g_u20, &g_font, lemus::Artwork{}, nullptr, nullptr, &g_factory);
 }
 
 // The artwork places' files from the private folder (../private/r100/artwork/<place>.svg or
@@ -279,6 +285,60 @@ void testSleep()
 		if (ea[i] > top * 0.01f && eb[i] > 0)
 			worst = std::max(worst, std::fabs(juce::Decibels::gainToDecibels(eb[i] / ea[i])));
 	check(top > 0 && worst < 0.5f, "the snare after sleeping sounds the same: its level 2 ms at a time within " + juce::String(worst, 2) + " dB");
+}
+
+// Kawai's factory memory: a new instance with R100.syx starts with the demo; and a whole memory
+// dump from the host, one SysEx of 14 KB, goes in through MIDI IN as from a second unit.
+void testFactoryMemory()
+{
+	std::printf("factory memory\n");
+	if (g_factory.isEmpty()) {
+		std::printf("  (no R100.syx in the ROM folder: skipped)\n");
+		return;
+	}
+	const std::vector<uint8_t> file(static_cast<const uint8_t *>(g_factory.getData()), static_cast<const uint8_t *>(g_factory.getData()) + g_factory.getSize());
+	const auto dump = r100::Machine::factoryDump(file);
+	check(dump.size() == 14129, "Kawai's file, mended: 18,811 bytes to " + juce::String(int(dump.size())));
+	{
+		auto bad = file;
+		bad[100] ^= 1;
+		bad[13711] = 0x0b;
+		check(r100::Machine::factoryDump(bad).empty(), "any other file gives nothing");
+	}
+	auto p = makeWithFactory();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.2);
+	check(lcd(*p).contains("CALL   PTN 00."), "a new instance with it comes up warm on CALL PATTERN: " + lcd(*p));
+	// the pointer tables (docs/firmware.md): songs from 0908h, chains from 09D0h, FFFFh empty
+	const auto &ram = p->machineForTests().board().ram();
+	auto ptr = [&](size_t a) { return int(ram[a] | (ram[a + 1] << 8)); };
+	bool songs = true;
+	for (int i = 0; i < 100; ++i)
+		songs = songs && ((ptr(0x908 + size_t(2 * i)) != 0xffff) == (i < 5));
+	check(songs && ptr(0x9d0) != 0xffff && ptr(0x9d2) == 0xffff, "it holds songs 00-04 and chain 0, and no more");
+	tapKey(*p, r100::kGroup);
+	tapKey(*p, r100::kGroup);
+	check(lcd(*p).contains("CALL     CHAIN 0") && lcd(*p).contains("KAWAI R-100 DEMO"), "chain 0 is KAWAI R-100 DEMO: " + lcd(*p));
+	tapKey(*p, r100::kStart);
+	auto out = run(*p, 3.0);
+	check(peak(out) > 0.05f, "and START plays it (peak " + juce::String(juce::Decibels::gainToDecibels(peak(out)), 1) + " dBFS)");
+	tapKey(*p, r100::kStop);
+	tapKey(*p, r100::kGroup);
+	tapKey(*p, r100::kCmd5Up);
+	check(lcd(*p).contains("SYSTEM") && lcd(*p).contains("OFF"), "SYSTEM EXCLUSIVE is left OFF, as the erase leaves it: " + lcd(*p));
+
+	// the same memory into an erased unit, sent by the host as one SysEx
+	auto q = make();
+	q->prepareToPlay(kRate, kBlock);
+	run(*q, 0.2);
+	for (int k : {r100::kGroup, r100::kGroup, r100::kGroup, r100::kCmd5Up, r100::kInc, r100::kTap})
+		tapKey(*q, k);
+	check(lcd(*q).contains("DATA DUMP  CH: 1"), "DATA DUMP, channel 1: " + lcd(*q));
+	run(*q, 0.1, {{0, juce::MidiMessage::createSysExMessage(dump.data() + 1, int(dump.size()) - 2)}});
+	run(*q, double(dump.size()) * 10 / 31250 + 0.5);
+	check(lcd(*q).contains("RECEIVED"), "a 14 KB dump from the host goes in whole: " + lcd(*q));
+	const auto &ram2 = q->machineForTests().board().ram();
+	check(std::equal(ram2.begin() + 0x840, ram2.begin() + 0x9e6, ram.begin() + 0x840), "and leaves the same tables as the factory memory");
 }
 
 void testState()
@@ -573,12 +633,14 @@ int main(int argc, char **argv)
 	}
 	dir.getChildFile("other-kits/r50e-kab.bin").loadFileAsData(g_kab);
 	dir.getChildFile("other-kits/r50-kac.bin").loadFileAsData(g_kac);
+	dir.getChildFile("R100.syx").loadFileAsData(g_factory);
 	testLcdWrap();
 	testTypedText();
 	testBoot();
 	testPanel();
 	testSleep();
 	testState();
+	testFactoryMemory();
 	testPower();
 	testOutputs();
 	testMetronome();

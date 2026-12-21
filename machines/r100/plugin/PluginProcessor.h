@@ -28,9 +28,12 @@ class R100Processor : public juce::AudioProcessor, public lemus::ArtworkUser {
 public:
 	// u18, u16: the program EPROMs; u20: the sound mask ROM; lcdFont: the HD44780's character ROM
 	// (MAME's hd44780_a00.bin), which the LCD is drawn from. All are needed. kab, kac: Kawai's
-	// electronic and jazz/fusion kits for U24's socket (nullptr: none).
+	// electronic and jazz/fusion kits for U24's socket (nullptr: none). factory: Kawai's factory
+	// settings SysEx (R100.syx), the memory a new instance starts with (nullptr: none, the memory
+	// starts erased).
 	R100Processor(const juce::MemoryBlock *u18, const juce::MemoryBlock *u16, const juce::MemoryBlock *u20, const juce::MemoryBlock *lcdFont,
-	              lemus::Artwork artwork = {}, const juce::MemoryBlock *kab = nullptr, const juce::MemoryBlock *kac = nullptr);
+	              lemus::Artwork artwork = {}, const juce::MemoryBlock *kab = nullptr, const juce::MemoryBlock *kac = nullptr,
+	              const juce::MemoryBlock *factory = nullptr);
 	~R100Processor() override = default;
 
 	void prepareToPlay(double sampleRate, int samplesPerBlock) override;

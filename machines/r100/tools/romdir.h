@@ -17,6 +17,7 @@ inline std::vector<uint8_t> loadFile(const std::string &path)
 
 struct Roms {
 	std::vector<uint8_t> program, sound; // program: U18 then U16
+	std::vector<uint8_t> factory;        // Kawai's factory settings SysEx (R100.syx), if it's there
 	bool complete() const { return program.size() == 0x10000 && sound.size() == 0x80000; }
 };
 
@@ -30,6 +31,7 @@ inline Roms loadRoms(const std::string &dir, const std::string &rev = "c", const
 		r.program.insert(r.program.end(), u16.begin(), u16.end());
 	else
 		r.program.clear();
+	r.factory = loadFile(dir + "/R100.syx");
 	r.sound = loadFile(dir + (kit == "kab" ? "/other-kits/r50e-kab.bin" : kit == "kac" ? "/other-kits/r50-kac.bin" : "/kawai_mn234001kaa.u20"));
 	return r;
 }

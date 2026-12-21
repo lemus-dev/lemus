@@ -38,6 +38,12 @@ found it, and what is planned. "Unit E" is the R-100 with the electronic kit in 
 - **Kits:** SERVICE puts Kawai's electronic (KAB) or jazz/fusion (KAC) sound ROM in U24's socket, if
   it's in the ROM folder. On the unit that was a chip swap with the power off; here the
   sounds playing stop and the pattern goes on, with the memory as it was.
+- **The factory memory:** with Kawai's factory settings SysEx (R100.syx) in the ROM folder, a new
+  instance's memory holds the factory demo (patterns, songs 00-04, chain 0, KAWAI R-100 DEMO),
+  received through MIDI IN as the firmware takes a dump; without it, the memory starts erased.
+  Kawai's file has a fault the firmware answers with ERROR (docs/firmware.md, "Data dumps"), so
+  song 04 loses its last step (pattern FF) and the stale bytes after it. What song 04 held on a
+  unit that left the factory waits on data: a dump of one that still has it.
 
 ### UX
 
@@ -78,6 +84,17 @@ sound against the same sound panned, on one recording with known gain).
 - **Another panel depth** (2026-12-15): the drawing keeps the photos' 288.8 mm.
 
 ## Done
+
+- **2026-12-21, 0.1.2: a data dump from the host, and the factory memory.** MIDI IN's queue held
+  1,024 bytes and the plugin hands a host's SysEx over at once, so a dump over about 1 KB lost the
+  rest and the unit showed ERROR. The queue now holds 64 KB (a full memory is about 29 KB on the
+  line); a state saves only the queued bytes, so sessions load as before. Found loading Kawai's
+  factory settings SysEx, which is now an extra: with it, a new instance starts with the factory
+  demo (above, "The factory memory"). The first instance takes about 0.1 s more to open. Checks:
+  r100plugintest's "factory memory" (the tables, chain 0 plays, SYSTEM EXCLUSIVE left OFF, a 14 KB
+  dump from the host goes in whole).
+  Lesson: a buffer between the host and an emulated serial port has to hold the largest message
+  the unit takes, since the host doesn't pace it; size it from the unit's biggest dump.
 
 - **2026-12-21, 0.1.1: deleting the track froze the host on Windows.** Reported by users the day
   after 0.1.0 (Cubase 15 and Studio One on Windows: deleting the track or closing the project hung

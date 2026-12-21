@@ -165,6 +165,30 @@ ERASE: "ALL MEMORY / ERASE READY"; TAP/ENTER: "ERASE SURE?"; TAP/ENTER again), t
 It comes up on "CALL PTN 00. / BAR 01 04/04". From zeroed RAM (no setup) it shows "BAR 75 55/64"
 and MIDI notes play nothing: the note table is empty.
 
+With Kawai's factory settings SysEx (`R100.syx`, `Machine::factoryDump`), the demo then goes in
+through MIDI IN: GROUP three times (the FUNCTION group), COMMAND SELECT 5 up ("SYSTEM EXCLUSIVE
+OFF"), ">" (ON), TAP/ENTER ("DATA DUMP CH: 1"); the unit takes a dump on that screen and shows
+"RECEIVED" (TAP/ENTER again is "READY", and then sends its own). Then GROUP, "<" (SYSTEM EXCLUSIVE
+back OFF) and a power cycle: "CALL PTN 00. / BAR 02 04/04".
+
+Where the memory goes (rev C, as seen after dumps): word pointers to the patterns at 0840h (100),
+the songs at 0908h (100) and the chains at 09D0h (10), FFFFh for an empty one; 09E4h points past
+the last; the data from 09E6h, patterns first, then songs and chains. The 16 KB SRAM ends at 3FFFh.
+
+### Data dumps
+
+ALL DATA DUMP (owner's manual p83): F0 40 0n 21 02 01, then 10h, the pattern data, 20h; 11h, the
+song data, 21h; 12h, the chain data, 22h; F7. Each data byte goes as two, low nibble first. An empty
+song is 31h and its number, an empty chain 32h and its number. Our unit's dump of an erased memory
+is 2,233 bytes; Kawai's factory file is 18,811.
+
+A song record in the dump, as Kawai's file has them: the song's number, its step count, 00, the
+first step's pattern, the name (16 characters), three bytes (00 27 00 for most), then four bytes
+a step (the pattern first), and D0h to end it; a song with an overdub follows its steps with
+10-byte D1h/D2h events. In Kawai's file song 04 (MEATY) ends on a step of pattern FF and runs on
+into about 2.3 KB of stale memory: the firmware (rev B and C) takes every pattern and songs 00-03,
+then shows ERROR in that song, at full and at a third of the cable's pace.
+
 ### MIDI
 
 From the factory state notes on channel 10 play the sounds by the firmware's table, which the ERASE

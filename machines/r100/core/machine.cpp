@@ -2,6 +2,8 @@
 
 #include <algorithm>
 #include <cstring>
+#include <iterator>
+#include <string>
 
 namespace r100 {
 
@@ -187,7 +189,25 @@ bool Machine::loadRam(const std::vector<uint8_t> &ram)
 	return true;
 }
 
-std::vector<uint8_t> Machine::factoryState(const std::vector<uint8_t> &program, const std::vector<uint8_t> &sound)
+std::vector<uint8_t> Machine::factoryDump(const std::vector<uint8_t> &syx)
+{
+	// where the mends go in Kawai's file (as sent: each data byte is two, low nibble first)
+	constexpr size_t kSize = 18811, kCount = 13711, kStep = 13827, kEnd = 13835, kStale = 13837, kSkips = 18511;
+	static constexpr uint8_t kHeader[] = {0xf0, 0x40, 0x00, 0x21, 0x02, 0x01, 0x10};
+	static constexpr uint8_t kFfStep[] = {0x0f, 0x0f, 0, 0, 0, 0, 0, 0};
+	if (syx.size() != kSize || !std::equal(std::begin(kHeader), std::end(kHeader), syx.begin()) || syx.back() != 0xf7 ||
+	    syx[kCount] != 0x0a || syx[kCount + 1] != 0x00 || !std::equal(std::begin(kFfStep), std::end(kFfStep), syx.begin() + kStep) ||
+	    syx[kEnd] != 0x00 || syx[kEnd + 1] != 0x0d || syx[kSkips] != 0x31 || syx[kSkips + 1] != 5)
+		return {};
+	std::vector<uint8_t> out(syx.begin(), syx.begin() + kStep);
+	out[kCount] = 0x09;                                                  // 10 steps: 9
+	out.insert(out.end(), syx.begin() + kEnd, syx.begin() + kStale);    // the song's end mark
+	out.insert(out.end(), syx.begin() + kSkips, syx.end());              // the empty songs on, the chains
+	return out;
+}
+
+std::vector<uint8_t> Machine::factoryState(const std::vector<uint8_t> &program, const std::vector<uint8_t> &sound,
+                                           const std::vector<uint8_t> &dump)
 {
 	Machine m(program, sound);
 	auto &b = m.board();
@@ -217,6 +237,36 @@ std::vector<uint8_t> Machine::factoryState(const std::vector<uint8_t> &program, 
 	m.powerOn();
 	run(4.5);
 	std::vector<uint8_t> state;
+	m.saveState(state);
+	if (dump.empty())
+		return state;
+	// The factory memory, as a second unit or a computer sends it (owner's manual 15.3): the FUNCTION
+	// group, COMMAND SELECT 5 up (SYSTEM EXCLUSIVE), ">" (ON), ENTER (DATA DUMP CH: 1, the dump's
+	// channel, where the unit listens), then the dump at the cable's pace.
+	auto press = [&](int key) {
+		b.setKey(key, true);
+		run(0.06);
+		b.setKey(key, false);
+		run(0.44);
+	};
+	for (int i = 0; i < 3; ++i)
+		press(kGroup);
+	press(kCmd5Up);
+	press(kInc);
+	press(kTap);
+	for (const auto byte : dump)
+		b.midiIn(byte);
+	run(double(dump.size()) * 10 / 31250 + 0.5);
+	char line[17];
+	b.lcd().text(1, line);
+	if (std::string(line).find("RECEIVED") == std::string::npos)
+		return state;
+	// SYSTEM EXCLUSIVE back OFF, as the erase left it; then a power cycle, as before
+	press(kGroup);
+	press(kDec);
+	m.powerOn();
+	run(4.5);
+	state.clear();
 	m.saveState(state);
 	return state;
 }

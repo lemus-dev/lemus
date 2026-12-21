@@ -142,7 +142,11 @@ private:
 	// peripheral events, in bus cycles
 	enum { EV_T1, EV_T2, EV_T3, EV_TX, EV_TS, EV_TW, EV_AD, EV_SIO, EV_UTX, EV_URX, EV_COUNT };
 	static constexpr u64 NEVER = ~u64(0);
-	static constexpr int kRxQueue = 1024;
+	// MIDI IN's bytes not yet on the line: a host hands over a whole SysEx at once, and the cable
+	// then takes 3,125 bytes a second. A full-memory dump is about 29 KB (two bytes on the line for
+	// each of the 14 KB the songs and patterns can fill), so the queue holds two. A state saves only
+	// the bytes queued, so its size isn't in the state.
+	static constexpr int kRxQueue = 65536;
 
 	static bool BIT(u32 v, int b) { return (v >> b) & 1; }
 	static u16 set_l(u16 base, u8 val) { return u16((base & 0xff00) | val); }

@@ -23,8 +23,9 @@ LEMUS_HOST_TEST(r100)
 	std::printf("\nR-100 driver\n");
 	const auto *m = findMachine("r100");
 	check(m != nullptr && m->kind == Kind::Instrument, "it is an instrument");
-	check(m != nullptr && m->roms.size() == 6, "the two program ROMs, the sound ROM, the LCD font ROM and the two other kits");
-	check(m != nullptr && m->roms.size() == 6 && !m->roms[3].optional && m->roms[4].extra && m->roms[5].extra, "the other kits are extras: the unit is whole without them");
+	check(m != nullptr && m->roms.size() == 7, "the two program ROMs, the sound ROM, the LCD font ROM, the two other kits and Kawai's factory settings");
+	check(m != nullptr && m->roms.size() == 7 && !m->roms[3].optional && m->roms[4].extra && m->roms[5].extra && m->roms[6].extra,
+	      "the other kits and the factory settings are extras: the unit is whole without them");
 	check(m != nullptr && m->outputs.size() == 9 && !m->stereoOutputs, "OUTPUTS 1-8 and METRONOME, mono, after the main output");
 	check(m != nullptr && m->artwork.places.size() == 2, "two artwork places: the name and the maker's");
 	bool hashes = true;

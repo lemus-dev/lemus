@@ -18,17 +18,19 @@ std::vector<uint8_t> bytes(const juce::MemoryBlock *b)
 	return {p, p + b->getSize()};
 }
 
-// The factory state (r100::Machine::factoryState), made once per program and sound ROM in a process.
-std::vector<uint8_t> factoryFor(const std::vector<uint8_t> &program, const std::vector<uint8_t> &sound)
+// The factory state (r100::Machine::factoryState), made once per program ROM, sound ROM and factory
+// memory in a process.
+std::vector<uint8_t> factoryFor(const std::vector<uint8_t> &program, const std::vector<uint8_t> &sound, const std::vector<uint8_t> &dump)
 {
 	static std::mutex lock;
 	static std::map<std::vector<uint8_t>, std::vector<uint8_t>> cache;
 	const std::lock_guard<std::mutex> g(lock);
 	auto key = program;
 	key.insert(key.end(), sound.begin(), sound.begin() + std::ptrdiff_t(std::min<size_t>(sound.size(), 0x1000)));
+	key.insert(key.end(), dump.begin(), dump.end());
 	if (const auto it = cache.find(key); it != cache.end())
 		return it->second;
-	auto state = r100::Machine::factoryState(program, sound);
+	auto state = r100::Machine::factoryState(program, sound, dump);
 	cache.emplace(std::move(key), state);
 	return state;
 }
@@ -48,7 +50,7 @@ Layout R100Processor::layout()
 }
 
 R100Processor::R100Processor(const juce::MemoryBlock *u18, const juce::MemoryBlock *u16, const juce::MemoryBlock *u20, const juce::MemoryBlock *lcdFont,
-                             lemus::Artwork artwork, const juce::MemoryBlock *kab, const juce::MemoryBlock *kac)
+                             lemus::Artwork artwork, const juce::MemoryBlock *kab, const juce::MemoryBlock *kac, const juce::MemoryBlock *factory)
 	: AudioProcessor([] {
 		  auto b = BusesProperties().withOutput("Stereo", juce::AudioChannelSet::stereo(), true);
 		  for (int k = 1; k <= 8; ++k)
@@ -80,7 +82,7 @@ R100Processor::R100Processor(const juce::MemoryBlock *u18, const juce::MemoryBlo
 	if (!m_lcdFont.empty())
 		m_machine->board().lcd().setFont(m_lcdFont.data());
 	if (!prog.empty())
-		m_machine->loadState(factoryFor(prog, sound));
+		m_machine->loadState(factoryFor(prog, sound, r100::Machine::factoryDump(bytes(factory))));
 	m_midiOut.reserve(8192);
 	m_sent.reserve(8192);
 	m_queue.reserve(256);

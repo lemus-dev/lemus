@@ -2,11 +2,12 @@
 // outputs to WAV files. For mapping the firmware's I/O by running it and for scripted renders.
 //
 //   r100seq [--rev c|b] [--kit kaa|kab|kac] [--roms DIR] SCRIPT [OUT.wav] [--rate HZ] [--native]
-//           [--ind OUT.wav] [--ports] [--pcm] [--pcmw] [--latch] [--ram FILE] [--factory] [--roundtrip]
+//           [--ind OUT.wav] [--ports] [--pcm] [--pcmw] [--latch] [--ram FILE] [--factory] [--demo] [--roundtrip]
 // (--native: the analog stage's own rate, 125 kHz, no resampler; --ind: OUTPUTS 1-8 as an 8-channel
 //  file; --ports: every change of the CPU's port pins; --pcm: every voice start; --pcmw: every PCM
 //  register write; --ram FILE: the SRAM
-//  from a file before power-on, and the script's "ram FILE" writes it)
+//  from a file before power-on, and the script's "ram FILE" writes it; --factory: a new instance's
+//  state, the memory erased; --demo: with Kawai's factory memory from R100.syx in the ROM folder)
 //
 // SCRIPT lines (seconds from power-on; # comments; "-" reads the script from the arguments after it,
 // a line per argument):
@@ -108,7 +109,7 @@ int main(int argc, char **argv)
 {
 	std::string rev = "c", kit = "kaa", romDir, script, outPath, indPath, ramPath;
 	double rate = 48000;
-	bool native = false, logPorts = false, logPcm = false, logPcmWrites = false, logLatch = false, factory = false, roundtrip = false;
+	bool native = false, logPorts = false, logPcm = false, logPcmWrites = false, logLatch = false, factory = false, demo = false, roundtrip = false;
 	std::vector<std::string> inline_;
 	for (int i = 1; i < argc; ++i) {
 		const std::string a = argv[i];
@@ -136,6 +137,8 @@ int main(int argc, char **argv)
 			logLatch = true;
 		else if (a == "--factory")
 			factory = true;
+		else if (a == "--demo")
+			factory = demo = true;
 		else if (a == "--roundtrip")
 			roundtrip = true;
 		else if (a == "-") {
@@ -212,7 +215,7 @@ int main(int argc, char **argv)
 		m.board().pcm().startLog = &pcmLog;
 	if (factory) {
 		// as a plugin opens: the factory state, warm (no power-on)
-		const auto st = Machine::factoryState(roms.program, roms.sound);
+		const auto st = Machine::factoryState(roms.program, roms.sound, demo ? Machine::factoryDump(roms.factory) : std::vector<uint8_t>{});
 		if (st.empty() || !m.loadState(st)) {
 			std::fprintf(stderr, "r100seq: factory state failed\n");
 			return 1;

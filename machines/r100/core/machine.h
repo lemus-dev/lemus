@@ -56,8 +56,19 @@ public:
 	bool loadRam(const std::vector<uint8_t> &ram);
 	// A unit as it leaves the factory: memory initialised (POWER on with ERASE held, the firmware's
 	// table setup) and cleared (ALL MEMORY ERASE: COMMAND SELECT 1 with ERASE, ENTER twice), then
-	// powered on again. About 12 s of the unit's time; its state (saveState).
-	static std::vector<uint8_t> factoryState(const std::vector<uint8_t> &program, const std::vector<uint8_t> &sound);
+	// powered on again. About 12 s of the unit's time; its state (saveState). With `dump`
+	// (factoryDump), Kawai's factory memory then goes in through MIDI IN, as the firmware takes a
+	// data dump, and the unit is powered on again: about 12 s more. If the unit doesn't show
+	// RECEIVED, the state is the cleared one.
+	static std::vector<uint8_t> factoryState(const std::vector<uint8_t> &program, const std::vector<uint8_t> &sound,
+	                                         const std::vector<uint8_t> &dump = {});
+	// Kawai's factory settings for the R-100, its own SysEx file (R100.syx, 18,811 bytes: one ALL
+	// DATA DUMP on channel 1 holding the demo patterns, songs 00-04 and chain 0, KAWAI R-100 DEMO),
+	// mended so the firmware takes it. Song 04 (MEATY) ends on a step of pattern FF, which the firmware
+	// answers with ERROR, and its record runs on into about 2.3 KB of stale memory (an empty pattern,
+	// pieces of older songs): the step goes (the song's 10 steps become 9) and so do those bytes.
+	// Anything but that file gives nothing.
+	static std::vector<uint8_t> factoryDump(const std::vector<uint8_t> &syx);
 
 	double rate() const { return m_rate; }
 	double latencySamples() const { return m_resampler.latencyOut(); }

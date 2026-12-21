@@ -68,6 +68,15 @@ folder the SERVICE button under the panel shows the main board, where you can sw
 | `r50e-kab.bin` | 524288 | `15a5d3923180ce98f8b6c8ff18b47429e2dd774a` | `61b94714` | the electronic kit |
 | `r50-kac.bin` | 524288 | `36f556ee27744ac3f193adac203f38e6979ac817` | `8d0934f8` | the jazz/fusion kit |
 
+Kawai's factory settings are optional too. They're a SysEx file that puts the memory back the way
+it left the factory, and with it in the ROM folder a new instance starts with Kawai's demo: the
+patterns, songs 00 to 04 and chain 0, KAWAI R-100 DEMO. Song 04 in Kawai's file ends on a step the
+firmware won't take, so we leave that step out.
+
+| Name | Size | SHA1 | CRC32 | |
+|---|---|---|---|---|
+| `R100.syx` | 18811 | `8ea0435d318fc4edeae743b24f4b4b3e66805fdb` | `2149f41e` | Kawai's factory settings (a SysEx data dump) |
+
 ## Outputs
 
 The plugin's main output is the unit's stereo pair. After it come nine mono outputs, all off until you
