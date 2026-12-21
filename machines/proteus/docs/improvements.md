@@ -119,6 +119,14 @@ apply: the unit has no sequencer.
 
 ## Done
 
+- **2026-12-21, 0.1.4: a bank of preset dumps sent at once lost its last presets.** MIDI IN's
+  queue held 65,536 bytes and the plugin hands a host's events over at once, so a .syx file bigger
+  than that (E-mu's factory user bank is 67,840 bytes, 256 dumps) lost what didn't fit. The queue
+  now holds 256 KB. A single message can't be bigger than 64 KB anyway: JUCE's MidiBuffer keeps an
+  event's size in 16 bits. Found on the R-100, which had the same fault. Check: proteusplugintest
+  (a note after 270 messages, 71,550 bytes, sounds 22.9 s in; with the old queue 21.0 s, about 23
+  messages lost). The plugin's own factory load (Machine::loadUserBank) never went through it.
+
 - 2026-12-16, ux: the LCD's dots even. Each dot was rounded to whole pixels on its own, so at 1x,
   1.5x and 2x dots came out one pixel here and two there (1-2, 2-3, 3-4 px), and at 1.25x whole
   2 px dots sat 11 or 12 px apart (common_gotchas.md, "Uneven LCD dots"). Drawn by area now at 1x

@@ -244,6 +244,26 @@ int main(int argc, char **argv)
 		std::printf("    first note at %.1f ms; after a 420-byte tuning SysEx at %.1f ms\n", plain * 1000.0 / kRate, after * 1000.0 / kRate);
 		check(plain >= 0 && after == plain, "a host's tuning SysEx doesn't delay the first note");
 		check(plain >= 0 && plain < int(0.01 * kRate), "a note sounds within 10 ms of its note-on");
+		{
+			// 270 E-mu messages of 265 bytes at once, 71,550 bytes (the factory user bank is 256 of
+			// them, 67,840 bytes): every byte goes on the line, so a note sent after them sounds once
+			// the cable has carried them all, about 22.9 s later
+			auto u = make();
+			run(*u, 0.5);
+			std::vector<std::pair<int, juce::MidiMessage>> ev;
+			std::vector<uint8_t> t(263, 0x00);
+			t[0] = 0x18, t[1] = 0x7f; // E-mu's, for a product that isn't a Proteus
+			for (int i = 0; i < 270; ++i)
+				ev.push_back({0, juce::MidiMessage::createSysExMessage(t.data(), int(t.size()))});
+			ev.push_back({48, juce::MidiMessage::noteOn(1, 60, juce::uint8(100))});
+			const auto a = run(*u, 24.5, ev);
+			int at = 0;
+			while (at < a.getNumSamples() && std::abs(a.getSample(0, at)) <= 0.001f)
+				++at;
+			const double sec = double(at) / kRate;
+			std::printf("    a note after 71,550 bytes of SysEx sounds %.2f s in\n", sec);
+			check(sec > 22.4 && sec < 23.5, "a note after 71,550 bytes of SysEx isn't lost: it sounds once they're through");
+		}
 	}
 	std::printf("\nVOLUME\n");
 	{

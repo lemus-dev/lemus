@@ -278,9 +278,9 @@ bool Board::led(int n) const
 
 void Board::midiIn(uint8_t byte)
 {
-	if (m_midiCount == kMidiQueue)
+	if (m_midiCount == kMidiInQueue)
 		return; // full: dropped, as an overrun would
-	m_midiQ[(m_midiHead + m_midiCount) % kMidiQueue] = byte;
+	m_midiQ[size_t((m_midiHead + m_midiCount) % kMidiInQueue)] = byte;
 	++m_midiCount;
 }
 
@@ -307,8 +307,8 @@ void Board::runFrame(float out[Tg::kOutputs])
 {
 	// MIDI IN: the next byte goes on the line once the last is on it and read
 	if (m_midiCount > 0 && m_cpu.serialRxPending() == 0 && !m_cpu.serialRxFull()) {
-		m_cpu.pushSerialRx(m_midiQ[m_midiHead]);
-		m_midiHead = (m_midiHead + 1) % kMidiQueue;
+		m_cpu.pushSerialRx(m_midiQ[size_t(m_midiHead)]);
+		m_midiHead = (m_midiHead + 1) % kMidiInQueue;
 		--m_midiCount;
 	}
 	m_cycleOwed += kFrameCyclesQ16;

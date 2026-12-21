@@ -43,7 +43,7 @@ if(NOT TARGET lemus_ry30_fonts)
 endif()
 
 lemus_machine(ry30 instrument)
-lemus_plugin(ry30 NAME "ya-drums-30" CODE Y30d VERSION 0.1.0 STAGE beta STANDALONE MIDI_OUT
+lemus_plugin(ry30 NAME "ya-drums-30" CODE Y30d VERSION 0.1.1 STAGE beta STANDALONE MIDI_OUT
   DESCRIPTION "Emulation of the Yamaha RY30. Not affiliated with Yamaha.")
 function(lemus_add_ry30 target)
   get_property(_done TARGET ${target} PROPERTY RY30_PLUGIN_CODE)

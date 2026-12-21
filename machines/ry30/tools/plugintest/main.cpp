@@ -362,6 +362,24 @@ void testSysExAtPlay()
 	while (first < out.size() && std::abs(out[first]) < 0.005f)
 		++first;
 	check(first < size_t(0.03 * kRate), "a host's 420-byte SysEx doesn't hold back the next note: it sounds " + juce::String(1000.0 * double(first) / kRate, 1) + " ms in");
+
+	// a 20 KB SysEx of Yamaha's (an all-data bulk dump can be 64 KB): every byte goes on the line,
+	// so a note sent after it sounds once the cable has carried it all, about 6.4 s later
+	auto q = make();
+	q->prepareToPlay(kRate, kBlock);
+	run(*q, 0.2);
+	std::vector<uint8_t> big(20000, 0x00);
+	big[0] = 0xf0;
+	big[1] = 0x43;
+	big[2] = 0x7f; // a sub-status the firmware has no use for
+	big.back() = 0xf7;
+	const auto bigSx = juce::MidiMessage::createSysExMessage(big.data() + 1, int(big.size()) - 2);
+	const auto late = run(*q, 8.0, {{0, bigSx}, {48, juce::MidiMessage::noteOn(1, 36, juce::uint8(127))}});
+	size_t at = 0;
+	while (at < late.size() && std::abs(late[at]) < 0.005f)
+		++at;
+	const double sec = double(at) / kRate;
+	check(sec > 6.0 && sec < 7.0, "a note after a 20 KB SysEx isn't lost: it sounds once the SysEx is through, " + juce::String(sec, 2) + " s in");
 }
 
 // SYNC over many starts (one start doesn't show a start that is late only by where the firmware's

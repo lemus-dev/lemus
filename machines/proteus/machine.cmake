@@ -61,7 +61,7 @@ set(PROTEUS_PLUGIN_INCLUDES ${PROTEUS_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACH
 set_source_files_properties(${PROTEUS_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${PROTEUS_PLUGIN_INCLUDES}")
 
 lemus_machine(proteus instrument)
-lemus_plugin(proteus NAME "em-digital-p1" CODE Ep1d VERSION 0.1.3 STAGE beta STANDALONE MIDI_OUT
+lemus_plugin(proteus NAME "em-digital-p1" CODE Ep1d VERSION 0.1.4 STAGE beta STANDALONE MIDI_OUT
   DESCRIPTION "Emulation of the E-mu Proteus/1 XR 16-bit multi-timbral sound module (1989). Not affiliated with E-mu Systems.")
 function(lemus_add_proteus target)
   target_sources(${target} PRIVATE ${PROTEUS_DIR}/proteus.cpp ${PROTEUS_PLUGIN_SOURCES})

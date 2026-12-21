@@ -174,7 +174,11 @@ private:
 	std::vector<uint8_t> m_wave;
 	bool m_hasProgram = false;
 	static constexpr int kMidiQueue = 8192;
-	uint8_t m_midiQ[kMidiQueue]{};
+	// MIDI IN's bytes not yet on the line: a host hands over a whole SysEx at once, and the cable
+	// then takes 3,125 bytes a second. An all-data bulk dump sends the 32 KB memory as two ASCII
+	// nibbles a byte, so up to about 64 KB: the queue holds two.
+	static constexpr int kMidiInQueue = 1 << 17;
+	std::vector<uint8_t> m_midiQ = std::vector<uint8_t>(kMidiInQueue);
 	int m_midiHead = 0, m_midiCount = 0;
 	uint8_t m_midiOut[kMidiQueue]{};
 	int m_midiOutHead = 0, m_midiOutCount = 0;

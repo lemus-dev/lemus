@@ -92,7 +92,10 @@ private:
 	std::vector<float> m_out[kOutputs];
 	bool m_wantSubs = false;
 	bool m_plug[2] = {false, false};   // a plug in SUB 1, SUB 2
-	static constexpr size_t kMidiQueue = size_t(1) << 16;
+	// a host hands over a whole SysEx file's messages at once and the cable takes 3,125 bytes a
+	// second: E-mu's factory user bank alone is 67,840 bytes (256 preset dumps), so the queue holds
+	// about four
+	static constexpr size_t kMidiQueue = size_t(1) << 18;
 	std::vector<uint8_t> m_midi = std::vector<uint8_t>(kMidiQueue);
 	size_t m_midiHead = 0, m_midiCount = 0;
 	int m_midiPhase = 0;   // samples toward the next byte slot

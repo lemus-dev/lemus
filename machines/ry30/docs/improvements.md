@@ -216,6 +216,13 @@ Waits on data:
 
 ## Done
 
+- **2026-12-21, 0.1.1: a long SysEx from the host was cut off at 8 KB.** MIDI IN's queue held
+  8,192 bytes and the plugin hands a host's SysEx over at once, so the rest of a longer one was
+  dropped (an all-data bulk dump sends the 32 KB memory as two ASCII nibbles a byte, so up to about
+  64 KB). The queue now holds 128 KB; it isn't in the state. Found on the R-100, which had the same
+  fault. Check: ry30plugintest's "SysEx at Play" (a note after 20 KB of SysEx sounds 6.6 s in; with
+  the old queue it came 2.7 s in, the SysEx cut short).
+
 - **2026-12-20, release checks: the common gotchas.** Checked against `common_gotchas.md` before
   the first release; three LCD items failed and are fixed, the rest pass.
   - LCD line 2 stale: the HD44780 model already wrapped 27h/40h and 67h/00h both ways, but no test
