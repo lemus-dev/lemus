@@ -63,10 +63,13 @@ inline void print(juce::Graphics &g, const juce::String &text, float x, float fo
 }
 
 // The case's paint: charcoal with a fine light and dark speckle (drawn in mm).
+// The grain outlives every editor, so it's a software image: a native one on Windows is a Direct2D
+// image holding JUCE's DirectX device, which then lived until the DLL's static destructors and was
+// released there, under the loader lock: deleting the track or closing the project froze the host.
 inline void paintSpeckle(juce::Graphics &g, const juce::Path &area, juce::Colour base)
 {
 	static const juce::Image grain = [] {
-		juce::Image img(juce::Image::ARGB, 256, 256, true);
+		juce::Image img(juce::Image::ARGB, 256, 256, true, juce::SoftwareImageType());
 		juce::Image::BitmapData d(img, juce::Image::BitmapData::writeOnly);
 		uint32_t s = 100u; // xorshift
 		for (int y = 0; y < 256; ++y)

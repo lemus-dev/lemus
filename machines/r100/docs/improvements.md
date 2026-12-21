@@ -79,6 +79,19 @@ sound against the same sound panned, on one recording with known gain).
 
 ## Done
 
+- **2026-12-21, 0.1.1: deleting the track froze the host on Windows.** Reported by users the day
+  after 0.1.0 (Cubase 15 and Studio One on Windows: deleting the track or closing the project hung
+  the host, or hung then crashed it). The case's grain was a function-local static `juce::Image`
+  (plugin/PanelDraw.h). On Windows a native image is a Direct2D one, and it holds JUCE's shared
+  DirectX object, so the Direct3D device outlived every editor and was released in the DLL's static
+  destructors, under the loader lock. No other machine keeps a static image. The grain is a
+  software image now: it holds no DirectX, and Direct2D converts it as it draws it, which happens
+  only when a still layer is redrawn. Every panel, REAR and SERVICE snapshot is identical to
+  0.1.0's on macOS, where the whole delete sequence (state, editor, processing, release, delete,
+  twice) also ran clean before the fix. Lesson: nothing that holds a native graphics resource goes
+  in a static; Windows can't be checked here (the runners have no ROMs, and without them the panel
+  is never made).
+
 - **2026-12-20, the ship gate.** Played in Test DAW and approved. Every check in common_gotchas.md
   holds: two tests added (the LCD's address wraps both ways, every readout types back), and the
   board's MIDI out buffer is reserved, so TxD never grows it on the audio thread (bit-exact against
