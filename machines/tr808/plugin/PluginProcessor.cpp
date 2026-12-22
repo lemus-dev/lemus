@@ -853,6 +853,9 @@ void TR808Processor::setStateInformation(const void *data, int sizeInBytes)
 	}
 	const bool hasDecayMax = tree.getChildWithProperty("id", "bddecaymax").isValid();
 	m_params.replaceState(tree);
+	if (standaloneApp()) // the app has no transport for SYNC to follow: a state from a DAW loads with it off
+		if (auto *sync = m_params.getParameter("sync"))
+			sync->setValueNotifyingHost(0.0f);
 	if (!hasDecayMax) // saved before BD DECAY MAX (model 1): the fitted pot, as it sounded then
 		if (auto *p = m_params.getParameter("bddecaymax"))
 			p->setValueNotifyingHost(p->convertTo0to1(float(tr808::kBdDecayFittedS)));

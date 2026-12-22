@@ -1,0 +1,183 @@
+---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../layouts/Base.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
+import { bySlug } from '../data/machines';
+import panelShot from '../assets/ka-drums-100/panel.webp';
+import rearShot from '../assets/ka-drums-100/rear.webp';
+import serviceShot from '../assets/ka-drums-100/service.webp';
+
+const m = bySlug('ka-drums-100');
+const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
+const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
+const service = await getImage({ src: serviceShot, format: 'webp', quality: 85 });
+// Small copies for the view thumbnails.
+const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
+const thumb = { panelShot: await small(panelShot), rearShot: await small(rearShot), serviceShot: await small(serviceShot) };
+
+// One instance played from MIDI, one take, no effects, every peak at -1 dBFS.
+// One instance played from MIDI, one take, no effects, every peak at -1 dBFS.
+const clips = [
+  { file: 'night-ferry', title: 'Night Ferry', detail: 'late-80s TV soundtrack rock, 112 BPM' },
+  { file: 'pocket-change', title: 'Pocket Change', detail: 'new jack swing, 102 BPM' },
+  { file: 'side-street', title: 'Side Street', detail: 'Latin synth-funk, 96 BPM' },
+  { file: 'switchback', title: 'Switchback', detail: 'jazz fusion and rock, 134 BPM' },
+  { file: 'drop-forge', title: 'Drop Forge', detail: 'late-80s industrial, 128 BPM' },
+  { file: 'third-floor', title: 'Third Floor', detail: 'Chicago deep house, 122 BPM' },
+  { file: 'short-wave', title: 'Short Wave', detail: 'electro, 116 BPM' },
+  { file: 'ratchet', title: 'Ratchet', detail: 'raw techno, 146 BPM' },
+];
+---
+<Base title="ka-drums-100 · Lemus" description="ka-drums-100 emulates the Kawai R-100 drum machine. It runs the R-100's own firmware on an emulated M50734, with Kawai's two sound chips worked out from what the firmware writes to them and the audio stage built from the service manual. Free for macOS, Windows and Linux." current="ka-drums-100">
+<PluginTop machine={m}>
+<Fragment slot="data">
+<div><dt class="lbl">ROM images</dt><dd>the two program ROMs, the sound ROM and the LCD's character ROM, not included. It needs all four, and Kawai's two other kits are optional.</dd></div>
+<div><dt class="lbl">Firmware</dt><dd>Kawai's program, revision C (or B), runs on an emulated M50734. The sequencer, the pads, the LCD and MIDI are its own.</dd></div>
+<div><dt class="lbl">Outputs</dt><dd>L(MONO) and R, stereo, OUTPUTS 1-8 and METRONOME</dd></div>
+<div><dt class="lbl">CPU</dt><dd>About 2.5 % of an Apple M5 Max performance core at 48 kHz, with all eight voices playing and every output on.</dd></div>
+<div><dt class="lbl">SERVICE</dt><dd>The main board, R-100CPU, where U24 takes the stock sound ROM or Kawai's electronic or jazz/fusion kit. <a href="/ka-drums-100/guide#service">SERVICE in the guide</a></dd></div>
+</Fragment>
+</PluginTop>
+
+<Panel src={panel.src} thumb={thumb.panelShot} alt="ka-drums-100: the R-100's top panel with the cartridge slot, the LCD, METRONOME VOLUME and STEREO VOLUME, GROUP SELECT, MULTI, INST. SELECT and ERASE/NOTE with their LEDs, COMMAND SELECT 1 to 8 under the command table, the eight pads with their sounds printed over them, the keypad, TEMPO, TIMING ADJUST and TAP, START and STOP/CONT. START, its brand marks' places left blank, and the bar with SYNC, REAR and SERVICE" width={1860} height={1350} caption={"The R-100's top panel as a new instance starts."} views={[
+  { label: 'Back', src: rear.src, thumb: thumb.rearShot, alt: "ka-drums-100 with REAR on: the R-100's back with POWER, MIDI THRU, OUT and IN, SYNC IN/OUT, TAPE/CLK IN, TAPE OUT, CLK OUT, HH, START/STOP, TRIG.OUT, METRO., PHONES, R, L(MONO) and OUTPUTS 8 to 1, with a cable in each output and in METRO., and a tag naming the output each reaches", width: 1860, height: 1350, caption: "REAR on the plugin's bar turns the R-100 round. Each output the DAW has on gets a cable, and its tag says which plugin output it reaches. Click METRO. to plug a cable in, and the metronome leaves the stereo mix for its own output, as on the unit." },
+  { label: 'Inside', src: service.src, thumb: thumb.serviceShot, alt: "ka-drums-100 with SERVICE on: the R-100CPU board with U24, the sound ROM, outlined, and under the board the three sound ROMs, Stock in U24, Electronic (CP-2) and Jazz/fusion (CP-3)", width: 1860, height: 1350, caption: "SERVICE on the plugin's bar opens the R-100 up to its main board. Click U24, the sound ROM, or one of the ROMs under the board, to swap the stock kit for Kawai's electronic or jazz/fusion kit, if you have those ROMs." },
+]} />
+
+{clips.length > 0 && (
+<section id="hear" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="ka-drums-100" tracks={clips.map((c) => ({ src: `/media/ka-drums-100/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
+<p class="note">One instance plays each one from MIDI, in one take with no effects. We only turned each clip up or down as a whole.</p>
+</div>
+</section>
+)}
+
+<section id="made" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">We checked ours against free recordings of three real units, and against a free set of the stock kit's 24 sounds, each one hit on its own.</p>
+
+<div class="numbers">
+<div class="measure">
+<div class="figure">
+<div class="big">2 %</div>
+<div class="what">left over when a real hit and ours cancel</div>
+<div class="dim small">We lined each of the stock kit's single hits up with ours and took one from the other. What's left is 0.04 to 2 % of the energy. BD3 is the one that's further out, at 6 %, because its recording was made at TUNE -2 and clips.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">0.6 dB</div>
+<div class="what">how each hit dies away, against the real units</div>
+<div class="dim small">We compared each hit's decay over its whole length, and on the stock kit ours stays within 0.6 dB of the real units'.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">1 dB</div>
+<div class="what">the highs, up to 15 kHz</div>
+<div class="dim small">Against the recordings, ours is within about 1 dB up to 15 kHz, and every pan step is within 0.3 dB of a sound swept across on a real unit.</div>
+</div>
+</div>
+</div>
+
+<ol class="steps">
+<li>
+<div class="step-n">01</div>
+<div class="step">
+<h3 class="h3">The firmware</h3>
+<p class="dim">Kawai's program, revision C, runs on an emulated M50734, ported from MAME's CPU core. MAME doesn't have the chip's serial port, which the R-100 uses for MIDI, so we wrote it from Mitsubishi's data sheet. The chip that reads the pads and keys has no documentation either, so we worked out from the firmware's own code how it reads them, each pad's velocity included. Revision B runs too, if that's the one you have.</p>
+</div>
+</li>
+<li>
+<div class="step-n">02</div>
+<div class="step">
+<h3 class="h3">The sound chips</h3>
+<p class="dim">Kawai's two M60009 chips play eight voices from the 12-bit sound ROM, 31,250 frames a second, and one DAC shares each frame out to the stereo mix and the eight outputs. There's no data sheet for them, so we worked out what they do from what the firmware writes to them and from recordings. Kawai's own advert calls the samples "a 12-bit companded format", and they turned out to be logarithmic, in steps of 1/128 of an octave. Our first reading of them made every drum die away 6 dB too slowly by 100 ms.</p>
+</div>
+</li>
+<li>
+<div class="step-n">03</div>
+<div class="step">
+<h3 class="h3">The audio stage</h3>
+<p class="dim">We built everything after the DAC from the service manual's schematics of the CPU board and the PA-100 board, with the filters on every output, STEREO VOLUME and its loading, and the metronome's two oscillators. Every section matches ngspice to 20 kHz, and the service manual's 22 checks pass. The schematics can't tell us a few things, so we fitted those to the recordings.</p>
+<div class="table-box">
+<table class="table fitted">
+<thead><tr><th scope="col">What we fitted</th><th scope="col" class="fit">Fitted</th></tr></thead>
+<tbody>
+<tr><td>C41 in the stereo mix, which the service manual draws as 100 pF</td><td class="num fit">22 pF</td></tr>
+<tr><td>Each side of a centred sound, against hard over to that side</td><td class="num fit">-2.14 dB</td></tr>
+<tr><td>A hit's level against the firmware's 0 to 127</td><td class="num fit">linear</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</li>
+</ol>
+</div>
+</section>
+
+<Fold id="accuracy" heading="Accuracy" summary="We know of 7 places where ours still differs from a real one." open big>
+<dl class="diffs">
+<div><dt>The level law</dt><dd>We play a hit's level in a straight line from the firmware's number, which fits 176 hits on one real unit. That unit also has loud hits 0.3 to 1.1 dB under its loudest, though, and the firmware's numbers can't give those.</dd></div>
+<div><dt>The stereo pair's timing</dt><dd>One DAC feeds every output in turn, and we don't know which frame the right channel shares with the left. It only matters on a mono track, where the plugin gives L(MONO) as the unit does with nothing in R, the two summed. As we have it, that sum loses 7 dB at 8 kHz.</dd></div>
+<div><dt>The electronic kit's BD1 and BD3</dt><dd>They come out 5 to 11 dB fuller at 300 to 630 Hz than one real unit's. Nothing in the circuit shapes that band, so it's the recording or our fit of the voice.</dd></div>
+<div><dt>The audio stage's guesses</dt><dd>The service manual doesn't make a few parts clear, among them the values of both volume pots, so those are our guesses. We left out the thump at power-on.</dd></div>
+<div><dt>The metronome's pitch</dt><dd>We run its two oscillators at 12.5 and 10.2 kHz, taking its HC00 as the buffered kind, as TI lists it. If the unit's gates are the soft, unbuffered kind, its click is lower, at about 5 to 7 kHz.</dd></div>
+<div><dt>Swapping the sound ROM</dt><dd>On the unit you'd change the chip with the power off. In SERVICE the sounds playing stop and the pattern goes on, with the memory as it was.</dd></div>
+<div><dt>SAVE/LOAD's LED</dt><dd>It stays dark, because we haven't traced what drives it.</dd></div>
+</dl>
+<div class="not">
+<h3 class="h3">Not emulated</h3>
+<p class="dim">We left out the RAM cartridge (RC-16), the tape interface, the HH and START/STOP footswitches, and the SYNC IN/OUT, TAPE/CLK IN, TRIG.OUT and CLK OUT jacks.</p>
+</div>
+</Fold>
+
+<RomArtwork machine={m} heading="ROM images">
+<p>The firmware and the sounds belong to Kawai, so we can't include them. ka-drums-100 needs the two program ROMs (<span class="mono">kawai_6p13c.u18</span> and <span class="mono">kawai_6p14c.u16</span>, or revision B's <span class="mono">kawai_6p13b.u18</span> and <span class="mono">kawai_6p14b.u16</span>), the sound ROM (<span class="mono">kawai_mn234001kaa.u20</span>) and the LCD's character ROM (<span class="mono">hd44780_a00.bin</span>). The drums, the sequencer and the panel all run on the firmware, so it needs all four and has no voice mode. Kawai's electronic and jazz/fusion kits (<span class="mono">r50e-kab.bin</span> and <span class="mono">r50-kac.bin</span>) are optional, and SERVICE swaps them in. <a href="/ka-drums-100/guide#roms">The ROMs</a></p>
+</RomArtwork>
+
+<Changes machine={m} />
+</Base>
+
+<style>
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
+.small { font-size: 15px; }
+.mono { font-size: 0.9em; color: var(--ink); }
+
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
+.measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
+.measure + .measure { border-top: 1px solid var(--rule); }
+.figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.big { font: 700 56px/1 var(--display); font-variant-numeric: tabular-nums; }
+.what { font-weight: 500; }
+
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
+.steps > li + li { border-top: 1px solid var(--rule); }
+.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
+.step p { margin: 0; max-width: 52em; }
+.fitted { min-width: 480px; }
+.fitted .fit { color: var(--red); font-weight: 700; }
+
+.diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
+.diffs > div + div { border-top: 1px solid var(--rule); }
+.diffs > div::before { content: '≠'; grid-row: span 2; font: 700 24px/1.05 var(--mono); color: var(--red); }
+.diffs dt { font-family: var(--display); font-weight: 600; font-size: 23px; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; }
+.diffs dd { margin: 0; color: var(--ink2); font-size: 16px; }
+.not { max-width: 62em; display: flex; flex-direction: column; gap: 8px; }
+.not .h3 { font-size: 26px; letter-spacing: 0.02em; }
+.not p { margin: 0; font-size: 16px; }
+</style>

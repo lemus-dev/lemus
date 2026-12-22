@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <map>
@@ -83,7 +84,7 @@ R100Processor::R100Processor(const juce::MemoryBlock *u18, const juce::MemoryBlo
 		m_machine->board().lcd().setFont(m_lcdFont.data());
 	if (!prog.empty())
 		m_machine->loadState(factoryFor(prog, sound, r100::Machine::factoryDump(bytes(factory))));
-	m_midiOut.reserve(8192);
+	m_midiOut.reserve(kMaxSysex + 8192); // the longest SysEx and a block's bytes after it
 	m_sent.reserve(8192);
 	m_queue.reserve(256);
 	applyControls();
@@ -357,18 +358,43 @@ void R100Processor::takeMidiOut(juce::MidiBuffer &midi)
 {
 	m_sent.clear();
 	m_machine->board().takeMidiOut(m_sent);
-	m_midiOut.insert(m_midiOut.end(), m_sent.begin(), m_sent.end());
+	midiOutBytes(m_sent.data(), m_sent.size(), midi);
+}
+
+// A SysEx goes out whole, up to kMaxSysex bytes, and a real-time byte inside it on its own, ahead
+// of it. A longer one is dropped, and so is the rest of it up to its F7, so none of it is read as
+// running status.
+void R100Processor::midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi)
+{
+	m_midiOut.insert(m_midiOut.end(), bytes, bytes + count);
 	size_t at = 0;
+	if (m_midiSkip) { // the rest of a SysEx too long to send
+		const auto f7 = std::find(m_midiOut.begin(), m_midiOut.end(), uint8_t(0xf7));
+		m_midiSkip = f7 == m_midiOut.end();
+		at = size_t(f7 - m_midiOut.begin()) + (m_midiSkip ? 0 : 1);
+	}
 	while (at < m_midiOut.size()) {
 		const uint8_t first = m_midiOut[at];
 		if (first == 0xf0) {
-			size_t end = at;
-			while (end < m_midiOut.size() && m_midiOut[end] != 0xf7)
-				++end;
-			if (end == m_midiOut.size())
-				break; // still coming
-			midi.addEvent(m_midiOut.data() + at, int(end - at + 1), 0);
-			at = end + 1;
+			const auto start = m_midiOut.begin() + std::ptrdiff_t(at);
+			const auto end = std::find(start, m_midiOut.end(), uint8_t(0xf7));
+			if (end == m_midiOut.end()) { // still coming
+				if (m_midiOut.size() - at > kMaxSysex) { // too long: dropped up to its F7
+					m_midiSkip = true;
+					at = m_midiOut.size();
+				}
+				break;
+			}
+			const size_t len = size_t(end - start) + 1;
+			if (len <= kMaxSysex) {
+				for (auto b = start; b != end; ++b) // a real-time byte in it goes out on its own, ahead of it
+					if (*b >= 0xf8)
+						midi.addEvent(&*b, 1, 0);
+				const auto kept = std::remove_if(start, end, [](uint8_t b) { return b >= 0xf8; });
+				*kept = 0xf7;
+				midi.addEvent(m_midiOut.data() + at, int(kept - start) + 1, 0);
+			}
+			at += len;
 			continue;
 		}
 		if (first >= 0xf8) { // real time, anywhere
@@ -397,8 +423,6 @@ void R100Processor::takeMidiOut(juce::MidiBuffer &midi)
 		at = from + size_t(len - 1);
 	}
 	m_midiOut.erase(m_midiOut.begin(), m_midiOut.begin() + std::ptrdiff_t(at));
-	if (m_midiOut.size() > 4096) // a SysEx with no end
-		m_midiOut.clear();
 }
 
 R100Processor::Display R100Processor::display() const
@@ -450,6 +474,9 @@ void R100Processor::setStateInformation(const void *data, int sizeInBytes)
 	for (const char *k : {"unit", "ram", "powered", "metronomeCable", "model"})
 		state.removeProperty(k, nullptr);
 	m_params.replaceState(state);
+	if (standaloneApp()) // the app has no transport for SYNC to follow: a state from a DAW loads with it off
+		if (auto *sync = m_params.getParameter(kSyncId))
+			sync->setValueNotifyingHost(0.0f);
 	if (romLoaded() && (!unit.empty() || ram.size() == r100::kRamSize)) {
 		// a state this build can't take falls back to the SRAM alone (processBlock)
 		const juce::SpinLock::ScopedLockType lock(m_stateLock);

@@ -3,6 +3,7 @@
 #include "HR16Panel.h"
 
 #include <cstring>
+#include <tuple>
 
 namespace hr16 {
 
@@ -212,7 +213,8 @@ HardwareView::HardwareView(Hr16Processor &p) : m_proc(p)
 		else
 			m_proc.setKey(k.key, down);
 	});
-	m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the " + p.getName() + "'s own clock. HOST: MIDI sync, run from the DAW's transport");
+	if (!Hr16Processor::standaloneApp()) // the app has no transport to follow: the unit takes MIDI clock from the MIDI input there
+		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the " + p.getName() + "'s own clock. HOST: MIDI sync, run from the DAW's transport");
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear, "The rear panel: the jacks and POWER");
 	setSize(kWidth, kPanelHeight + kBarHeight);
 	setWantsKeyboardFocus(true);
@@ -737,7 +739,8 @@ void HardwareView::drawBar(juce::Graphics &g)
 {
 	lemus::panel::drawBarBackground(g, m_bar);
 	const bool sync = m_proc.synced();
-	lemus::panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hoverBar == m_barSync, barMono());
+	if (m_barSync >= 0)
+		lemus::panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hoverBar == m_barSync, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, barMono());
 	lemus::panel::drawStatus(g, m_bar.status(), status(), barMono(), m_held.anyLatched() ? lemus::panel::col::accent : lemus::panel::col::status);
 	lemus::panel::drawPill(g, m_bar.help(), "?", m_help, m_hoverBar == lemus::panel::Bar::kHelp, barMono());
@@ -819,11 +822,14 @@ void HardwareView::setHover(juce::Point<float> at)
 {
 	const auto mm = toMm(at);
 	const bool onPanel = at.y < float(kPanelHeight);
+	const auto hover = [this] { return std::make_tuple(m_hoverSlider, m_hoverKey, m_hoverJack, m_hoverBar); };
+	const auto before = hover();
 	m_hoverSlider = onPanel && !m_rear ? sliderAt(mm) : -1;
 	m_hoverKey = onPanel && !m_rear && m_hoverSlider < 0 ? keyAt(mm) : -1;
 	m_hoverJack = onPanel && m_rear ? jackAt(at) : -1;
 	m_hoverBar = onPanel ? -1 : m_bar.hit(at);
-	repaint();
+	if (hover() != before) // a move within one control changes nothing (GitHub #9)
+		repaint();
 }
 
 void HardwareView::mouseMove(const juce::MouseEvent &e) { setHover(e.position); }
@@ -848,7 +854,7 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 			m_help = true;
 		else if (hit == m_barRear)
 			m_rear = !m_rear;
-		else if (hit == m_barSync && m_sync != nullptr) {
+		else if (hit >= 0 && hit == m_barSync && m_sync != nullptr) {
 			m_sync->beginChangeGesture();
 			m_sync->setValueNotifyingHost(m_proc.synced() ? 0.0f : 1.0f);
 			m_sync->endChangeGesture();

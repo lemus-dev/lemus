@@ -1,7 +1,7 @@
 // hr16plugintest: the processor headless, both models. MIDI plays the drums (the firmware's note
 // map), the panel's pads and keys reach the firmware, sleep (exact zeros, a hit after it sounding the
 // same), POWER, state round trip (the whole unit), OUT 2, SYNC (the host's transport runs the
-// sequencer), random settings and long runs.
+// sequencer), a long SysEx, random settings and long runs.
 //   hr16plugintest [--panel [--snapshot DIR [--scale S]...]]
 // The ROMs come from the private folder (HR16_ROMS, set by machine.cmake) or $HR16_ROMS.
 // The panel draws the private artwork; HR16_NO_ARTWORK=1 leaves its places blank (shots for the site).
@@ -330,6 +330,111 @@ void testSync(hr16::Model m, const char *name)
 	check(lit && out, "the host's Start plays the pattern, its Stop stops it");
 }
 
+// The standalone app: no SYNC pill (the app has no transport for it), a state from a DAW with SYNC
+// on loads with it off, REAR still clicks right, and MIDI clock from the
+// app's MIDI input runs the sequencer. In a DAW, SYNC is there and works.
+void testStandalone(hr16::Model m, const char *name)
+{
+	using V = hr16::HardwareView;
+	using lemus::panel::Bar;
+	std::printf("%s: the standalone app, no SYNC\n", name);
+	auto click = [](V &v, juce::Point<float> at) {
+		const auto now = juce::Time::getCurrentTime();
+		auto src = juce::Desktop::getInstance().getMainMouseSource();
+		const juce::MouseEvent e(src, at, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &v, &v, now, at, now, 1, false);
+		v.mouseDown(e);
+		v.mouseUp(e);
+	};
+	const float syncX = Bar::kLeft + Bar::kSync / 2, rearX = Bar::kLeft + Bar::kSync + Bar::kGap + Bar::kRear / 2;
+	juce::MemoryBlock synced; // a state saved in a DAW with SYNC on
+	{
+		auto p = make(m);
+		p->prepareToPlay(kRate, kBlock);
+		run(*p, 0.3);
+		std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
+		auto &v = static_cast<Hr16Editor *>(ed.get())->viewForTests();
+		const float y = float(v.panelHeight()) + float(V::kBarHeight) / 2;
+		check(!Hr16Processor::standaloneApp(), "in a DAW: not the app");
+		click(v, {syncX, y});
+		v.timerCallbackForTests();
+		check(p->synced(), "in a DAW: a click on the bar's first pill, SYNC, puts it on, and it stays on");
+		p->getStateInformation(synced);
+		click(v, {syncX, y});
+		check(!p->synced(), "in a DAW: a second click puts SYNC off");
+		click(v, {rearX, y});
+		check(v.rearShown(), "in a DAW: REAR is the pill after SYNC");
+		p->setStateInformation(synced.getData(), int(synced.getSize()));
+		check(p->synced(), "in a DAW: a state saved with SYNC on loads with it on");
+	}
+	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
+	{
+		auto p = make(m);
+		p->prepareToPlay(kRate, kBlock);
+		p->setStateInformation(synced.getData(), int(synced.getSize()));
+		run(*p, 0.3);
+		check(Hr16Processor::standaloneApp() && !p->synced(), "standalone: a state from a DAW with SYNC on loads with it off, there is no transport to follow");
+		std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
+		auto &v = static_cast<Hr16Editor *>(ed.get())->viewForTests();
+		const float y = float(v.panelHeight()) + float(V::kBarHeight) / 2;
+		v.timerCallbackForTests();
+		check(!p->synced(), "standalone: and it stays off with the panel open");
+		click(v, {syncX + 20, y}); // SYNC's in a DAW; here past REAR: no pill
+		check(!v.rearShown() && !p->synced(), "standalone: a click past the bar's pills does nothing");
+		click(v, {Bar::kLeft + 8, y});
+		check(v.rearShown() && !p->synced(), "standalone: the bar's first pill is REAR");
+		// MIDI clock on the app's MIDI input, 120 BPM: Start and a second of clocks, then Stop
+		std::vector<std::pair<int, juce::MidiMessage>> clock{{0, juce::MidiMessage::midiStart()}};
+		for (int at = 1000; at < int(kRate); at += 1000)
+			clock.push_back({at, juce::MidiMessage::midiClock()});
+		run(*p, 1.0, clock);
+		const bool lit = !(p->display().leds & (1 << hr16::kLedPlay));
+		run(*p, 0.3, {{0, juce::MidiMessage::midiStop()}});
+		const bool out = (p->display().leds & (1 << hr16::kLedPlay)) != 0;
+		check(lit && out, "standalone: MIDI Start and clock from the MIDI input play the pattern, Stop stops it");
+	}
+	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
+}
+
+// A long SysEx (a .syx file, say) comes in one block: the queue before MIDI IN holds it all, and a
+// note after it sounds once the cable has carried every byte (common_gotchas.md, "A long SysEx cut
+// off at MIDI IN"). The biggest dump is the complete memory dump: the SRAM from 8200h, 8 MIDI bytes
+// for each 7 (SM 11.0), so up to about 36.6 KB for the 32 KB SRAM.
+void testLongSysEx(hr16::Model m, const char *name)
+{
+	std::printf("%s: a long SysEx\n", name);
+	// a snare from a fresh unit, after `before`: its first sample over a tenth of its peak
+	juce::String shown;
+	auto onset = [&](const juce::MidiMessage *before, double seconds) {
+		auto p = make(m);
+		p->prepareToPlay(kRate, kBlock);
+		run(*p, 0.2);
+		std::vector<std::pair<int, juce::MidiMessage>> ev;
+		if (before != nullptr)
+			ev.push_back({0, *before});
+		ev.push_back({0, juce::MidiMessage::noteOn(10, 38, juce::uint8(127))});
+		const auto out = run(*p, seconds, ev);
+		shown = lcd(*p);
+		const float top = peak(out);
+		for (size_t i = 0; i < out.size(); ++i)
+			if (top > 0.002f && std::fabs(out[i]) > 0.1f * top)
+				return double(i) / kRate;
+		return -1.0;
+	};
+	const double plain = onset(nullptr, 0.5);
+	// 37,000 bytes of Alesis's (F0 00 00 0E), a product ID that isn't the HR-16's 01
+	std::vector<uint8_t> big(37000, 0x00);
+	big[0] = 0xf0;
+	big[3] = 0x0e;
+	big[4] = 0x7f;
+	big.back() = 0xf7;
+	const auto bigSx = juce::MidiMessage::createSysExMessage(big.data() + 1, int(big.size()) - 2);
+	const double want = plain + double(big.size()) * 10 / 31250;
+	const double sec = onset(&bigSx, want + 1.5);
+	check(plain >= 0 && sec >= 0 && std::abs(sec - want) < 0.5,
+	      "a note after a 37,000-byte SysEx (a full memory dump is up to about 36.6 KB) sounds once the cable has carried it all: " + juce::String(sec, 2) +
+	          " s, " + juce::String(want, 2) + " s expected (" + juce::String(plain * 1000, 1) + " ms for the note alone); LCD " + shown);
+}
+
 void testStress(hr16::Model m, const char *name)
 {
 	std::printf("%s: random settings, long run\n", name);
@@ -362,6 +467,158 @@ bool loadRoms(Roms &r, const juce::File &dir, std::initializer_list<const char *
 	       dir.getChildFile(*it++).loadFileAsData(r.font);
 }
 
+// MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"): the events a host gets from these
+// bytes, fed to `feed` in pieces of `piece` as blocks bring them.
+using MidiEvents = std::vector<std::vector<uint8_t>>;
+template <typename Feed>
+MidiEvents feedMidiOut(Feed &&feed, const std::vector<uint8_t> &bytes, size_t piece)
+{
+	MidiEvents got;
+	for (size_t at = 0; at < bytes.size(); at += piece) {
+		juce::MidiBuffer midi;
+		feed(bytes.data() + at, std::min(piece, bytes.size() - at), midi);
+		for (const auto m : midi)
+			got.emplace_back(m.data, m.data + m.numBytes);
+	}
+	return got;
+}
+
+// A SysEx of `size` bytes, F0 to F7, its data bytes counting up.
+std::vector<uint8_t> testSysEx(size_t size)
+{
+	std::vector<uint8_t> v(size);
+	for (size_t i = 0; i < size; ++i)
+		v[i] = uint8_t((i * 7 + 3) & 0x7f);
+	v.front() = 0xf0;
+	v.back() = 0xf7;
+	return v;
+}
+
+// What the plugin does with a real-time byte inside a SysEx: sends it on its own, ahead of the
+// SysEx; leaves it out, as it does all real time; or (the unit sends no SysEx) not checked.
+enum class RealTimeOut { Sent, LeftOut, NotChecked };
+
+// Bytes as the UART sends them. A 20,000-byte SysEx between notes goes out whole, as one event, and
+// the notes either side are right (the last by running status, where the plugin keeps it). One of
+// kMaxSysex bytes goes out whole too, a note in the same block after it; one a byte longer is
+// dropped up to its F7, and none of it is read as notes. A clock and active sensing inside a SysEx
+// (the unit sending them meanwhile) never end up in it.
+template <typename Feed>
+void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, RealTimeOut realTime = RealTimeOut::Sent)
+{
+	std::printf("MIDI OUT: a long SysEx\n");
+	const auto sx = testSysEx(20000);
+	std::vector<uint8_t> bytes = {0x90, 0x3c, 0x64};
+	bytes.insert(bytes.end(), sx.begin(), sx.end());
+	bytes.insert(bytes.end(), {0x90, 0x3e, 0x50});
+	if (!runningStatus)
+		bytes.push_back(0x90);
+	bytes.insert(bytes.end(), {0x40, 0x60});
+	MidiEvents want = {{0x90, 0x3c, 0x64}, sx, {0x90, 0x3e, 0x50}, {0x90, 0x40, 0x60}};
+	auto got = feedMidiOut(feed, bytes, 31);
+	std::printf("  %zu events, the second %zu bytes\n", got.size(), got.size() > 1 ? got[1].size() : size_t(0));
+	check(got == want, "a 20,000-byte SysEx goes out whole, F0 to F7 in one event, and the notes either side are right");
+
+	const auto most = testSysEx(maxSysex), over = testSysEx(maxSysex + 1);
+	bytes = most;
+	bytes.insert(bytes.end(), {0x90, 0x3c, 0x64});
+	bytes.insert(bytes.end(), over.begin(), over.end());
+	bytes.insert(bytes.end(), {0x80, 0x3c, 0x00});
+	if (!runningStatus)
+		bytes.push_back(0x80);
+	bytes.insert(bytes.end(), {0x3e, 0x00});
+	want = {most, {0x90, 0x3c, 0x64}, {0x80, 0x3c, 0x00}, {0x80, 0x3e, 0x00}};
+	got = feedMidiOut(feed, bytes, 997);
+	std::printf("  %zu events, the first %zu bytes\n", got.size(), got.empty() ? size_t(0) : got[0].size());
+	check(got == want, "one of 65,529 bytes goes out whole; one a byte longer is dropped up to its F7, and none of it is read as notes");
+
+	if (realTime == RealTimeOut::NotChecked)
+		return;
+	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0x3c, 0x64};
+	want = {{0xf0, 0x43, 0x00, 0x7e, 0x01, 0x02, 0xf7}, {0x90, 0x3c, 0x64}};
+	if (realTime == RealTimeOut::Sent) {
+		want.insert(want.begin(), std::vector<uint8_t>{0xfe});
+		want.insert(want.begin(), std::vector<uint8_t>{0xf8});
+	}
+	got = feedMidiOut(feed, bytes, 5);
+	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx go out on their own, ahead of it, and the SysEx without them"
+	                                                 : "a clock and active sensing inside a SysEx are left out of it, as all real time is");
+}
+
+// MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"). The unit's biggest message is its
+// complete memory dump, one SysEx (SM 11.0: F0 00 00 0E 01 00, the SRAM 8 MIDI bytes for each 7).
+// Its size is the memory in use. SYSTEM EXCL is on (MIDI/UTIL page 15) as the unit comes; holding
+// TAPE, the left arrow, then RECORD sends one (SM 11.0), and the host gets it whole, with nothing
+// else. A new unit's is about 1.2 KB, so the 20,000-byte SysEx above stands in for a full one.
+void testMidiOut(hr16::Model m, const char *name)
+{
+	std::printf("%s: MIDI OUT\n", name);
+	{
+		auto p = make(m);
+		checkLongSysExOut([&](const uint8_t *b, size_t n, juce::MidiBuffer &mb) { p->midiOutBytes(b, n, mb); }, Hr16Processor::kMaxSysex);
+	}
+	auto p = make(m);
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.2);
+	MidiEvents out;
+	const auto pump = [&](double seconds) {
+		juce::AudioBuffer<float> b(p->getTotalNumOutputChannels(), kBlock);
+		for (int n = 0; n < int(seconds * kRate); n += kBlock) {
+			b.clear();
+			juce::MidiBuffer mb;
+			p->processBlock(b, mb);
+			for (const auto e : mb)
+				out.emplace_back(e.data, e.data + e.numBytes);
+		}
+	};
+	const auto press = [&](int key) {
+		p->setKey(key, true);
+		pump(0.06);
+		p->setKey(key, false);
+		pump(0.25);
+	};
+	p->setKey(hr16::kTape, true);
+	pump(0.1);
+	press(hr16::kMinus);
+	p->setKey(hr16::kRecord, true);
+	pump(0.06);
+	p->setKey(hr16::kRecord, false);
+	pump(0.1);
+	const auto during = p->machineForTests().board().ram(); // the SRAM while the dump goes out
+	p->setKey(hr16::kTape, false);
+	const auto dumped = [&] { return std::any_of(out.begin(), out.end(), [](const std::vector<uint8_t> &e) { return e[0] == 0xf0; }); };
+	double took = 0;
+	for (int k = 0; k < 10 && !dumped(); ++k, took += 0.5)
+		pump(0.5);
+	pump(0.3);
+	std::vector<std::vector<uint8_t>> sysex;
+	int others = 0;
+	for (const auto &e : out)
+		if (e[0] == 0xf0)
+			sysex.push_back(e);
+		else
+			++others;
+	const std::vector<uint8_t> head = {0xf0, 0x00, 0x00, 0x0e, 0x01, 0x00};
+	const bool one = sysex.size() == 1 && others == 0 && std::equal(head.begin(), head.end(), sysex[0].begin()) &&
+	                 sysex[0].back() == 0xf7 && std::all_of(sysex[0].begin() + 1, sysex[0].end() - 1, [](uint8_t b) { return b < 0x80; });
+	std::printf("    in %.1f s: %zu SysEx, the first %zu bytes; %d others; LCD |%s|\n", took, sysex.size(), sysex.empty() ? size_t(0) : sysex[0].size(), others,
+	            lcd(*p).toRawUTF8());
+	check(one, "TAPE, the left arrow, RECORD: the complete memory dump reaches the host as one SysEx, F0 00 00 0E 01 00 to F7, and nothing else");
+	// its data, 8 MIDI bytes for each 7 (the first's top bit first), against the SRAM from 8200h as
+	// it was while the dump went out (the display's text, "SENDING DATA TO MIDI", is in it)
+	std::vector<uint8_t> data;
+	for (size_t i = 6; !sysex.empty() && i + 8 < sysex[0].size(); i += 8) {
+		uint64_t word = 0;
+		for (size_t j = 0; j < 8; ++j)
+			word = word << 7 | sysex[0][i + j];
+		for (int k = 6; k >= 0; --k)
+			data.push_back(uint8_t(word >> (8 * k)));
+	}
+	const auto &ram = during;
+	const bool same = !data.empty() && data.size() <= ram.size() - 0x200 && std::equal(data.begin(), data.end(), ram.begin() + 0x200);
+	std::printf("    %zu bytes of SRAM from 8200h in it (a new unit's memory: a full one is up to about 36.6 KB)\n", data.size());
+	check(same, "every byte: the SRAM from 8200h, as it was while the dump went out");
+}
 } // namespace
 
 // The level standard (RULES.md): the default kit's loudest sound peaks around -6 dBFS.
@@ -416,6 +673,38 @@ void testLevel(hr16::Model m, const char *name)
 	check(newModel == 2 && oldModel == 1, "and each is saved again as what it was");
 }
 
+namespace {
+// Counts a view's repaints.
+struct RepaintCount : juce::CachedComponentImage {
+	int n = 0;
+	void paint(juce::Graphics &) override {}
+	bool invalidateAll() override { ++n; return false; }
+	bool invalidate(const juce::Rectangle<int> &) override { ++n; return false; }
+	void releaseResources() override {}
+};
+
+// The mouse over the panel, a pixel at a time: it redraws when the control under it changes, not at
+// every move (GitHub #9).
+template <typename View>
+void checkHoverRepaints(View &view, const juce::String &what)
+{
+	auto *count = new RepaintCount;
+	view.setCachedComponentImage(count); // owned by the view
+	view.setVisible(true);
+	view.hoverForTests({});
+	count->n = 0;
+	int moves = 0;
+	for (float y = 0.1f; y < 1.0f; y += 0.05f)
+		for (int x = 0; x < view.getWidth(); ++x, ++moves)
+			view.hoverForTests({float(x), y * float(view.getHeight())});
+	const int redraws = count->n;
+	view.hoverForTests({});
+	view.setCachedComponentImage(nullptr);
+	check(redraws > 0 && redraws * 10 < moves, what + "the mouse over the panel redraws it " + juce::String(redraws) + " times in " + juce::String(moves) + " moves");
+}
+
+} // namespace
+
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI gui;
@@ -435,6 +724,9 @@ int main(int argc, char **argv)
 		testPower(m, name);
 		testOut2(m, name);
 		testSync(m, name);
+		testStandalone(m, name);
+		testLongSysEx(m, name);
+		testMidiOut(m, name);
 		testStress(m, name);
 	}
 	if (argc > 1 && std::strcmp(argv[1], "--panel") == 0) {
@@ -447,6 +739,8 @@ int main(int argc, char **argv)
 			run(*p, 0.2);
 			std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
 			check(ed != nullptr && ed->getWidth() > 0, juce::String(tag) + ": the editor opens");
+			if (ed != nullptr)
+				checkHoverRepaints(static_cast<Hr16Editor *>(ed.get())->viewForTests(), juce::String(tag) + ": ");
 			if (argc > 3 && std::strcmp(argv[2], "--snapshot") == 0 && ed != nullptr) {
 				auto &v = static_cast<Hr16Editor *>(ed.get())->viewForTests();
 				v.timerCallbackForTests();
@@ -480,6 +774,25 @@ int main(int argc, char **argv)
 				shot("rear.png");
 				shot("rear-2x.png", 2.0f);
 				v.showRear(false);
+				{ // as the standalone app shows it, after a state from a DAW with SYNC on
+					juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
+					auto a = make(m, std::getenv("HR16_NO_ARTWORK") != nullptr ? lemus::Artwork{} : privateArtwork(m));
+					a->prepareToPlay(kRate, kBlock);
+					a->params().getParameter(Hr16Processor::kSyncId)->setValueNotifyingHost(1.0f);
+					juce::MemoryBlock b; // a state from a DAW with SYNC on, loaded in the app
+					a->getStateInformation(b);
+					a->setStateInformation(b.getData(), int(b.getSize()));
+					run(*a, 0.3);
+					std::unique_ptr<juce::AudioProcessorEditor> ae(a->createEditor());
+					auto &av = static_cast<Hr16Editor *>(ae.get())->viewForTests();
+					av.timerCallbackForTests();
+					juce::PNGImageFormat png;
+					juce::FileOutputStream os(out.getChildFile(juce::String(tag) + "-standalone.png"));
+					os.setPosition(0);
+					os.truncate();
+					png.writeImageToStream(av.createComponentSnapshot(av.getLocalBounds(), true, 1.0f), os);
+					juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
+				}
 				std::printf("  snapshots in %s\n", out.getFullPathName().toRawUTF8());
 			}
 		}

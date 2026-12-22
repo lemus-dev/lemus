@@ -612,6 +612,83 @@ struct RepaintSpy final : juce::CachedComponentImage {
 	void releaseResources() override {}
 };
 
+// The standalone app: no SYNC pill (the app has no transport for it), a state from a DAW with SYNC
+// on loads with it off, REAR still clicks right, and with SYNC CLOCK set to
+// MIDI the unit follows MIDI clock from the app's MIDI input. In a DAW, SYNC is there and works.
+void testStandalone()
+{
+	using V = ry30::HardwareView;
+	using lemus::panel::Bar;
+	std::printf("The standalone app: no SYNC\n");
+	auto click = [](V &v, juce::Point<float> at) {
+		const auto now = juce::Time::getCurrentTime();
+		auto src = juce::Desktop::getInstance().getMainMouseSource();
+		const juce::MouseEvent e(src, at, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &v, &v, now, at, now, 1, false);
+		v.mouseDown(e);
+		v.mouseUp(e);
+	};
+	const float syncX = Bar::kLeft + Bar::kSync / 2, rearX = Bar::kLeft + Bar::kSync + Bar::kGap + Bar::kRear / 2;
+	juce::MemoryBlock synced; // a state saved in a DAW with SYNC on
+	{
+		auto p = make();
+		p->prepareToPlay(kRate, kBlock);
+		run(*p, 0.3);
+		std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
+		auto &v = static_cast<RY30Editor *>(ed.get())->viewForTests();
+		const float y = float(v.panelHeight()) + float(V::kBarHeight) / 2;
+		check(!RY30Processor::standaloneApp(), "in a DAW: not the app");
+		click(v, {syncX, y});
+		v.timerCallbackForTests();
+		check(p->synced(), "in a DAW: a click on the bar's first pill, SYNC, puts it on, and it stays on");
+		p->getStateInformation(synced);
+		click(v, {syncX, y});
+		check(!p->synced(), "in a DAW: a second click puts SYNC off");
+		click(v, {rearX, y});
+		check(v.rearShown(), "in a DAW: REAR is the pill after SYNC");
+		p->setStateInformation(synced.getData(), int(synced.getSize()));
+		check(p->synced(), "in a DAW: a state saved with SYNC on loads with it on");
+	}
+	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
+	{
+		auto p = make();
+		p->prepareToPlay(kRate, kBlock);
+		p->setStateInformation(synced.getData(), int(synced.getSize()));
+		run(*p, 0.3);
+		check(RY30Processor::standaloneApp() && !p->synced(), "standalone: a state from a DAW with SYNC on loads with it off, there is no transport to follow");
+		std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
+		auto &v = static_cast<RY30Editor *>(ed.get())->viewForTests();
+		const float y = float(v.panelHeight()) + float(V::kBarHeight) / 2;
+		v.timerCallbackForTests();
+		check(!p->synced(), "standalone: and it stays off with the panel open");
+		click(v, {syncX + 20, y}); // SYNC's in a DAW; here past REAR: no pill
+		check(!v.rearShown() && !p->synced(), "standalone: a click past the bar's pills does nothing");
+		click(v, {Bar::kLeft + 8, y});
+		check(v.rearShown() && !p->synced(), "standalone: the bar's first pill is REAR");
+		// SYNC CLOCK = MIDI from the panel (UTILITY, page 4 SYSTEM, ENTER, JOB 01, INC), preset
+		// pattern 100, then MIDI clock on the app's MIDI input at 120 BPM: Start and two seconds of clocks
+		tapKey(*p, ry30::kUtility);
+		for (int i = 0; i < 3; ++i)
+			tapKey(*p, ry30::kPagePlus);
+		tapKey(*p, ry30::kEnter);
+		tapKey(*p, ry30::kInc);
+		const bool midiClock = lcdLine(*p, 1).contains("MIDI");
+		tapKey(*p, ry30::kExit);
+		tapKey(*p, ry30::kExit);
+		for (const int k : {ry30::kPattern, ry30::kNum1, ry30::kNum0, ry30::kNum0})
+			tapKey(*p, k, 0.08, 0.2);
+		const auto waiting = run(*p, 0.5);
+		std::vector<std::pair<int, juce::MidiMessage>> clock{{0, juce::MidiMessage::midiStart()}};
+		for (int at = 1000; at < int(2 * kRate); at += 1000)
+			clock.push_back({at, juce::MidiMessage::midiClock()});
+		const auto rolling = run(*p, 2.0, clock);
+		run(*p, 0.5, {{0, juce::MidiMessage::midiStop()}});
+		const auto stopped = run(*p, 1.0);
+		check(midiClock && peak(waiting) < 0.002f && peak(rolling) > 0.05f && peak(stopped, size_t(0.5 * kRate)) < 0.002f && !p->synced(),
+		      "standalone: SYNC CLOCK = MIDI, MIDI Start and clock from the MIDI input play the pattern, Stop stops it");
+	}
+	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
+}
+
 void testRepaints()
 {
 	std::printf("Panel repaints\n");
@@ -713,6 +790,163 @@ void testStress()
 	check(finite && peak(out) < 4.0f, "400 random notes over random settings: finite, peak " + juce::String(peak(out), 3));
 }
 
+// MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"): the events a host gets from these
+// bytes, fed to `feed` in pieces of `piece` as blocks bring them.
+using MidiEvents = std::vector<std::vector<uint8_t>>;
+template <typename Feed>
+MidiEvents feedMidiOut(Feed &&feed, const std::vector<uint8_t> &bytes, size_t piece)
+{
+	MidiEvents got;
+	for (size_t at = 0; at < bytes.size(); at += piece) {
+		juce::MidiBuffer midi;
+		feed(bytes.data() + at, std::min(piece, bytes.size() - at), midi);
+		for (const auto m : midi)
+			got.emplace_back(m.data, m.data + m.numBytes);
+	}
+	return got;
+}
+
+// A SysEx of `size` bytes, F0 to F7, its data bytes counting up.
+std::vector<uint8_t> testSysEx(size_t size)
+{
+	std::vector<uint8_t> v(size);
+	for (size_t i = 0; i < size; ++i)
+		v[i] = uint8_t((i * 7 + 3) & 0x7f);
+	v.front() = 0xf0;
+	v.back() = 0xf7;
+	return v;
+}
+
+// What the plugin does with a real-time byte inside a SysEx: sends it on its own, ahead of the
+// SysEx; leaves it out, as it does all real time; or (the unit sends no SysEx) not checked.
+enum class RealTimeOut { Sent, LeftOut, NotChecked };
+
+// Bytes as the UART sends them. A 20,000-byte SysEx between notes goes out whole, as one event, and
+// the notes either side are right (the last by running status, where the plugin keeps it). One of
+// kMaxSysex bytes goes out whole too, a note in the same block after it; one a byte longer is
+// dropped up to its F7, and none of it is read as notes. A clock and active sensing inside a SysEx
+// (the unit sending them meanwhile) never end up in it.
+template <typename Feed>
+void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, RealTimeOut realTime = RealTimeOut::Sent)
+{
+	std::printf("MIDI OUT: a long SysEx\n");
+	const auto sx = testSysEx(20000);
+	std::vector<uint8_t> bytes = {0x90, 0x3c, 0x64};
+	bytes.insert(bytes.end(), sx.begin(), sx.end());
+	bytes.insert(bytes.end(), {0x90, 0x3e, 0x50});
+	if (!runningStatus)
+		bytes.push_back(0x90);
+	bytes.insert(bytes.end(), {0x40, 0x60});
+	MidiEvents want = {{0x90, 0x3c, 0x64}, sx, {0x90, 0x3e, 0x50}, {0x90, 0x40, 0x60}};
+	auto got = feedMidiOut(feed, bytes, 31);
+	std::printf("  %zu events, the second %zu bytes\n", got.size(), got.size() > 1 ? got[1].size() : size_t(0));
+	check(got == want, "a 20,000-byte SysEx goes out whole, F0 to F7 in one event, and the notes either side are right");
+
+	const auto most = testSysEx(maxSysex), over = testSysEx(maxSysex + 1);
+	bytes = most;
+	bytes.insert(bytes.end(), {0x90, 0x3c, 0x64});
+	bytes.insert(bytes.end(), over.begin(), over.end());
+	bytes.insert(bytes.end(), {0x80, 0x3c, 0x00});
+	if (!runningStatus)
+		bytes.push_back(0x80);
+	bytes.insert(bytes.end(), {0x3e, 0x00});
+	want = {most, {0x90, 0x3c, 0x64}, {0x80, 0x3c, 0x00}, {0x80, 0x3e, 0x00}};
+	got = feedMidiOut(feed, bytes, 997);
+	std::printf("  %zu events, the first %zu bytes\n", got.size(), got.empty() ? size_t(0) : got[0].size());
+	check(got == want, "one of 65,529 bytes goes out whole; one a byte longer is dropped up to its F7, and none of it is read as notes");
+
+	if (realTime == RealTimeOut::NotChecked)
+		return;
+	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0x3c, 0x64};
+	want = {{0xf0, 0x43, 0x00, 0x7e, 0x01, 0x02, 0xf7}, {0x90, 0x3c, 0x64}};
+	if (realTime == RealTimeOut::Sent) {
+		want.insert(want.begin(), std::vector<uint8_t>{0xfe});
+		want.insert(want.begin(), std::vector<uint8_t>{0xf8});
+	}
+	got = feedMidiOut(feed, bytes, 5);
+	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx go out on their own, ahead of it, and the SysEx without them"
+	                                                 : "a clock and active sensing inside a SysEx are left out of it, as all real time is");
+}
+
+// MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"). The unit's biggest message out is
+// in its all-data bulk dump (UTILITY, 03 MIDI, JOB 12 TRANSMIT BULK, Type=All, ENTER; the device
+// number is 01 as the unit comes): one SysEx, its size the memory in use, 17,894 bytes for a new
+// unit's. It is F0 43 0n 7E, then blocks of a 14-bit byte count, the data (the first from its
+// "LM  0017" name) and a checksum, then F7. The host gets it whole, with nothing else; the clock
+// and active sensing the unit sends meanwhile go out on their own.
+void testMidiOut()
+{
+	std::printf("MIDI OUT\n");
+	{
+		auto p = make();
+		checkLongSysExOut([&](const uint8_t *b, size_t n, juce::MidiBuffer &m) { p->midiOutBytes(b, n, m); }, RY30Processor::kMaxSysex);
+	}
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.5);
+	tapKey(*p, ry30::kUtility);
+	for (int i = 0; i < 2; ++i)
+		tapKey(*p, ry30::kPagePlus);
+	tapKey(*p, ry30::kEnter);
+	for (int i = 0; i < 11; ++i)
+		tapKey(*p, ry30::kPagePlus);
+	const bool job = lcdLine(*p, 0).contains("12:TRANSMIT BULK") && lcdLine(*p, 1).contains("Type=All");
+	check(job, "UTILITY, 03 MIDI, JOB 12: " + lcdLine(*p, 0).trimEnd() + " " + lcdLine(*p, 1).trim());
+	MidiEvents out;
+	const auto pump = [&](double seconds) {
+		juce::AudioBuffer<float> b(p->getTotalNumOutputChannels(), kBlock);
+		for (int n = 0; n < int(seconds * kRate); n += kBlock) {
+			b.clear();
+			juce::MidiBuffer mb;
+			p->processBlock(b, mb);
+			for (const auto e : mb)
+				out.emplace_back(e.data, e.data + e.numBytes);
+		}
+	};
+	p->setKey(ry30::kEnter, true);
+	pump(0.08);
+	p->setKey(ry30::kEnter, false);
+	double took = 0;
+	bool sending = true;
+	for (int k = 0; k < 120 && sending; ++k, took += 0.25) {
+		pump(0.25);
+		sending = !lcdLine(*p, 0).contains("Complete") && (out.empty() || lcdLine(*p, 0).contains("Transmitting") || lcdLine(*p, 1).contains("Transmitting"));
+	}
+	pump(0.5);
+	size_t biggest = 0, total = 0;
+	int sysex = 0, good = 0, blocks = 0, others = 0;
+	for (const auto &e : out) {
+		if (e[0] != 0xf0) {
+			others += e[0] < 0xf8; // MIDI clock and active sensing go on meanwhile
+			continue;
+		}
+		++sysex;
+		biggest = std::max(biggest, e.size());
+		total += e.size();
+		// F0 43 0n 7E, then blocks of a count (2 bytes), that many data bytes and a checksum, then F7
+		if (e.size() < 9 || e[1] != 0x43 || (e[2] & 0xf0) != 0x00 || e[3] != 0x7e || e.back() != 0xf7 ||
+		    !std::all_of(e.begin() + 1, e.end() - 1, [](uint8_t b) { return b < 0x80; }))
+			continue;
+		size_t at = 4;
+		bool sums = true;
+		while (sums && at + 3 <= e.size() - 1) {
+			const size_t count = size_t(e[at]) << 7 | e[at + 1];
+			if (at + 3 + count > e.size() - 1)
+				break;
+			int sum = 0;
+			for (size_t i = at + 2; i < at + 3 + count; ++i)
+				sum += e[i];
+			sums = (sum & 0x7f) == 0;
+			at += 3 + count;
+			++blocks;
+		}
+		good += sums && at == e.size() - 1;
+	}
+	std::printf("    in %.1f s: %d SysEx, %zu bytes, the biggest %zu; %d whole, %d blocks with their checksums right; %d others but real time\n", took, sysex,
+	            total, biggest, good, blocks, others);
+	check(sysex == 1 && good == 1 && biggest > 4096 && others == 0,
+	      "the bulk dump reaches the host as one SysEx past 4 KB, each block's count and checksum right to its F7, and nothing else but real time");
+}
 } // namespace
 
 // --make-state: the panel's keys by name.
@@ -798,7 +1032,9 @@ int main(int argc, char **argv)
 		testReadouts();
 		testState();
 		testSysExAtPlay();
+		testMidiOut();
 		testSync();
+		testStandalone();
 		testRepaints();
 		testStress();
 	}
@@ -864,6 +1100,25 @@ int main(int argc, char **argv)
 			run(*p, 0.2);
 			v.timerCallbackForTests();
 			shot("panel-off.png");
+			{ // as the standalone app shows it, after a state from a DAW with SYNC on
+				juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
+				auto a = make(std::getenv("RY30_NO_ARTWORK") != nullptr ? lemus::Artwork{} : privateArtwork());
+				a->prepareToPlay(kRate, kBlock);
+				a->params().getParameter(RY30Processor::kSyncId)->setValueNotifyingHost(1.0f);
+				juce::MemoryBlock b; // a state from a DAW with SYNC on, loaded in the app
+				a->getStateInformation(b);
+				a->setStateInformation(b.getData(), int(b.getSize()));
+				run(*a, 0.3);
+				std::unique_ptr<juce::AudioProcessorEditor> ae(a->createEditor());
+				auto &av = static_cast<RY30Editor *>(ae.get())->viewForTests();
+				av.timerCallbackForTests();
+				juce::PNGImageFormat png;
+				juce::FileOutputStream os(out.getChildFile("standalone.png"));
+				os.setPosition(0);
+				os.truncate();
+				png.writeImageToStream(av.createComponentSnapshot(av.getLocalBounds(), true, 1.0f), os);
+				juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
+			}
 			std::printf("  snapshots in %s\n", out.getFullPathName().toRawUTF8());
 		}
 	}

@@ -212,8 +212,10 @@ HardwareView::HardwareView(ProOneProcessor &p) : m_proc(p)
 	for (const auto &mark : p.artwork().marks())
 		m_logos[mark.id] = mark;
 	m_held.reset(Board::kKeys, [this](int i, bool down) { m_proc.setKey(i, down); });
-	m_barIn = m_bar.add(lemus::panel::inputPillWidth("AUDIO IN"), lemus::panel::inputTip("AUDIO IN"));
-	m_barRear = m_bar.add(lemus::panel::Bar::kRear, "The rear panel: POWER, and AUDIO IN, where the DAW's side-chain plugs in once it plays: it replaces the noise, and its gate clocks the sequencer and arpeggiator");
+	m_barIn = m_bar.add(lemus::panel::inputPillWidth("AUDIO IN"), inputTip());
+	m_barRear = m_bar.add(lemus::panel::Bar::kRear,
+	                      m_proc.standalone() ? "The rear panel: POWER, and AUDIO IN (click it for your audio input): a plug there replaces the noise, and its gate clocks the sequencer and arpeggiator"
+	                                          : "The rear panel: POWER, and AUDIO IN, where the DAW's side-chain plugs in once it plays: it replaces the noise, and its gate clocks the sequencer and arpeggiator");
 	// the cover's wrinkle paint: a fine pebble of lit and shaded specks, one tile drawn repeatedly
 	m_wrinkle = juce::Image(juce::Image::ARGB, 96, 96, true);
 	{
@@ -310,8 +312,10 @@ void HardwareView::paint(juce::Graphics &g)
 			 "Switches: click above or below the lever to move it (a two-position one flips), or drag it",
 			 "OCTAVE: click to step it round (shift or right-click back), or drag the pointer; the wheel moves any control",
 			 "Wheels: drag. PITCH springs back to the centre when let go; MOD stays",
-			 "REAR: click POWER to switch the unit off and on. The DAW's side-chain plugs into AUDIO IN once it plays",
-			 lemus::panel::inputTip("AUDIO IN")}),
+			 m_proc.standalone() ? "REAR: click POWER to switch the unit off and on, AUDIO IN to plug your audio input in or out"
+			                     : "REAR: click POWER to switch the unit off and on. The DAW's side-chain plugs into AUDIO IN once it plays",
+			 m_proc.standalone() ? "AUDIO IN: click for your audio input in the jack, or out (which one: Options, Audio/MIDI Settings)"
+			                     : lemus::panel::inputTip("AUDIO IN")}),
 			barMono());
 }
 
@@ -610,6 +614,8 @@ void HardwareView::paintRear(juce::Graphics &g)
 			const auto jackMm = juce::Rectangle<float>(d, d).withCentre({xs.getStart(), oy + xr(i, "z")});
 			const auto r = view(jackMm);
 			const bool audioIn = i["id"].toString() == "rear_jack_audio_in";
+			if (audioIn)
+				m_audioInRear = jackMm;
 			g.setColour(juce::Colour(0xff8e8e92));
 			g.fillEllipse(r);
 			g.setColour(juce::Colour(0xff050506));
@@ -719,11 +725,21 @@ juce::String HardwareView::status() const
 	const auto held = m_held.latchedNames([](int i) { return keyName(i); });
 	if (!held.isEmpty())
 		return lemus::panel::heldStatus(held);
+	if (m_proc.standaloneInputError().isNotEmpty())
+		return "AUDIO IN: " + m_proc.standaloneInputError();
 	juce::String s;
 	s << "KEYS C" << (4 + m_octave) << " (Z X)";
 	if (m_proc.asleep())
 		s << "   IDLE";
 	return s;
+}
+
+juce::String HardwareView::inputTip() const
+{
+	if (!m_proc.standalone())
+		return lemus::panel::inputTip("AUDIO IN");
+	return m_proc.standaloneInputOn() ? "AUDIO IN: your audio input is in the jack, in place of the noise. Click to pull it out"
+	                                  : "AUDIO IN: nothing in the jack. Click to plug in your audio input (Options, Audio/MIDI Settings: which one)";
 }
 
 // The control under the mouse (or being dragged): its name and setting, under it.
@@ -744,7 +760,9 @@ void HardwareView::drawControlTip(juce::Graphics &g)
 void HardwareView::drawBar(juce::Graphics &g)
 {
 	lemus::panel::drawBarBackground(g, m_bar);
-	lemus::panel::drawInputPill(g, m_bar[m_barIn], "AUDIO IN", lemus::panel::kDawSideChain, m_proc.audioInPlugged(), m_hoverBar == m_barIn, barMono());
+	m_bar.setTip(m_barIn, inputTip());
+	lemus::panel::drawInputPill(g, m_bar[m_barIn], "AUDIO IN", !m_proc.standalone() ? lemus::panel::kDawSideChain : m_proc.standaloneInputOn() ? "ON" : "OFF",
+	                            m_proc.audioInPlugged(), m_hoverBar == m_barIn, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, barMono());
 	lemus::panel::drawPill(g, m_bar.help(), "?", m_help, m_hoverBar == lemus::panel::Bar::kHelp, barMono());
 	const bool latched = m_held.anyLatched();
@@ -841,6 +859,8 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		const int hit = m_bar.hit(e.position);
 		if (hit == lemus::panel::Bar::kHelp)
 			m_help = true;
+		else if (hit == m_barIn) // the standalone app's switch (nothing in a DAW: the DAW routes it)
+			m_proc.setStandaloneInput(!m_proc.standaloneInputOn());
 		else if (hit == m_barRear)
 			m_rear = !m_rear;
 		repaint();
@@ -850,6 +870,8 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 	if (m_rear) {
 		if (m_powerRear.expanded(2).contains(mm))
 			m_proc.setPowered(!m_proc.powered());
+		else if (m_audioInRear.expanded(1).contains(mm))
+			m_proc.setStandaloneInput(!m_proc.standaloneInputOn());
 		repaint();
 		return;
 	}

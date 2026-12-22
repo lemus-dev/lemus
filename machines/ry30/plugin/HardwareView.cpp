@@ -269,7 +269,8 @@ HardwareView::HardwareView(RY30Processor &p) : m_proc(p), m_bar(kWidth, kPanelHe
 		else
 			m_proc.setKey(k.key, down);
 	});
-	m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the RY30's own clock. HOST: MIDI sync, run from the DAW's transport (set UTILITY's SYNC CLOCK to MIDI)");
+	if (!RY30Processor::standaloneApp()) // the app has no transport to follow: the unit takes MIDI clock from the MIDI input there
+		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the RY30's own clock. HOST: MIDI sync, run from the DAW's transport (set UTILITY's SYNC CLOCK to MIDI)");
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear, "The rear panel: the jacks, POWER and a footswitch");
 	setSize(kWidth, kPanelHeight + kBarHeight);
 	setWantsKeyboardFocus(true);
@@ -1018,7 +1019,8 @@ void HardwareView::drawBar(juce::Graphics &g)
 {
 	lemus::panel::drawBarBackground(g, m_bar);
 	const bool sync = m_proc.synced();
-	lemus::panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hoverBar == m_barSync, barMono());
+	if (m_barSync >= 0)
+		lemus::panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hoverBar == m_barSync, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, barMono());
 	lemus::panel::drawStatus(g, m_bar.status(), status(), barMono(), m_held.anyLatched() ? lemus::panel::col::accent : lemus::panel::col::status);
 	lemus::panel::drawPill(g, m_bar.help(), "?", m_help, m_hoverBar == lemus::panel::Bar::kHelp, barMono());
@@ -1165,7 +1167,7 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 			m_help = true;
 		else if (hit == m_barRear)
 			m_rear = !m_rear;
-		else if (hit == m_barSync && m_sync != nullptr) {
+		else if (hit >= 0 && hit == m_barSync && m_sync != nullptr) {
 			m_sync->beginChangeGesture();
 			m_sync->setValueNotifyingHost(m_proc.synced() ? 0.0f : 1.0f);
 			m_sync->endChangeGesture();

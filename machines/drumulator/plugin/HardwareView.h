@@ -43,6 +43,7 @@ public:
 	// Tools and tests.
 	void timerCallbackForTests() { timerCallback(); }
 	void showRear(bool on) { m_rear = on; repaint(); }
+	bool rearShown() const { return m_rear; }
 	void hoverJackForTests(const juce::String &label);
 	void showHelpForTests(bool on) { m_help = on; repaint(); }
 	void showServiceForTests(bool on) { m_service = on; m_rear = false; repaint(); }

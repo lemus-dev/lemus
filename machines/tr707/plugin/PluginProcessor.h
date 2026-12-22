@@ -98,6 +98,11 @@ public:
 	// in TRACK PLAY) once it stops; off puts it back on its own tempo.
 	bool synced() const { return m_sync->load() >= 0.5f; }
 	void setSync(bool on);
+	// The standalone app has no transport to follow, so no SYNC: a session's SYNC goes off as it loads
+	// there, and the unit goes back on its own tempo with its keys. Its own S-M (MIDI clock from a MIDI
+	// input) works as on the unit. The app's type, not the processor's own wrapperType: a 707 the host
+	// makes later (once ROMs are added) has none.
+	bool standalone() const { return juce::PluginHostType::getPluginLoadedAs() == wrapperType_Standalone; }
 	// Whether the host has an individual out on: channel 0-9 (tr707::Channel).
 	bool outputOn(int channel) const;
 	// The rear's individual outs with a cable in. A cable takes the voice out of the mix, to the
@@ -125,6 +130,12 @@ public:
 	Display display() const;
 
 	tr707::Machine &machineForTests() { return *m_machine; }
+	// MIDI OUT bytes made into the host's messages at sample `at`, as each block does with the SCI's.
+	// For tests.
+	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi, int at);
+	// The longest SysEx sent: JUCE's MidiBuffer keeps an event's size, and its size with a 6-byte
+	// header, in 16 bits.
+	static constexpr size_t kMaxSysex = 65529;
 
 	// The most panel pixels a millimetre the editor draws (its largest window on a Retina screen).
 	static constexpr float kSharpPxPerMm = 12.8f;
@@ -243,9 +254,11 @@ private:
 	std::vector<Held> m_heldMidi;
 	int64_t m_samples = 0;
 
-	// MIDI out as the SCI sends it: bytes not yet whole messages, and the last status
+	// MIDI out as the SCI sends it: bytes not yet whole messages, and the last status.
+	// m_midiSkip: dropping a SysEx too long to send, up to its F7.
 	std::vector<uint8_t> m_midiOut;
 	uint8_t m_midiStatus = 0;
+	bool m_midiSkip = false;
 
 	juce::SpinLock m_queueLock;
 	std::vector<Event> m_queue;

@@ -6,7 +6,8 @@
 //   - pitch bend and the joystick (both axes) at both ends, the VALUE slider at both ends;
 //   - a program change every 50 ms while notes play;
 //   - every key of the factory drum programs held for 2.4 s, effects off: one hit, not the samples
-//     after it in the PCM too (a drum sample whose loop start is past its end plays once).
+//     after it in the PCM too (a drum sample whose loop start is past its end plays once);
+//   - those keys' tails, and Drop's: no ring at the one-shots' five-word loop once the sample is over.
 #include "korgm1/tools/common/roms.h"
 
 #include <algorithm>
@@ -14,6 +15,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <string>
+#include <tuple>
 #include <vector>
 
 namespace {
@@ -195,6 +197,38 @@ int main(int argc, char **argv)
 			const std::string what = "drum programs 9, 29, 49, each key held: " + std::to_string(more) + " of " + std::to_string(keys) + " play on past their sample";
 			report(what, r);
 			failed += more > 0;
+		}
+		{
+			// a one-shot has the TG's loop bit clear: it must not go round its last five words, a tone at
+			// 31250 / 5 Hz times its pitch (GitHub #16: Drums #1's G#3; Drop's was louder than the note)
+			double worst = -200;
+			Result r;
+			for (const auto &[program, key, hz] : {std::tuple{9, 51, 5320.7}, {9, 56, 5906.7}, {9, 66, 5906.7}, {89, 60, 3128.1}, {89, 84, 6257.6}})
+			{
+				auto m = roms.newMachine(rate);
+				m->board().setDry(true);
+				midi(*m, {0xc0, program});
+				run(*m, rate, 0.5, r);
+				std::vector<float> out;
+				midi(*m, {0x90, key, 127});
+				run(*m, rate, 0.5, r);
+				run(*m, rate, 0.5, r, &out);
+				double re = 0, im = 0, sum = 0;
+				const size_t n = out.size() / 2;
+				for (size_t i = 0; i < n; ++i)
+				{
+					const double w = 0.5 - 0.5 * std::cos(2 * 3.14159265358979 * double(i) / double(n)), a = 2 * 3.14159265358979 * hz * double(i) / rate;
+					re += w * out[2 * i] * std::cos(a);
+					im += w * out[2 * i] * std::sin(a);
+					sum += w;
+				}
+				worst = std::max(worst, 20 * std::log10(2 * std::hypot(re, im) / sum + 1e-12));
+			}
+			char what[96];
+			std::snprintf(what, sizeof what, "one-shots stop at their end: ring %.0f dBFS (under -100)", worst);
+			const bool ok = worst < -100;
+			failed += !ok;
+			std::printf("  %s  %s\n", ok ? "ok  " : "FAIL", what);
 		}
 		{
 			auto m = roms.newMachine(rate);

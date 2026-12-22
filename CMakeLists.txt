@@ -175,6 +175,7 @@ set(LEMUS_HOST_SOURCES
   host/LemusEditor.cpp
   host/SlotParameter.cpp
   host/Roms.cpp
+  host/StandaloneInput.cpp
   host/Updates.cpp
   host/Style.cpp
   host/KeyPlace.cpp
@@ -313,6 +314,9 @@ foreach(id ${LEMUS_PLUGIN_MACHINES})
     NEEDS_MIDI_OUTPUT ${_lemus_midi_out}
     EDITOR_WANTS_KEYBOARD_FOCUS TRUE
     NEEDS_CURL TRUE
+    # macOS asks the user with this when the standalone app first opens an audio input
+    MICROPHONE_PERMISSION_ENABLED TRUE
+    MICROPHONE_PERMISSION_TEXT "The sound from your audio input goes into the unit's input."
     COPY_PLUGIN_AFTER_BUILD ${LEMUS_COPY_PLUGINS}
     ${_lemus_kind}
   )

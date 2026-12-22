@@ -1,12 +1,14 @@
 // The Pro-One as a plugin: the machine (core/machine.h) at the host's rate, every panel control a
 // parameter, MIDI playing its keyboard (notes C2-C5 are its 37 keys, others folded into them by
-// octaves), pitch bend and CC 1 its wheels, the side-chain a cable in AUDIO IN. The sequences the firmware
-// holds are saved with the session: a plugin load is not a power-on; the rear's POWER is.
+// octaves), pitch bend and CC 1 its wheels, the side-chain a cable in AUDIO IN (in the standalone app, the
+// bar's switch: lemus::StandaloneInputUser). The sequences the firmware holds are saved with the session: a
+// plugin load is not a power-on; the rear's POWER is.
 #pragma once
 
 #include "proone/core/machine.h"
 
 #include "host/Artwork.h"
+#include "host/StandaloneInput.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -15,7 +17,7 @@
 #include <limits>
 #include <vector>
 
-class ProOneProcessor : public juce::AudioProcessor, public lemus::ArtworkUser {
+class ProOneProcessor : public juce::AudioProcessor, public lemus::ArtworkUser, public lemus::StandaloneInputUser {
 public:
 	explicit ProOneProcessor(lemus::Artwork artwork = {});
 	~ProOneProcessor() override = default;
@@ -67,10 +69,11 @@ public:
 	// POWER (rear).
 	bool powered() const { return m_powered.load(); }
 	void setPowered(bool on);
-	// A cable in the rear's AUDIO IN: the DAW's side-chain, once the host has the bus on and sound
-	// has come in, until the bus goes off (processBlock). In, J7's switch cuts the noise off, the
-	// jack takes the side-chain and the clock is AGATE.
-	bool audioInPlugged() const { return m_audioIn.load(); }
+	// A cable in the rear's AUDIO IN: in a DAW, its side-chain, once the host has the bus on and
+	// sound has come in, until the bus goes off (processBlock); in the standalone app, the switch,
+	// your audio input. In, J7's switch cuts the noise off, the jack takes what comes in and the
+	// clock is AGATE.
+	bool audioInPlugged() const { return standalone() ? standaloneInputOn() : m_audioIn.load(); }
 	bool asleep() const { return m_asleep.load(std::memory_order_relaxed); }
 
 	// What the panel shows, copied at the end of each block.
@@ -116,7 +119,7 @@ private:
 	// A session loaded: the machine settles at its settings at the next block's start
 	std::atomic<bool> m_settle{false};
 	double m_rate = 0;
-	std::atomic<bool> m_powered{true}, m_powerChange{false}, m_asleep{false}, m_audioIn{false};
+	std::atomic<bool> m_powered{true}, m_powerChange{false}, m_asleep{false}, m_audioIn{false}; // m_audioIn: the DAW's cable
 	std::vector<float> m_in;
 
 	juce::SpinLock m_queueLock;

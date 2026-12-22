@@ -318,7 +318,8 @@ HardwareView::HardwareView(TR707Processor &p) : m_proc(p)
 	m_sync = p.params().getParameter(TR707Processor::kSyncId);
 	m_tempo = p.params().getParameter(TR707Processor::kTempoId);
 	m_held.reset(m_keys.size(), [this](int i, bool down) { m_proc.setKey(m_keys[size_t(i)].key, down); });
-	m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the " + p.getName() + "'s own clock. HOST: MIDI sync, run from the DAW's transport");
+	if (!p.standalone()) // the app has no transport to follow (the unit's own S-M takes MIDI clock there)
+		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the " + p.getName() + "'s own clock. HOST: MIDI sync, run from the DAW's transport");
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear, "The rear panel: the jacks (click an individual out to plug a cable in), START/STOP's footswitch and POWER");
 	m_barService = m_bar.add(lemus::panel::Bar::kService, "The trimmers (TM-1 tempo, TM-2 and TM-3 accent) and the resonator");
 	m_display = m_proc.display(); // the unit as it is when the window opens, before the first tick
@@ -442,7 +443,7 @@ void HardwareView::paint(juce::Graphics &g)
 	drawBar(g);
 	if (m_help)
 		lemus::panel::drawHelp(g, getLocalBounds().toFloat().withHeight(float(kPanelHeight)), m_proc.getName().toUpperCase(),
-		                       lemus::panel::byPlace(helpLines()), barMono());
+		                       lemus::panel::byPlace(helpLines(m_proc.standalone())), barMono());
 	else
 		drawTip(g);
 }
@@ -1161,7 +1162,8 @@ void HardwareView::drawBar(juce::Graphics &g)
 {
 	lemus::panel::drawBarBackground(g, m_bar);
 	const bool sync = m_proc.synced();
-	lemus::panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hover == Hit::Bar && m_hoverIndex == m_barSync, barMono());
+	if (m_barSync >= 0)
+		lemus::panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hover == Hit::Bar && m_hoverIndex == m_barSync, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hover == Hit::Bar && m_hoverIndex == m_barRear, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barService], "SERVICE", m_service, m_hover == Hit::Bar && m_hoverIndex == m_barService, barMono());
 	lemus::panel::drawStatus(g, m_bar.status(), status(), barMono(), m_held.anyLatched() ? lemus::panel::col::accent : lemus::panel::col::status);
@@ -1368,7 +1370,7 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		} else if (m_hoverIndex == m_barService) {
 			m_service = !m_service;
 			m_rear = false;
-		} else if (m_hoverIndex == m_barSync && m_sync != nullptr) {
+		} else if (m_barSync >= 0 && m_hoverIndex == m_barSync && m_sync != nullptr) {
 			m_sync->beginChangeGesture();
 			m_sync->setValueNotifyingHost(m_proc.synced() ? 0.0f : 1.0f);
 			m_sync->endChangeGesture();
@@ -1536,7 +1538,7 @@ int HardwareView::controlForChar(juce::juce_wchar c) const
 	return -1;
 }
 
-std::vector<juce::String> HardwareView::helpLines()
+std::vector<juce::String> HardwareView::helpLines(bool standalone)
 {
 	return {"1 2 3 4 5 6 7 8  Q W E R T Y U I   the pads 1-16",
 	        "A S D F                            PATTERN GROUP A-D",
@@ -1549,8 +1551,9 @@ std::vector<juce::String> HardwareView::helpLines()
 	        "Space                              START, or STOP/CONT while running",
 	        "",
 	        "CARTRIDGE: click the slot to put the M-64C in or take it out; it keeps its memory.",
-	        "SYNC: HOST puts the 707 in MIDI sync (S-M) with its own keys and runs it from the DAW's",
-	        "transport, starting on the DAW's next bar line.",
+	        standalone ? "SHIFT + TEMPO in TRACK PLAY, stopped, steps the sync mode: S-d, S-t, S-M (MIDI clock from"
+	                   : "SYNC: HOST puts the 707 in MIDI sync (S-M) with its own keys and runs it from the DAW's",
+	        standalone ? "your MIDI input), then back to the 707's own tempo." : "transport, starting on the DAW's next bar line.",
 	        "REAR: click an individual out to plug a cable in: its voice leaves the mix and plays on the",
 	        "DAW's output of that name. Hold the mouse on START/STOP to press its footswitch; POWER",
 	        "switches the 707 off and on.",

@@ -91,7 +91,15 @@ public:
 	std::vector<uint8_t> boardState() const;
 	bool restoreBoard(const std::vector<uint8_t> &state);
 
+	// MIDI OUT bytes made into the host's messages, as each block does with the serial port's. For
+	// tests.
+	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi);
+	// The longest SysEx sent: JUCE's MidiBuffer keeps an event's size, and its size with a 6-byte
+	// header, in 16 bits.
+	static constexpr size_t kMaxSysex = 65529;
+
 private:
+	void midiOutByte(uint8_t b, int t, juce::MidiBuffer &midi);
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
 	// warm: booted past the banner (a plugin load, a session); cold: just powered on (POWER)
 	std::unique_ptr<proteus::Machine> newMachine(const std::vector<uint8_t> *ram, bool warm = true) const;
@@ -117,6 +125,7 @@ private:
 	std::atomic<uint8_t> m_keys{0};
 	std::atomic<int> m_knob{0};
 	uint8_t m_outStatus = 0;
+	bool m_outSkip = false; // dropping a SysEx too long to send, up to its F7
 	std::vector<uint8_t> m_outData, m_outSysex;
 	std::vector<std::pair<int, uint8_t>> m_sent;   // MIDI OUT's bytes this block, sized ahead
 	std::vector<float> m_scratch[2];

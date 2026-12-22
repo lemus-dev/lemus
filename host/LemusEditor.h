@@ -1,6 +1,7 @@
 #pragma once
 
 #include "LemusProcessor.h"
+#include "StandaloneInput.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -52,6 +53,7 @@ private:
 	std::unique_ptr<juce::AudioProcessorEditor> m_inner;
 	std::unique_ptr<juce::Component> m_prompt;   // the first start without an optional ROM, over the rest
 	std::unique_ptr<juce::Component> m_whatsNew; // a newer release, over the rest
+	lemus::StandaloneInput m_input{m_proc};       // the standalone app's audio input
 	juce::AudioProcessor *m_innerFor = nullptr;
 	int m_innerArtwork = -1; // the artwork version m_inner was built with
 	bool m_layingOut = false;

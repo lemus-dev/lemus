@@ -122,10 +122,10 @@ TR707Processor::TR707Processor(const Images &im, lemus::Artwork artwork)
 	// a new instance is a unit that has been on a while, with the factory's patterns and tracks
 	if (m_hasProgram)
 		m_machine->loadState(factoryFor(program, voices, crash, ride));
-	m_midiOut.reserve(8192);
+	m_midiOut.reserve(kMaxSysex + 8192); // the longest SysEx and a block's bytes after it
 	m_queue.reserve(256);
 	m_heldMidi.reserve(1024);
-	m_midiOutBuffer.ensureSize(8192);
+	m_midiOutBuffer.ensureSize(kMaxSysex + 8192);
 	m_machine->saveState(m_stateCopy);
 	m_stateCopy.reserve(m_stateCopy.size() + 4096);
 	applyControls();
@@ -651,20 +651,39 @@ void TR707Processor::takeMidiOut(int at)
 	const auto sent = m_machine->board().takeMidiOut();
 	if (sent.empty() || !m_machine->powered())
 		return;
-	for (uint8_t b : sent)
-		if (b < 0xf8 && m_midiOut.size() < m_midiOut.capacity())
-			m_midiOut.push_back(b);
+	midiOutBytes(sent.data(), sent.size(), m_midiOutBuffer, at);
+}
+
+// A SysEx goes out whole, up to kMaxSysex bytes. A longer one is dropped, and so is the rest of it
+// up to its F7, so none of it is read as running status.
+void TR707Processor::midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi, int at)
+{
+	for (size_t i = 0; i < count; ++i)
+		if (bytes[i] < 0xf8 && m_midiOut.size() < m_midiOut.capacity())
+			m_midiOut.push_back(bytes[i]);
 	size_t pos = 0;
+	if (m_midiSkip) { // the rest of a SysEx too long to send
+		const auto f7 = std::find(m_midiOut.begin(), m_midiOut.end(), uint8_t(0xf7));
+		m_midiSkip = f7 == m_midiOut.end();
+		pos = size_t(f7 - m_midiOut.begin()) + (m_midiSkip ? 0 : 1);
+	}
 	while (pos < m_midiOut.size()) {
 		const uint8_t first = m_midiOut[pos];
 		if (first == 0xf0) {
-			size_t end = pos;
-			while (end < m_midiOut.size() && m_midiOut[end] != 0xf7)
-				++end;
-			if (end == m_midiOut.size())
-				break; // still coming
-			m_midiOutBuffer.addEvent(m_midiOut.data() + pos, int(end - pos + 1), at);
-			pos = end + 1;
+			const auto start = m_midiOut.begin() + std::ptrdiff_t(pos);
+			const auto end = std::find(start, m_midiOut.end(), uint8_t(0xf7));
+			if (end == m_midiOut.end()) { // still coming
+				if (m_midiOut.size() - pos > kMaxSysex) { // too long: dropped up to its F7
+					m_midiSkip = true;
+					pos = m_midiOut.size();
+					m_midiStatus = 0;
+				}
+				break;
+			}
+			const size_t len = size_t(end - start) + 1;
+			if (len <= kMaxSysex)
+				midi.addEvent(m_midiOut.data() + pos, int(len), at);
+			pos += len;
 			m_midiStatus = 0;
 			continue;
 		}
@@ -689,12 +708,10 @@ void TR707Processor::takeMidiOut(int at)
 		for (int k = 1; k < len; ++k)
 			msg[k] = m_midiOut[from + size_t(k - 1)];
 		m_midiStatus = msg[0];
-		m_midiOutBuffer.addEvent(msg, len, at);
+		midi.addEvent(msg, len, at);
 		pos = from + size_t(len - 1);
 	}
 	m_midiOut.erase(m_midiOut.begin(), m_midiOut.begin() + std::ptrdiff_t(pos));
-	if (m_midiOut.size() > 4096) // a SysEx with no end
-		m_midiOut.clear();
 }
 
 TR707Processor::Display TR707Processor::display() const
@@ -744,6 +761,9 @@ void TR707Processor::setStateInformation(const void *data, int sizeInBytes)
 	for (const char *k : {"unit", "powered", "model", "cables"})
 		state.removeProperty(k, nullptr);
 	m_params.replaceState(state); // (the resonator's listener takes the audio lock itself)
+	const bool fromHost = standalone() && synced(); // the app: SYNC off, the unit back on its own tempo
+	if (fromHost)
+		setSync(false);
 
 	// the whole unit as it was, warm (RULES.md); a state this build can't read leaves the unit as
 	// it is, its POWER as saved
@@ -755,7 +775,9 @@ void TR707Processor::setStateInformation(const void *data, int sizeInBytes)
 		m_powered = powered;
 		m_powerChange = true;
 	}
-	m_syncSeen = false; // SYNC on: the unit's mode (in its state) checked, set if it isn't S-M
+	// SYNC on: the unit's mode (in its state) checked, set if it isn't S-M. Switched off in the app: as
+	// if seen on, so the next block sets the unit back on its own tempo.
+	m_syncSeen = fromHost;
 	m_syncWant = 0;
 	m_hostPlaying = m_startSent = m_held = false;
 	m_startClock = m_startAt = kNone;

@@ -219,6 +219,14 @@ void testReadouts()
 }
 
 // FILTER INPUT is the side-chain: routed, it plays through the filter; not routed, nothing is in it.
+// The host turns the side-chain (FILTER INPUT) off.
+void sideChainOff(BassStationProcessor &p)
+{
+	auto layout = p.getBusesLayout();
+	layout.inputBuses.getReference(0) = juce::AudioChannelSet::disabled();
+	p.setBusesLayout(layout);
+}
+
 void testFilterInput()
 {
 	std::printf("FILTER INPUT\n");
@@ -248,6 +256,54 @@ void testFilterInput()
 	std::printf("    a note with a 220 Hz sine at the side-chain: %.1f dB not routed, %.1f dB routed\n", offDb, onDb);
 	check(!offRouted && onRouted, "plugged in exactly while the host routes the side-chain");
 	check(std::fabs(onDb - offDb) > 1.0, "and what it carries plays through the filter");
+
+	// The panel's cable (the bar's FILTER INPUT lit, the rear's plug): in a DAW, once sound comes in
+	// on the side-chain, held through silence, out with the bus. Some hosts keep it on with nothing
+	// routed.
+	{
+		auto p = unit();
+		p->enableAllBuses();
+		run(*p, kBlock * 4);
+		const bool silent = !p->filterInPlugged() && p->filterInRouted();
+		juce::AudioBuffer<float> block(2, kBlock);
+		block.clear();
+		block.setSample(1, 17, 0.01f);
+		juce::MidiBuffer none;
+		p->processBlock(block, none);
+		const bool heard = p->filterInPlugged();
+		run(*p, kBlock * 4);
+		const bool held = p->filterInPlugged();
+		sideChainOff(*p);
+		run(*p, kBlock);
+		check(silent && heard && held && !p->filterInPlugged(),
+		      "in a DAW: the side-chain on with nothing in it shows no cable; sound puts it in, held through silence, out with the bus");
+	}
+
+	// The standalone app's switch (lemus::StandaloneInputUser): OFF, no cable and the sound as in a
+	// DAW with the side-chain off; ON, the app's audio input in EXTERNAL AUDIO INPUT.
+	{
+		auto d = unit();
+		check(!d->standalone(), "in a DAW: no switch");
+		bool asked = false, want = false;
+		BassStationProcessor s(&g_rom);
+		s.connectStandaloneInput([&](bool v) { asked = true, want = v; });
+		check(s.standalone() && !s.filterInPlugged(), "standalone: EXTERNAL AUDIO INPUT starts with nothing in it");
+		s.setRateAndBufferSizeDetails(kRate, kBlock);
+		s.prepareToPlay(kRate, kBlock);
+		run(s, int(kRate * 1.0));
+		const auto note = Events{{int(0.05 * kRate), juce::MidiMessage::noteOn(1, 48, juce::uint8(100))},
+		                         {int(0.4 * kRate), juce::MidiMessage::noteOff(1, 48)}};
+		const auto daw = run(*d, int(kRate * 0.6), note), off = run(s, int(kRate * 0.6), note);
+		check(daw == off && rmsDb(off, int(kRate * 0.1), int(kRate * 0.4)) > -40, "OFF: sample for sample as in a DAW with the side-chain off");
+		s.setStandaloneInput(true);
+		check(asked && want, "the switch asks the app for its audio input");
+		s.standaloneInputChanged(true);
+		check(s.filterInPlugged(), "and shows the cable once it's in");
+		s.setStandaloneInput(false);
+		check(asked && !want, "and again to close it");
+		s.standaloneInputChanged(false);
+		check(!s.filterInPlugged(), "OFF again: the jack empty");
+	}
 }
 
 // MIDI OUT: the firmware's bytes leave the plugin as messages, a knob as its controller.
@@ -271,6 +327,39 @@ void testMidiOut()
 	for (const auto &[at, m] : g_trace.midiOut)
 		echoed = echoed || m.isNoteOn();
 	std::printf("    a note played in: %s\n", echoed ? "sent on" : "not sent on");
+}
+
+// A Save All's worth of Novation's SysEx: the unit's biggest dump (SAVE mode, type Ar, user guide
+// p.9), one message of 4,096 bytes as v1.5 sends it, the 2 KB EEPROM as nibbles (docs/firmware.md).
+// Its type pair 7F 7F is none the firmware has a use for, so the EEPROM is left alone. Every byte
+// goes on the line, so a note sent after it sounds once the cable has carried it all, about 1.3 s
+// later. A note alone first, for its own latency.
+void testLongSysEx()
+{
+	std::printf("A long SysEx\n");
+	auto onset = [](const Events &before, bool *kept = nullptr) {
+		auto p = unit();
+		const auto start = p->machineForTests().saveEeprom();
+		auto ev = before;
+		ev.push_back({0, juce::MidiMessage::noteOn(1, 48, juce::uint8(100))});
+		const auto out = run(*p, int(kRate * 2.0), ev);
+		if (kept != nullptr)
+			*kept = p->machineForTests().saveEeprom() == start;
+		size_t at = 0;
+		while (at < out.size() && std::fabs(out[at]) <= 0.001f)
+			++at;
+		return double(at) / kRate;
+	};
+	std::vector<uint8_t> d(4094, 0x00);
+	d[0] = 0x00, d[1] = 0x20, d[2] = 0x29, d[3] = 0x01, d[4] = 0x7f, d[5] = 0x7f;
+	const auto big = juce::MidiMessage::createSysExMessage(d.data(), int(d.size()));
+	bool kept = false;
+	const double plain = onset({}), sec = onset({{0, big}}, &kept), expect = big.getRawDataSize() * 10 / 31250.0 + plain;
+	std::printf("    a note alone at %.1f ms; after %d bytes of SysEx at %.3f s (the cable's time and the note's own: %.3f s)\n", plain * 1000,
+	            big.getRawDataSize(), sec, expect);
+	check(big.getRawDataSize() == 4096 && std::fabs(sec - expect) < 0.5,
+	      "a note after a Save All's worth of Novation SysEx isn't lost: it sounds once the SysEx is through");
+	check(kept, "and the EEPROM is left alone");
 }
 
 // A plugin load isn't a power-on: a session reopens the unit as it was, the knob just turned (not
@@ -550,9 +639,197 @@ void testPanel(const juce::File &dir, lemus::Artwork artwork)
 	p->enableAllBuses();
 	run(*p, kBlock * 2);
 	check(p->filterInRouted(), "the side-chain routed: a cable in EXTERNAL AUDIO INPUT");
+	{
+		juce::AudioBuffer<float> block(2, kBlock);
+		block.clear();
+		block.setSample(0, 7, 0.01f);
+		juce::MidiBuffer none;
+		p->processBlock(block, none);
+	}
+	check(p->filterInPlugged(), "and drawn once sound comes in");
 	shot("rear-cable.png");
 	v.showRear(false);
+	sideChainOff(*p);
+	run(*p, kBlock);
+
+	// the standalone app: FILTER INPUT on the bar is the switch, and so is the rear's jack; a DAW's
+	// FILTER INPUT reports only
+	{
+		auto src = juce::Desktop::getInstance().getMainMouseSource();
+		BassStationProcessor a(&g_rom);
+		int asks = 0;
+		a.connectStandaloneInput([&](bool on) { ++asks, a.standaloneInputChanged(on); });
+		a.setRateAndBufferSizeDetails(kRate, kBlock);
+		a.prepareToPlay(kRate, kBlock);
+		run(a, int(kRate * 1.0));
+		bsrack::HardwareView av(a);
+		av.setBounds(0, 0, bsrack::HardwareView::kWidth, bsrack::HardwareView::kHeight);
+		auto click = [&](juce::Component &c, juce::Point<float> pos) {
+			const auto now = juce::Time::getCurrentTime();
+			const juce::MouseEvent e(src, pos, juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, &c, &c, now, pos, now, 1, false);
+			c.mouseDown(e);
+			c.mouseUp(e);
+		};
+		const juce::Point<float> pill(lemus::panel::Bar::kLeft + 8, float(bsrack::HardwareView::kPanelHeight + bsrack::HardwareView::kBarHeight / 2));
+		auto appShot = [&](const char *name) {
+			av.timerCallbackForTests();
+			juce::Image img(juce::Image::ARGB, av.getWidth() * 2, av.getHeight() * 2, true);
+			{
+				juce::Graphics g(img);
+				g.addTransform(juce::AffineTransform::scale(2.0f));
+				av.paintEntireComponent(g, true);
+			}
+			const auto file = dir.getChildFile(name);
+			file.deleteFile();
+			juce::FileOutputStream out(file);
+			juce::PNGImageFormat().writeImageToStream(img, out);
+		};
+		appShot("app-off.png");
+		click(av, pill);
+		const bool in = a.filterInPlugged();
+		appShot("app-on.png");
+		click(av, pill);
+		check(asks == 2 && in && !a.filterInPlugged(), "standalone: a click on FILTER INPUT in the bar plugs your audio input in, another pulls it out");
+		av.showRear(true);
+		const juce::Point<float> jack = juce::Point<float>(297.9f, 31.5f) * bsrack::HardwareView::kPxPerMm; // panel.json's filter_in, from the rear's origin
+		const auto doc = juce::JSON::parse(juce::String::fromUTF8(BSRackPanel::panel_json, BSRackPanel::panel_jsonSize));
+		const auto &plate = doc["rear"]["plate"];
+		const juce::Point<float> origin((float(double(doc["width"])) - float(double(plate[0]))) / 2, (float(double(doc["height"])) - float(double(plate[1]))) / 2);
+		click(av, jack + origin * bsrack::HardwareView::kPxPerMm);
+		const bool rearIn = a.filterInPlugged();
+		appShot("app-rear-on.png");
+		click(av, jack + origin * bsrack::HardwareView::kPxPerMm);
+		check(asks == 4 && rearIn && !a.filterInPlugged(), "and so does a click on the rear's EXTERNAL AUDIO INPUT");
+		appShot("app-rear-off.png");
+		const bool wasPlugged = p->filterInPlugged();
+		click(v, pill);
+		check(!wasPlugged && !p->filterInPlugged() && !p->standalone(), "in a DAW a click on FILTER INPUT changes nothing (the DAW routes it)");
+	}
 	std::printf("  snapshots in %s\n", dir.getFullPathName().toRawUTF8());
+}
+
+// MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"): the events a host gets from these
+// bytes, fed to `feed` in pieces of `piece` as blocks bring them.
+using MidiEvents = std::vector<std::vector<uint8_t>>;
+template <typename Feed>
+MidiEvents feedMidiOut(Feed &&feed, const std::vector<uint8_t> &bytes, size_t piece)
+{
+	MidiEvents got;
+	for (size_t at = 0; at < bytes.size(); at += piece) {
+		juce::MidiBuffer midi;
+		feed(bytes.data() + at, std::min(piece, bytes.size() - at), midi);
+		for (const auto m : midi)
+			got.emplace_back(m.data, m.data + m.numBytes);
+	}
+	return got;
+}
+
+// A SysEx of `size` bytes, F0 to F7, its data bytes counting up.
+std::vector<uint8_t> testSysEx(size_t size)
+{
+	std::vector<uint8_t> v(size);
+	for (size_t i = 0; i < size; ++i)
+		v[i] = uint8_t((i * 7 + 3) & 0x7f);
+	v.front() = 0xf0;
+	v.back() = 0xf7;
+	return v;
+}
+
+// What the plugin does with a real-time byte inside a SysEx: sends it on its own, ahead of the
+// SysEx; leaves it out, as it does all real time; or (the unit sends no SysEx) not checked.
+enum class RealTimeOut { Sent, LeftOut, NotChecked };
+
+// Bytes as the UART sends them. A 20,000-byte SysEx between notes goes out whole, as one event, and
+// the notes either side are right (the last by running status, where the plugin keeps it). One of
+// kMaxSysex bytes goes out whole too, a note in the same block after it; one a byte longer is
+// dropped up to its F7, and none of it is read as notes. A clock and active sensing inside a SysEx
+// (the unit sending them meanwhile) never end up in it.
+template <typename Feed>
+void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, RealTimeOut realTime = RealTimeOut::Sent)
+{
+	std::printf("MIDI OUT: a long SysEx\n");
+	const auto sx = testSysEx(20000);
+	std::vector<uint8_t> bytes = {0x90, 0x3c, 0x64};
+	bytes.insert(bytes.end(), sx.begin(), sx.end());
+	bytes.insert(bytes.end(), {0x90, 0x3e, 0x50});
+	if (!runningStatus)
+		bytes.push_back(0x90);
+	bytes.insert(bytes.end(), {0x40, 0x60});
+	MidiEvents want = {{0x90, 0x3c, 0x64}, sx, {0x90, 0x3e, 0x50}, {0x90, 0x40, 0x60}};
+	auto got = feedMidiOut(feed, bytes, 31);
+	std::printf("  %zu events, the second %zu bytes\n", got.size(), got.size() > 1 ? got[1].size() : size_t(0));
+	check(got == want, "a 20,000-byte SysEx goes out whole, F0 to F7 in one event, and the notes either side are right");
+
+	const auto most = testSysEx(maxSysex), over = testSysEx(maxSysex + 1);
+	bytes = most;
+	bytes.insert(bytes.end(), {0x90, 0x3c, 0x64});
+	bytes.insert(bytes.end(), over.begin(), over.end());
+	bytes.insert(bytes.end(), {0x80, 0x3c, 0x00});
+	if (!runningStatus)
+		bytes.push_back(0x80);
+	bytes.insert(bytes.end(), {0x3e, 0x00});
+	want = {most, {0x90, 0x3c, 0x64}, {0x80, 0x3c, 0x00}, {0x80, 0x3e, 0x00}};
+	got = feedMidiOut(feed, bytes, 997);
+	std::printf("  %zu events, the first %zu bytes\n", got.size(), got.empty() ? size_t(0) : got[0].size());
+	check(got == want, "one of 65,529 bytes goes out whole; one a byte longer is dropped up to its F7, and none of it is read as notes");
+
+	if (realTime == RealTimeOut::NotChecked)
+		return;
+	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0x3c, 0x64};
+	want = {{0xf0, 0x43, 0x00, 0x7e, 0x01, 0x02, 0xf7}, {0x90, 0x3c, 0x64}};
+	if (realTime == RealTimeOut::Sent) {
+		want.insert(want.begin(), std::vector<uint8_t>{0xfe});
+		want.insert(want.begin(), std::vector<uint8_t>{0xf8});
+	}
+	got = feedMidiOut(feed, bytes, 5);
+	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx go out on their own, ahead of it, and the SysEx without them"
+	                                                 : "a clock and active sensing inside a SysEx are left out of it, as all real time is");
+}
+
+// MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"). The unit's biggest message is its
+// Save All (SAVE mode, type Ar, user guide p.9), one SysEx of the 2 KB EEPROM as nibbles: past 4 KB,
+// so the plugin used to cut it at its 4,096-byte buffer. MODE SELECT four times to SAVE, - twice for
+// Ar, + sends it, and the host gets it whole, with nothing else.
+void testSaveAllOut()
+{
+	std::printf("MIDI OUT: a long SysEx\n");
+	{
+		auto p = unit();
+		checkLongSysExOut([&](const uint8_t *b, size_t n, juce::MidiBuffer &m) { p->midiOutBytes(b, n, m); }, BassStationProcessor::kMaxSysex, true, RealTimeOut::LeftOut);
+	}
+	auto p = unit();
+	const auto press = [&](int button) {
+		p->setButton(button, true);
+		run(*p, int(kRate * 0.1));
+		p->setButton(button, false);
+		run(*p, int(kRate * 0.3));
+	};
+	for (int i = 0; i < 4; ++i)
+		press(bsrack::kMode);
+	const bool save = p->display().save;
+	press(bsrack::kKeyMinus);
+	press(bsrack::kKeyMinus);
+	p->setButton(bsrack::kKeyPlus, true);
+	run(*p, int(kRate * 0.1));
+	p->setButton(bsrack::kKeyPlus, false);
+	MidiEvents out;
+	for (int k = 0; k < 6; ++k) {
+		run(*p, int(kRate * 0.5));
+		for (const auto &[at, m] : g_trace.midiOut)
+			out.emplace_back(m.getRawData(), m.getRawData() + m.getRawDataSize());
+	}
+	const auto eeprom = p->machineForTests().saveEeprom();
+	size_t size = 0;
+	int sysex = 0, others = 0;
+	for (const auto &e : out)
+		if (e[0] == 0xf0) {
+			++sysex;
+			size = e.size();
+			check(e.back() == 0xf7 && std::all_of(e.begin() + 1, e.end() - 1, [](uint8_t b) { return b < 0x80; }), "the Save All is F0 to F7, data bytes only between");
+		} else
+			++others;
+	std::printf("    SAVE %s; %d SysEx (%zu bytes), %d others; the EEPROM %zu bytes\n", save ? "lit" : "not lit", sysex, size, others, eeprom.size());
+	check(save && sysex == 1 && size > 4096 && size >= 2 * eeprom.size() && others == 0, "SAVE, Ar, +: the Save All reaches the host as one SysEx, past 4 KB, with nothing else");
 }
 
 } // namespace
@@ -577,6 +854,8 @@ int main(int argc, char **argv)
 	testSession();
 	testWarmSession();
 	testMidiOut();
+	testLongSysEx();
+	testSaveAllOut();
 	testFilterInput();
 	testSleep();
 	testLong();

@@ -180,7 +180,8 @@ HardwareView::HardwareView(R100Processor &p)
 		else
 			m_proc.setKey(c.key, down);
 	});
-	m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the R-100's own clock. HOST: MIDI sync, run from the DAW's transport");
+	if (!R100Processor::standaloneApp()) // the app has no transport to follow: the unit takes MIDI clock from the MIDI input there
+		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the R-100's own clock. HOST: MIDI sync, run from the DAW's transport");
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear, "The rear panel: POWER, the jacks and their cables");
 	m_barService = m_bar.add(lemus::panel::Bar::kService, "The main board: change the sound ROM");
 	setSize(m_width, m_panelHeight + kBarHeight);
@@ -609,7 +610,8 @@ void HardwareView::drawBar(juce::Graphics &g)
 {
 	lemus::panel::drawBarBackground(g, m_bar);
 	const bool sync = m_proc.synced();
-	lemus::panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hoverBar == m_barSync, barMono());
+	if (m_barSync >= 0)
+		lemus::panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hoverBar == m_barSync, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barService], "SERVICE", m_service, m_hoverBar == m_barService, barMono());
 	lemus::panel::drawStatus(g, m_bar.status(), status(), barMono(), m_held.anyLatched() ? lemus::panel::col::accent : lemus::panel::col::status);
@@ -709,7 +711,7 @@ void HardwareView::clickBar(juce::Point<float> at)
 		show(m_rear ? View::Front : View::Rear);
 	else if (hit == m_barService)
 		show(m_service ? View::Front : View::Service);
-	else if (hit == m_barSync && m_sync != nullptr) {
+	else if (hit >= 0 && hit == m_barSync && m_sync != nullptr) {
 		m_sync->beginChangeGesture();
 		m_sync->setValueNotifyingHost(m_proc.synced() ? 0.0f : 1.0f);
 		m_sync->endChangeGesture();

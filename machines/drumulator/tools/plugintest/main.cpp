@@ -478,6 +478,60 @@ void testSyncHost()
 	check(ok, "a start a few ms past a bar (a host running the track ahead) starts at once, the later sounds on the host's grid");
 }
 
+// The standalone app: no SYNC pill (the app has no transport for it), a state from a DAW with SYNC
+// on loads with it off, and the bar's other pills still click right. In a DAW, SYNC is there and
+// works.
+void testStandalone()
+{
+	using V = drumulator::HardwareView;
+	using lemus::panel::Bar;
+	std::printf("The standalone app: no SYNC\n");
+	const float y = float(V::kPanelHeight) + float(V::kBarHeight) / 2;
+	const float syncX = Bar::kLeft + Bar::kSync / 2, rearX = Bar::kLeft + Bar::kSync + Bar::kGap + Bar::kRear / 2;
+	auto click = [](V &v, juce::Point<float> at) {
+		const auto now = juce::Time::getCurrentTime();
+		auto src = juce::Desktop::getInstance().getMainMouseSource();
+		const juce::MouseEvent e(src, at, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &v, &v, now, at, now, 1, false);
+		v.mouseDown(e);
+		v.mouseUp(e);
+	};
+	juce::MemoryBlock synced; // a state saved in a DAW with SYNC on
+	{
+		auto p = make();
+		p->prepareToPlay(kRate, kBlock);
+		run(*p, 0.2);
+		std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
+		auto &v = static_cast<DrumulatorEditor *>(ed.get())->viewForTests();
+		check(!DrumulatorProcessor::standaloneApp(), "in a DAW: not the app");
+		click(v, {syncX, y});
+		v.timerCallbackForTests();
+		check(p->synced(), "in a DAW: a click on the bar's first pill, SYNC, puts it on, and it stays on");
+		p->getStateInformation(synced);
+		click(v, {syncX, y});
+		check(!p->synced(), "in a DAW: a second click puts SYNC off");
+		click(v, {rearX, y});
+		check(v.rearShown(), "in a DAW: REAR is the pill after SYNC");
+		p->setStateInformation(synced.getData(), int(synced.getSize()));
+		check(p->synced(), "in a DAW: a state saved with SYNC on loads with it on");
+	}
+	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
+	{
+		auto p = make();
+		p->prepareToPlay(kRate, kBlock);
+		p->setStateInformation(synced.getData(), int(synced.getSize()));
+		check(DrumulatorProcessor::standaloneApp() && !p->synced(), "standalone: a state from a DAW with SYNC on loads with it off, there is no transport to follow");
+		std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
+		auto &v = static_cast<DrumulatorEditor *>(ed.get())->viewForTests();
+		v.timerCallbackForTests();
+		check(!p->synced(), "standalone: and it stays off with the panel open");
+		click(v, {Bar::kLeft + Bar::kRear + Bar::kGap / 2, y}); // SYNC's in a DAW; here between REAR and SERVICE
+		check(!v.rearShown() && !p->synced(), "standalone: a click between the bar's pills does nothing");
+		click(v, {Bar::kLeft + 8, y});
+		check(v.rearShown() && !p->synced(), "standalone: the bar's first pill is REAR");
+	}
+	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
+}
+
 void testStress()
 {
 	std::printf("Random settings and long runs\n");
@@ -604,6 +658,7 @@ int main(int argc, char **argv)
 	testJacks();
 	testSyncLag();
 	testSyncHost();
+	testStandalone();
 	testStress();
 	if (argc > 1 && std::strcmp(argv[1], "--panel") == 0) {
 		std::printf("Panel\n");
@@ -667,6 +722,25 @@ int main(int argc, char **argv)
 			shot("service-part.png");
 			v.hoverChipForTests(-1);
 			v.serviceClickForTests("ltosc");
+			{ // as the standalone app shows it, after a state from a DAW with SYNC on
+				juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
+				auto a = make(true, privateArtwork());
+				a->prepareToPlay(kRate, kBlock);
+				a->params().getParameter(DrumulatorProcessor::kSyncId)->setValueNotifyingHost(1.0f);
+				juce::MemoryBlock b; // a state from a DAW with SYNC on, loaded in the app
+				a->getStateInformation(b);
+				a->setStateInformation(b.getData(), int(b.getSize()));
+				run(*a, 0.3);
+				std::unique_ptr<juce::AudioProcessorEditor> ae(a->createEditor());
+				auto &av = static_cast<DrumulatorEditor *>(ae.get())->viewForTests();
+				av.timerCallbackForTests();
+				juce::PNGImageFormat png;
+				juce::FileOutputStream os(out.getChildFile("standalone.png"));
+				os.setPosition(0);
+				os.truncate();
+				png.writeImageToStream(av.createComponentSnapshot(av.getLocalBounds(), true, 1.0f), os);
+				juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
+			}
 			std::printf("  snapshots in %s\n", out.getFullPathName().toRawUTF8());
 		}
 	}

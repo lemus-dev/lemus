@@ -1,6 +1,6 @@
 // Headless plugin test: runs SH101Processor without a host and checks what a host would see.
 //   plugintest [--quick] [OUT_DIR]   (writes WAVs of some runs when OUT_DIR is given)
-//   plugintest --panel OUT.png [SCALE] [off|voice|keys|held] [--artwork PACK.svg]   (draws the hardware view)
+//   plugintest --panel OUT.png [SCALE] [off|voice|keys|held|app|app-keys] [--artwork PACK.svg]   (draws the hardware view)
 // Exits non-zero if any check fails.
 #include "HardwareView.h"
 #include "PanelData.h"
@@ -1139,13 +1139,108 @@ void testVoiceMode()
 	}
 }
 
+
+// The standalone app has no transport: no SYNC pill, and a session's SYNC (the DAW's tempo in EXT CLK
+// IN) goes off as it loads, so the MODULATOR clocks the arpeggio. In a DAW, SYNC is as it was.
+void testStandalone()
+{
+	std::printf("Standalone app: no SYNC\n");
+	juce::MemoryBlock synced; // saved in a DAW with SYNC on
+	{
+		SH101Processor a(&sh101Rom());
+		setParam(a, Id::sync, 1);
+		a.getStateInformation(synced);
+	}
+	auto syncOn = [](SH101Processor &p) { return p.params().getRawParameterValue(Id::sync)->load() > 0.5f; };
+	{
+		SH101Processor d(&sh101Rom());
+		d.setStateInformation(synced.getData(), int(synced.getSize()));
+		check(!d.standalone() && syncOn(d), "in a DAW: the session's SYNC stays on");
+	}
+	// as the app: the plugin's type while it runs (put back for the DAW's checks)
+	struct AsApp {
+		AsApp() { juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone; }
+		~AsApp() { juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined; }
+	};
+	auto asApp = std::make_unique<AsApp>();
+	SH101Processor p(&sh101Rom());
+	p.setStateInformation(synced.getData(), int(synced.getSize()));
+	check(p.standalone() && !syncOn(p), "standalone: the session's SYNC goes off as it loads");
+	// ARP UP on three held notes, with no transport: the MODULATOR steps it
+	plainPatch(p);
+	Runner r(p, 48000, 64);
+	std::set<int> notes;
+	r.run(1.5, [&](juce::MidiBuffer &m, double t, int) {
+		if (t == 0) {
+			p.setButton(Button::ArpUp, true);
+			for (int n : {53, 57, 60})
+				m.addEvent(juce::MidiMessage::noteOn(1, n, juce::uint8(100)), 0);
+		}
+		if (t > 0.1)
+			p.setButton(Button::ArpUp, false);
+	}, [&](const SH101Processor::Snapshot &s, double t) {
+		if (t > 0.2 && s.lines.gate)
+			notes.insert(s.lines.kcv);
+	});
+	check(notes.size() == 3, "standalone: the arpeggio steps through the three notes on the MODULATOR's clock",
+	      juce::String(int(notes.size())) + " pitches");
+
+	// The bar: no SYNC in the app; a click on the bar (where SYNC is in a DAW, or anywhere but ?)
+	// leaves SYNC off, and ? opens the key list. In a DAW SYNC is first, and it switches.
+	using View = sh101::HardwareView;
+	auto click = [](View &v, float x) {
+		const juce::Point<float> at(x, View::kPanelHeight + View::kBarHeight / 2.0f);
+		const auto now = juce::Time::getCurrentTime();
+		const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys(juce::ModifierKeys::leftButtonModifier), 1.0f,
+		                         0.0f, 0.0f, 0.0f, 0.0f, &v, &v, now, at, now, 1, false);
+		v.mouseDown(e);
+		v.mouseUp(e);
+	};
+	auto panelOf = [](View &v) { return v.createComponentSnapshot({0, 0, View::kWidth, View::kPanelHeight}, true, 0.25f); };
+	auto same = [](const juce::Image &a, const juce::Image &b) {
+		for (int y = 0; y < a.getHeight(); ++y)
+			for (int x = 0; x < a.getWidth(); ++x)
+				if (a.getPixelAt(x, y) != b.getPixelAt(x, y))
+					return false;
+		return true;
+	};
+	const float syncX = lemus::panel::Bar::kLeft + 80; // the middle of SYNC's pill in a DAW
+	{
+		View v(p);
+		v.setBounds(0, 0, View::kWidth, View::kHeight);
+		const auto front = panelOf(v);
+		click(v, syncX);
+		click(v, View::kWidth / 2.0f);
+		const bool still = !syncOn(p) && same(front, panelOf(v));
+		click(v, View::kWidth - 10 - lemus::panel::Bar::kGripClear - 17); // ?
+		const bool help = !same(front, panelOf(v));
+		check(still && help, "standalone: no SYNC on the bar (a click where it is in a DAW, or anywhere, leaves it off); ? opens the keys");
+	}
+	asApp.reset();
+	{
+		SH101Processor d(&sh101Rom());
+		View v(d);
+		v.setBounds(0, 0, View::kWidth, View::kHeight);
+		click(v, syncX);
+		const bool on = syncOn(d);
+		for (int i = 0; i < 6; ++i) // through the divisions, back to OFF
+			click(v, syncX);
+		check(on && !syncOn(d), "in a DAW: SYNC first on the bar, and it switches");
+	}
+}
+
 } // namespace
 
-// --panel OUT.png [SCALE] [off|voice|keys|held] [--artwork PACK.svg]: draws the hardware view (no
-// window) into a PNG and quits; off: switched off; voice: without the ROM; keys: the key list open;
-// held: HOLD and a key held by a right-click; with an artwork pack, its marks.
-int panelShot(const char *path, float scale, const std::string &mode, const char *artworkPath)
+// --panel OUT.png [SCALE] [off|voice|keys|held|app|app-keys] [--artwork PACK.svg]: draws the hardware
+// view (no window) into a PNG and quits; off: switched off; voice: without the ROM; keys: the key list
+// open; held: HOLD and a key held by a right-click; app: as the standalone app; with an artwork pack,
+// its marks.
+int panelShot(const char *path, float scale, std::string mode, const char *artworkPath)
 {
+	if (mode.rfind("app", 0) == 0) { // as the standalone app (the plugin's type, until the tool quits)
+		juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
+		mode = mode == "app-keys" ? "keys" : "";
+	}
 	const bool off = mode == "off", voice = mode == "voice";
 	juce::MemoryBlock artwork;
 	if (artworkPath != nullptr)
@@ -1271,6 +1366,7 @@ int main(int argc, char **argv)
 	testSyncArpeggio();
 	testSyncSequencer();
 	testSyncLatency();
+	testStandalone();
 	testSequence();
 	testPower();
 	testVoiceMode();

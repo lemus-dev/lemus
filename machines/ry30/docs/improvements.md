@@ -216,6 +216,12 @@ Waits on data:
 
 ## Done
 
+- **2026-12-21, tried and kept as it was: MIDI IN at cable speed.** The board puts the next byte on
+  the line once the firmware has read the last, so a long stream runs about 4 % slower than the
+  cable (20,000 bytes in 6.64 s against 6.4). Letting the next byte follow with no gap, as the
+  TR-707 now does, put a SYNC start 60 ms past a bar 1 ms off the grid (match 0.885 against 0.958),
+  so it was put back. Worth another look with the SYNC tests as the guide.
+
 - **2026-12-21, 0.1.1: a long SysEx from the host was cut off at 8 KB.** MIDI IN's queue held
   8,192 bytes and the plugin hands a host's SysEx over at once, so the rest of a longer one was
   dropped (an all-data bulk dump sends the 32 KB memory as two ASCII nibbles a byte, so up to about

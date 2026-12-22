@@ -652,6 +652,102 @@
         }
       ]
     },
+    "ka-drums-100": {
+      "machine": "r100",
+      "roms": [
+        {
+          "name": "kawai_6p13c.u18",
+          "size": 32768,
+          "sha1": "d47d6c866d19390d781287ae7a69962c4503ce8e",
+          "crc32": "3d7ed644",
+          "what": "Program ROM (U18)",
+          "optional": false,
+          "alternatives": [
+            {
+              "name": "kawai_6p13b.u18",
+              "size": 32768,
+              "sha1": "25d5bcaf4b5146d13c9d75313d3110776dd4e237",
+              "crc32": "53d288a0",
+              "label": "revision B"
+            }
+          ]
+        },
+        {
+          "name": "kawai_6p14c.u16",
+          "size": 32768,
+          "sha1": "24331ed8d5842d65ad1b2a472fb708e8c5a140c7",
+          "crc32": "61757eca",
+          "what": "Program ROM (U16)",
+          "optional": false,
+          "alternatives": [
+            {
+              "name": "kawai_6p14b.u16",
+              "size": 32768,
+              "sha1": "30fb93afcc2e8738bcc6f991081f269953e49b15",
+              "crc32": "777889bb",
+              "label": "revision B"
+            }
+          ]
+        },
+        {
+          "name": "kawai_mn234001kaa.u20",
+          "size": 524288,
+          "sha1": "5894b4cb03e17a5aa8c2b0c9b1b3d9285009a1c3",
+          "crc32": "aaf1805e",
+          "what": "Sound ROM (U24)",
+          "optional": false
+        },
+        {
+          "name": "hd44780_a00.bin",
+          "size": 4096,
+          "sha1": "65cf075a988cdcbb316b9afdd0529b374a1a65ec",
+          "crc32": "e459877c",
+          "what": "LCD font ROM",
+          "optional": false
+        },
+        {
+          "name": "r50e-kab.bin",
+          "size": 524288,
+          "sha1": "15a5d3923180ce98f8b6c8ff18b47429e2dd774a",
+          "crc32": "61b94714",
+          "what": "Sound ROM, electronic kit",
+          "optional": true,
+          "without": "SERVICE has no electronic kit",
+          "extra": true
+        },
+        {
+          "name": "r50-kac.bin",
+          "size": 524288,
+          "sha1": "36f556ee27744ac3f193adac203f38e6979ac817",
+          "crc32": "8d0934f8",
+          "what": "Sound ROM, jazz/fusion kit",
+          "optional": true,
+          "without": "SERVICE has no jazz/fusion kit",
+          "extra": true
+        },
+        {
+          "name": "R100.syx",
+          "size": 18811,
+          "sha1": "8ea0435d318fc4edeae743b24f4b4b3e66805fdb",
+          "crc32": "2149f41e",
+          "what": "Factory memory (Kawai's SysEx)",
+          "optional": true,
+          "without": "the memory starts erased, as ALL MEMORY ERASE leaves it",
+          "extra": true
+        }
+      ],
+      "artwork": "r100.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "Kawai logo"
+        },
+        {
+          "id": "name",
+          "label": "R-100 logo"
+        }
+      ]
+    },
     "ko-digital-1": {
       "machine": "korgm1",
       "roms": [
@@ -1321,6 +1417,54 @@
         {
           "id": "utc",
           "label": "UTC's mark on the rear's transformer cans"
+        }
+      ]
+    },
+    "ya-drums-30": {
+      "machine": "ry30",
+      "roms": [
+        {
+          "name": "yamaha_ry30_prog.bin",
+          "size": 131072,
+          "sha1": "b7e00547c73b626ba2b775168cacc80ec2b5933b",
+          "crc32": "806fa547",
+          "what": "Program ROM",
+          "optional": false
+        },
+        {
+          "name": "yamaha_ry30_wave_XJ293A00.bin",
+          "size": 1048576,
+          "sha1": "896fe53da12590f3f0bbd002f85721bc2c820f8f",
+          "crc32": "af86b7c3",
+          "what": "Wave ROM (XJ293A0)",
+          "optional": false
+        },
+        {
+          "name": "yamaha_ry30_wave_XJ294B00.bin",
+          "size": 1048576,
+          "sha1": "54610aabb4b8ad1ccc826665034e7d98671ea1ee",
+          "crc32": "6db60a90",
+          "what": "Wave ROM (XJ294B0)",
+          "optional": false
+        },
+        {
+          "name": "hd44780_a00.bin",
+          "size": 4096,
+          "sha1": "65cf075a988cdcbb316b9afdd0529b374a1a65ec",
+          "crc32": "e459877c",
+          "what": "LCD font ROM",
+          "optional": false
+        }
+      ],
+      "artwork": "ry30.svg",
+      "places": [
+        {
+          "id": "maker",
+          "label": "YAMAHA logo"
+        },
+        {
+          "id": "model",
+          "label": "RY30 logo"
         }
       ]
     }

@@ -102,6 +102,10 @@ login to download).
 
 ## Done
 
+- 2026-12-22, ux: the mouse over the panel redraws it only when the control under it changes, not at every
+  move (GitHub #9: CPU up and the frame rate down while the mouse moves). The plugin test sweeps the panel
+  and counts: 142 redraws in 22,590 moves. Not measured on Linux.
+
 - 2026-12-16, ux: **the LCD's dots even.** At 1x and 1.25x each dot's edges were rounded to whole
   pixels on their own, so stems came out one pixel wide here and two there, and at 2x the spaces
   between characters varied (common_gotchas.md, "Uneven LCD dots"). Drawn by area now at 1x to

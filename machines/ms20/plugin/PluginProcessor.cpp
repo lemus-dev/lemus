@@ -360,6 +360,16 @@ void Ms20Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 			for (int i = 0; i < n; ++i)
 				m_in[size_t(i)] += buffer.getSample(ch, i) / float(chans);
 		in = m_in.data();
+		if (!m_inputHeard.load(std::memory_order_relaxed))
+			for (int ch = 0; ch < chans; ++ch) {
+				const auto range = juce::FloatVectorOperations::findMinAndMax(buffer.getReadPointer(ch), n);
+				if (range.getStart() != 0.0f || range.getEnd() != 0.0f) {
+					m_inputHeard.store(true, std::memory_order_relaxed);
+					break;
+				}
+			}
+	} else {
+		m_inputHeard.store(false, std::memory_order_relaxed);
 	}
 
 	auto *out = buffer.getWritePointer(0);

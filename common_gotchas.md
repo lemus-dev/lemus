@@ -101,6 +101,33 @@ Entry: **the bug.** What to do, and the plugins it hit. Check: how to find it in
 
 ## Firmware
 
+- **A long SysEx cut off at MIDI IN.** A host hands a whole SysEx (and a whole .syx file's
+  messages) to the plugin at once, and the emulated cable then takes 3,125 bytes a second, so the
+  queue in between holds everything the unit's biggest data dump sends, or the rest is dropped and
+  the unit shows an error or loses data. Size it from the unit's own biggest dump, with room for
+  two (ka-drums-100 held 1 KB, a full memory is ~29 KB; ya-drums-30 8 KB against up to ~64 KB;
+  em-digital-p1 64 KB against E-mu's 67,840-byte factory bank). One message can't pass 65,535
+  bytes: JUCE's MidiBuffer keeps an event's size in 16 bits.
+  Check: a test sends the machine's biggest dump (or that many bytes of its maker's SysEx) in one
+  block, then a note, and the note sounds only once the cable has carried every byte.
+- **A long SysEx lost at MIDI OUT.** The plugin gathers the UART's bytes into whole messages for
+  the host. A SysEx over 4 KB was thrown away (al-drums-16, ev-fx-3000, al-fx-quad, al-fx-quad2,
+  al-fx-quadgt, ya-drums-30, ka-drums-100, ro-drums-707, em-drums-12) or sent as a broken 4 KB piece
+  (ro-poly-aj2, ka-digital-5m, ko-digital-1, em-digital-p1), and the rest of it was then read as
+  running status, a flood of made-up messages. ac-digital-vc lost any SysEx whose F7 came in a later
+  block than its F0: none of its dumps got out. So the unit's own memory dump never reached the DAW.
+  Hold a SysEx up to 65,535 bytes, the most one JUCE MidiBuffer event carries (reserved ahead, so
+  nothing allocates on the audio thread); past that, drop it and skip to its F7.
+  Check: a test makes the unit send its biggest dump and the host gets it as one message, F0 to F7,
+  every byte, and so does one that spans many blocks; where no message the unit sends is over
+  4 KB, say which is its biggest.
+- **MIDI IN slower than the cable.** A byte every 320 us is the cable's pace. The board that waits
+  for the firmware to read a byte before putting the next on the line leaves an idle bit after
+  each (ro-drums-707, 10 % slow; ya-drums-30, 4 %), and one that offers a byte slot only where the
+  CPU has run since the last gets one byte in two (ka-digital-5m, half speed). Every note and chord
+  comes late, not only SysEx.
+  Check: the long-SysEx check above times the note after the SysEx: it should sound at
+  bytes x 320 us plus its own latency, within a few percent.
 - **LCD line 2 stale.** An HD44780 in 2-line mode counts its address 27h → 40h and 67h → 00h (and
   back): an OS that writes both lines in one run of 80 leaves line 2 stale otherwise (ko-digital-1,
   ev-fx-3000; em-drums-12).
@@ -139,6 +166,14 @@ Entry: **the bug.** What to do, and the plugins it hit. Check: how to find it in
   CPU with the window open on Linux; al-fx-quad2, em-drums-12, se-mono-p1, ro-drums-909 and others
   after them).
   Check: `lemustest_instrument --idle <id>` or `lemustest_fx --idle <id>`.
+- **The whole panel redrawn at every mouse move.** Moving the mouse redraws the panel only when the
+  control under it changes: compare the hover with the last one before `repaint()` (al-fx-quad,
+  al-fx-quadgt, al-drums-16/16b: a user's report of high CPU while the mouse moves, 2026-12-22).
+  Check: `checkHoverRepaints` in machines/qv/tools/plugintest sweeps the panel and counts.
+- **A lamp's flash missed.** The view looks 30 times a second, so a firmware's flash under about 35 ms
+  can come and go between two looks: the board keeps what was lit since the last look, and the view
+  takes that (em-digital-p1's MIDI LED, ko-digital-1's START/STOP).
+  Check: count the flashes the view would see against the firmware's own.
 - **A cable you can't see.** Every rear jack wired to the DAW is drawn as ro-drums-909's REAR draws
   it: the plug end on over the jack (its metal ring and black boot), its cable hanging below the
   panel, and at the cable's end a tag naming the plugin output it reaches ("BD output"; "BD: off in

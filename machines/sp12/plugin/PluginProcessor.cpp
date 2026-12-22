@@ -55,7 +55,7 @@ SP12Processor::SP12Processor(const Images &images, lemus::Artwork artwork)
 	m_sampleGain = m_params.getRawParameterValue("samplegain");
 	m_sync = m_params.getRawParameterValue(kSyncId);
 	m_events.reserve(512);
-	m_midiOut.reserve(8192);
+	m_midiOut.reserve(kMaxSysex + 8192); // the longest SysEx and a block's bytes after it
 
 	// the program ROMs, both or neither: without them, voice mode (core/voicemode.h)
 	m_roms.program = bytesOf(images.programA);
@@ -449,7 +449,10 @@ void SP12Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 			in[i] = chs > 0 && std::isfinite(s) ? s / float(chs) : 0.0f; // NaN or Inf from the host: silence
 		}
 		sampleIn = in;
-	}
+		if (!m_inputHeard.load(std::memory_order_relaxed) && std::any_of(in, in + n, [](float v) { return v != 0.0f; }))
+			m_inputHeard.store(true, std::memory_order_relaxed);
+	} else
+		m_inputHeard.store(false, std::memory_order_relaxed);
 	// the block in pieces, each event fed on its sample
 	for (int pos = 0, e = 0;;) {
 		const int next = e < int(m_events.size()) ? std::max(pos, m_events[size_t(e)].first) : n;
@@ -486,18 +489,44 @@ void SP12Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 	// for the next one (with the last status, for running status)
 	midi.clear();
 	const auto sent = board.takeMidiOut();
-	m_midiOut.insert(m_midiOut.end(), sent.begin(), sent.end());
+	midiOutBytes(sent.data(), sent.size(), midi, syncOn);
+	publishDisplay();
+}
+
+// A SysEx goes out whole, up to kMaxSysex bytes, and a real-time byte inside it on its own, ahead
+// of it (as one outside it is). A longer one is dropped, and so is the rest of it up to its F7, so
+// none of it is read as running status.
+void SP12Processor::midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi, bool syncOn)
+{
+	m_midiOut.insert(m_midiOut.end(), bytes, bytes + count);
 	size_t at = 0;
+	if (m_midiSkip) { // the rest of a SysEx too long to send
+		const auto f7 = std::find(m_midiOut.begin(), m_midiOut.end(), uint8_t(0xf7));
+		m_midiSkip = f7 == m_midiOut.end();
+		at = size_t(f7 - m_midiOut.begin()) + (m_midiSkip ? 0 : 1);
+	}
 	while (at < m_midiOut.size()) {
 		const uint8_t first = m_midiOut[at];
 		if (first == 0xf0) {
-			size_t end = at;
-			while (end < m_midiOut.size() && m_midiOut[end] != 0xf7)
-				++end;
-			if (end == m_midiOut.size())
+			const auto start = m_midiOut.begin() + std::ptrdiff_t(at);
+			const auto end = std::find(start, m_midiOut.end(), uint8_t(0xf7));
+			if (end == m_midiOut.end()) { // still coming
+				if (m_midiOut.size() - at > kMaxSysex) { // too long: dropped up to its F7
+					m_midiSkip = true;
+					at = m_midiOut.size();
+				}
 				break;
-			midi.addEvent(m_midiOut.data() + at, int(end - at + 1), 0);
-			at = end + 1;
+			}
+			const size_t len = size_t(end - start) + 1;
+			if (len <= kMaxSysex) {
+				for (auto b = start; b != end; ++b) // a real-time byte in it goes out on its own, ahead of it
+					if (*b >= 0xf8 && !syncOn)
+						midi.addEvent(&*b, 1, 0);
+				const auto kept = std::remove_if(start, end, [](uint8_t b) { return b >= 0xf8; });
+				*kept = 0xf7;
+				midi.addEvent(m_midiOut.data() + at, int(kept - start) + 1, 0);
+			}
+			at += len;
 			continue;
 		}
 		if (first >= 0xf8) {
@@ -528,9 +557,6 @@ void SP12Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 		at = from + size_t(len - 1);
 	}
 	m_midiOut.erase(m_midiOut.begin(), m_midiOut.begin() + std::ptrdiff_t(at));
-	if (m_midiOut.size() > 4096)
-		m_midiOut.clear();
-	publishDisplay();
 }
 
 void SP12Processor::publishDisplay()

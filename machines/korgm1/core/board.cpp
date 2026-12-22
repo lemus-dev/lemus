@@ -238,7 +238,10 @@ void Board::pio_write(int offset, uint8_t v)
 		if (offset == 0)
 			m_adc_sel = (v >> 3) & 7;
 		if (offset == 2)
+		{
 			m_lampRows[v & 15] = uint8_t(v >> 4);
+			m_lampsLit[v & 15] |= uint8_t(v >> 4);
+		}
 		if (offset == 4)
 			lcd_port_e(v);
 	}

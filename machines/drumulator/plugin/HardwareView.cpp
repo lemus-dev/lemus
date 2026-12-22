@@ -93,8 +93,9 @@ HardwareView::HardwareView(DrumulatorProcessor &p) : m_proc(p)
 		if (const auto it = kJackOf.find(j["label"].toString()); it != kJackOf.end())
 			m_outJacks.push_back({it->second, it->first, pt(j["c"]), j["kind"].toString() == "phone"});
 	m_held.reset(kKeyCount, [this](int i, bool down) { m_proc.setKey(i, down); });
-	m_barSync = m_bar.add(lemus::panel::Bar::kSync,
-	                      "The host's transport as a 24 ppqn clock into CLK/CASS IN: the unit follows it in its EXTERNAL CLOCK mode");
+	if (!DrumulatorProcessor::standaloneApp()) // the app has no transport to follow
+		m_barSync = m_bar.add(lemus::panel::Bar::kSync,
+		                      "The host's transport as a 24 ppqn clock into CLK/CASS IN: the unit follows it in its EXTERNAL CLOCK mode");
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear, "The rear panel: POWER, and the jacks (a cable in each output the host has on)");
 	m_barService = m_bar.add(lemus::panel::Bar::kService, "The board's adjustments: the tom filters' IF trimmers and their test points");
 	setWantsKeyboardFocus(true);
@@ -726,7 +727,8 @@ void HardwareView::drawBar(juce::Graphics &g)
 {
 	using namespace lemus::panel;
 	drawBarBackground(g, m_bar);
-	drawPill(g, m_bar[m_barSync], "SYNC", m_proc.synced(), m_hoverBar == m_barSync, fonts::mono);
+	if (m_barSync >= 0)
+		drawPill(g, m_bar[m_barSync], "SYNC", m_proc.synced(), m_hoverBar == m_barSync, fonts::mono);
 	drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, fonts::mono);
 	drawPill(g, m_bar[m_barService], "SERVICE", m_service, m_hoverBar == m_barService, fonts::mono);
 	drawPill(g, m_bar[Bar::kHelp], "?", m_help, m_hoverBar == Bar::kHelp, fonts::mono);
@@ -887,7 +889,7 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 	}
 	const int bar = m_bar.hit(e.position);
 	if (bar != -1) {
-		if (bar == m_barSync && m_sync != nullptr)
+		if (bar >= 0 && bar == m_barSync && m_sync != nullptr)
 			m_sync->setValueNotifyingHost(m_proc.synced() ? 0.0f : 1.0f);
 		else if (bar == m_barRear) {
 			m_rear = !m_rear;

@@ -5,7 +5,8 @@
 // 7.2 s, its display showing what the firmware shows (setPowered).
 // Its buses are the unit's jacks: OUT 1 (the main output), OUT 2 and OUT 3 (stereo, off until the
 // host turns them on; a mono bus gets the jack's left side) and the two inputs as a stereo
-// side-chain, read only while the host has it on (host/Machine.h, MachineInfo::sideChain).
+// side-chain, read only while the host has it on (host/Machine.h, MachineInfo::sideChain). In the
+// standalone app the bar's EXT IN is the switch for your audio input in them (lemus::StandaloneInputUser).
 #pragma once
 
 #include "virusc/core/dac.h"
@@ -13,6 +14,7 @@
 #include "virusc/core/resampler.h"
 
 #include "host/Artwork.h"
+#include "host/StandaloneInput.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -22,7 +24,7 @@
 #include <thread>
 #include <vector>
 
-class VirusCProcessor : public juce::AudioProcessor, public lemus::ArtworkUser {
+class VirusCProcessor : public juce::AudioProcessor, public lemus::ArtworkUser, public lemus::StandaloneInputUser {
 public:
 	explicit VirusCProcessor(const juce::MemoryBlock *rom, lemus::Artwork artwork = {});
 	~VirusCProcessor() override;
@@ -63,6 +65,11 @@ public:
 	bool booted() const { return m_ready.load(std::memory_order_acquire); }
 	bool asleep() const { return m_asleep; }
 	virusc::Machine &machineForTests() { return *m_machine; }
+	// MIDI OUT bytes made into the host's messages, as each block does with the board's. For tests.
+	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi);
+	// The longest SysEx sent: JUCE's MidiBuffer keeps an event's size, and its size with a 6-byte
+	// header, in 16 bits.
+	static constexpr size_t kMaxSysex = 65529;
 	// Blocks until the worker has finished booting (tests, tools). Not POWER's boot, which runs as the
 	// audio is played: returns at once while it runs (render blocks until booted()).
 	void waitForBoot();
@@ -90,6 +97,10 @@ public:
 	// always), and the inputs while it feeds the side-chain.
 	bool jackOn(int pair) const { return pair == 0 || (pair < int(m_pairOn.size()) && m_pairOn[size_t(pair)]); }
 	bool inputOn() const { return m_inputWasOn; }
+	// Cables in EXT IN L and R, as the panel shows them: in a DAW, once the host has the side-chain on
+	// and a block brings a sample that isn't zero, held through silence, out with the bus (AU hosts
+	// keep it on with nothing routed); in the standalone app, the switch, your audio input.
+	bool inputPlugged() const { return standalone() ? standaloneInputOn() : m_inputHeard.load(std::memory_order_relaxed); }
 
 	// A panel key, row and bit as MAME's matrix has them; queued for the audio thread.
 	void setKey(int row, int bit, bool down);
@@ -155,6 +166,7 @@ private:
 	std::array<std::array<float, kInFifo>, 2> m_inFifo{};
 	int m_inRead = 0, m_inCount = 0;
 	bool m_inPrimed = false, m_inputWasOn = false;
+	std::atomic<bool> m_inputHeard{false}; // inputPlugged() in a DAW
 	double m_rate = 48000.0;
 
 	// Sleep: the output stayed under -120 dB for 100 ms with no notes held. The DSP is held; the
@@ -163,6 +175,11 @@ private:
 	int m_silentFrames = 0, m_notesHeld = 0;
 	double m_heldDebt = 0;
 	uint64_t m_heldAccesses = 0;
+
+	// MIDI out as the board sends it: bytes not yet whole messages. m_midiSkip: dropping a SysEx too
+	// long to send, up to its F7.
+	std::vector<uint8_t> m_midiOut;
+	bool m_midiSkip = false;
 
 	std::vector<Key> m_keys;
 	juce::SpinLock m_keysLock;

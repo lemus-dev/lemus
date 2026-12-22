@@ -17,7 +17,7 @@ DIST=$ROOT/dist
 # The manager needs no machine; one keeps the configure step small.
 cmake -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release -DCMAKE_OSX_ARCHITECTURES="arm64;x86_64" \
 	-DLEMUS_MACHINES=tb303 -DLEMUS_TOOLS=OFF -DLEMUS_COPY_PLUGINS=OFF
-cmake --build "$BUILD" -j --target lemus_manager lemustest_manager
+cmake --build "$BUILD" -j 8 --target lemus_manager lemustest_manager
 "$BUILD/lemustest_manager_artefacts/Release/lemustest_manager"
 
 app="$BUILD/lemus_manager_artefacts/Release/Lemus Plugin Manager.app"

@@ -588,6 +588,8 @@ void SH101Processor::setStateInformation(const void *data, int sizeInBytes)
 		m_modelVersion = juce::jlimit(1, kModelVersion, int(tree.getProperty("model", 1)));
 		tree.removeProperty("model", nullptr);
 		m_params.replaceState(tree);
+		if (standalone()) // no transport to follow: the cable out of EXT CLK IN
+			m_params.getParameter(Id::sync)->setValueNotifyingHost(0.0f);
 		// A session loads as a 101 that has been on a while: the board as it was saved, so its modes
 		// and held keys stay as they were. Only POWER boots. A session with the RAM alone (0.1.2 and
 		// before) boots the CPU. Hosts load a state while playing: not in the middle of a block.

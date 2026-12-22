@@ -1,12 +1,13 @@
 // The Bass Station Rack as a plugin: the machine (core/machine.h) at the host's rate, every front-panel
-// pot and switch a parameter, MIDI bytes into the unit's MIDI IN, FILTER INPUT as a side-chain. The
-// EEPROM (the user programs and the global settings) is saved with the session: a plugin load is
-// not a power-on.
+// pot and switch a parameter, MIDI bytes into the unit's MIDI IN, FILTER INPUT as a side-chain (in the
+// standalone app, the bar's switch: lemus::StandaloneInputUser). The EEPROM (the user programs and the
+// global settings) is saved with the session: a plugin load is not a power-on.
 #pragma once
 
 #include "bsrack/core/machine.h"
 
 #include "host/Artwork.h"
+#include "host/StandaloneInput.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -14,7 +15,7 @@
 #include <atomic>
 #include <vector>
 
-class BassStationProcessor : public juce::AudioProcessor, public lemus::ArtworkUser {
+class BassStationProcessor : public juce::AudioProcessor, public lemus::ArtworkUser, public lemus::StandaloneInputUser {
 public:
 	// rom: the program EPROM from the user's ROM folder (nullptr: none).
 	explicit BassStationProcessor(const juce::MemoryBlock *rom = nullptr, lemus::Artwork artwork = {});
@@ -58,9 +59,13 @@ public:
 
 	// A button, from the panel (queued for the audio thread).
 	void setButton(int button, bool down);
-	// The host routes audio to FILTER INPUT (the side-chain): a cable in the rear's jack. Nothing
-	// routed: nothing plugged in.
+	// The host has FILTER INPUT (the side-chain) on: what it routes there plays through the filter.
 	bool filterInRouted() const { return m_filterIn.load(std::memory_order_relaxed); }
+	// A cable in the rear's EXTERNAL AUDIO INPUT, as the panel shows it: in a DAW, once the host has
+	// the side-chain on and sound has come in, until the bus goes off (some hosts keep it on with
+	// nothing routed); in the standalone app, the switch, your audio input. Only what the panel
+	// shows: the jack has no switch, the filter takes whatever the bus brings.
+	bool filterInPlugged() const { return standalone() ? standaloneInputOn() : m_filterHeard.load(std::memory_order_relaxed); }
 
 	// What the panel shows (the display, its LEDs), copied at the end of each block.
 	using Display = bsrack::Display;
@@ -74,6 +79,12 @@ public:
 	static const char *switchId(int sw);
 
 	bsrack::Machine &machineForTests() { return m_machine; }
+	// MIDI OUT bytes made into the host's messages, as each block does with the UART's (after
+	// prepareToPlay). For tests.
+	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &out);
+	// The longest SysEx sent: JUCE's MidiBuffer keeps an event's size, and its size with a 6-byte
+	// header, in 16 bits.
+	static constexpr size_t kMaxSysex = 65529;
 
 private:
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
@@ -87,7 +98,7 @@ private:
 	juce::AudioProcessorValueTreeState m_params;
 	int m_modelVersion = kModelVersion;
 	bsrack::Machine m_machine;
-	std::atomic<bool> m_asleep{true}, m_filterIn{false}; // m_filterIn: the side-chain routed
+	std::atomic<bool> m_asleep{true}, m_filterIn{false}, m_filterHeard{false}; // the side-chain on; sound has come in on it
 	std::vector<float> m_in;
 
 	juce::SpinLock m_queueLock;
@@ -102,7 +113,7 @@ private:
 	std::array<uint8_t, 2> m_outData{};
 	int m_outCount = 0;
 	std::vector<uint8_t> m_sysex; // F0 ... F7, reserved at prepareToPlay
-	bool m_inSysex = false;
+	bool m_inSysex = false, m_sysexTooLong = false; // m_sysexTooLong: dropping it, up to its F7
 	std::atomic<bool> m_haveEeprom{false};
 	juce::SpinLock m_eepromLock;
 

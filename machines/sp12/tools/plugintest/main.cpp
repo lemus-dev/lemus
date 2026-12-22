@@ -166,7 +166,7 @@ juce::ValueTree stateOf(const juce::MemoryBlock &m)
 }
 
 int panel(const std::vector<juce::MemoryBlock> &roms, const juce::String &path, bool rear, bool help, bool voice, const std::vector<int> &keys, float scale,
-          const std::vector<int> &cables, const std::vector<int> &on)
+          const std::vector<int> &cables, const std::vector<int> &on, int input)
 {
 	juce::ScopedJuceInitialiser_GUI gui;
 	auto im = imagesOf(roms);
@@ -189,6 +189,10 @@ int panel(const std::vector<juce::MemoryBlock> &roms, const juce::String &path, 
 		run(p, 0.15);
 		p.setKey(k, false);
 		run(p, 0.45);
+	}
+	if (input >= 0) { // as the standalone app
+		p.connectStandaloneInput([](bool) {});
+		p.standaloneInputChanged(input > 0);
 	}
 	std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditor());
 	auto *e = dynamic_cast<SP12Editor *>(ed.get());
@@ -292,6 +296,84 @@ int session(const std::vector<juce::MemoryBlock> &roms, const char *in, const ch
 	return file(out).replaceWithData(data.getData(), data.getSize()) ? 0 : 1;
 }
 
+// MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"): the events a host gets from these
+// bytes, fed to `feed` in pieces of `piece` as blocks bring them.
+using MidiEvents = std::vector<std::vector<uint8_t>>;
+template <typename Feed>
+MidiEvents feedMidiOut(Feed &&feed, const std::vector<uint8_t> &bytes, size_t piece)
+{
+	MidiEvents got;
+	for (size_t at = 0; at < bytes.size(); at += piece) {
+		juce::MidiBuffer midi;
+		feed(bytes.data() + at, std::min(piece, bytes.size() - at), midi);
+		for (const auto m : midi)
+			got.emplace_back(m.data, m.data + m.numBytes);
+	}
+	return got;
+}
+
+// A SysEx of `size` bytes, F0 to F7, its data bytes counting up.
+std::vector<uint8_t> testSysEx(size_t size)
+{
+	std::vector<uint8_t> v(size);
+	for (size_t i = 0; i < size; ++i)
+		v[i] = uint8_t((i * 7 + 3) & 0x7f);
+	v.front() = 0xf0;
+	v.back() = 0xf7;
+	return v;
+}
+
+// What the plugin does with a real-time byte inside a SysEx: sends it on its own, ahead of the
+// SysEx; leaves it out, as it does all real time; or (the unit sends no SysEx) not checked.
+enum class RealTimeOut { Sent, LeftOut, NotChecked };
+
+// Bytes as the UART sends them. A 20,000-byte SysEx between notes goes out whole, as one event, and
+// the notes either side are right (the last by running status, where the plugin keeps it). One of
+// kMaxSysex bytes goes out whole too, a note in the same block after it; one a byte longer is
+// dropped up to its F7, and none of it is read as notes. A clock and active sensing inside a SysEx
+// (the unit sending them meanwhile) never end up in it.
+template <typename Feed>
+void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, RealTimeOut realTime = RealTimeOut::Sent)
+{
+	std::printf("MIDI OUT: a long SysEx\n");
+	const auto sx = testSysEx(20000);
+	std::vector<uint8_t> bytes = {0x90, 0x3c, 0x64};
+	bytes.insert(bytes.end(), sx.begin(), sx.end());
+	bytes.insert(bytes.end(), {0x90, 0x3e, 0x50});
+	if (!runningStatus)
+		bytes.push_back(0x90);
+	bytes.insert(bytes.end(), {0x40, 0x60});
+	MidiEvents want = {{0x90, 0x3c, 0x64}, sx, {0x90, 0x3e, 0x50}, {0x90, 0x40, 0x60}};
+	auto got = feedMidiOut(feed, bytes, 31);
+	std::printf("  %zu events, the second %zu bytes\n", got.size(), got.size() > 1 ? got[1].size() : size_t(0));
+	check(got == want, "a 20,000-byte SysEx goes out whole, F0 to F7 in one event, and the notes either side are right");
+
+	const auto most = testSysEx(maxSysex), over = testSysEx(maxSysex + 1);
+	bytes = most;
+	bytes.insert(bytes.end(), {0x90, 0x3c, 0x64});
+	bytes.insert(bytes.end(), over.begin(), over.end());
+	bytes.insert(bytes.end(), {0x80, 0x3c, 0x00});
+	if (!runningStatus)
+		bytes.push_back(0x80);
+	bytes.insert(bytes.end(), {0x3e, 0x00});
+	want = {most, {0x90, 0x3c, 0x64}, {0x80, 0x3c, 0x00}, {0x80, 0x3e, 0x00}};
+	got = feedMidiOut(feed, bytes, 997);
+	std::printf("  %zu events, the first %zu bytes\n", got.size(), got.empty() ? size_t(0) : got[0].size());
+	check(got == want, "one of 65,529 bytes goes out whole; one a byte longer is dropped up to its F7, and none of it is read as notes");
+
+	if (realTime == RealTimeOut::NotChecked)
+		return;
+	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0x3c, 0x64};
+	want = {{0xf0, 0x43, 0x00, 0x7e, 0x01, 0x02, 0xf7}, {0x90, 0x3c, 0x64}};
+	if (realTime == RealTimeOut::Sent) {
+		want.insert(want.begin(), std::vector<uint8_t>{0xfe});
+		want.insert(want.begin(), std::vector<uint8_t>{0xf8});
+	}
+	got = feedMidiOut(feed, bytes, 5);
+	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx go out on their own, ahead of it, and the SysEx without them"
+	                                                 : "a clock and active sensing inside a SysEx are left out of it, as all real time is");
+}
+
 } // namespace
 
 int main(int argc, char **argv)
@@ -308,6 +390,7 @@ int main(int argc, char **argv)
 	}
 	if (argc > 2 && std::strcmp(argv[1], "--panel") == 0) {
 		bool rear = false, help = false, voice = false;
+		int input = -1;
 		std::vector<int> keys, cables, on;
 		float scale = 2.0f;
 		for (int i = 3; i < argc; ++i) {
@@ -315,6 +398,8 @@ int main(int argc, char **argv)
 				scale = juce::String(argv[++i]).getFloatValue();
 			rear = rear || std::strcmp(argv[i], "--rear") == 0;
 			help = help || std::strcmp(argv[i], "--help") == 0;
+			if (std::strcmp(argv[i], "--input") == 0 && i + 1 < argc) // the standalone app's switch, 0 or 1
+				input = juce::String(argv[++i]).getIntValue();
 			voice = voice || std::strcmp(argv[i], "--voice") == 0;
 			if (std::strcmp(argv[i], "--keys") == 0 && i + 1 < argc)
 				for (const auto &k : juce::StringArray::fromTokens(argv[++i], ",", ""))
@@ -326,7 +411,7 @@ int main(int argc, char **argv)
 					for (const auto &k : juce::StringArray::fromTokens(argv[++i], ",", ""))
 						list->push_back(k.getIntValue());
 		}
-		return panel(roms, argv[2], rear, help, voice, keys, scale, cables, on);
+		return panel(roms, argv[2], rear, help, voice, keys, scale, cables, on, input);
 	}
 	juce::ScopedJuceInitialiser_GUI gui;
 
@@ -421,6 +506,31 @@ int main(int argc, char **argv)
 				}
 		}
 		check(finite && pk > 0.005f, "NaN and Inf on the SAMPLE input, then a note: finite output, and the note plays");
+		check(!q.sampleInputPlugged(), "a side-chain that's on with no sound in it: the bar shows nothing plugged");
+		buf.clear();
+		for (int c = 0; c < 2; ++c)
+			buf.setSample(c, 0, 0.1f);
+		juce::MidiBuffer none;
+		q.processBlock(buf, none);
+		check(q.sampleInputPlugged(), "sound on the side-chain: the bar shows the SAMPLE input plugged");
+
+		// the standalone app's switch
+		bool asked = false, want = false;
+		SP12Processor s(imagesOf(roms));
+		check(!s.standalone(), "in a DAW: no switch");
+		s.connectStandaloneInput([&](bool v) { asked = true, want = v; });
+		check(s.standalone() && !s.sampleInputPlugged(), "standalone: the SAMPLE input starts with nothing in it");
+		s.setStandaloneInput(true);
+		check(asked && want, "the switch asks the app for its audio input");
+		s.standaloneInputChanged(true);
+		check(s.sampleInputPlugged(), "and shows it once it's in");
+		s.waitForBoot();
+		s.setSync(true); // as in a state saved in a DAW
+		std::unique_ptr<juce::AudioProcessorEditor> ed(s.createEditor());
+		auto *view = dynamic_cast<SP12Editor *>(ed.get());
+		if (view != nullptr)
+			view->viewForTests().timerCallbackForTests();
+		check(view != nullptr && !s.synced(), "standalone: SYNC (HOST) goes off, there is no transport to follow");
 	}
 
 	std::printf("pads\n");
@@ -763,6 +873,12 @@ int main(int argc, char **argv)
 		check(a.isValid() && b.isValid() && bytes(a, "ram").getSize() > 0 && bytes(a, "ram") == bytes(b, "ram") &&
 		          bytes(a, "machine").getSize() > 0 && bytes(a, "machine") == bytes(b, "machine"),
 		      "a session opened in voice mode and saved keeps its memory as it was");
+	}
+
+	{
+		// OS 2.6 sends no SysEx (docs/improvements.md), so the long SysEx goes in as the SIO's bytes.
+		SP12Processor p(imagesOf(roms));
+		checkLongSysExOut([&](const uint8_t *b, size_t n, juce::MidiBuffer &m) { p.midiOutBytes(b, n, m, false); }, SP12Processor::kMaxSysex);
 	}
 
 	std::printf("%s\n", g_fail ? "FAILURES" : "all ok");

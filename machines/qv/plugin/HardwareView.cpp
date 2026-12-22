@@ -3,6 +3,7 @@
 #include "QVPanel.h"
 
 #include <cstring>
+#include <tuple>
 
 namespace qv {
 
@@ -643,12 +644,15 @@ void HardwareView::setHover(juce::Point<float> at)
 {
 	const auto mm = toMm(at);
 	const bool onPanel = at.y < float(kPanelHeight);
+	const auto hover = [this] { return std::make_tuple(m_hoverKnob, m_hoverKey, m_hoverPower, m_hoverJack, m_hoverBar); };
+	const auto before = hover();
 	m_hoverKnob = onPanel && !m_rear ? knobAt(mm) : -1;
 	m_hoverKey = onPanel && !m_rear && m_hoverKnob < 0 ? keyAt(mm) : -1;
 	m_hoverPower = onPanel && !m_rear && m_hoverKnob < 0 && m_hoverKey < 0 && m_power.expanded(1.0f).contains(mm);
 	m_hoverJack = onPanel && m_rear ? jackAt(mm) : -1;
 	m_hoverBar = onPanel ? -1 : m_bar.hit(at);
-	repaint();
+	if (hover() != before) // a move within one control changes nothing (GitHub #9)
+		repaint();
 }
 
 void HardwareView::mouseMove(const juce::MouseEvent &e) { setHover(e.position); }

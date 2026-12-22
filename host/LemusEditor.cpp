@@ -1994,6 +1994,7 @@ void LemusEditor::showCurrentMachine()
 	m_bar.reset();
 	m_picker.reset();
 	m_innerFor = machine;
+	m_input.setMachine(machine);
 
 	if (machine == nullptr) {
 		// The picker's buttons call back into this editor, which replaces the picker; the

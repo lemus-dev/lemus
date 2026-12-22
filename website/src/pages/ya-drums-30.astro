@@ -1,0 +1,177 @@
+---
+import { getImage } from 'astro:assets';
+import type { ImageMetadata } from 'astro';
+import Base from '../layouts/Base.astro';
+import PluginTop from '../components/PluginTop.astro';
+import Panel from '../components/Panel.astro';
+import Player from '../components/Player.astro';
+import Fold from '../components/Fold.astro';
+import RomArtwork from '../components/RomArtwork.astro';
+import Changes from '../components/Changes.astro';
+import { bySlug } from '../data/machines';
+import panelShot from '../assets/ya-drums-30/panel.webp';
+import rearShot from '../assets/ya-drums-30/rear.webp';
+
+const m = bySlug('ya-drums-30');
+const panel = await getImage({ src: panelShot, format: 'webp', quality: 85 });
+const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
+// Small copies for the view thumbnails.
+const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
+const thumb = { panelShot: await small(panelShot), rearShot: await small(rearShot) };
+
+// One instance played from MIDI, one take, no effects, every peak at -1 dBFS.
+const clips = [
+  { file: 'latchkey', title: 'Latchkey', detail: 'swung acoustic funk, 98 BPM' },
+  { file: 'paper-orbit', title: 'Paper Orbit', detail: 'early-90s melodic IDM, 132 BPM' },
+  { file: 'underpass', title: 'Underpass', detail: 'dub and jungle breakbeat, 152 BPM' },
+  { file: 'tin-roof', title: 'Tin Roof', detail: 'Latin songo, 112 BPM' },
+  { file: 'slip-road', title: 'Slip Road', detail: 'jazz fusion, 124 BPM' },
+  { file: 'button-box', title: 'Button Box', detail: 'late-90s electronica in 12/8, 82 BPM' },
+  { file: 'night-ferry', title: 'Night Ferry', detail: 'darkside jungle, 168 BPM' },
+  { file: 'cut-glass', title: 'Cut Glass', detail: 'breakcore in 7/8, 194 BPM' },
+];
+---
+<Base title="ya-drums-30 · Lemus" description="ya-drums-30 emulates the Yamaha RY30 drum machine. It runs the RY30's own program on an emulated HD6303Y, with a tone generator we decoded from what the firmware writes to it and fitted to a real unit. Free for macOS, Windows and Linux." current="ya-drums-30">
+<PluginTop machine={m}>
+<Fragment slot="data">
+<div><dt class="lbl">ROM images</dt><dd>the program ROM, the two wave ROMs and the LCD's character ROM, not included. It needs all four.</dd></div>
+<div><dt class="lbl">Firmware</dt><dd>Yamaha's program v1.10 runs on an emulated HD6303Y. The sequencer, the voices, the pad banks and every page on the LCD are its own.</dd></div>
+<div><dt class="lbl">Outputs</dt><dd>OUTPUT L/MONO and R, stereo, and INDIV OUT 1 and 2</dd></div>
+<div><dt class="lbl">CPU</dt><dd>About 1.9 % of an Apple M5 Max performance core at 48 kHz on a busy pattern, and 1.3 % sitting idle, because the RY30's own CPU never stops.</dd></div>
+</Fragment>
+</PluginTop>
+
+<Panel src={panel.src} thumb={thumb.panelShot} alt="ya-drums-30: the RY30's top panel with the LCD, the control wheel, the PARAMETER selector, VOLUME and DATA, the mode and page keys, the keypad, REC, STOP/CONTINUE and START, DEC, INC, the arrows, SENSE and CLEAR, and the 12 pads, its brand marks' places left blank, and the bar with SYNC and REAR" width={1221} height={872} caption={"The RY30's top panel on its pattern screen, as a new instance starts."} views={[
+  { label: 'Back', src: rear.src, thumb: thumb.rearShot, alt: "ya-drums-30 with REAR on: the RY30's back with the WAVE CARD slot, MIDI OUT and IN, CASSETTE, FOOT SW, INDIV OUT 2 and 1, OUTPUT R and L/MONO, PHONES, DC 15V IN and POWER, with a cable in each output and a tag naming the output it reaches", width: 1221, height: 872, caption: "REAR on the plugin's bar turns the RY30 round, to its outputs, FOOT SW and POWER. Each output has a cable in, and its tag says which plugin output it reaches, and whether the DAW has it on." },
+]} />
+
+{clips.length > 0 && (
+<section id="hear" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">Hear it</h2>
+<Player plugin="ya-drums-30" tracks={clips.map((c) => ({ src: `/media/ya-drums-30/${c.file}.m4a`, title: c.title, detail: c.detail }))} />
+<p class="note">One instance plays each one from MIDI, in one take with no effects. We only turned each clip up or down as a whole.</p>
+</div>
+</section>
+)}
+
+<section id="made" class="sheet">
+<div class="col sec">
+<h2 class="h2 tap">How it was made</h2>
+<p class="intro">There's no RY30 here, so we checked ours against free recordings of real units, above all one that plays both demo songs and every preset pattern.</p>
+
+<div class="numbers">
+<div class="measure">
+<div class="figure">
+<div class="big">4 ms</div>
+<div class="what">from a real unit's timing, over both demo songs</div>
+<div class="dim small">The firmware plays both demo songs note for note as the real unit did. Lined up against its recording over 136 and 148 seconds, our notes land within 4 ms rms of its.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">1 dB</div>
+<div class="what">each voice's level against the rest of the kit</div>
+<div class="dim small">We compared every hit in 22 stretches of the real unit's demo songs and preset patterns, and each voice sits within about 1 dB of the unit's against the rest of the kit. The clave is the one that's further out, at 3.4 dB.</div>
+</div>
+</div>
+<div class="measure">
+<div class="figure">
+<div class="big">3.6 dB</div>
+<div class="what">from the real unit's demo songs, band by band</div>
+<div class="dim small">We split both demo songs into 16 bands from 80 Hz to 11 kHz and compared how loud each band is every 10 ms. Ours comes within 3.6 dB rms of the recording.</div>
+</div>
+</div>
+</div>
+
+<ol class="steps">
+<li>
+<div class="step-n">01</div>
+<div class="step">
+<h3 class="h3">The firmware</h3>
+<p class="dim">Yamaha's program v1.10 runs on an emulated HD6303Y, ported from MAME's CPU core. There's no free schematic of the RY30, so we worked out the board around it from the firmware's own code. The 32 KB of battery-backed memory, the LCD, the keys, the pads' velocity, the DATA slider, the wheel and MIDI reach the program as they do on the unit. The two real units we timed both run their CPU fast, by 0.71 % and 0.79 %, and ours runs the first one's clock, so 120 on the LCD plays at 120.85 BPM. In time with a host it reports the 3 ms the RY30 takes to play a step after its clock as latency, so the steps land on the grid.</p>
+</div>
+</li>
+<li>
+<div class="step-n">02</div>
+<div class="step">
+<h3 class="h3">The tone generator</h3>
+<p class="dim">There's no data sheet for the RY30's sound chip, so we worked out each of its registers from the code that writes it and the tables that code reads. That gives each voice its two waves with their starts and loops, the pitch, the level and pan, the attack and decay, and a four-stage filter with its resonance and sweep. The waves play from the unit's own two wave ROMs, and the pitch matches the real unit to the cent.</p>
+</div>
+</li>
+<li>
+<div class="step-n">03</div>
+<div class="step">
+<h3 class="h3">Fitted to a real unit</h3>
+<p class="dim">The code can't tell us how fast the envelopes and the filter sweep run, how strong the resonance is or how big a level step is, so we fitted those to the real unit's recordings. Voices with the fastest attack also start louder on the unit for their first 20 ms, which nothing in the code does, so we fitted that too.</p>
+<div class="table-box">
+<table class="table fitted">
+<thead><tr><th scope="col">What we fitted</th><th scope="col" class="fit">Fitted</th></tr></thead>
+<tbody>
+<tr><td>One step of a voice's level</td><td class="num fit">0.375 dB</td></tr>
+<tr><td>The fastest decay</td><td class="num fit">10,240 dB a second</td></tr>
+<tr><td>The fastest filter sweep</td><td class="num fit">0.94 ms an octave</td></tr>
+<tr><td>The fastest attack's lift</td><td class="num fit">2.65 dB for 20.5 ms</td></tr>
+</tbody>
+</table>
+</div>
+</div>
+</li>
+</ol>
+</div>
+</section>
+
+<Fold id="accuracy" heading="Accuracy" summary="We know of 5 places where ours still differs from a real one." open big>
+<dl class="diffs">
+<div><dt>The top end</dt><dd>Against the real unit's recording, ours is 1.3 dB quieter at 4 kHz and 3.1 dB quieter at 10 to 12.7 kHz, and about 1 dB heavier at 50 to 80 Hz. Another unit's waves, recorded one at a time, agree with ours up to 9 kHz and are darker than ours above it, so the recording itself may be part of it.</dd></div>
+<div><dt>Resonant voices</dt><dd>A resonant hat's peak rings at 7.4 kHz on ours, where the unit's sits at 6.3 kHz, and a resonant snare comes out 1 to 2 dB brighter at 5 to 9 kHz on the unit. The recordings hold only three resonant voices, too few to pin down how the resonance works.</dd></div>
+<div><dt>A voice cut off</dt><dd>When another voice in its group cuts a voice off, or a new note takes its place, how fast it dies away is our guess, because no recording shows it.</dd></div>
+<div><dt>The output stage and hiss</dt><dd>There's no schematic of the output, so the DAC's filter, the coupling and the hiss are our guesses. The recording's own noise floor hides the unit's hiss.</dd></div>
+<div><dt>The rear's YAMAHA RY30</dt><dd>We drew the rear from the owner's manual's drawing and left off the YAMAHA RY30 at its top left, because no photo shows whether it's printed or moulded.</dd></div>
+</dl>
+<div class="not">
+<h3 class="h3">Not emulated</h3>
+<p class="dim">We left out the cassette interface, the card slot for wave and data cards, and the test mode.</p>
+</div>
+</Fold>
+
+<RomArtwork machine={m} heading="ROM images">
+<p>The program and the waves belong to Yamaha, so we can't include them. ya-drums-30 needs the program ROM (<span class="mono">yamaha_ry30_prog.bin</span>), the two wave ROMs (<span class="mono">yamaha_ry30_wave_XJ293A00.bin</span> and <span class="mono">yamaha_ry30_wave_XJ294B00.bin</span>) and the LCD's character ROM (<span class="mono">hd44780_a00.bin</span>). The drums, the sequencer and the panel all run on the firmware, so it needs all four and has no voice mode. <a href="/ya-drums-30/guide#roms">The ROMs</a></p>
+</RomArtwork>
+
+<Changes machine={m} />
+</Base>
+
+<style>
+.note { margin: 0; font-size: 15px; color: var(--ink2); }
+.intro { margin: 0; font-size: 19px; line-height: 1.5; max-width: 46em; }
+.small { font-size: 15px; }
+.mono { font-size: 0.9em; color: var(--ink); }
+
+.numbers { display: flex; flex-direction: column; border-top: 2px solid var(--ink); }
+.measure { display: flex; flex-wrap: wrap; gap: 24px 56px; padding: 28px 0; }
+.measure + .measure { border-top: 1px solid var(--rule); }
+.figure { flex: 1 1 300px; display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.big { font: 700 56px/1 var(--display); font-variant-numeric: tabular-nums; }
+.what { font-weight: 500; }
+
+.steps { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.steps > li { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 20px; padding: 28px 0; }
+.steps > li + li { border-top: 1px solid var(--rule); }
+.step-n { width: 48px; height: 48px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+.step { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
+.step .h3 { font-size: 28px; letter-spacing: 0.02em; }
+.step p { margin: 0; max-width: 52em; }
+.fitted { min-width: 480px; }
+.fitted .fit { color: var(--red); font-weight: 700; }
+
+.diffs { margin: 0; display: flex; flex-direction: column; max-width: 62em; border-top: 2px solid var(--ink); border-bottom: 2px solid var(--ink); }
+.diffs > div { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 12px; padding: 18px 0; }
+.diffs > div + div { border-top: 1px solid var(--rule); }
+.diffs > div::before { content: '≠'; grid-row: span 2; font: 700 24px/1.05 var(--mono); color: var(--red); }
+.diffs dt { font-family: var(--display); font-weight: 600; font-size: 23px; line-height: 1.15; letter-spacing: 0.03em; text-transform: uppercase; }
+.diffs dd { margin: 0; color: var(--ink2); font-size: 16px; }
+.not { max-width: 62em; display: flex; flex-direction: column; gap: 8px; }
+.not .h3 { font-size: 26px; letter-spacing: 0.02em; }
+.not p { margin: 0; font-size: 16px; }
+</style>

@@ -12,7 +12,7 @@ MACHINES=${1:?the shipping machines, e.g. "tb303;tr909;tr808;virusc;qvgt;sh101;r
 cmake -S "$ROOT" -B "$BUILD" -DCMAKE_BUILD_TYPE=Release -DLEMUS_MACHINES="$MACHINES" -DLEMUS_TOOLS=OFF -DLEMUS_COPY_PLUGINS=OFF >/dev/null
 parts=()
 for host in instrument fx; do
-	if cmake --build "$BUILD" -j --target "lemus_specs_$host" >/dev/null 2>&1; then
+	if cmake --build "$BUILD" -j 8 --target "lemus_specs_$host" >/dev/null 2>&1; then
 		parts+=("$("$BUILD/lemus_specs_${host}_artefacts/Release/lemus_specs_$host")")
 	fi
 done

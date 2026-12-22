@@ -1,0 +1,543 @@
+---
+import Base from '../../layouts/Base.astro';
+import Shot from '../../components/Shot.astro';
+import Num from '../../components/Num.astro';
+import panel from '../../assets/ka-drums-100/panel.webp';
+import rear from '../../assets/ka-drums-100/rear.webp';
+import service from '../../assets/ka-drums-100/service.webp';
+
+// The plugin's view at its default size, 930 x 675: the panel y 0-635 (2.2 px a millimetre), the
+// bottom bar y 635-675. The top bar is the host's, above it, and isn't in the shots.
+const base = { w: 930, h: 675 };
+// A box by its top-left corner and size in panel millimetres (machines/r100/docs/panel.json) as view pixels.
+const mm = (x: number, y: number, w: number, h: number) => ({ x: x * 2.2, y: y * 2.2, w: w * 2.2, h: h * 2.2 });
+// The same on REAR: the rear's millimetres (panel.json "rear"), at (930 - 36) / 434.5 px a millimetre,
+// 18 px in from the left and 62 mm down (HardwareRear.cpp, rearScale and rearOrigin).
+const rs = (930 - 36) / 434.5;
+const rmm = (x: number, y: number, w: number, h: number) => ({ x: 18 + x * rs, y: (62 + y) * rs, w: w * rs, h: h * rs });
+const at = {
+  lcd: mm(173.8, 79.1, 60.3, 14.0),
+  metroKnob: mm(269, 75, 47, 20),
+  stereoKnob: mm(342, 75, 40, 20),
+  cart: mm(24.2, 66.7, 57.0, 18.1),
+  leftKeys: mm(20, 119, 44, 141),
+  commands: mm(69, 119, 237, 74),
+  pads: mm(63, 197, 251, 49),
+  keypad: mm(341, 113, 62, 67),
+  tempoRow: mm(336, 182, 69, 28),
+  transport: mm(320, 219, 81, 37),
+  bar: { x: 4, y: 637, w: 922, h: 36 },
+  // single keys
+  padsOnly: mm(64, 219, 249, 27),
+  inst: mm(21, 191, 25, 25),
+  start: mm(342.3, 220.1, 25.5, 25.1),
+  stop: mm(373.6, 220.1, 25.5, 25.1),
+  // the artwork places (panel.json "logos")
+  maker: mm(23.4, 33.3, 42.4, 13.5),
+  name: mm(71.8, 33.3, 76.4, 13.2),
+  // REAR: the jacks, and the tags as HardwareRear.cpp hangs them (rows 94, 111 and 128 mm down, 11 mm high)
+  mainOut: rmm(187, 30, 37, 20),
+  outputs: rmm(230, 30, 163, 20),
+  metro: rmm(377, 9, 18, 22),
+  power: rmm(20, 5, 43, 25),
+  midi: rmm(127, 5, 79, 25),
+  tagR: rmm(165.0, 94, 35.4, 11),
+  tagL: rmm(203.7, 94, 35.4, 11),
+  tag1: rmm(370.8, 111, 29.5, 11),
+  tagMetro: rmm(391.4, 128, 32.5, 11),
+  // SERVICE at its first zoom: U24 on the board, and the tray of ROMs under it (HardwareService.cpp)
+  u24: { x: 530, y: 163, w: 76, h: 162 },
+  tray: { x: 316, y: 529, w: 602, h: 100 },
+};
+
+// The sections and their headings, for the contents at the top and the sidebar. Keep in step
+// with the ids and headings below.
+type Entry = { id: string; title: string; sub?: Entry[] };
+const toc: Entry[] = [
+  { id: 'start', title: 'Getting started', sub: [
+    { id: 'first-start', title: 'The first start' },
+    { id: 'roms', title: 'The ROMs' },
+    { id: 'factory', title: 'The factory state' },
+    { id: 'artwork', title: 'Panel artwork' },
+    { id: 'first-sound', title: 'Your first sound' },
+  ] },
+  { id: 'panel', title: 'The panel at a glance', sub: [
+    { id: 'pads', title: 'The pads' },
+    { id: 'command-select', title: 'COMMAND SELECT' },
+    { id: 'knobs', title: 'The knobs and the level' },
+  ] },
+  { id: 'sequencer', title: 'The sequencer', sub: [
+    { id: 'patterns', title: 'Patterns and songs' },
+    { id: 'note-values', title: 'Step record and note values' },
+    { id: 'metronome', title: 'The metronome' },
+  ] },
+  { id: 'rear', title: 'The rear', sub: [
+    { id: 'outputs', title: 'The outputs' },
+    { id: 'metro', title: 'METRO.' },
+    { id: 'power', title: 'POWER' },
+  ] },
+  { id: 'service', title: 'SERVICE', sub: [
+    { id: 'board', title: 'The main board' },
+    { id: 'kits', title: 'Swapping the sound ROM' },
+  ] },
+  { id: 'bars', title: 'The bars', sub: [
+    { id: 'top-bar', title: 'The top bar' },
+    { id: 'state', title: 'State' },
+    { id: 'bottom-bar', title: 'The bottom bar' },
+  ] },
+  { id: 'midi', title: 'MIDI and your DAW', sub: [
+    { id: 'midi-notes', title: 'MIDI notes' },
+    { id: 'sync', title: 'Sync' },
+    { id: 'automation', title: 'Automation and sessions' },
+  ] },
+  { id: 'keyboard', title: 'Keyboard and mouse', sub: [
+    { id: 'keys', title: 'Computer keys' },
+    { id: 'mouse', title: 'Mouse' },
+  ] },
+];
+---
+<Base title="ka-drums-100 user guide · Lemus" description="How to use ka-drums-100: the ROMs, the factory state, panel artwork, the pads, COMMAND SELECT and the knobs, the sequencer and the metronome, the outputs, METRO. and POWER on the rear, swapping the sound ROM in SERVICE, MIDI notes, SYNC and your DAW." current="ka-drums-100">
+
+<div class="sheet">
+<div class="col guide">
+
+<!-- Beside the guide on a wide window; on a narrow one, a drawer behind the Contents button. -->
+<nav class="side" id="contents" aria-label="Contents">
+<div class="label">Contents</div>
+<ol>
+{toc.map((s, i) => (
+<li>
+<a href={`#${s.id}`} class="top"><span class="n">{i + 1}</span>{s.title}</a>
+{s.sub && <ol>
+{s.sub.map((h) => (
+<li>
+<a href={`#${h.id}`}>{h.title}</a>
+{h.sub && <ol>{h.sub.map((g) => <li><a href={`#${g.id}`} class="deep">{g.title}</a></li>)}</ol>}
+</li>
+))}
+</ol>}
+</li>
+))}
+</ol>
+</nav>
+<button type="button" class="toc-button" aria-controls="contents" aria-expanded="false" hidden>
+<svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M2 4h12M2 8h12M2 12h8"></path></svg>
+<span>Contents</span>
+</button>
+
+<div class="main">
+<header class="intro">
+<nav aria-label="Breadcrumb" class="crumbs"><a href="/ka-drums-100">ka-drums-100</a> / User guide</nav>
+<h1><span class="nowrap">ka-drums-100</span> user guide</h1>
+<p class="lede">ka-drums-100 runs the R-100's own firmware, so what you know from an R-100 applies here, and the owner's manual covers the sequencer and the sounds' settings. This guide covers what the plugin adds or leaves out. Installing is on the <a href="/download#installing">download page</a>, and the ROM folder, artwork files, the update check and contact are on <a href="/support">Support</a>.</p>
+<ol class="toc">
+{toc.map(({ id, title }) => <li><a href={`#${id}`}>{title}</a></li>)}
+</ol>
+</header>
+
+<!-- ===================================================================== -->
+<section id="start">
+<div class="eyebrow">1</div>
+<h2>Getting started</h2>
+
+<h3 id="first-start">The first start</h3>
+<p>The firmware and the sounds belong to Kawai, so we can't include them. The drums, the sequencer and the panel all run on the R-100's firmware, so ka-drums-100 needs all four ROMs and has no voice mode. Without them it can't run, and the status line lists what it needs.</p>
+
+<h3 id="roms">The ROMs</h3>
+<p>ka-drums-100 finds them by checksum anywhere in the <a href="/support#rom">ROM folder</a>, whatever they're called. Revision B's two program ROMs work in place of revision C's, and it takes C's when it has both.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Holds</th><th scope="col">Size</th><th scope="col">CRC32</th><th scope="col">SHA1</th></tr></thead>
+<tbody>
+<tr><td class="mono">kawai_6p13c.u18</td><td>The program, revision C (U18)</td><td>32 KB</td><td class="mono">3d7ed644</td><td class="mono">d47d6c866d19390d781287ae7a69962c4503ce8e</td></tr>
+<tr><td class="mono">kawai_6p14c.u16</td><td>The program, revision C (U16)</td><td>32 KB</td><td class="mono">61757eca</td><td class="mono">24331ed8d5842d65ad1b2a472fb708e8c5a140c7</td></tr>
+<tr><td class="mono">kawai_6p13b.u18</td><td>Or the program, revision B (U18)</td><td>32 KB</td><td class="mono">53d288a0</td><td class="mono">25d5bcaf4b5146d13c9d75313d3110776dd4e237</td></tr>
+<tr><td class="mono">kawai_6p14b.u16</td><td>And revision B's other half (U16)</td><td>32 KB</td><td class="mono">777889bb</td><td class="mono">30fb93afcc2e8738bcc6f991081f269953e49b15</td></tr>
+<tr><td class="mono">kawai_mn234001kaa.u20</td><td>The sound ROM, the stock kit</td><td>512 KB</td><td class="mono">aaf1805e</td><td class="mono">5894b4cb03e17a5aa8c2b0c9b1b3d9285009a1c3</td></tr>
+<tr><td class="mono">hd44780_a00.bin</td><td>The LCD controller's character ROM, which the plugin draws the LCD from</td><td>4 KB</td><td class="mono">e459877c</td><td class="mono">65cf075a988cdcbb316b9afdd0529b374a1a65ec</td></tr>
+</tbody>
+</table>
+</div>
+<p>Kawai made two other kits for the same socket, on their own sound ROMs. They're optional, and <a href="#kits">SERVICE</a> swaps them in.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Holds</th><th scope="col">Size</th><th scope="col">CRC32</th><th scope="col">SHA1</th></tr></thead>
+<tbody>
+<tr><td class="mono">r50e-kab.bin</td><td>The electronic kit (CP-2)</td><td>512 KB</td><td class="mono">61b94714</td><td class="mono">15a5d3923180ce98f8b6c8ff18b47429e2dd774a</td></tr>
+<tr><td class="mono">r50-kac.bin</td><td>The jazz/fusion kit (CP-3)</td><td>512 KB</td><td class="mono">8d0934f8</td><td class="mono">36f556ee27744ac3f193adac203f38e6979ac817</td></tr>
+</tbody>
+</table>
+</div>
+<p>Kawai's factory settings are optional too. They're a SysEx file that puts the memory back the way it left the factory, and with it in the ROM folder a new instance starts with <a href="#factory">Kawai's demo</a>.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Holds</th><th scope="col">Size</th><th scope="col">CRC32</th><th scope="col">SHA1</th></tr></thead>
+<tbody>
+<tr><td class="mono">R100.syx</td><td>Kawai's factory settings (a SysEx data dump)</td><td>18,811 bytes</td><td class="mono">2149f41e</td><td class="mono">8ea0435d318fc4edeae743b24f4b4b3e66805fdb</td></tr>
+</tbody>
+</table>
+</div>
+
+<h3 id="factory">The factory state</h3>
+<p>A new instance is an R-100 that's been switched on with ERASE/NOTE held and then had ALL MEMORY ERASE, so its memory is cleared and it takes MIDI notes on channel 10 by the factory chart. It comes up on CALL PTN 00.</p>
+<p>With Kawai's factory settings (<span class="mono">R100.syx</span>) in the ROM folder, the plugin then sends them into MIDI IN, the way you'd load a dump on the unit, so the memory holds Kawai's demo: the patterns, songs 00 to 04, and chain 0, KAWAI R-100 DEMO. Song 04 (MEATY) in Kawai's file ends on a step the firmware won't take, and the R-100 shows ERROR there, so we leave that step out along with about 2 KB of leftover memory after it. Adding the file later doesn't change an instance you already have.</p>
+<p>State, Reset… in the top bar brings it all back, and your own patterns and songs go with it. The unit's own ALL MEMORY ERASE works too. Hold the lower half of COMMAND SELECT 1 (right-click it) and press ERASE/NOTE, and the LCD shows ALL MEMORY over ERASE READY. TAP/ENTER/REPEAT asks ERASE SURE?, and pressing it again clears the memory. Click COMMAND SELECT 1's lower half again to let go of it.</p>
+
+<h3 id="artwork">Panel artwork</h3>
+<p>The two blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>
+<Shot src={panel} base={base} alt="The top left of the panel with the two blank artwork places outlined, maker on the left and name beside it" crop={{ x: 0, y: 30, w: 420, h: 120 }} marks={[{ ...at.maker, n: 'maker' }, { ...at.name, n: 'name' }]} caption="The two places." />
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">File</th><th scope="col">Place</th><th scope="col">Size</th></tr></thead>
+<tbody>
+<tr><td class="mono">ka-drums-100-maker.svg or .png</td><td>Kawai logo, the KAWAI wordmark with DIGITAL DRUM MACHINE under it</td><td>42.4 × 13.5 mm</td></tr>
+<tr><td class="mono">ka-drums-100-name.svg or .png</td><td>R-100 logo</td><td>76.4 × 13.2 mm</td></tr>
+</tbody>
+</table>
+</div>
+<p>The plain names (<span class="mono">maker.svg</span> and <span class="mono">name.svg</span>) in <span class="path">artwork/r100/</span> or <span class="mono">artwork/r100.zip</span> work too.</p>
+
+<h3 id="first-sound">Your first sound</h3>
+<Shot src={panel} base={base} alt="The eight pads, INST. SELECT with its three LEDs, START and STOP/CONT. START outlined" marks={[{ ...at.padsOnly, n: 1 }, { ...at.inst, n: 2 }, { ...at.start, n: 3 }, { ...at.stop, n: 4 }]} />
+<ul>
+<li><span class="k">From the pads</span> <Num n="1" /> - a click hits a pad hard, and a Shift-click softly. They play the row of sounds that INST. SELECT's LEDs <Num n="2" /> show (<a href="#pads">the pads</a>).</li>
+<li><span class="k">From MIDI</span> - notes on channel 10 play the kit (<a href="#midi-notes">MIDI notes</a>).</li>
+<li><span class="k">From the sequencer</span> - START <Num n="3" /> runs it and STOP/CONT. START <Num n="4" /> stops it. A new instance's memory is cleared, so there's no pattern to play until you record one, as the owner's manual describes.</li>
+</ul>
+<p>With SYNC: HOST your DAW's transport runs it (<a href="#sync">Sync</a>).</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="panel">
+<div class="eyebrow">2</div>
+<h2>The panel at a glance</h2>
+<p>Every key, rocker and pad goes to the firmware through the R-100's own touch sensor chip, and the LCD and LEDs show what the firmware puts up. POWER is on the back, in <a href="#power">REAR</a>.</p>
+<Shot src={panel} base={base} alt="The whole ka-drums-100 view with its controls numbered 1 to 9" marks={[
+  { ...at.lcd, n: 1 }, { ...at.metroKnob, n: 2 }, { ...at.stereoKnob, n: 2 }, { ...at.cart, n: 3 }, { ...at.leftKeys, n: 4 },
+  { ...at.commands, n: 5 }, { ...at.pads, n: 6 }, { ...at.keypad, n: 7 }, { ...at.tempoRow, n: 7 }, { ...at.transport, n: 8 },
+  { ...at.bar, n: 9 },
+]} />
+<dl class="legend">
+<div><dt><Num n="1" /> The LCD</dt><dd>The R-100's 16 by 2 character display, as its firmware writes it.</dd></div>
+<div><dt><Num n="2" /> METRONOME VOLUME and STEREO VOLUME</dt><dd>The metronome's level and the stereo outputs' level (<a href="#knobs">the knobs and the level</a>).</dd></div>
+<div><dt><Num n="3" /> The cartridge slot</dt><dd>It takes no cartridge, because we left out the RAM cartridge (RC-16).</dd></div>
+<div><dt><Num n="4" /> GROUP SELECT, MULTI, INST. SELECT and ERASE/NOTE</dt><dd>Each with its LEDs, as the owner's manual describes them.</dd></div>
+<div><dt><Num n="5" /> COMMAND SELECT 1 to 8</dt><dd>Eight rockers under the command table (<a href="#command-select">COMMAND SELECT</a>).</dd></div>
+<div><dt><Num n="6" /> The pads</dt><dd>Eight of them, each with its three sounds printed over it, and they feel how hard you hit them (<a href="#pads">the pads</a>).</dd></div>
+<div><dt><Num n="7" /> The keypad, TEMPO, TIMING ADJUST and TAP</dt><dd>The digits, &lt; and &gt;, and the keys under them, as the owner's manual describes them.</dd></div>
+<div><dt><Num n="8" /> START and STOP/CONT. START</dt><dd>The transport, with the PLAY BACK, REC. and SAVE/LOAD LEDs beside it (<a href="#patterns">patterns and songs</a>).</dd></div>
+<div><dt><Num n="9" /> Bottom bar</dt><dd>SYNC, REAR, SERVICE, the status line and ? (<a href="#bottom-bar">the bottom bar</a>).</dd></div>
+</dl>
+
+<h3 id="pads">The pads</h3>
+<p>The firmware reads how hard you hit each pad, as on the unit, so a click on one is a hard hit and a Shift-click a soft one. On the computer, Z X C V B N M and comma play them from BD to CRASH, and Shift makes those soft hits too.</p>
+<p>Each pad has three sounds, printed over it in three rows, and the three LEDs right of INST. SELECT show which row the pads play. A pad's three sounds share one voice, so a new hit on a pad cuts off the last.</p>
+
+<h3 id="command-select">COMMAND SELECT</h3>
+<p>Each of COMMAND SELECT 1 to 8 is a rocker with an upper and a lower half, and the plugin presses each half as a key of its own. Click the half you want, or use Q to I for the upper halves and A to K for the lower ones. The table over them has a row for each of GROUP SELECT's LEDs, PATTERN, SONG, CHAIN and FUNCTION.</p>
+
+<h3 id="knobs">The knobs and the level</h3>
+<p>STEREO VOLUME sets L(MONO) and R, and as on the unit it leaves OUTPUTS 1-8 alone. METRONOME VOLUME sets the metronome's click. Both read 0 to 10, since the panel prints no numbers. STEREO VOLUME starts at 10 and METRONOME VOLUME at 5.</p>
+<p>At full STEREO VOLUME the stock kit's bass drum, BD3, peaks at -6 dBFS at full velocity, and TOM LO, the kit's hottest voice, at -4.5 dBFS.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="sequencer">
+<div class="eyebrow">3</div>
+<h2>The sequencer</h2>
+
+<h3 id="patterns">Patterns and songs</h3>
+<p>The sequencer is the firmware's own, with 100 patterns and 100 songs, so it works as the owner's manual describes. START plays, and the green PLAY BACK LED stays lit while it does. STOP/CONT. START stops it. The TEMPO LED flashes at the start of each bar.</p>
+<p>With SYNC: HOST your DAW's transport starts and stops it instead (<a href="#sync">Sync</a>).</p>
+
+<h3 id="note-values">Step record and note values</h3>
+<p>The note values printed under the pads run from a quarter note to a thirty-second rest, with their triplets in a row under them. In step record the two LEDs right of ERASE/NOTE show which row is in use, the plain values or the triplets, and ERASE/NOTE swaps them.</p>
+
+<h3 id="metronome">The metronome</h3>
+<p>The metronome is the R-100's own circuit, with one tone for the beat and a second added on each bar's first beat. METRONOME VOLUME sets it, and it plays in the stereo mix until you plug a cable into METRO. on the rear (<a href="#metro">METRO.</a>).</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="rear">
+<div class="eyebrow">4</div>
+<h2>The rear</h2>
+<p><span class="k">REAR</span> in the bottom bar turns the R-100 round.</p>
+<Shot src={rear} base={base} alt="The rear panel with a cable in every output and in METRO., and L(MONO) and R, OUTPUTS 8 to 1, the cables' tags, METRO. with its tag, POWER and MIDI outlined" crop={{ x: 0, y: 120, w: 930, h: 310 }} marks={[{ ...at.mainOut, n: 1 }, { ...at.outputs, n: 2 }, { ...at.tagR, n: 3 }, { ...at.tagL, n: 3 }, { ...at.tag1, n: 3 }, { ...at.metro, n: 4 }, { ...at.tagMetro, n: 4 }, { ...at.power, n: 5 }, { ...at.midi, n: 6 }]} caption="Here the DAW has every output on, and METRO. has a cable in." />
+
+<h3 id="outputs">The outputs</h3>
+<p>L(MONO) and R <Num n="1" /> are the plugin's main output, so they always have a cable in, tagged Main L out and Main R out. On a mono track the plugin gives L(MONO) as the unit does with nothing in R, both sides summed.</p>
+<p>OUTPUTS 1-8 <Num n="2" /> are the plugin's next eight outputs, all mono and off until you turn them on in your DAW, where they're called OUTPUT 1 to OUTPUT 8. How you turn one on depends on the DAW. Each carries its pad's sounds, BD on 1 to CRASH on 8, when a sound's OUTPUT setting is INDIV or BOTH, as on the unit. A new instance has every sound on BOTH, so each one plays in the stereo mix and on its pad's output.</p>
+<p>A cable shows in an output once your DAW has it on, and its tag <Num n="3" /> says which plugin output it reaches. On the unit a plug there changes nothing, so there's nothing to click.</p>
+<p>MIDI OUT and IN <Num n="6" /> are your DAW's MIDI. PHONES, MIDI THRU, SYNC IN/OUT, TAPE/CLK IN, TAPE OUT, CLK OUT, HH, START/STOP and TRIG.OUT aren't connected.</p>
+
+<h3 id="metro">METRO.</h3>
+<p>Click METRO. <Num n="4" /> to plug a cable in, and click it again to pull it out. As the jack's switch does on the unit, a cable there takes the metronome out of the stereo mix, and it plays on the plugin's METRONOME output instead, mono and after OUTPUT 8. Its tag says METRONOME, or a dashed METRONOME: off in DAW when your DAW has that output off, so the click goes nowhere until you turn it on. A new instance has no cable there, and the session keeps it.</p>
+
+<h3 id="power">POWER</h3>
+<p>POWER <Num n="5" /> switches the R-100 off and on, ON at the left as printed. Off, it's silent and dark, and the battery keeps the patterns and songs, as on the unit. Switching it on is the unit's power-on, so the firmware starts again from reset, shows its power-on screen and comes up on CALL PTN 00. A new instance opens switched on, and a session carries on where it was, so you need POWER only to switch off, or to start it with ERASE/NOTE held.</p>
+<p>Right-click ERASE/NOTE on the front to hold it, then switch POWER off and on here. The firmware then puts the MIDI note table back to the factory chart and every sound's OUTPUT back to BOTH. Click ERASE/NOTE again to let go of it.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="service">
+<div class="eyebrow">5</div>
+<h2>SERVICE</h2>
+<Shot src={service} base={base} alt="SERVICE: the R-100CPU board with U24 outlined, and under it the note and the tray with the three sound ROMs, Stock in U24, Electronic (CP-2) and Jazz/fusion (CP-3)" marks={[{ ...at.u24, n: 1 }, { ...at.tray, n: 2 }]} caption="SERVICE as it opens, with the stock kit in U24." />
+
+<h3 id="board">The main board</h3>
+<p><span class="k">SERVICE</span> in the bottom bar opens the R-100 up to its main board, the R-100CPU. Its 205 parts sit where the service manual's board layout puts them, and the program ROMs U16 and U18 are labelled with the revision you have. We drew the copper tracks ourselves, because the real ones are Kawai's artwork.</p>
+<p>The wheel or a pinch zooms, a drag moves the board, and a double-click shows it all again.</p>
+
+<h3 id="kits">Swapping the sound ROM</h3>
+<p>U24 <Num n="1" /> is the sound ROM's socket. Click it to fit the next kit you have, or click a ROM in the tray <Num n="2" /> under the board to fit that one.</p>
+<ul>
+<li><span class="k">Stock</span> - MN234001KAA, the kit printed on the panel, from <span class="mono">kawai_mn234001kaa.u20</span>.</li>
+<li><span class="k">Electronic (CP-2)</span> - MN234001KAB, from <span class="mono">r50e-kab.bin</span>.</li>
+<li><span class="k">Jazz/fusion (CP-3)</span> - MN234001KAC, from <span class="mono">r50-kac.bin</span>.</li>
+</ul>
+<p>A kit whose ROM isn't in the ROM folder says "no ROM" in the tray. The firmware and the memory stay as they are, so your patterns and songs play on with the new sounds. On the unit you'd change the chip with the power off. Here the sounds playing stop and the pattern goes on.</p>
+<p>The session keeps the kit, and so does State. A session on a kit whose ROM isn't there plays the stock kit, and the status line says so, NO ELECTRONIC ROM or NO JAZZ/FUSION ROM. Your DAW can also change the kit, as the Kit parameter.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="bars">
+<div class="eyebrow">6</div>
+<h2>The bars</h2>
+
+<h3 id="top-bar">The top bar</h3>
+<ul>
+<li><span class="k">BETA</span> - after the name, it means this version is a beta. About shows the version.</li>
+<li><span class="k">ROMs</span> - the ROM folder, the ROMs and the <a href="#artwork">artwork</a>, with their full paths, and Show, Change… and Rescan for the folder.</li>
+<li><span class="k">State</span> - see <a href="#state">State</a>.</li>
+<li><span class="k">About</span> - the version, the ROM folder and artwork in use, the <a href="/support#updates">update check</a>, and links to this guide, the site and the forum. A newer version shows as a button in the bar.</li>
+</ul>
+
+<h3 id="state">State</h3>
+<ul>
+<li><span class="k">Save to file…</span> - saves the instance, with both knobs, SYNC, the kit, POWER, the cable in METRO. and the whole unit, its memory included.</li>
+<li><span class="k">Load from file…</span> - loads one.</li>
+<li><span class="k">Reset…</span> - makes it a new instance, with the <a href="#factory">factory state</a> and every control at its default.</li>
+</ul>
+
+<h3 id="bottom-bar">The bottom bar</h3>
+<Shot src={panel} base={base} alt="The bottom bar with SYNC, REAR, SERVICE, the status line and ? outlined" crop={{ x: 0, y: 631, w: 930, h: 44 }} marks={[{ x: 10, y: 642, w: 110, h: 26, n: 1 }, { x: 128, y: 642, w: 64, h: 26, n: 2 }, { x: 200, y: 642, w: 82, h: 26, n: 3 }, { x: 296, y: 642, w: 540, h: 26, n: 4 }, { x: 850, y: 642, w: 34, h: 26, n: 5 }]} />
+<dl class="legend">
+<div><dt><Num n="1" /> SYNC</dt><dd>OFF runs the R-100 on its own clock, and HOST runs it from your DAW's transport (<a href="#sync">Sync</a>).</dd></div>
+<div><dt><Num n="2" /> REAR</dt><dd>Turns the R-100 round (<a href="#rear">the rear</a>).</dd></div>
+<div><dt><Num n="3" /> SERVICE</dt><dd>Opens it up to the main board (<a href="#service">SERVICE</a>).</dd></div>
+<div><dt><Num n="4" /> Status line</dt><dd>NO ROMS with the files it needs, OFF while POWER is off, NO ELECTRONIC ROM or NO JAZZ/FUSION ROM when a session's kit isn't there, or the keys held by a right-click. Otherwise it's empty.</dd></div>
+<div><dt><Num n="5" /> ?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
+</dl>
+</section>
+
+<!-- ===================================================================== -->
+<section id="midi">
+<div class="eyebrow">7</div>
+<h2>MIDI and your DAW</h2>
+
+<h3 id="midi-notes">MIDI notes</h3>
+<p>Notes go into the R-100's own MIDI IN, on channel 10, so the firmware plays them through its own note table. A new instance has the factory chart from the owner's manual, and at these notes each sound plays at its own pitch. It isn't the General MIDI drum map.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Note</th><th scope="col">Sound</th><th scope="col">Note</th><th scope="col">Sound</th></tr></thead>
+<tbody>
+<tr><td class="mono">36</td><td>BD2</td><td class="mono">46</td><td>HH OPEN</td></tr>
+<tr><td class="mono">37</td><td>BD3</td><td class="mono">48</td><td>TOM MID</td></tr>
+<tr><td class="mono">38</td><td>BD1</td><td class="mono">49</td><td>CRASH 1</td></tr>
+<tr><td class="mono">39</td><td>SD3</td><td class="mono">51</td><td>CRASH 2</td></tr>
+<tr><td class="mono">40</td><td>SD1</td><td class="mono">52</td><td>TOM LO</td></tr>
+<tr><td class="mono">41</td><td>SD2</td><td class="mono">54</td><td>RIDE 1</td></tr>
+<tr><td class="mono">42</td><td>CLAPS</td><td class="mono">56</td><td>RIDE 2</td></tr>
+<tr><td class="mono">44</td><td>HH CLOSE</td><td class="mono">58</td><td>CHINA</td></tr>
+<tr><td class="mono">45</td><td>TOM HI</td><td></td><td></td></tr>
+</tbody>
+</table>
+</div>
+<p>The notes in between play these sounds at other TUNE settings, and notes 53 to 91 also play the rest of the kit (CONGA, SHAKER, AGOGO, COWBELL, TIMBALE, TAMBOURINE and CLAVES). The factory chart in the owner's manual has every note.</p>
+<ul>
+<li><span class="k">Timing</span> - the firmware takes each note at its next 5 ms tick, as the unit does.</li>
+<li><span class="k">SysEx</span> - only Kawai's own (F0 40) goes in, so a memory dump from your DAW loads the way it would from a second R-100. Your DAW's own SysEx, such as Logic's at each Play, would hold up the R-100's MIDI IN, so the plugin keeps it out.</li>
+<li><span class="k">MIDI OUT</span> - the plugin's MIDI output is the R-100's MIDI OUT, with everything the firmware sends.</li>
+</ul>
+
+<h3 id="sync">Sync</h3>
+<ul>
+<li><span class="k">SYNC: OFF</span> (the default) - the R-100 runs on its own clock.</li>
+<li><span class="k">SYNC: HOST</span> - the plugin sends your DAW's transport into the R-100's MIDI IN as MIDI sync, a clock 24 times a quarter note. Play from the very start sends Start, Play from anywhere else sends Song Position and Continue, and Stop sends Stop. Your DAW's Play starts the pattern, and its Stop stops it.</li>
+</ul>
+
+<h3 id="automation">Automation and sessions</h3>
+<p>Your DAW can automate Stereo Volume, Metronome Volume, Sync and Kit, in that order.</p>
+<p>A session saves every parameter, POWER, the cable in METRO. and the whole unit, its memory included, and the R-100 carries on from exactly there when the session opens. Opening a session isn't a power-on, only POWER is.</p>
+<p>With nothing sounding for 100 ms the sound side sleeps and the outputs are exact zeros, while the CPU runs on, so the LCD, the keys and the sequencer carry on. ka-drums-100 reports an endless tail, so a DAW that suspends quiet plugins keeps its sequencer running.</p>
+</section>
+
+<!-- ===================================================================== -->
+<section id="keyboard">
+<div class="eyebrow">8</div>
+<h2>Keyboard and mouse</h2>
+
+<h3 id="keys">Computer keys</h3>
+<p>Click the panel first. Keys stay down while you hold them. Letters, numbers and punctuation go by place, as on a US keyboard, so on a German (QWERTZ) or French (AZERTY) keyboard you press the key in the same place.</p>
+<div class="scroll">
+<table>
+<thead><tr><th scope="col">Keys</th><th scope="col">Panel</th></tr></thead>
+<tbody>
+<tr><td class="mono">Z X C V B N M ,</td><td>The pads, BD to CRASH</td></tr>
+<tr><td class="mono">Shift</td><td>With a pad, a soft hit</td></tr>
+<tr><td class="mono">Q W E R T Y U I</td><td>COMMAND SELECT 1 to 8, the upper half</td></tr>
+<tr><td class="mono">A S D F G H J K</td><td>COMMAND SELECT 1 to 8, the lower half</td></tr>
+<tr><td class="mono">0 1 2 3 4 5 6 7 8 9</td><td>The keypad's digits</td></tr>
+<tr><td class="mono">- =</td><td>The keypad's &lt; and &gt;</td></tr>
+<tr><td class="mono">Left, Right</td><td>&lt; and &gt; too</td></tr>
+<tr><td class="mono">Return</td><td>START</td></tr>
+<tr><td class="mono">Backspace</td><td>STOP/CONT. START</td></tr>
+<tr><td class="mono">O P L .</td><td>GROUP SELECT, MULTI, INST. SELECT and ERASE/NOTE</td></tr>
+<tr><td class="mono">; '</td><td>TEMPO and TIMING ADJUST</td></tr>
+<tr><td class="mono">/</td><td>TAP/ENTER/REPEAT</td></tr>
+<tr><td class="mono">Space</td><td>START, or STOP/CONT. START while it plays, in the standalone app (in a DAW, Space is the DAW's)</td></tr>
+<tr><td class="mono">?</td><td>The key list</td></tr>
+<tr><td class="mono">Escape</td><td>Closes the key list and lets go of every key</td></tr>
+</tbody>
+</table>
+</div>
+<p>Some DAWs keep letter keys for themselves.</p>
+
+<h3 id="mouse">Mouse</h3>
+<ul>
+<li><span class="k">Pads</span> - a click is a hard hit and a Shift-click a soft one.</li>
+<li><span class="k">The knobs</span> - drag up or down, with Shift for finer steps, or use the wheel. A double-click puts a knob back to its default, and hovering shows its value.</li>
+<li><span class="k">Keys and rockers</span> - stay down while the button is. Click a rocker's upper or lower half. A right-click (ctrl-click on a Mac) holds one down until you click it again, and the status line names it. Escape lets go of them all, and hovering shows a key's computer key.</li>
+<li><span class="k">REAR</span> - POWER and METRO. take a click (<a href="#rear">the rear</a>).</li>
+<li><span class="k">SERVICE</span> - see <a href="#service">SERVICE</a>.</li>
+<li><span class="k">Window</span> - drag the bottom-right corner to resize it.</li>
+</ul>
+</section>
+
+</div>
+
+</div>
+</div>
+
+</Base>
+
+<script>
+// The sidebar marks the heading being read and opens its section; the button opens it as a
+// drawer on a narrow window. Without this script the sidebar shows every heading.
+const nav = document.querySelector<HTMLElement>('.side')!;
+const button = document.querySelector<HTMLButtonElement>('.toc-button')!;
+const links = [...nav.querySelectorAll<HTMLAnchorElement>('a')];
+const targets = links.map((a) => document.getElementById(a.hash.slice(1))!);
+nav.classList.add('spy');
+button.hidden = false;
+
+let current = -1;
+function mark() {
+  let i = -1;
+  targets.forEach((t, j) => { if (t.getBoundingClientRect().top <= 120) i = j; });
+  // At the end of the page the last headings can't reach the top: take the one jumped to, if
+  // it's in view, or else the last.
+  if (innerHeight + scrollY >= document.documentElement.scrollHeight - 2) {
+    const jumped = targets.findIndex((t) => '#' + t.id === location.hash);
+    i = jumped >= 0 && targets[jumped].getBoundingClientRect().top < innerHeight ? jumped : targets.length - 1;
+  }
+  if (i === current) return;
+  current = i;
+  links.forEach((a, j) => {
+    a.classList.toggle('on', j === i);
+    if (j === i) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
+  });
+  const section = i >= 0 ? links[i].closest('.side > ol > li') : null;
+  for (const li of nav.querySelectorAll(':scope > ol > li')) li.classList.toggle('open', li === section);
+  reveal();
+}
+
+// Keep the marked heading in view when the sidebar is taller than the window.
+function reveal() {
+  const a = links[current];
+  if (!a || nav.scrollHeight <= nav.clientHeight) return;
+  if (a.offsetTop < nav.scrollTop || a.offsetTop + a.offsetHeight > nav.scrollTop + nav.clientHeight)
+    nav.scrollTop = a.offsetTop - nav.clientHeight / 3;
+}
+
+let frame = 0;
+const later = () => { if (!frame) frame = requestAnimationFrame(() => { frame = 0; mark(); }); };
+addEventListener('scroll', later, { passive: true });
+addEventListener('resize', later);
+addEventListener('hashchange', later);
+mark();
+
+function open(on: boolean) {
+  nav.classList.toggle('open', on);
+  button.setAttribute('aria-expanded', String(on));
+  button.querySelector('span')!.textContent = on ? 'Close' : 'Contents';
+  if (on) reveal();
+}
+button.addEventListener('click', () => open(!nav.classList.contains('open')));
+nav.addEventListener('click', (e) => { if ((e.target as Element).closest('a')) open(false); });
+document.addEventListener('click', (e) => {
+  if (nav.classList.contains('open') && !nav.contains(e.target as Node) && !button.contains(e.target as Node)) open(false);
+});
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape' && nav.classList.contains('open')) { open(false); button.focus(); }
+});
+</script>
+
+<style>
+.guide { padding-bottom: 96px; }
+.main { min-width: 0; max-width: 1000px; }
+
+.side { font-size: 14px; line-height: 1.45; }
+.side .label { padding: 0 0 10px 12px; }
+.side ol { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0; max-width: none; }
+.side li { font-size: inherit; color: inherit; }
+.side > ol > li + li { margin-top: 6px; }
+.side a { display: flex; gap: 8px; padding: 3px 10px 3px 30px; border-left: 2px solid var(--rule); color: var(--ink2); text-decoration: none; }
+.side a.top { padding-left: 10px; color: var(--ink); font-weight: 600; }
+.side a.deep { padding-left: 44px; }
+.side .n { flex: 0 0 auto; min-width: 12px; font: 12px/1.7 var(--mono); color: var(--ink3); }
+.side a:hover { color: var(--ink); border-left-color: var(--ink2); }
+.side a.on { color: var(--wire-text); border-left-color: var(--wire); }
+.side a.on .n { color: var(--wire-text); }
+.toc-button { display: none; }
+
+@media (min-width: 1080px) {
+  .guide { display: grid; grid-template-columns: 236px minmax(0, 1fr); gap: 56px; }
+  .side { position: sticky; top: 0; align-self: start; max-height: 100vh; overflow-y: auto; box-sizing: border-box; padding: 56px 0 32px; scrollbar-width: thin; }
+  .side.spy > ol > li:not(.open) > ol { display: none; }
+  .intro .toc { display: none; }
+}
+@media (max-width: 1079.98px) {
+  .side { display: none; }
+  .side.open { display: block; position: fixed; top: 0; bottom: 0; left: 0; z-index: 20; width: min(320px, 85vw); box-sizing: border-box; overflow-y: auto; padding: 24px 16px 96px; background: var(--paper); border-right: 2px solid var(--ink); box-shadow: 0 0 0 100vmax rgba(22, 26, 38, 0.45); }
+  .toc-button:not([hidden]) { display: inline-flex; align-items: center; gap: 8px; position: fixed; left: 16px; bottom: 16px; z-index: 21; min-height: 44px; padding: 0 18px; box-sizing: border-box; border: 2px solid var(--ink); border-radius: 0; background: var(--ink); color: var(--paper); font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; cursor: pointer; box-shadow: 0 6px 20px rgba(22, 26, 38, 0.25); }
+  .toc-button:hover { background: var(--wire-text); border-color: var(--wire-text); }
+}
+.intro { padding: 56px 0 24px; display: flex; flex-direction: column; gap: 18px; }
+.crumbs { font-size: 14px; color: var(--ink2); }
+h1 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(40px, 5.4vw, 68px); line-height: 0.95; }
+.lede { margin: 0; color: var(--ink2); font-size: 18px; max-width: 44em; }
+.nowrap { white-space: nowrap; }
+.toc { margin: 8px 0 0; padding: 16px 20px 16px 44px; border: 2px solid var(--ink); display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); gap: 4px 24px; color: var(--ink3); }
+section { padding: 48px 0 8px; border-top: 1.5px solid var(--ink); margin-top: 32px; display: flex; flex-direction: column; gap: 16px; scroll-margin-top: 16px; }
+.eyebrow { width: 44px; height: 44px; box-sizing: border-box; border: 2px solid var(--ink); display: grid; place-items: center; font: 700 16px var(--mono); }
+h2 { margin: 0; font-family: var(--display); font-weight: 700; font-size: clamp(32px, 3.8vw, 44px); line-height: 1; text-transform: uppercase; }
+h3 { margin: 20px 0 0; font-family: var(--display); font-weight: 600; font-size: 25px; line-height: 1.15; letter-spacing: 0.02em; text-transform: uppercase; scroll-margin-top: 16px; }
+p, li, dd { color: var(--ink2); font-size: 16px; }
+p { margin: 0; max-width: 46em; }
+ul, ol { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 8px; max-width: 46em; }
+.k { color: var(--ink); font-weight: 600; }
+.mono { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+td.mono { white-space: nowrap; overflow-wrap: normal; }
+.path { font-family: var(--mono); font-size: 0.88em; color: var(--ink); overflow-wrap: anywhere; }
+.label { font-family: var(--display); font-size: 13px; letter-spacing: 0.1em; font-weight: 600; color: var(--ink2); text-transform: uppercase; }
+.scroll { overflow-x: auto; border: 2px solid var(--ink); }
+table { width: 100%; border-collapse: collapse; font-size: 15px; min-width: 520px; }
+th, td { text-align: left; padding: 10px 16px; border-bottom: 1px solid var(--rule); vertical-align: top; color: var(--ink2); }
+thead th { background: var(--paper2); border-bottom: 2px solid var(--ink); font-family: var(--display); font-weight: 600; font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+tbody th { color: var(--ink); font-weight: 600; }
+tbody tr:last-child th, tbody tr:last-child td { border-bottom: 0; }
+.legend { margin: 0; display: flex; flex-direction: column; gap: 12px; max-width: 52em; }
+.legend dt { color: var(--ink); font-weight: 600; font-size: 16px; display: flex; align-items: center; gap: 8px; }
+.legend dd { margin: 2px 0 0; }
+</style>

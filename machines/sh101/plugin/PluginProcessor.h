@@ -83,6 +83,11 @@ public:
 	// takes effect at the next block.
 	void setPower(bool on) { m_powered = on; }
 	bool powered() const { return m_powered; }
+	// The standalone app has no transport to follow, so no SYNC (nothing in EXT CLK IN): a session's
+	// SYNC goes off as it loads there, and the MODULATOR clocks the arpeggio and sequencer. The app's
+	// type, not the processor's own wrapperType: a 101 the host makes later (once the ROM is added)
+	// has none.
+	bool standalone() const { return juce::PluginHostType::getPluginLoadedAs() == wrapperType_Standalone; }
 	// For tools and tests: the unit as if switched on long ago, so its output isn't muted.
 	// Before the audio runs.
 	void settlePower() { m_voice.settlePower(); }

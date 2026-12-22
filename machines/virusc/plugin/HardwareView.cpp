@@ -313,7 +313,9 @@ HardwareView::HardwareView(VirusCProcessor &p) : m_proc(p)
 		m_proc.setKey(k.row, k.bit, down);
 		repaint();
 	});
-	m_barRear = m_bar.add(lemus::panel::Bar::kRear, "The rear panel: the jacks and the ON/OFF switch");
+	m_barIn = m_bar.add(lemus::panel::inputPillWidth("EXT IN"), inputTip());
+	m_barRear = m_bar.add(lemus::panel::Bar::kRear, m_proc.standalone() ? "The rear panel: the jacks (click EXT IN L or R for your audio input) and the ON/OFF switch"
+	                                                                    : "The rear panel: the jacks and the ON/OFF switch");
 	setWantsKeyboardFocus(true);
 	setSize(kWidth, kHeight);
 	startTimerHz(30);
@@ -331,7 +333,7 @@ void HardwareView::timerCallback()
 	float leds[Machine::kLedColumns][Machine::kLedLines]{}, lfo[2]{};
 	m_proc.ledState(leds, lfo);
 	const bool power = m_proc.powered(), booted = m_proc.booted(), shown = m_proc.displayShown(), rom = m_proc.romLoaded();
-	const bool jacks = m_proc.jackOn(1) != m_shownJacks[0] || m_proc.jackOn(2) != m_shownJacks[1] || m_proc.inputOn() != m_shownJacks[2];
+	const bool jacks = m_proc.jackOn(1) != m_shownJacks[0] || m_proc.jackOn(2) != m_shownJacks[1] || m_proc.inputPlugged() != m_shownJacks[2];
 	bool all = !m_shownAny || power != m_shownPower || booted != m_shownBooted || shown != m_shownDisplay || rom != m_shownRom || jacks;
 	const auto &ps = m_proc.getParameters();
 	m_shownParams.resize(size_t(ps.size()), -1.0f);
@@ -360,7 +362,7 @@ void HardwareView::timerCallback()
 	m_shownBooted = booted;
 	m_shownDisplay = shown;
 	m_shownRom = rom;
-	m_shownJacks = {m_proc.jackOn(1), m_proc.jackOn(2), m_proc.inputOn()};
+	m_shownJacks = {m_proc.jackOn(1), m_proc.jackOn(2), m_proc.inputPlugged()};
 	if (all) {
 		repaint();
 		return;
@@ -631,6 +633,8 @@ juce::String HardwareView::status() const
 {
 	if (!m_proc.romLoaded())
 		return "NO FIRMWARE: add virus_c_660x368.bin to the ROM folder";
+	if (m_proc.standaloneInputError().isNotEmpty())
+		return "EXT IN: " + m_proc.standaloneInputError();
 	if (!m_proc.powered())
 		return "OFF: the ON/OFF switch on the rear panel";
 	if (!m_proc.booted())
@@ -649,6 +653,10 @@ void HardwareView::drawBar(juce::Graphics &g)
 	lemus::panel::drawBarBackground(g, m_bar);
 	lemus::panel::drawStatus(g, m_bar.status(), status(), barMono(),
 	                         m_held.anyLatched() ? lemus::panel::col::accent : lemus::panel::col::status);
+	m_bar.setTip(m_barIn, inputTip());
+	lemus::panel::drawInputPill(g, m_bar[m_barIn], "EXT IN",
+	                            !m_proc.standalone() ? lemus::panel::kDawSideChain : m_proc.standaloneInputOn() ? "ON" : "OFF", m_proc.inputPlugged(),
+	                            m_hoverBar == m_barIn, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, barMono());
 	lemus::panel::drawPill(g, m_bar.help(), "?", m_help, m_hoverBar == lemus::panel::Bar::kHelp, barMono());
 	if (m_hoverBar >= 0 || m_hoverBar == lemus::panel::Bar::kHelp)
@@ -673,6 +681,30 @@ juce::Point<float> rearAt(const juce::var &it)
 	return {HardwareView::kPanelW - float(it["x"]), kRearTop + float(it["y_from_top"])};
 }
 } // namespace
+
+bool HardwareView::overExtIn(juce::Point<float> mm) const
+{
+	for (const auto &it : *rearItems().getArray())
+		if (it["id"].toString().startsWith("rear_ext_in") && rearAt(it).getDistanceFrom(mm) <= 6.0f)
+			return true;
+	return false;
+}
+
+juce::Point<float> HardwareView::rearJackForTests(const juce::String &id) const
+{
+	for (const auto &it : *rearItems().getArray())
+		if (it["id"].toString() == id)
+			return rearAt(it) * kPxPerMm;
+	return {-1, -1};
+}
+
+juce::String HardwareView::inputTip() const
+{
+	if (!m_proc.standalone())
+		return lemus::panel::inputTip("EXT IN") + " (EXT IN L and R on the rear)";
+	return m_proc.standaloneInputOn() ? "EXT IN: your audio input is in EXT IN L and R. Click to pull it out"
+	                                  : "EXT IN: nothing in the jacks. Click to plug in your audio input (Options, Audio/MIDI Settings: which one)";
+}
 
 juce::Rectangle<float> HardwareView::rearSwitch() const
 {
@@ -736,7 +768,7 @@ void HardwareView::drawRear(juce::Graphics &g)
 			g.setColour(hole);
 			g.fillEllipse(juce::Rectangle<float>(6.5f, 6.5f).withCentre(c));
 			const bool used = id.startsWith("rear_out1") || (id.startsWith("rear_out2") && m_proc.jackOn(1))
-			                  || (id.startsWith("rear_out3") && m_proc.jackOn(2)) || (id.startsWith("rear_ext_in") && m_proc.inputOn());
+			                  || (id.startsWith("rear_out3") && m_proc.jackOn(2)) || (id.startsWith("rear_ext_in") && m_proc.inputPlugged());
 			if (used)
 				cables.push_back({c, true});
 		} else if (kind.startsWith("DC")) {
@@ -827,7 +859,9 @@ void HardwareView::paint(juce::Graphics &g)
 		lemus::panel::drawHelp(g, getLocalBounds().toFloat().withTrimmedBottom(kBarHeight), "VIRUS C",
 		                       {"Left / Right   PARAMETER < >", "Down / Up      VALUE - +", "Page Down / Up PART < >",
 		                        "Return         STORE", "U              UNDO", "E              EDIT", "M / S          MULTI / SINGLE",
-		                        "Knobs: drag up and down, shift for fine, double-click for the start position"},
+		                        "Knobs: drag up and down, shift for fine, double-click for the start position",
+		                        m_proc.standalone() ? "EXT IN: click for your audio input in EXT IN L and R, or out (which one: Options, Audio/MIDI Settings)"
+		                                            : lemus::panel::inputTip("EXT IN") + " (EXT IN L and R on the rear)"},
 		                       barMono());
 }
 
@@ -881,6 +915,8 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		const int hit = m_bar.hit(e.position);
 		if (hit == lemus::panel::Bar::kHelp)
 			m_help = true;
+		else if (hit == m_barIn) // the standalone app's switch (nothing in a DAW: the DAW routes it)
+			m_proc.setStandaloneInput(!m_proc.standaloneInputOn());
 		else if (hit == m_barRear && m_barRear >= 0)
 			m_rear = !m_rear;
 		repaint();
@@ -889,6 +925,8 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 	if (m_rear) {
 		if (rearSwitch().expanded(2.0f).contains(toMm(e.position)))
 			m_proc.setPowered(!m_proc.powered());
+		else if (overExtIn(toMm(e.position))) // the app's switch, as the bar's EXT IN
+			m_proc.setStandaloneInput(!m_proc.standaloneInputOn());
 		repaint();
 		return;
 	}

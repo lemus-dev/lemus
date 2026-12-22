@@ -19,7 +19,9 @@ namespace ms20 {
 // unit. Knobs drag (shift for fine, double-click for the default), rotary switches click round or
 // drag, the keys and the momentary switch press like the real ones (a right-click holds them down
 // until clicked again), the wheel drags and keeps its place. The KORG logotype is the user's
-// artwork (none without it). The bar every machine shares sits under it (host/PanelFrame.h).
+// artwork (none without it). The bar every machine shares sits under it (host/PanelFrame.h), its
+// SIGNAL IN the plugin's input: in a DAW it reports the side-chain; in the standalone app it is the
+// switch for your audio input, its cable in ESP SIGNAL IN or EXT SIGNAL IN.
 class HardwareView : public juce::Component, private juce::Timer {
 public:
 	static constexpr float kPxPerMm = 2.4f;
@@ -116,6 +118,10 @@ private:
 	void cancelCable();                        // Escape: the cable being drawn dropped, a moved plug put back
 	int signalIn() const;                      // where the cable from outside is: 0 none, 1 ESP, 2 EXT, 3 elsewhere
 	void setSignalIn(int where);
+	// The standalone app: the cable from outside follows the switch (OFF, out; ON, in the jack it
+	// was last in), and pulling it out switches it off. Nothing in a DAW.
+	void followInput();
+	juce::String inputTip() const; // SIGNAL IN's, on the bar
 	// SERVICE: a card over the bar with CIRCUIT, the unit's filter board (REV 1 or REV 2)
 	juce::Rectangle<float> serviceCard() const;
 	juce::Rectangle<float> serviceOption(int i) const; // 0 REV 1, 1 REV 2
@@ -132,7 +138,9 @@ private:
 	static constexpr int kMomentary = Machine::kKeys;
 	lemus::panel::Keys m_held;
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
-	int m_barService = -1; // the SERVICE pill: its card holds CIRCUIT
+	int m_barIn = -1, m_barService = -1; // SIGNAL IN's pill; SERVICE's, its card holding CIRCUIT
+	int m_lastSignalIn = 1;    // the standalone app's cable: the jack it goes into (1 ESP, 2 EXT)
+	bool m_inputWasOn = false; // the switch at the last followInput()
 	bool m_service = false; // the card is open
 	int m_hoverOption = -1; // the card's option under the mouse
 
@@ -158,7 +166,8 @@ private:
 	bool m_help = false;
 	Ms20Processor::Display m_display;
 	// what the panel showed at the last tick: timerCallback repaints only what changed
-	bool m_shownAny = false, m_shownPower = false, m_shownInput = false;
+	bool m_shownAny = false, m_shownPower = false;
+	int m_shownInput = 0;
 	ms20::Patch m_shownPatch;
 	juce::String m_shownStatus;
 	std::vector<float> m_shownParams;

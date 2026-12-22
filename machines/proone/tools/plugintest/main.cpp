@@ -1,6 +1,7 @@
 // Headless test of the Pro-One's processor: MIDI plays it through the firmware, settings at random
 // never blow up, long runs stay finite, the session keeps the controls and the sequences, it
-// sleeps with exact zeros and wakes sounding the same, POWER, the tail, the panel (--panel).
+// sleeps with exact zeros and wakes sounding the same, POWER, the tail, the standalone app's AUDIO IN,
+// the panel (--panel).
 #include "HardwareView.h"
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
@@ -202,6 +203,91 @@ void testSources()
 		const double want = rmsDb(clean, int(0.3 * kRate), int(0.5 * kRate)), got = rmsDb(spoilt, int(0.3 * kRate), int(0.5 * kRate));
 		std::printf("        (AUDIO IN after 50 ms of NaN and infinities %.1f dB, clean %.1f dB)\n", got, want);
 		check(finite(spoilt) && want > -40 && std::fabs(got - want) < 1, "NaN or infinite samples at AUDIO IN are silence: the machine plays on after them");
+	}
+}
+
+// The standalone app's switch (lemus::StandaloneInputUser): OFF is the jack empty, the sound as in a
+// DAW with the side-chain off; ON is the app's audio input in AUDIO IN, which cuts the noise off.
+void testStandalone()
+{
+	std::printf("The standalone app's AUDIO IN\n");
+	ProOneProcessor d; // a DAW's
+	check(!d.standalone(), "in a DAW: no switch");
+	bool asked = false, want = false;
+	ProOneProcessor s;
+	s.connectStandaloneInput([&](bool v) { asked = true, want = v; });
+	check(s.standalone() && !s.audioInPlugged(), "standalone: AUDIO IN starts with nothing in it");
+	for (auto *p : {&d, &s}) {
+		prepare(*p);
+		set(*p, "mix_a", 0); // the noise alone in the mixer
+		set(*p, "mix_noise", 10);
+		run(*p, int(kRate * 1.0)); // settled after the knob (the mixer is DC-coupled)
+	}
+	const auto daw = run(d, int(kRate * 0.6), note(48, 0.05, 0.55)), off = run(s, int(kRate * 0.6), note(48, 0.05, 0.55));
+	check(daw == off && rmsDb(off, int(0.2 * kRate), int(0.5 * kRate)) > -25,
+	      "OFF: the noise sounds, sample for sample as in a DAW with the side-chain off");
+	s.setStandaloneInput(true);
+	check(asked && want, "the switch asks the app for its audio input");
+	// what the app does then: the bus on, the switch on (host/StandaloneInput)
+	s.releaseResources();
+	auto layout = s.getBusesLayout();
+	layout.inputBuses.getReference(0) = juce::AudioChannelSet::stereo();
+	s.setBusesLayout(layout);
+	prepare(s);
+	s.standaloneInputChanged(true);
+	check(s.audioInPlugged(), "and shows the cable once it's in");
+	run(s, int(kRate * 1.0));
+	auto on = run(s, int(kRate * 0.6), note(48, 0.05, 0.55));
+	std::printf("        (ON, nothing coming in %.1f dB, OFF %.1f dB)\n", rmsDb(on, int(0.2 * kRate), int(0.5 * kRate)), rmsDb(off, int(0.2 * kRate), int(0.5 * kRate)));
+	check(rmsDb(on, int(0.2 * kRate), int(0.5 * kRate)) < -60, "ON: the plug cuts the noise off, before any sound comes in");
+	const auto sine = [](int i) { return 0.3f * float(std::sin(2 * 3.14159265358979 * 220 * i / kRate)); };
+	on = run(s, int(kRate * 0.6), note(48, 0.05, 0.55), sine);
+	check(rmsDb(on, int(0.2 * kRate), int(0.5 * kRate)) > -40, "and the input plays through the filter");
+	asked = false;
+	s.setStandaloneInput(false);
+	check(asked && !want, "the switch again asks the app to close it");
+	s.standaloneInputChanged(false);
+	s.releaseResources();
+	layout.inputBuses.getReference(0) = juce::AudioChannelSet::disabled();
+	s.setBusesLayout(layout);
+	prepare(s);
+	run(s, int(kRate * 1.0));
+	on = run(s, int(kRate * 0.6), note(48, 0.05, 0.55));
+	check(!s.audioInPlugged() && rmsDb(on, int(0.2 * kRate), int(0.5 * kRate)) > -25, "OFF again: the jack empty, the noise back");
+	{
+		// the bar's AUDIO IN and the rear's jack are the switch; in a DAW they report only
+		ProOneProcessor a;
+		int asks = 0;
+		a.connectStandaloneInput([&](bool v) { ++asks, a.standaloneInputChanged(v); });
+		std::unique_ptr<juce::AudioProcessorEditor> ed(a.createEditor());
+		auto &v = static_cast<ProOneEditor *>(ed.get())->viewForTests();
+		auto click = [&](juce::Point<float> at) {
+			const auto now = juce::Time::getCurrentTime();
+			const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, &v, &v,
+			                         now, at, now, 1, false);
+			v.mouseDown(e);
+			v.mouseUp(e);
+		};
+		const juce::Point<float> pill(lemus::panel::Bar::kLeft + 8, float(proone::HardwareView::kPanelHeight + proone::HardwareView::kBarHeight / 2));
+		click(pill);
+		const bool in = a.audioInPlugged();
+		click(pill);
+		check(asks == 2 && in && !a.audioInPlugged(), "standalone: a click on AUDIO IN in the bar plugs your audio input in, another pulls it out");
+		v.showRear(true);
+		v.createComponentSnapshot(v.getLocalBounds()); // painted once: the rear's jacks placed
+		click(v.audioInJackForTests());
+		const bool rearIn = a.audioInPlugged();
+		click(v.audioInJackForTests());
+		check(asks == 4 && rearIn && !a.audioInPlugged(), "and so does a click on the rear's AUDIO IN jack");
+		ProOneProcessor q;
+		std::unique_ptr<juce::AudioProcessorEditor> qe(q.createEditor());
+		auto &qv = static_cast<ProOneEditor *>(qe.get())->viewForTests();
+		const auto now = juce::Time::getCurrentTime();
+		const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), pill, juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, &qv, &qv,
+		                         now, pill, now, 1, false);
+		qv.mouseDown(e);
+		qv.mouseUp(e);
+		check(!q.audioInPlugged() && !q.standalone(), "in a DAW a click on AUDIO IN changes nothing (the DAW routes it)");
 	}
 }
 
@@ -499,6 +585,7 @@ int main(int argc, char **argv)
 	testLevel();
 	testMidi();
 	testSources();
+	testStandalone();
 	testStress();
 	testSession();
 	testSleep();
@@ -541,6 +628,27 @@ int main(int argc, char **argv)
 			run(p, kBlock, {}, [](int i) { return i == 7 ? 0.001f : 0.0f; });
 			v.timerCallbackForTests();
 			shot("rear-cable.png");
+			// the standalone app: AUDIO IN OFF on the bar, then ON with your audio input's cable in
+			ProOneProcessor a;
+			a.connectStandaloneInput([](bool) {});
+			std::unique_ptr<juce::AudioProcessorEditor> aed(a.createEditor());
+			auto &av = static_cast<ProOneEditor *>(aed.get())->viewForTests();
+			auto appShot = [&](const char *name) {
+				juce::PNGImageFormat png;
+				juce::FileOutputStream out(dir.getChildFile(name));
+				out.setPosition(0);
+				out.truncate();
+				png.writeImageToStream(av.createComponentSnapshot(av.getLocalBounds()), out);
+			};
+			appShot("app-off.png");
+			a.standaloneInputChanged(true);
+			av.timerCallbackForTests();
+			appShot("app-on.png");
+			av.showRear(true);
+			appShot("app-rear-on.png");
+			a.standaloneInputChanged(false);
+			av.timerCallbackForTests();
+			appShot("app-rear-off.png");
 			std::printf("  snapshots in %s\n", dir.getFullPathName().toRawUTF8());
 		}
 	}

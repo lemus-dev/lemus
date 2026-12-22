@@ -57,6 +57,8 @@ HardwareView::HardwareView(KorgM1Processor &p) : m_proc(p)
 	for (const auto &mark : p.artwork().marks())
 		m_marks[mark.id] = mark;
 	m_state = p.panelState();
+	for (int r = 0; r < 16; ++r)   // what flashed while no view was open
+		p.takeLampsLit(r);
 	setWantsKeyboardFocus(true);
 	setOpaque(true);
 	startTimerHz(30);
@@ -179,7 +181,10 @@ void HardwareView::load()
 
 void HardwareView::timerCallback()
 {
-	const auto s = m_proc.panelState();
+	auto s = m_proc.panelState();
+	for (size_t r = 0; r < s.lamps.size(); ++r)   // a flash between two looks shows too
+		if (const uint8_t lit = m_proc.takeLampsLit(int(r)); s.powered)
+			s.lamps[r] |= lit;
 	const bool lcd = s.lcd != m_state.lcd || s.cgram != m_state.cgram;
 	const bool lamps = s.lamps != m_state.lamps;
 	const bool adc = s.adc != m_state.adc;

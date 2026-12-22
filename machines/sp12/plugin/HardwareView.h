@@ -100,6 +100,7 @@ private:
 	float sliderValue(int i) const;
 	float sliderCapY(int i) const;
 	juce::String status() const;
+	juce::String inputTip() const; // the SAMPLE input's, on the bar and on the rear
 
 	SP12Processor &m_proc;
 	std::vector<Key> m_keys;
@@ -111,7 +112,7 @@ private:
 	std::map<juce::String, lemus::Mark> m_logos;
 	lemus::panel::Keys m_held;
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
-	int m_barSync = -1, m_barRear = -1;
+	int m_barIn = -1, m_barSync = -1, m_barRear = -1;
 
 	int m_hoverKey = -1, m_hoverSlider = -1, m_hoverKnob = -1, m_hoverJack = -1, m_hoverBar = -1;
 	bool m_hoverPower = false;

@@ -12,6 +12,18 @@ namespace {
 
 constexpr float kPx = HardwareView::kPxPerMm;
 
+// FILTER INPUT's pill: first on the bar (host/PanelFrame.h), so always index 0. In a DAW it reports
+// the side-chain; in the standalone app it is the switch for your audio input.
+constexpr int kBarIn = 0;
+
+juce::String filterInputTip(const BassStationProcessor &p)
+{
+	if (!p.standalone())
+		return lemus::panel::inputTip("FILTER INPUT") + " (EXTERNAL AUDIO INPUT on the rear)";
+	return p.standaloneInputOn() ? "FILTER INPUT: your audio input is in EXTERNAL AUDIO INPUT. Click to pull it out"
+	                             : "FILTER INPUT: nothing in EXTERNAL AUDIO INPUT. Click to plug in your audio input (Options, Audio/MIDI Settings: which one)";
+}
+
 const lemus::panel::Mono &barMono()
 {
 	static const lemus::panel::Mono m = [](float size, int weight) { return fonts::mono(size, weight); };
@@ -208,7 +220,11 @@ HardwareView::HardwareView(BassStationProcessor &p) : m_proc(p)
 			m_displayAreas.push_back(view(juce::Rectangle<float>(2 * r, 2 * r).withCentre(pointOf(l["c"]))).expanded(2).toNearestInt());
 		}
 	}
-	m_barRear = m_bar.add(64, "REAR: turns the unit round to its jacks (FILTER's EXTERNAL AUDIO INPUT is the side-chain)");
+	const int in = m_bar.add(lemus::panel::inputPillWidth("FILTER INPUT"), filterInputTip(m_proc));
+	jassert(in == kBarIn);
+	juce::ignoreUnused(in);
+	m_barRear = m_bar.add(64, m_proc.standalone() ? "REAR: turns the unit round to its jacks (FILTER's EXTERNAL AUDIO INPUT takes your audio input)"
+	                                              : "REAR: turns the unit round to its jacks (FILTER's EXTERNAL AUDIO INPUT is the side-chain)");
 	buildStatic();
 	setWantsKeyboardFocus(true);
 	setOpaque(true);
@@ -484,7 +500,8 @@ uint64_t HardwareView::signature() const
 	for (const auto &s : m_switches)
 		if (s.param != nullptr)
 			mix(uint64_t(s.param->getValue() * 65536.0f));
-	mix(uint64_t(m_proc.filterInRouted()) | uint64_t(m_proc.asleep()) << 1 | uint64_t(m_proc.romLoaded()) << 2);
+	mix(uint64_t(m_proc.filterInPlugged()) | uint64_t(m_proc.asleep()) << 1 | uint64_t(m_proc.romLoaded()) << 2 |
+	    uint64_t(m_proc.standaloneInputError().isNotEmpty()) << 3);
 	const auto &marks = m_proc.artwork().marks();
 	mix(marks.size());
 	for (const auto &m : marks)
@@ -508,8 +525,10 @@ void HardwareView::paint(juce::Graphics &g)
 			                       "A                     AUDITION/DEMO", "M                     MODE SELECT",
 			                       "Knobs: drag up and down, Shift for fine, double-click for the start position, or the mouse wheel",
 			                       "Switches: click to push the lever a position that way (two positions: it flips), drag it, or the wheel",
-			                       "REAR (the bar): turns the unit round. FILTER's EXTERNAL AUDIO INPUT there is the plugin's side-chain:",
-			                       "  route a track to it to play it through the filter (a cable shows in the jack)"}),
+			                       m_proc.standalone() ? "FILTER INPUT (the bar), or EXTERNAL AUDIO INPUT on the REAR: click for your audio input"
+			                                           : "REAR (the bar): turns the unit round. FILTER's EXTERNAL AUDIO INPUT there is the plugin's side-chain:",
+			                       m_proc.standalone() ? "  through the filter, or out (which one: Options, Audio/MIDI Settings)"
+			                                           : "  route a track to it to play it through the filter (a cable shows in the jack)"}),
 			barMono());
 	else
 		drawTip(g);
@@ -703,16 +722,25 @@ juce::String HardwareView::status() const
 		return "NO ROM: add v1.5.bin to the ROM folder";
 	if (m_held.anyLatched())
 		return lemus::panel::heldStatus(m_held.latchedNames([this](int i) { return m_keys[size_t(i)].name; }));
+	if (m_proc.standaloneInputError().isNotEmpty())
+		return "FILTER INPUT: " + m_proc.standaloneInputError();
+	if (m_rear && m_proc.standalone())
+		return m_proc.filterInPlugged() ? "THE REAR: your audio input is in EXTERNAL AUDIO INPUT (click it to pull it out)"
+		                                : "THE REAR: click EXTERNAL AUDIO INPUT to plug in your audio input";
 	if (m_rear)
-		return m_proc.filterInRouted() ? "THE REAR: the host's audio is in EXTERNAL AUDIO INPUT (the side-chain)"
-		                               : "THE REAR: route a track to the side-chain to plug EXTERNAL AUDIO INPUT";
-	// FILTER INPUT (the side-chain) isn't shown here: hosts keep it routed; REAR and the help say it
+		return m_proc.filterInPlugged() ? "THE REAR: the host's audio is in EXTERNAL AUDIO INPUT (the side-chain)"
+		                                : "THE REAR: route a track to the side-chain to plug EXTERNAL AUDIO INPUT";
+	// FILTER INPUT (the side-chain) isn't shown here: the bar's first pill says it
 	return m_proc.asleep() ? "IDLE" : "";
 }
 
 void HardwareView::drawBar(juce::Graphics &g)
 {
 	lemus::panel::drawBarBackground(g, m_bar);
+	m_bar.setTip(kBarIn, filterInputTip(m_proc));
+	lemus::panel::drawInputPill(g, m_bar[kBarIn], "FILTER INPUT",
+	                            !m_proc.standalone() ? lemus::panel::kDawSideChain : m_proc.standaloneInputOn() ? "ON" : "OFF", m_proc.filterInPlugged(),
+	                            m_hoverBar == kBarIn, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, barMono());
 	lemus::panel::drawStatus(g, m_bar.status(), status(), barMono(), m_held.anyLatched() ? lemus::panel::col::accent : lemus::panel::col::status);
 	lemus::panel::drawPill(g, m_bar.help(), "?", m_help, m_hoverBar == lemus::panel::Bar::kHelp, barMono());
@@ -845,7 +873,7 @@ void HardwareView::paintRear(juce::Graphics &g)
 		                    0.86f, w));
 	}
 	drawMarks(g, true);
-	if (m_proc.filterInRouted())
+	if (m_proc.filterInPlugged())
 		for (const auto &j : *r["jacks"].getArray())
 			if (bool(j["cable"]))
 				drawCable(g, juce::Point<float>(num(j["x"]), num(j["y"])) + o);
@@ -896,9 +924,12 @@ int HardwareView::jackAt(juce::Point<float> viewMm) const
 juce::String HardwareView::jackTip(int jack) const
 {
 	const auto &j = (*panel()["rear"]["jacks"].getArray())[jack];
+	if (bool(j["cable"]) && m_proc.standalone())
+		return m_proc.filterInPlugged() ? "FILTER: EXTERNAL AUDIO INPUT  your audio input, into the filter. Click to pull it out"
+		                                : "FILTER: EXTERNAL AUDIO INPUT  click to plug in your audio input and play it through the filter";
 	if (bool(j["cable"]))
-		return m_proc.filterInRouted() ? "FILTER: EXTERNAL AUDIO INPUT  the host's audio (the plugin's side-chain), into the filter"
-		                               : "FILTER: EXTERNAL AUDIO INPUT  route a track to the plugin's side-chain to play it through the filter";
+		return m_proc.filterInPlugged() ? "FILTER: EXTERNAL AUDIO INPUT  the host's audio (the plugin's side-chain), into the filter"
+		                                : "FILTER: EXTERNAL AUDIO INPUT  route a track to the plugin's side-chain to play it through the filter";
 	return j["tip"].toString();
 }
 
@@ -1025,13 +1056,22 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		const int hit = m_bar.hit(e.position);
 		if (hit == lemus::panel::Bar::kHelp)
 			m_help = true;
+		else if (hit == kBarIn) // the standalone app's switch (nothing in a DAW: the DAW routes it)
+			m_proc.setStandaloneInput(!m_proc.standaloneInputOn());
 		else if (hit == m_barRear)
 			showRear(!m_rear);
 		repaint();
 		return;
 	}
-	if (m_rear) // the jacks take no clicks: the side-chain's routing is the host's
+	if (m_rear) {
+		// EXTERNAL AUDIO INPUT is the standalone app's switch; in a DAW the jacks take no clicks (the
+		// side-chain's routing is the host's)
+		if (const int j = jackAt(toMm(e.position)); j >= 0 && bool((*panel()["rear"]["jacks"].getArray())[j]["cable"])) {
+			m_proc.setStandaloneInput(!m_proc.standaloneInputOn());
+			repaint();
+		}
 		return;
+	}
 	const auto mm = toMm(e.position);
 	if (const int k = knobAt(mm); k >= 0 && m_knobs[size_t(k)].param != nullptr) {
 		m_dragKnob = k;

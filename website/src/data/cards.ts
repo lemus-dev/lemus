@@ -49,6 +49,8 @@ export const cardClips: Record<string, { src: string; title: string }> = {
   'em-drums-12': { src: '/media/em-drums-12/boom-bap-92.m4a', title: 'Boom bap, 92 BPM' },
   'ro-drums-707': { src: '/media/ro-drums-707/side-door.m4a', title: 'Side Door' },
   'ev-fx-3000': { src: '/media/ev-fx-3000/headlands.m4a', title: 'Headlands' },
+  'ya-drums-30': { src: '/media/ya-drums-30/latchkey.m4a', title: 'Latchkey' },
+  'ka-drums-100': { src: '/media/ka-drums-100/night-ferry.m4a', title: 'Night Ferry' },
 };
 
 // Released machines by group, oldest machine first.

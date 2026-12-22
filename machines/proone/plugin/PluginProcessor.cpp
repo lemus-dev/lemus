@@ -336,7 +336,9 @@ void ProOneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 	// alone isn't enough: AU hosts (Logic, GarageBand) keep it on with nothing routed, and the plug
 	// cuts the noise off and makes AGATE the clock. In, the jack takes the side-chain (its channels
 	// mixed). A NaN or infinite sample from the host is taken as silence before it reaches the
-	// circuit: in the filter's state it would silence the machine until a reset (RULES.md).
+	// circuit: in the filter's state it would silence the machine until a reset (RULES.md). In the
+	// standalone app the switch is the cable: in while it is on, whatever comes down it (the app's bus
+	// goes on with it), so ON cuts the noise off at once and OFF is the jack empty, as before.
 	const float *in = nullptr;
 	const auto *bus = getBus(true, 0);
 	const int chans = bus != nullptr && bus->isEnabled() ? juce::jmin(getTotalNumInputChannels(), buffer.getNumChannels()) : 0;
@@ -348,7 +350,7 @@ void ProOneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 			if (range.getStart() != 0.0f || range.getEnd() != 0.0f)
 				m_audioIn = true;
 		}
-	if (m_audioIn.load()) {
+	if (m_audioIn.load() || standaloneInputOn()) {
 		if (int(m_in.size()) < n)
 			m_in.assign(size_t(n), 0.0f);
 		std::fill(m_in.begin(), m_in.begin() + n, 0.0f);

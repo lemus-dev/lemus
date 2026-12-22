@@ -261,6 +261,84 @@ PowerOn powerOn(VirusCProcessor &p, bool paced, double lost = -1, std::function<
 		r.workerShare = -1;
 	return r;
 }
+// MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"): the events a host gets from these
+// bytes, fed to `feed` in pieces of `piece` as blocks bring them.
+using MidiEvents = std::vector<std::vector<uint8_t>>;
+template <typename Feed>
+MidiEvents feedMidiOut(Feed &&feed, const std::vector<uint8_t> &bytes, size_t piece)
+{
+	MidiEvents got;
+	for (size_t at = 0; at < bytes.size(); at += piece) {
+		juce::MidiBuffer midi;
+		feed(bytes.data() + at, std::min(piece, bytes.size() - at), midi);
+		for (const auto m : midi)
+			got.emplace_back(m.data, m.data + m.numBytes);
+	}
+	return got;
+}
+
+// A SysEx of `size` bytes, F0 to F7, its data bytes counting up.
+std::vector<uint8_t> testSysEx(size_t size)
+{
+	std::vector<uint8_t> v(size);
+	for (size_t i = 0; i < size; ++i)
+		v[i] = uint8_t((i * 7 + 3) & 0x7f);
+	v.front() = 0xf0;
+	v.back() = 0xf7;
+	return v;
+}
+
+// What the plugin does with a real-time byte inside a SysEx: sends it on its own, ahead of the
+// SysEx; leaves it out, as it does all real time; or (the unit sends no SysEx) not checked.
+enum class RealTimeOut { Sent, LeftOut, NotChecked };
+
+// Bytes as the UART sends them. A 20,000-byte SysEx between notes goes out whole, as one event, and
+// the notes either side are right (the last by running status, where the plugin keeps it). One of
+// kMaxSysex bytes goes out whole too, a note in the same block after it; one a byte longer is
+// dropped up to its F7, and none of it is read as notes. A clock and active sensing inside a SysEx
+// (the unit sending them meanwhile) never end up in it.
+template <typename Feed>
+void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, RealTimeOut realTime = RealTimeOut::Sent)
+{
+	std::printf("MIDI OUT: a long SysEx\n");
+	const auto sx = testSysEx(20000);
+	std::vector<uint8_t> bytes = {0x90, 0x3c, 0x64};
+	bytes.insert(bytes.end(), sx.begin(), sx.end());
+	bytes.insert(bytes.end(), {0x90, 0x3e, 0x50});
+	if (!runningStatus)
+		bytes.push_back(0x90);
+	bytes.insert(bytes.end(), {0x40, 0x60});
+	MidiEvents want = {{0x90, 0x3c, 0x64}, sx, {0x90, 0x3e, 0x50}, {0x90, 0x40, 0x60}};
+	auto got = feedMidiOut(feed, bytes, 31);
+	std::printf("  %zu events, the second %zu bytes\n", got.size(), got.size() > 1 ? got[1].size() : size_t(0));
+	check(got == want, "a 20,000-byte SysEx goes out whole, F0 to F7 in one event, and the notes either side are right");
+
+	const auto most = testSysEx(maxSysex), over = testSysEx(maxSysex + 1);
+	bytes = most;
+	bytes.insert(bytes.end(), {0x90, 0x3c, 0x64});
+	bytes.insert(bytes.end(), over.begin(), over.end());
+	bytes.insert(bytes.end(), {0x80, 0x3c, 0x00});
+	if (!runningStatus)
+		bytes.push_back(0x80);
+	bytes.insert(bytes.end(), {0x3e, 0x00});
+	want = {most, {0x90, 0x3c, 0x64}, {0x80, 0x3c, 0x00}, {0x80, 0x3e, 0x00}};
+	got = feedMidiOut(feed, bytes, 997);
+	std::printf("  %zu events, the first %zu bytes\n", got.size(), got.empty() ? size_t(0) : got[0].size());
+	check(got == want, "one of 65,529 bytes goes out whole; one a byte longer is dropped up to its F7, and none of it is read as notes");
+
+	if (realTime == RealTimeOut::NotChecked)
+		return;
+	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0x3c, 0x64};
+	want = {{0xf0, 0x43, 0x00, 0x7e, 0x01, 0x02, 0xf7}, {0x90, 0x3c, 0x64}};
+	if (realTime == RealTimeOut::Sent) {
+		want.insert(want.begin(), std::vector<uint8_t>{0xfe});
+		want.insert(want.begin(), std::vector<uint8_t>{0xf8});
+	}
+	got = feedMidiOut(feed, bytes, 5);
+	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx go out on their own, ahead of it, and the SysEx without them"
+	                                                 : "a clock and active sensing inside a SysEx are left out of it, as all real time is");
+}
+
 } // namespace
 
 int main()
@@ -333,6 +411,53 @@ int main()
 			view.timerCallbackForTests();
 			check(view.keyCount() == 35 && view.knobCount() == 32 && view.ledCount() == 69,
 			      "the panel has its 35 keys, 32 knobs and 69 LEDs, each wired");
+			// EXT IN on the bar: in a DAW it reports only, a click changes nothing
+			const auto pill = juce::Point<float>(lemus::panel::Bar::kLeft + 8, float(virusc::HardwareView::kPanelHeight + virusc::HardwareView::kBarHeight / 2));
+			auto click = [](juce::Component &c, juce::Point<float> at) {
+				const auto now = juce::Time::getCurrentTime();
+				const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0,
+				                         &c, &c, now, at, now, 1, false);
+				c.mouseDown(e);
+				c.mouseUp(e);
+			};
+			click(view, pill);
+			check(!p.standalone() && !p.inputPlugged() && !p.inputOn(), "in a DAW: no switch, and a click on EXT IN changes nothing (the DAW routes it)");
+			{
+				// The standalone app (lemus::StandaloneInputUser): EXT IN on the bar is the switch for
+				// your audio input, both jacks one stereo input, and so is a click on either jack
+				VirusCProcessor a(&rom);
+				bool asked = false, want = false;
+				a.connectStandaloneInput([&](bool on) { asked = true, want = on; });
+				virusc::HardwareView av(a);
+				av.timerCallbackForTests();
+				check(a.standalone() && !a.inputPlugged(), "standalone: EXT IN L and R start with nothing in them");
+				auto appShot = [&](const char *name) {
+					if (const char *dir = std::getenv("VC_SNAPSHOT_APP")) {
+						av.timerCallbackForTests();
+						const auto image = av.createComponentSnapshot(av.getLocalBounds(), true, 1.0f);
+						const auto file = juce::File(dir).getChildFile(name);
+						file.deleteFile();
+						juce::FileOutputStream out{file};
+						juce::PNGImageFormat().writeImageToStream(image, out);
+					}
+				};
+				appShot("app-off.png");
+				click(av, pill);
+				check(asked && want, "a click on EXT IN asks the app for its audio input");
+				a.standaloneInputChanged(true);
+				check(a.inputPlugged(), "and shows the cables once it's in");
+				appShot("app-on.png");
+				av.showRear(true);
+				appShot("app-rear-on.png");
+				click(av, av.rearJackForTests("rear_ext_in_r"));
+				check(!want, "on the rear a click on EXT IN R pulls it out");
+				a.standaloneInputChanged(false);
+				appShot("app-rear-off.png");
+				asked = false;
+				click(av, av.rearJackForTests("rear_ext_in_l"));
+				check(asked && want, "and one on EXT IN L plugs it in");
+				a.standaloneInputChanged(false);
+			}
 			if (const char *png = std::getenv("VC_SNAPSHOT")) {
 				view.showRear(std::getenv("VC_SNAPSHOT_REAR") != nullptr); // the rear view instead
 				const char *scale = std::getenv("VC_SNAPSHOT_SCALE"); // screen pixels a view pixel (2)
@@ -554,6 +679,44 @@ int main()
 	}
 
 	{
+		// The firmware's biggest dump in one block, as a .syx of it comes: SYSTEM, MIDI DUMP TX, Total sends 403
+		// dumps of 267 bytes, 107,601 bytes (the edit buffers, banks A and B, the multis: counted at this
+		// firmware's MIDI OUT; the manual says what Total holds, not its size). The product byte here is 7F, not
+		// the Virus's 01, so the firmware has no use for them and bank A is left alone. MIDI IN is a queue that
+		// grows; every byte still goes on the line, so a note sent after them sounds once the cable has carried
+		// them all, about 34.4 s later.
+		const auto onset = [&rom](int dumps, juce::String &a1) {
+			VirusCProcessor p(&rom);
+			p.prepareToPlay(48000.0, 480);
+			p.waitForBoot();
+			render(p, 10);
+			std::vector<uint8_t> d(265, 0x00);
+			d[1] = 0x20, d[2] = 0x33, d[3] = 0x7f, d[4] = 0x10, d[5] = 0x10, d[6] = 0x01; // Access's dump into bank A, for a product that isn't a Virus
+			juce::MidiBuffer m;
+			for (int i = 0; i < dumps; ++i) {
+				d[7] = uint8_t(i & 0x7f);
+				m.addEvent(juce::MidiMessage::createSysExMessage(d.data(), int(d.size())), 0);
+			}
+			m.addEvent(juce::MidiMessage::noteOn(1, 60, uint8_t(100)), 0);
+			std::vector<float> out;
+			render(p, dumps > 0 ? 3500 : 20, m, &out);
+			render(p, 50, program(0, 1));
+			a1 = programName(p);
+			size_t at = 0;
+			while (at < out.size() && std::abs(out[at]) <= 0.01f)
+				++at;
+			return at < out.size() ? double(at) / 48000.0 : -1.0;
+		};
+		juce::String fresh, after;
+		const double plain = onset(0, fresh), late = onset(403, after), due = 403 * 267 * 10.0 / 31250 + plain;
+		std::printf("      a note sounds %.1f ms in; after 107,601 bytes of SysEx %.2f s in (due at %.2f s); A1 then %s\n", plain * 1000, late, due,
+		            after.toRawUTF8());
+		check(plain >= 0 && late >= 0 && std::abs(late - due) < 0.5 && after == fresh,
+		      "a note after the firmware's Total dump (107,601 bytes of SysEx) sounds once the cable has carried it, at 31,250 baud: " +
+		          juce::String(late, 2) + " s");
+	}
+
+	{
 		// In tune: A4 on C126 "- Init -" (a plain saw) at 48 kHz, against Osirus's 440.53 Hz for the same program and
 		// note. The DSP once fell behind real time and repeated samples, A4 at 419.6 Hz here (docs/firmware.md,
 		// "Running the DSP"). Then a six-note chord on E73 PowerStrnJ: the DSP hands over every frame.
@@ -648,7 +811,10 @@ int main()
 			renderJacks(p, 20, 1, 0, false, sysex(0x70, 0x40, 101, 2));
 			renderJacks(p, 20, 1, 0, false, sysex(0x70, 0x40, 102, 1));
 			renderJacks(p, 100, 1, 0, false); // asleep by now: the input wakes it
+			const bool silent = !p.inputPlugged();
 			const auto j = renderJacks(p, 60, 40, 1000, !on);
+			check(silent && p.inputPlugged() == on, on ? "the side-chain on with nothing in it shows no cables in EXT IN; its sound puts them in"
+			                                           : "the side-chain off: no cables in EXT IN, whatever the buffer holds");
 			if (on)
 				check(j.rms[0] > 0.01 && j.toneOut1 > 0.9, "INPUT Static on IN L+R: the side-chain's 1 kHz is on OUT 1 at " + db(j.rms[0]) + ", " +
 				                                                 juce::String(100 * j.toneOut1, 1) + " % of it at 1 kHz");
@@ -893,6 +1059,51 @@ int main()
 		          ") and plays the same, frame for frame: " + juce::String(int64_t(differing)) +
 		          " samples differ in 12 s of notes, knobs, programs; slowest frame " + juce::String(worstCold / 1000.0, 2) +
 		          " ms with a new engine, " + juce::String(worstKept / 1000.0, 2) + " ms rehearsed");
+	}
+
+	{
+		// MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"). A message still coming at a
+		// block's end waits for the next. The plugin passes no running status on.
+		VirusCProcessor p(&rom);
+		checkLongSysExOut([&](const uint8_t *b, size_t n, juce::MidiBuffer &m) { p.midiOutBytes(b, n, m); }, VirusCProcessor::kMaxSysex, false);
+	}
+	{
+		// The unit's biggest message is a single dump, 267 bytes (docs/firmware.md, "MIDI out"): its
+		// bytes take about 9 blocks. The SYSTEM menu's MIDI DUMP TX, started with STORE, sends one,
+		// and the host gets it whole, with nothing else. Before, it got a lone F7.
+		VirusCProcessor p(&rom);
+		setJacks(p, false);
+		p.prepareToPlay(48000.0, 512);
+		p.waitForBoot();
+		renderBy(p, 48000, 512);
+		juce::String page;
+		for (int i = 0; i < 8 && page != "MIDI DUMP TX"; ++i) {
+			press(p, 1, 3); // SYSTEM: RANDOM, MIDI DUMP TX, ...
+			char lcd[2][17];
+			p.lcdText(lcd);
+			page = juce::String(lcd[0] + 2, 14).trimEnd();
+		}
+		check(page == "MIDI DUMP TX", "SYSTEM shows MIDI DUMP TX: " + page);
+		MidiEvents out;
+		const auto pump = [&](int blocks) {
+			juce::AudioBuffer<float> buffer(2, 480);
+			for (int b = 0; b < blocks; ++b) {
+				buffer.clear();
+				juce::MidiBuffer m;
+				p.processBlock(buffer, m);
+				for (const auto e : m)
+					out.emplace_back(e.data, e.data + e.numBytes);
+			}
+		};
+		p.setKey(2, 4, true); // STORE
+		pump(15);
+		p.setKey(2, 4, false);
+		pump(100);
+		const std::vector<uint8_t> head = {0xf0, 0x00, 0x20, 0x33, 0x01, 0x00, 0x10, 0x00, 0x7f};
+		const bool one = out.size() == 1 && out[0].size() == 267 && std::equal(head.begin(), head.end(), out[0].begin()) && out[0].back() == 0xf7 &&
+		                 std::all_of(out[0].begin() + 1, out[0].end() - 1, [](uint8_t b) { return b < 0x80; });
+		std::printf("    %zu events, the first %zu bytes\n", out.size(), out.empty() ? size_t(0) : out[0].size());
+		check(one, "MIDI DUMP TX: the single dump reaches the host whole, F0 00 20 33 01 00 10 00 7F, 256 data bytes, checksum, F7, and nothing else");
 	}
 
 	std::printf(g_failures ? "%d FAILED\n" : "All passed\n", g_failures);

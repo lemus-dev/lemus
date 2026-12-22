@@ -343,7 +343,8 @@ HardwareView::HardwareView(TR606Processor &p) : m_proc(p)
 			m_proc.setKey(k, down);
 		repaint();
 	});
-	m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the 606's own clock. HOST: run from the DAW's transport (DIN sync)");
+	if (!TR606Processor::standaloneApp()) // the app has no transport to follow
+		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the 606's own clock. HOST: run from the DAW's transport (DIN sync)");
 	m_barService = m_bar.add(lemus::panel::Bar::kService);
 	m_svc = p.service();
 	m_snap = p.snapshot();
@@ -870,7 +871,8 @@ void HardwareView::drawBar(juce::Graphics &g)
 	namespace panel = lemus::panel;
 	panel::drawBarBackground(g, m_bar);
 	const bool sync = paramValue("sync") > 0.5f;
-	panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hover.kind == HitKind::BarSync, kMono);
+	if (m_barSync >= 0)
+		panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hover.kind == HitKind::BarSync, kMono);
 	panel::drawPill(g, m_bar[m_barService], "SERVICE", m_service, m_hover.kind == HitKind::BarService, kMono);
 	const bool dot = offDefault();
 	if (dot) { // a trimmer off the factory's trim
@@ -918,7 +920,8 @@ void HardwareView::drawHelp(juce::Graphics &g)
 	                           "VOLUME fully anticlockwise is POWER SW OFF: the 606 off, its LEDs dark. Turn it up to switch on.",
 	                           "MIDI notes play the voices directly (36 BD, 38 SD, 43 LT, 50 HT, 49 CY, 46 OH, 42 CH):",
 	                           "velocity 100 and up accents.",
-	                           "SYNC: HOST runs the sequencer from the DAW transport (DIN sync: run + 24 ppqn clock).",
+	                           TR606Processor::standaloneApp() ? "The app has no DAW transport, so the 606 runs on its own TEMPO."
+	                                                           : "SYNC: HOST runs the sequencer from the DAW transport (DIN sync: run + 24 ppqn clock).",
 	                           "SERVICE: the panel off. Wheel or pinch zooms, drag moves the boards; drag a trimmer on its board",
 	                           "or its row; double-click one for the factory's trim.",
 	                       }),
@@ -988,7 +991,7 @@ HardwareView::Hit HardwareView::hitAt(juce::Point<float> px) const
 	if (px.y >= float(kPanelHeight)) {
 		const int i = m_bar.hit(px);
 		return i == lemus::panel::Bar::kHelp ? Hit{HitKind::BarHelp, -1}
-		     : i == m_barSync               ? Hit{HitKind::BarSync, -1}
+		     : i >= 0 && i == m_barSync     ? Hit{HitKind::BarSync, -1}
 		     : i == m_barService            ? Hit{HitKind::BarService, -1}
 		                                    : Hit{};
 	}

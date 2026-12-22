@@ -3,8 +3,8 @@
 // cable taking its voice out of the mix, every bus on as an AU host has them), sleep (exact zeros), POWER and test mode, the cartridge,
 // state round trip (the whole unit), the trimmers and the resonator, every readout typing back,
 // SYNC (the unit put in MIDI sync with its own keys, started on the host's bar line, stopped and
-// restarted), random settings and long runs.
-//   tr707plugintest [--panel [--snapshot DIR [--scale S]...]]
+// restarted), a long SysEx, random settings and long runs.
+//   tr707plugintest [--panel [--snapshot DIR [--scale S]... [--app]]]   (--app: as the standalone app)
 // The ROMs come from the private folder (TR707_ROMS, set by machine.cmake) or $TR707_ROMS.
 // The panel draws the private artwork; TR707_NO_ARTWORK=1 leaves its places blank (shots for the site).
 #include "PluginEditor.h"
@@ -772,6 +772,30 @@ void testSysExAtPlay()
 	check(plain >= 0 && after >= 0 && std::abs(after - plain) < int(0.005 * kRate),
 	      "a 420-byte tuning SysEx just before a note doesn't delay it (" + juce::String(plain * 1000.0 / kRate, 1) + " ms, after the SysEx " +
 	          juce::String(after * 1000.0 / kRate, 1) + " ms)");
+	// A long SysEx of Roland's (a .syx file, say) comes in one block: the queue before MIDI IN holds
+	// it all, and a note after it sounds once the cable has carried every byte (common_gotchas.md,
+	// "A long SysEx cut off at MIDI IN"). The biggest dump is a whole file: 15 DAT blocks of 519
+	// bytes, 7,785 bytes, with its few 4-byte handshake messages under 8,000 (the MIDI
+	// implementation, owner's manual p.55).
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	run(*p, 0.3);
+	std::vector<uint8_t> big(8000, 0x00);
+	big[0] = 0xf0;
+	big[1] = 0x41;
+	big[2] = 0x7f; // an operation code the unit has no use for
+	big.back() = 0xf7;
+	const auto bigSx = juce::MidiMessage::createSysExMessage(big.data() + 1, int(big.size()) - 2);
+	const double want = plain / kRate + double(big.size()) * 10 / 31250;
+	const auto out = run(*p, want + 1.0, {{100, bigSx}, {100, note(38)}});
+	const float top = peak(out);
+	double sec = -1;
+	for (size_t i = 0; i < out.size() && sec < 0; ++i)
+		if (top > 0.002f && std::fabs(out[i]) > 0.1f * top)
+			sec = double(int(i) - 100) / kRate;
+	check(plain >= 0 && sec >= 0 && std::abs(sec - want) < 0.5,
+	      "a note after an 8,000-byte SysEx (a whole file's dump is 7,785 bytes) sounds once the cable has carried it all: " + juce::String(sec, 2) + " s, " +
+	          juce::String(want, 2) + " s expected; LCD " + lcd(*p));
 }
 
 // The open panel draws only what changes: at rest, nothing or next to nothing; a pattern running,
@@ -874,6 +898,107 @@ void testIdlePanel()
 	                       " pixels differ)");
 }
 
+// The standalone app has no transport: no SYNC pill, a session's SYNC (the unit in S-M) goes off as
+// it loads and the unit goes back on its own tempo with its keys. Its own S-M then takes MIDI clock
+// from a MIDI input, as on the unit. In a DAW, SYNC is as it was.
+void testStandalone()
+{
+	std::printf("Standalone app\n");
+	Head head;
+	juce::MemoryBlock synced; // saved in a DAW with SYNC on
+	{
+		auto p = make();
+		p->setPlayHead(&head);
+		p->prepareToPlay(kRate, kBlock);
+		run(*p, 0.3, {}, -1, nullptr, &head);
+		p->setSync(true);
+		run(*p, 2.0, {}, -1, nullptr, &head);
+		check(p->display().syncSource == 0x00, "a DAW's session with SYNC on: the unit in S-M");
+		p->getStateInformation(synced);
+	}
+	auto load = [&] {
+		auto p = make();
+		p->setPlayHead(&head);
+		p->prepareToPlay(kRate, kBlock);
+		run(*p, 0.3, {}, -1, nullptr, &head);
+		p->setStateInformation(synced.getData(), int(synced.getSize()));
+		return p;
+	};
+	{
+		auto d = load();
+		run(*d, 2.0, {}, -1, nullptr, &head);
+		check(!d->standalone() && d->synced() && d->display().syncSource == 0x00, "in a DAW: the session's SYNC stays on, the unit in S-M");
+	}
+	// as the app: the plugin's type while it runs (put back for the DAW's checks)
+	struct AsApp {
+		AsApp() { juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone; }
+		~AsApp() { juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined; }
+	};
+	auto asApp = std::make_unique<AsApp>();
+	auto p = load();
+	check(p->standalone() && !p->synced(), "standalone: the session's SYNC goes off as it loads");
+	run(*p, 3.0, {}, -1, nullptr, &head);
+	check(p->display().syncSource == 0x10 && !p->display().syncing, "standalone: and the unit goes back on its own tempo, with its keys");
+	// its own S-M: SHIFT + TEMPO in TRACK PLAY, stopped, steps S-d, S-t, S-M
+	tapKey(*p, tr707::kTrack);
+	for (int i = 0; i < 3; ++i) {
+		p->setKey(tr707::kShift, true);
+		run(*p, 0.05);
+		tapKey(*p, tr707::kTempo, 0.1, 0.05);
+		p->setKey(tr707::kShift, false);
+		run(*p, 0.3);
+	}
+	run(*p, 1.0);
+	check(p->display().syncSource == 0x00, "standalone: SHIFT + TEMPO three times puts it in S-M, as on the unit");
+	// MIDI from a MIDI input (the app hands it on as a DAW does): Start and the clock run it, Stop stops it
+	std::vector<std::pair<int, juce::MidiMessage>> clock{{0, juce::MidiMessage::midiStart()}};
+	const double perClock = kRate * 60.0 / 120.0 / 24.0;
+	for (int c = 1; c <= 96; ++c)
+		clock.push_back({int(c * perClock), juce::MidiMessage::midiClock()});
+	run(*p, 2.0, clock);
+	const bool ran = p->display().running;
+	run(*p, 0.5, {{0, juce::MidiMessage::midiStop()}, {int(perClock), juce::MidiMessage::midiClock()}, {int(2 * perClock), juce::MidiMessage::midiClock()}});
+	check(ran && !p->display().running, "standalone: in S-M, Start and clock from a MIDI input run it, and Stop stops it");
+
+	// The bar: no SYNC in the app, REAR and SERVICE where they are and doing what they do; in a DAW
+	// SYNC first, and it switches. A click on the bar between pills does nothing.
+	using View = tr707::HardwareView;
+	auto click = [](View &v, juce::Point<float> at) {
+		const auto now = juce::Time::getCurrentTime();
+		const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier, 1.0f, 0.0f, 0.0f, 0.0f,
+		                         0.0f, &v, &v, now, at, now, 1, false);
+		v.mouseDown(e);
+		v.mouseUp(e);
+	};
+	using Bar = lemus::panel::Bar;
+	const float barY = View::kPanelHeight + View::kBarHeight / 2.0f;
+	{
+		std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
+		auto &v = static_cast<TR707Editor *>(ed.get())->viewForTests();
+		click(v, {Bar::kLeft + Bar::kRear + Bar::kGap + Bar::kService + 30, barY}); // past SERVICE, in the status line
+		const bool still = !p->synced();
+		click(v, {Bar::kLeft + Bar::kRear / 2, barY}); // where SYNC is in a DAW: REAR in the app
+		click(v, v.jackCentreForTests("BD"));
+		const bool rear = p->cable(tr707::kChBass);
+		p->setCable(tr707::kChBass, false);
+		click(v, {Bar::kLeft + Bar::kRear + Bar::kGap + Bar::kService / 2, barY}); // SERVICE: the rear goes
+		click(v, v.jackCentreForTests("BD"));
+		check(still && rear && !p->cable(tr707::kChBass) && !p->synced(),
+		      "standalone: no SYNC on the bar; REAR in its place shows the jacks (a cable into BD), SERVICE after it");
+	}
+	asApp.reset();
+	{
+		auto d = make();
+		d->prepareToPlay(kRate, kBlock);
+		std::unique_ptr<juce::AudioProcessorEditor> ed(d->createEditor());
+		auto &v = static_cast<TR707Editor *>(ed.get())->viewForTests();
+		click(v, {Bar::kLeft + Bar::kSync / 2, barY});
+		const bool on = d->synced();
+		click(v, {Bar::kLeft + Bar::kSync / 2, barY});
+		check(on && !d->synced(), "in a DAW: SYNC first on the bar, and it switches");
+	}
+}
+
 void testStress()
 {
 	std::printf("random settings, long run\n");
@@ -899,6 +1024,84 @@ void testStress()
 	}
 	check(finite, "30 s of random notes, controls and keys: the output stays finite");
 	std::printf("    peak %.1f dBFS\n", double(juce::Decibels::gainToDecibels(pk)));
+}
+
+// MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"): the events a host gets from these
+// bytes, fed to `feed` in pieces of `piece` as blocks bring them.
+using MidiEvents = std::vector<std::vector<uint8_t>>;
+template <typename Feed>
+MidiEvents feedMidiOut(Feed &&feed, const std::vector<uint8_t> &bytes, size_t piece)
+{
+	MidiEvents got;
+	for (size_t at = 0; at < bytes.size(); at += piece) {
+		juce::MidiBuffer midi;
+		feed(bytes.data() + at, std::min(piece, bytes.size() - at), midi);
+		for (const auto m : midi)
+			got.emplace_back(m.data, m.data + m.numBytes);
+	}
+	return got;
+}
+
+// A SysEx of `size` bytes, F0 to F7, its data bytes counting up.
+std::vector<uint8_t> testSysEx(size_t size)
+{
+	std::vector<uint8_t> v(size);
+	for (size_t i = 0; i < size; ++i)
+		v[i] = uint8_t((i * 7 + 3) & 0x7f);
+	v.front() = 0xf0;
+	v.back() = 0xf7;
+	return v;
+}
+
+// What the plugin does with a real-time byte inside a SysEx: sends it on its own, ahead of the
+// SysEx; leaves it out, as it does all real time; or (the unit sends no SysEx) not checked.
+enum class RealTimeOut { Sent, LeftOut, NotChecked };
+
+// Bytes as the UART sends them. A 20,000-byte SysEx between notes goes out whole, as one event, and
+// the notes either side are right (the last by running status, where the plugin keeps it). One of
+// kMaxSysex bytes goes out whole too, a note in the same block after it; one a byte longer is
+// dropped up to its F7, and none of it is read as notes. A clock and active sensing inside a SysEx
+// (the unit sending them meanwhile) never end up in it.
+template <typename Feed>
+void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, RealTimeOut realTime = RealTimeOut::Sent)
+{
+	std::printf("MIDI OUT: a long SysEx\n");
+	const auto sx = testSysEx(20000);
+	std::vector<uint8_t> bytes = {0x90, 0x3c, 0x64};
+	bytes.insert(bytes.end(), sx.begin(), sx.end());
+	bytes.insert(bytes.end(), {0x90, 0x3e, 0x50});
+	if (!runningStatus)
+		bytes.push_back(0x90);
+	bytes.insert(bytes.end(), {0x40, 0x60});
+	MidiEvents want = {{0x90, 0x3c, 0x64}, sx, {0x90, 0x3e, 0x50}, {0x90, 0x40, 0x60}};
+	auto got = feedMidiOut(feed, bytes, 31);
+	std::printf("  %zu events, the second %zu bytes\n", got.size(), got.size() > 1 ? got[1].size() : size_t(0));
+	check(got == want, "a 20,000-byte SysEx goes out whole, F0 to F7 in one event, and the notes either side are right");
+
+	const auto most = testSysEx(maxSysex), over = testSysEx(maxSysex + 1);
+	bytes = most;
+	bytes.insert(bytes.end(), {0x90, 0x3c, 0x64});
+	bytes.insert(bytes.end(), over.begin(), over.end());
+	bytes.insert(bytes.end(), {0x80, 0x3c, 0x00});
+	if (!runningStatus)
+		bytes.push_back(0x80);
+	bytes.insert(bytes.end(), {0x3e, 0x00});
+	want = {most, {0x90, 0x3c, 0x64}, {0x80, 0x3c, 0x00}, {0x80, 0x3e, 0x00}};
+	got = feedMidiOut(feed, bytes, 997);
+	std::printf("  %zu events, the first %zu bytes\n", got.size(), got.empty() ? size_t(0) : got[0].size());
+	check(got == want, "one of 65,529 bytes goes out whole; one a byte longer is dropped up to its F7, and none of it is read as notes");
+
+	if (realTime == RealTimeOut::NotChecked)
+		return;
+	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0x3c, 0x64};
+	want = {{0xf0, 0x43, 0x00, 0x7e, 0x01, 0x02, 0xf7}, {0x90, 0x3c, 0x64}};
+	if (realTime == RealTimeOut::Sent) {
+		want.insert(want.begin(), std::vector<uint8_t>{0xfe});
+		want.insert(want.begin(), std::vector<uint8_t>{0xf8});
+	}
+	got = feedMidiOut(feed, bytes, 5);
+	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx go out on their own, ahead of it, and the SysEx without them"
+	                                                 : "a clock and active sensing inside a SysEx are left out of it, as all real time is");
 }
 
 } // namespace
@@ -927,11 +1130,21 @@ int main(int argc, char **argv)
 		testSync();
 		testSyncGrid();
 		testSysExAtPlay();
+		testStandalone();
+		{
+			// The unit's biggest message out is a DAT block, 519 bytes (a file is 15 of them, owner's
+			// manual p.55), so the long SysEx goes in as the SCI's bytes.
+			auto p = make();
+			checkLongSysExOut([&](const uint8_t *b, size_t n, juce::MidiBuffer &m) { p->midiOutBytes(b, n, m, 0); }, TR707Processor::kMaxSysex, true, RealTimeOut::LeftOut);
+		}
 		testIdlePanel();
 		testStress();
 	}
 	if (argc > 1 && std::strcmp(argv[1], "--panel") == 0) {
 		std::printf("Panel\n");
+		for (int i = 2; i < argc; ++i)
+			if (std::strcmp(argv[i], "--app") == 0) // as the standalone app (the plugin's type, until the tool quits)
+				juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
 		auto p = make(true, std::getenv("TR707_NO_ARTWORK") != nullptr ? lemus::Artwork{} : privateArtwork());
 		p->prepareToPlay(kRate, kBlock);
 		run(*p, 0.3);

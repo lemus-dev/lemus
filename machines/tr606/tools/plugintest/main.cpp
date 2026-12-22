@@ -9,7 +9,8 @@
 // notes keep the output finite and bounded.
 //   tr606plugintest [OUT_DIR]     (writes the renders as WAVs when given; TR606_QUICK=1: the stress
 //                                 run cut short)
-//   tr606plugintest --panel OUT.png [SCALE] [running|off] [service [zoomZ,X,Y] [offdefault]]   (draws the hardware view)
+//   tr606plugintest --panel OUT.png [SCALE] [running|off] [service [zoomZ,X,Y] [offdefault]] [standalone]
+//                                 (draws the hardware view; standalone: as the app shows it)
 //   tr606plugintest --clip OUT.wav I|II KEY[-LAST] PASSES   (a factory rhythm as a new instance plays it: the site's clips)
 //   tr606plugintest --voices OUT.wav                       (each voice from MIDI, plain then accented)
 #include "HardwareView.h"
@@ -800,9 +801,69 @@ void serviceChecks(double rate)
 	}
 }
 
+// The standalone app: no SYNC pill (the app has no transport for it), a state from a DAW with SYNC
+// on loads with it off, and the bar's other pill still clicks right. In a DAW, SYNC is there and
+// works.
+void standaloneChecks(double rate)
+{
+	using V = tr606::HardwareView;
+	using lemus::panel::Bar;
+	std::printf("\nThe standalone app: no SYNC\n");
+	const float y = float(V::kPanelHeight) + float(V::kBarHeight) / 2;
+	const float syncX = Bar::kLeft + Bar::kSync / 2, serviceX = Bar::kLeft + Bar::kSync + Bar::kGap + Bar::kService / 2;
+	auto click = [](V &v, juce::Point<float> at) {
+		const auto now = juce::Time::getCurrentTime();
+		auto src = juce::Desktop::getInstance().getMainMouseSource();
+		const juce::MouseEvent e(src, at, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &v, &v, now, at, now, 1, false);
+		v.mouseDown(e);
+		v.mouseUp(e);
+	};
+	auto sync = [](TR606Processor &p) { return p.params().getParameter("sync")->getValue() > 0.5f; };
+	juce::MemoryBlock synced; // a state saved in a DAW with SYNC on
+	{
+		TR606Processor p(nullptr);
+		p.prepareToPlay(rate, 512);
+		V v(p);
+		v.setSize(V::kWidth, V::kHeight);
+		check(!TR606Processor::standaloneApp(), "in a DAW: not the app");
+		click(v, {syncX, y});
+		check(sync(p), "in a DAW: a click on the bar's first pill, SYNC, puts it on");
+		p.getStateInformation(synced);
+		click(v, {syncX, y});
+		check(!sync(p), "in a DAW: a second click puts SYNC off");
+		click(v, {serviceX, y});
+		check(v.serviceShown(), "in a DAW: SERVICE is the pill after SYNC");
+		p.setStateInformation(synced.getData(), int(synced.getSize()));
+		check(sync(p), "in a DAW: a state saved with SYNC on loads with it on");
+	}
+	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
+	{
+		TR606Processor p(nullptr);
+		p.prepareToPlay(rate, 512);
+		p.setStateInformation(synced.getData(), int(synced.getSize()));
+		check(TR606Processor::standaloneApp() && !sync(p), "standalone: a state from a DAW with SYNC on loads with it off, there is no transport to follow");
+		V v(p);
+		v.setSize(V::kWidth, V::kHeight);
+		check(!sync(p), "standalone: and it stays off with the panel open");
+		click(v, {serviceX, y}); // SERVICE's place in a DAW: no pill there now
+		check(!v.serviceShown() && !sync(p), "standalone: a click past the bar's pills does nothing");
+		click(v, {Bar::kLeft + 8, y});
+		check(v.serviceShown() && !sync(p), "standalone: the bar's first pill is SERVICE");
+	}
+	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
+}
+
 int panel(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI gui;
+	const bool standalone = [&] { // as the standalone app shows it, after a state from a DAW with SYNC on
+		for (int i = 3; i < argc; ++i)
+			if (std::string(argv[i]) == "standalone")
+				return true;
+		return false;
+	}();
+	if (standalone)
+		juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
 	const auto rom = loadRom();
 	TR606Processor p(rom.getSize() ? &rom : nullptr);
 	FakePlayHead ph;
@@ -836,6 +897,12 @@ int panel(int argc, char **argv)
 	if (off)
 		p.setPower(false);
 	run(p, ph, 0.1, 48000);
+	if (standalone) { // a state from a DAW with SYNC on, loaded in the app
+		set(p, "sync", 1.0f);
+		juce::MemoryBlock b;
+		p.getStateInformation(b);
+		p.setStateInformation(b.getData(), int(b.getSize()));
+	}
 	tr606::HardwareView view(p);
 	view.setSize(tr606::HardwareView::kWidth, tr606::HardwareView::kHeight);
 	if (service) {
@@ -854,6 +921,7 @@ int panel(int argc, char **argv)
 	juce::FileOutputStream s(out);
 	juce::PNGImageFormat().writeImageToStream(img, s);
 	std::printf("wrote %s\n", out.getFullPathName().toRawUTF8());
+	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
 	return 0;
 }
 } // namespace
@@ -993,6 +1061,7 @@ int main(int argc, char **argv)
 	else
 		std::printf("\n(no ROM at %s: the sequencer checks skipped)\n", TR606_ROM_PATH);
 	serviceChecks(rate);
+	standaloneChecks(rate);
 	stress(rate);
 	std::printf("\n%s: %d failure%s\n", g_failures ? "FAILED" : "passed", g_failures, g_failures == 1 ? "" : "s");
 	return g_failures ? 1 : 0;

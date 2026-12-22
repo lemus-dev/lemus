@@ -1,9 +1,11 @@
 // minimoogplugintest: the machine's processor headless. MIDI notes and their pitch, legato (single
 // triggering), the wheels, sleep (exact zeros once idle, waking on a note, sounding the same as a
 // board that never slept), state round trips, every host rate, and the CPU it takes; the editor:
-// every control on the panel moves its parameter, key or wheel (mouse and computer keyboard).
+// every control on the panel moves its parameter, key or wheel (mouse and computer keyboard); the
+// standalone app's EXT IN (OFF, PHONES, ON).
 //   minimoogplugintest
-//   minimoogplugintest --panel OUT.png [SCALE] [held] [off] [help] [rear] [cable] [host] [--artwork PACK.svg | --artwork DIR]
+//   minimoogplugintest --panel OUT.png [SCALE] [held] [off] [help] [rear] [cable] [host] [app] [--artwork PACK.svg | --artwork DIR]
+//   (app: as the standalone app draws it, host there being your audio input in)
 //   (DIR: a file per artwork place, maker / company / name .svg or .png, as artwork/minimoog/ holds them)
 //     (draws the editor, no window, into a PNG; held: keys and wheels held, some switches moved)
 #include "PluginEditor.h"
@@ -357,8 +359,104 @@ void panelChecks(double rate)
 	      "plugs in the cable from PHONES instead, and pulls it out again");
 }
 
+// The standalone app (lemus::StandaloneInputUser): EXT IN clicks through OFF (nothing in INPUT EXT.
+// SIGNAL), PHONES (the owners' cable) and ON (your audio input); OFF and PHONES sound as a DAW's
+// with the side-chain off, sample for sample.
+void standaloneChecks(double rate)
+{
+	using View = minimoog::HardwareView;
+	using Id = MinimoogProcessor::Id;
+	{
+		MinimoogProcessor d;
+		check(!d.standalone(), "in a DAW: no switch (EXT IN is the DAW sidechain or PHONES, as above)");
+	}
+	MinimoogProcessor a;
+	int asks = 0;
+	bool want = false;
+	// the app: the input opened or closed at once, the bus with it (host/StandaloneInput)
+	a.connectStandaloneInput([&](bool on) {
+		++asks, want = on;
+		a.standaloneInputChanged(on);
+		routeInput(a, rate, on);
+	});
+	routeInput(a, rate, false);
+	std::unique_ptr<juce::AudioProcessorEditor> ed(a.createEditor());
+	auto *v = viewOf(*ed);
+	v->timerCallbackForTests();
+	auto phones = [&] { return value(a, Id::phonesToExt) >= 0.5f; };
+	check(a.standalone() && !phones() && !a.standaloneInputOn() && asks == 0, "standalone: EXT IN starts OFF, nothing in INPUT EXT. SIGNAL");
+	click(*v, v->extInPill());
+	const bool p1 = phones() && asks == 0;
+	click(*v, v->extInPill());
+	const bool on = !phones() && asks == 1 && want && a.standaloneInputOn();
+	click(*v, v->extInPill());
+	check(p1 && on && asks == 2 && !want && !a.standaloneInputOn() && !phones(),
+	      "a click on EXT IN: PHONES (the cable from PHONES), then ON (asks the app for its audio input), then OFF (closes it)");
+	click(*v, v->extInPill());
+	click(*v, v->extInPill()); // ON
+	click(*v, element("jack_phones")->centre);
+	const bool swapped = phones() && !a.standaloneInputOn() && asks == 4;
+	click(*v, element("jack_phones")->centre);
+	check(swapped && !phones() && !a.standaloneInputOn(), "ON, a click on PHONES plugs its cable in for your audio input; another pulls it out: OFF");
+	v->showRear(true);
+	click(*v, View::rearJackCentre("ext_signal"));
+	const bool r1 = phones();
+	click(*v, View::rearJackCentre("ext_signal"));
+	const bool r2 = !phones() && a.standaloneInputOn();
+	click(*v, View::rearJackCentre("ext_signal"));
+	check(r1 && r2 && !phones() && !a.standaloneInputOn(), "INPUT EXT. SIGNAL on the rear steps the same way: PHONES, ON, OFF");
+	v->showRear(false);
+	click(*v, v->extInPill()); // PHONES
+	a.standaloneInputChanged(true); // an input picked in Options
+	v->timerCallbackForTests();
+	check(!phones() && a.standaloneInputOn(), "an input picked in Options is ON: the cable from PHONES comes out for it");
+	a.standaloneInputChanged(false);
+	routeInput(a, rate, false);
+	v->timerCallbackForTests();
+
+	// OFF and PHONES as a DAW's with the side-chain off, sample for sample; ON plays the input
+	MinimoogProcessor::fixedSeeds(true);
+	const std::vector<std::pair<int, juce::MidiMessage>> note{{int(0.05 * rate), juce::MidiMessage::noteOn(1, 60, 1.0f)},
+	                                                          {int(0.4 * rate), juce::MidiMessage::noteOff(1, 60)}};
+	for (int cable = 0; cable < 2; ++cable) {
+		MinimoogProcessor d, s;
+		bool open = false;
+		s.connectStandaloneInput([&](bool o) { open = o; });
+		std::unique_ptr<juce::AudioProcessorEditor> se(s.createEditor());
+		for (auto *p : {&d, &s}) {
+			routeInput(*p, rate, false);
+			p->params().getParameter(Id::onExt)->setValueNotifyingHost(1.0f);
+			p->params().getParameter(Id::phonesToExt)->setValueNotifyingHost(float(cable));
+		}
+		viewOf(*se)->timerCallbackForTests();
+		const auto daw = render(d, rate, 0.5, note), app = render(s, rate, 0.5, note);
+		float peak = 0;
+		for (float x : app)
+			peak = std::max(peak, std::abs(x));
+		check(daw == app && peak > 0.01f && !open, cable ? "PHONES: sample for sample as in a DAW with the side-chain off, the cable from PHONES in"
+		                                                 : "OFF: sample for sample as in a DAW with the side-chain off");
+	}
+	MinimoogProcessor::fixedSeeds(false);
+	MinimoogProcessor s;
+	s.connectStandaloneInput([&](bool o) { s.standaloneInputChanged(o); });
+	routeInput(s, rate, true);
+	s.standaloneInputChanged(true);
+	s.params().getParameter(Id::onExt)->setValueNotifyingHost(1.0f);
+	s.params().getParameter(Id::volExt)->setValueNotifyingHost(1.0f);
+	for (const char *osc : {Id::on1, Id::on2, Id::on3})
+		s.params().getParameter(osc)->setValueNotifyingHost(0.0f);
+	const auto sine = [rate](int i) { return 0.3f * float(std::sin(6.283185307179586 * 220.0 * i / rate)); };
+	const auto played = renderIn(s, rate, 0.5, note, sine);
+	double sum = 0;
+	for (int i = int(0.1 * rate); i < int(0.35 * rate); ++i)
+		sum += double(played[size_t(i)]) * played[size_t(i)];
+	const double db = 10 * std::log10(sum / (0.25 * rate) + 1e-30);
+	std::printf("    ON, a 220 Hz sine in, the oscillators off, a key held: %.1f dB\n", db);
+	check(db > -40, "ON: your audio input plays through the filter");
+}
+
 // --panel: the editor drawn into a PNG at SCALE (no window).
-int panelShot(const char *path, float scale, bool held, bool off, bool help, bool rear, bool cable, bool host, const char *artworkPath)
+int panelShot(const char *path, float scale, bool held, bool off, bool help, bool rear, bool cable, bool host, bool app, const char *artworkPath)
 {
 	const auto spec = MinimoogProcessor::artworkSpec();
 	lemus::RomSet roms;
@@ -380,6 +478,10 @@ int panelShot(const char *path, float scale, bool held, bool off, bool help, boo
 		std::printf("artwork: %d marks\n", int(p.artwork().marks().size()));
 	const double rate = 48000;
 	routeInput(p, rate, host); // host: the side-chain routed, the host's audio in INPUT EXT. SIGNAL
+	if (app) { // the standalone app: host is your audio input, ON
+		p.connectStandaloneInput([&](bool on) { p.standaloneInputChanged(on); });
+		p.standaloneInputChanged(host);
+	}
 	if (held) {
 		using Id = MinimoogProcessor::Id;
 		for (int k : {7, 14, 18})
@@ -421,7 +523,7 @@ int main(int argc, char **argv)
 	juce::ScopedJuceInitialiser_GUI init;
 	if (argc > 2 && juce::String(argv[1]) == "--panel") {
 		const char *artwork = nullptr;
-		bool held = false, off = false, help = false, rear = false, cable = false, host = false;
+		bool held = false, off = false, help = false, rear = false, cable = false, host = false, app = false;
 		float scale = 1.0f;
 		for (int a = 3; a < argc; ++a) {
 			const juce::String s(argv[a]);
@@ -439,10 +541,12 @@ int main(int argc, char **argv)
 				cable = true;
 			else if (s == "host")
 				host = true;
+			else if (s == "app")
+				app = true;
 			else
 				scale = s.getFloatValue();
 		}
-		return panelShot(argv[2], scale > 0 ? scale : 1.0f, held, off, help, rear, cable, host, artwork);
+		return panelShot(argv[2], scale > 0 ? scale : 1.0f, held, off, help, rear, cable, host, app, artwork);
 	}
 	const double rate = 48000;
 
@@ -728,6 +832,8 @@ int main(int argc, char **argv)
 
 	std::printf("\nEditor\n");
 	panelChecks(rate);
+	std::printf("\nStandalone app\n");
+	standaloneChecks(rate);
 
 	std::printf("\nCPU\n");
 	{

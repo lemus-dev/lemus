@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <cstring>
@@ -30,7 +31,7 @@ QV2Processor::QV2Processor(const juce::MemoryBlock *rom, const juce::MemoryBlock
 	: AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true).withOutput("Output", juce::AudioChannelSet::stereo(), true)),
 	  m_artwork(std::move(artwork)), m_params(*this, nullptr, "qv2", layout())
 {
-	m_midiOut.reserve(8192);
+	m_midiOut.reserve(kMaxSysex + 8192); // the longest SysEx and a block's bytes after it
 	m_inputL = m_params.getRawParameterValue("inputL");
 	m_inputR = m_params.getRawParameterValue("inputR");
 	m_output = m_params.getRawParameterValue("output");
@@ -271,17 +272,49 @@ void QV2Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuff
 	// the next one (with the last status, for running status)
 	midi.clear();
 	board.takeMidiOut(m_midiOut);
+	midiOutMessages(midi);
+	publishDisplay();
+}
+
+void QV2Processor::midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi)
+{
+	m_midiOut.insert(m_midiOut.end(), bytes, bytes + count);
+	midiOutMessages(midi);
+}
+
+// A SysEx goes out whole, up to kMaxSysex bytes, and a real-time byte inside it on its own, ahead
+// of it. A longer one is dropped, and so is the rest of it up to its F7, so none of it is read as
+// running status.
+void QV2Processor::midiOutMessages(juce::MidiBuffer &midi)
+{
 	size_t at = 0;
+	if (m_midiSkip) { // the rest of a SysEx too long to send
+		const auto f7 = std::find(m_midiOut.begin(), m_midiOut.end(), uint8_t(0xf7));
+		m_midiSkip = f7 == m_midiOut.end();
+		at = size_t(f7 - m_midiOut.begin()) + (m_midiSkip ? 0 : 1);
+	}
 	while (at < m_midiOut.size()) {
 		const uint8_t first = m_midiOut[at];
 		if (first == 0xf0) {
-			size_t end = at;
-			while (end < m_midiOut.size() && m_midiOut[end] != 0xf7)
-				++end;
-			if (end == m_midiOut.size())
-				break; // still coming
-			midi.addEvent(m_midiOut.data() + at, int(end - at + 1), 0);
-			at = end + 1;
+			const auto start = m_midiOut.begin() + std::ptrdiff_t(at);
+			const auto end = std::find(start, m_midiOut.end(), uint8_t(0xf7));
+			if (end == m_midiOut.end()) { // still coming
+				if (m_midiOut.size() - at > kMaxSysex) { // too long: dropped up to its F7
+					m_midiSkip = true;
+					at = m_midiOut.size();
+				}
+				break;
+			}
+			const size_t len = size_t(end - start) + 1;
+			if (len <= kMaxSysex) {
+				for (auto b = start; b != end; ++b) // a real-time byte in it goes out on its own, ahead of it
+					if (*b >= 0xf8)
+						midi.addEvent(&*b, 1, 0);
+				const auto kept = std::remove_if(start, end, [](uint8_t b) { return b >= 0xf8; });
+				*kept = 0xf7;
+				midi.addEvent(m_midiOut.data() + at, int(kept - start) + 1, 0);
+			}
+			at += len;
 			continue;
 		}
 		if (first >= 0xf8) { // real time, anywhere
@@ -310,9 +343,6 @@ void QV2Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuff
 		at = from + size_t(len - 1);
 	}
 	m_midiOut.erase(m_midiOut.begin(), m_midiOut.begin() + std::ptrdiff_t(at));
-	if (m_midiOut.size() > 4096) // a SysEx with no end
-		m_midiOut.clear();
-	publishDisplay();
 }
 
 void QV2Processor::publishDisplay()

@@ -1280,8 +1280,12 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'proteus proteus/1 proteus 1 xr emu e-mu rompler sample pcm multi-timbral 68000 rack 1u stereo piano pop rock 1989',
     nav: true,
-    release: { version: '0.1.3', tag: 'em-digital-p1-v0.1.3', stage: 'beta', mac: 'em-digital-p1-0.1.3-mac.pkg', windows: 'em-digital-p1-0.1.3-windows.zip', linux: 'em-digital-p1-0.1.3-linux.tar.gz' },
+    release: { version: '0.1.4', tag: 'em-digital-p1-v0.1.4', stage: 'beta', mac: 'em-digital-p1-0.1.4-mac.pkg', windows: 'em-digital-p1-0.1.4-windows.zip', linux: 'em-digital-p1-0.1.4-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.4',
+        notes: ['A bank of presets sent from your DAW in one go loads whole. Past 64 KB, the last presets used to be lost.'],
+      },
       {
         version: '0.1.3',
         notes: [
@@ -1383,6 +1387,46 @@ export const machines: Machine[] = [
         notes: [
           "State's Save and Load remember their folder for each plugin. Before, every Lemus plugin shared one, so a Save could open the folder you'd last used in another plugin.",
         ],
+      },
+      { version: '0.1.0', notes: ['The first release, a beta.'] },
+    ],
+  },
+  {
+    slug: 'ya-drums-30',
+    emulates: 'Yamaha RY30',
+    year: 1991,
+    type: 'drum machine',
+    status: 'working',
+    withoutRom: 'none',
+    keywords: 'ry30 ry-30 ry 30 yamaha rhythm programmer drum machine drums sampled awm2 pads sequencer hd6303 1991',
+    nav: true,
+    release: { version: '0.1.1', tag: 'ya-drums-30-v0.1.1', stage: 'beta', mac: 'ya-drums-30-0.1.1-mac.pkg', windows: 'ya-drums-30-0.1.1-windows.zip', linux: 'ya-drums-30-0.1.1-linux.tar.gz' },
+    changes: [
+      { version: '0.1.1', notes: ['A long SysEx sent from your DAW goes in whole. Anything over 8 KB used to get cut off.'] },
+      { version: '0.1.0', notes: ['The first release, a beta.'] },
+    ],
+  },
+  {
+    slug: 'ka-drums-100',
+    emulates: 'Kawai R-100',
+    year: 1987,
+    type: 'drum machine',
+    status: 'working',
+    withoutRom: 'none',
+    keywords: 'r100 r-100 r 100 kawai digital drum machine drums sampled 12-bit pads sequencer m50734 m60009 electronic jazz fusion kit 1987',
+    nav: true,
+    release: { version: '0.1.2', tag: 'ka-drums-100-v0.1.2', stage: 'beta', mac: 'ka-drums-100-0.1.2-mac.pkg', windows: 'ka-drums-100-0.1.2-windows.zip', linux: 'ka-drums-100-0.1.2-linux.tar.gz' },
+    changes: [
+      {
+        version: '0.1.2',
+        notes: [
+          'A memory dump sent from your DAW loads whole now. Anything over about 1 KB used to get cut off, and the R-100 showed ERROR.',
+          "With Kawai's factory settings (R100.syx) in the ROM folder, a new instance starts with Kawai's demo patterns, songs and chain, as a unit did when it left the factory.",
+        ],
+      },
+      {
+        version: '0.1.1',
+        notes: ["On Windows, deleting its track or closing the project could freeze the DAW, or freeze it and then crash it. It doesn't now."],
       },
       { version: '0.1.0', notes: ['The first release, a beta.'] },
     ],

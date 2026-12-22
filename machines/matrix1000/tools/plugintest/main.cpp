@@ -268,6 +268,35 @@ int main(int argc, char **argv)
 		const int plain = onset(false), after = onset(true);
 		check(plain >= 0 && after == plain, "a host's 420-byte tuning SysEx doesn't delay the first note: " + juce::String(plain * 1000.0 / kRate, 1)
 		                                        + " ms, " + juce::String(after * 1000.0 / kRate, 1) + " ms after it");
+		// A Dump all's worth of Oberheim's SysEx, the unit's biggest: patches 000-199 as 200 single
+		// patches of 275 bytes and a Set Bank before each hundred, 55,012 bytes (owner's manual pp. 34,
+		// 42, 44, 46; m1000_banks01.syx is laid out so). Opcode 7FH, which the firmware has no use for,
+		// so the memory is left alone. Every byte goes on the line, so a note sent after it sounds once
+		// the cable has carried it all, about 17.6 s later.
+		{
+			Rig u;
+			u.run(0.5);
+			std::vector<juce::MidiMessage> ev;
+			std::vector<uint8_t> patch(273, 0x00), bank(4, 0x00);
+			for (auto *d : {&patch, &bank})
+				(*d)[0] = 0x10, (*d)[1] = 0x06, (*d)[2] = 0x7f;
+			for (int i = 0; i < 202; ++i) {
+				const auto &d = i % 101 == 0 ? bank : patch;
+				ev.push_back(juce::MidiMessage::createSysExMessage(d.data(), int(d.size())));
+			}
+			int bytes = 0;
+			for (const auto &m : ev)
+				bytes += m.getRawDataSize();
+			ev.push_back(juce::MidiMessage::noteOn(1, 60, juce::uint8(100)));
+			const auto a = u.run(19.0, ev);
+			size_t at = 0;
+			while (at < a.size() && std::fabs(a[at]) <= 0.001f)
+				++at;
+			const double sec = double(at) / kRate, expect = bytes * 10 / 31250.0 + plain / kRate;
+			check(bytes == 55012 && std::fabs(sec - expect) < 0.5, "a note after a Dump all's worth (" + juce::String(bytes) + " bytes) of Oberheim SysEx isn't lost: it sounds once the SysEx is through, "
+			                                                           + juce::String(sec, 3) + " s in (the cable's time and the note's own: " + juce::String(expect, 3) + " s)");
+			std::printf("     display after it: %s\n", u.shown().c_str());
+		}
 		// Oberheim's still gets in: a request for patch 235 (04H, single patch) is answered with its dump.
 		Rig u;
 		u.run(0.5);

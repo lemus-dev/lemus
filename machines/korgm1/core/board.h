@@ -17,6 +17,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace korgm1 {
@@ -75,6 +76,9 @@ public:
 	// The panel's lamps as the OS multiplexes them on PIO port C: the low nibble picks a row (E, 5
 	// or 3), the high nibble lights its four lamps; the last pattern per row.
 	uint8_t lampRow(int row) const { return m_lampRows[size_t(row & 15)]; }
+	// a row's lamps lit at any moment since the last call: START/STOP flashes for 31 ms a beat, less
+	// than the view's 33 ms between looks
+	uint8_t takeLampsLit(int row) { return uint8_t(std::exchange(m_lampsLit[size_t(row & 15)], uint8_t(0)) | lampRow(row)); }
 	// the whole board as it is now (core/stateio.h); load returns false on a blob of another shape
 	std::vector<uint8_t> saveState();
 	bool loadState(const std::vector<uint8_t> &state);
@@ -136,6 +140,7 @@ private:
 	uint8_t m_pio_latch[5]{}, m_pio_dir[5]{ 0xff, 0xff, 0xff, 0xff, 0xff };
 	uint8_t m_lcd_e = 0, m_lcd_rd = 0;
 	std::array<uint8_t, 16> m_lampRows{};
+	std::array<uint8_t, 16> m_lampsLit{};   // for the panel only (takeLampsLit): not in the state
 	std::vector<uint8_t> m_midiOut, m_midiOutTaken;
 	uint8_t m_adc_sel = 0;
 };

@@ -16,6 +16,8 @@ namespace virusc {
 // (shift for fine, double click returns them to where the plugin starts), keys press and release as
 // on the unit and go through the firmware's own scan, the LEDs show what the firmware lights, at
 // the brightness it drives them, and the LCD shows the controller's dots. '?' lists the computer keys.
+// The bar's EXT IN is the rear's EXT IN L and R: in a DAW it reports the side-chain; in the
+// standalone app it is the switch for your audio input (and so is a click on either jack).
 class HardwareView : public juce::Component, private juce::Timer {
 public:
 	static constexpr float kPxPerMm = 2.6f;
@@ -51,6 +53,7 @@ public:
 	// Tools and tests.
 	void timerCallbackForTests() { timerCallback(); }
 	void showRear(bool on) { m_rear = on; repaint(); }
+	juce::Point<float> rearJackForTests(const juce::String &id) const; // a rear jack's centre (px), by its panel.json id
 	int keyCount() const { return int(m_keys.size()); }
 	int knobCount() const { return int(m_knobs.size()); }
 	int ledCount() const { return int(m_leds.size()); }
@@ -80,6 +83,8 @@ private:
 	void drawBar(juce::Graphics &g);
 	void drawRear(juce::Graphics &g);
 	juce::Rectangle<float> rearSwitch() const; // the ON/OFF rocker in the rear view, mm
+	bool overExtIn(juce::Point<float> mm) const; // EXT IN L or R in the rear view
+	juce::String inputTip() const;               // EXT IN's, on the bar
 	juce::Rectangle<float> toView(juce::Rectangle<float> mm) const { return mm * kPxPerMm; }
 	juce::Point<float> toMm(juce::Point<float> p) const { return p / kPxPerMm; }
 	int knobAt(juce::Point<float> mm) const;
@@ -103,7 +108,7 @@ private:
 	float m_dragStart = 0, m_dragValue = 0;
 	bool m_help = false;
 	bool m_rear = false;    // the rear panel instead of the top (the bar's REAR)
-	int m_barRear = -1;
+	int m_barIn = -1, m_barRear = -1; // EXT IN (the side-chain), REAR
 	bool m_hoverSwitch = false;
 
 	float m_ledLevels[Machine::kLedColumns][Machine::kLedLines]{};

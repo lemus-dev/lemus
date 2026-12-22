@@ -25,7 +25,7 @@ set(H3000_PLUGIN_INCLUDES ${H3000_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHINES
 set_source_files_properties(${H3000_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${H3000_PLUGIN_INCLUDES}")
 
 lemus_machine(h3000 fx)
-lemus_plugin(h3000 NAME "ev-fx-3000" CODE E300 VERSION 0.1.0 STAGE beta MIDI_OUT
+lemus_plugin(h3000 NAME "ev-fx-3000" CODE E300 VERSION 0.1.1 STAGE beta MIDI_OUT
   DESCRIPTION "Emulation of the Eventide H3000. Not affiliated with Eventide.")
 function(lemus_add_h3000 target)
   target_sources(${target} PRIVATE ${H3000_DIR}/h3000.cpp ${H3000_PLUGIN_SOURCES})

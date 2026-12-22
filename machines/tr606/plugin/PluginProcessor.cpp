@@ -482,6 +482,9 @@ void TR606Processor::setStateInformation(const void *data, int sizeInBytes)
 		tree.removeChild(t, nullptr);
 	}
 	m_params.replaceState(tree);
+	if (standaloneApp()) // the app has no transport for SYNC to follow: a state from a DAW loads with it off
+		if (auto *sync = m_params.getParameter("sync"))
+			sync->setValueNotifyingHost(0.0f);
 	setService(sv);
 	// A session loads as a 606 that has been on a while: the board as it was saved, CPU included.
 	juce::MemoryOutputStream mo;

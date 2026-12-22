@@ -198,8 +198,9 @@ HardwareView::HardwareView(SH101Processor &p) : m_proc(p)
 			m_proc.setButton(Button(i - int(m_keys.size())), down);
 		repaint();
 	});
-	m_barSync = m_bar.add(160, "OFF: the MODULATOR clocks the arpeggio and sequencer. HOST: the DAW's tempo does (EXT CLK IN), "
-	                           "a step per 1/16, 1/8, 1/4, 1/32 or triplet (click: next, shift-click: back)");
+	if (!p.standalone()) // the app has no transport to follow: the MODULATOR clocks them there
+		m_barSync = m_bar.add(160, "OFF: the MODULATOR clocks the arpeggio and sequencer. HOST: the DAW's tempo does (EXT CLK IN), "
+		                           "a step per 1/16, 1/8, 1/4, 1/32 or triplet (click: next, shift-click: back)");
 
 	// The brand marks come from the user's artwork (a file per place in artwork/sh101/, or an older
 	// sh101.svg pack); without it the panel has none. Their ids are the panel's logo ids without
@@ -789,7 +790,8 @@ void HardwareView::drawBar(juce::Graphics &g)
 	juce::String div = "1/16";
 	if (auto *p = dynamic_cast<juce::AudioParameterChoice *>(m_proc.params().getParameter(SH101Processor::Id::clockDiv)))
 		div = p->getCurrentChoiceName();
-	lp::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST " + div : juce::String("SYNC: OFF"), sync, m_hover.kind == HitKind::BarSync, kMono);
+	if (m_barSync >= 0)
+		lp::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST " + div : juce::String("SYNC: OFF"), sync, m_hover.kind == HitKind::BarSync, kMono);
 	lp::drawPill(g, m_bar.help(), "?", m_showHelp, m_hover.kind == HitKind::BarHelp, kMono);
 
 	const bool held = m_held.anyLatched();
@@ -825,25 +827,27 @@ juce::String HardwareView::statusText() const
 
 void HardwareView::drawHelp(juce::Graphics &g)
 {
-	lemus::panel::drawHelp(g, {0, 0, float(kWidth), float(kPanelHeight)}, "SH-101",
-	                       lemus::panel::byPlace({
-	                           "A W S E D F T G Y H U J K O L P ; '   keys C C# D D# E F F# G G# A A# B C C# D D# E F",
-	                           "Z  X                                  octave down / up (the 32 keys run F to C)",
-	                           "1 2                                   LOAD  PLAY            (SEQUENCER)",
-	                           "3 4 5                                 DOWN  U&D  UP         (ARPEGGIO)",
-	                           "6                                     HOLD                  (LEGATO while loading)",
-	                           "7                                     KEY TRANSPOSE         (REST while loading)",
-	                           "Space                                 PLAY",
-	                           "Left / Right, Up                      the bender lever: bend, push (LFO MOD)",
-	                           "",
-	                           "Switches: click or drag. The bender: drag sideways, and forward for MOD. POWER switches it off and on.",
-	                           "MIDI notes press the keys: the firmware does the priority, arpeggio and sequencer.",
-	                           "Pitch bend moves the lever, the mod wheel pushes it, CC 64 is the HOLD pedal.",
-	                           "SYNC: HOST 1/16 clocks the arpeggio and sequencer from the DAW, a step per 16th; click SYNC for 1/8,",
-	                           "1/4, 1/32 or triplets. With SYNC off the MODULATOR clocks them, as with nothing in EXT CLK IN.",
-	                           "Sequence: LOAD, then one key per step (HOLD + key = legato, KEY TRANSPOSE = rest); PLAY.",
-	                       }),
-	                       kMono);
+	std::vector<juce::String> lines{
+		"A W S E D F T G Y H U J K O L P ; '   keys C C# D D# E F F# G G# A A# B C C# D D# E F",
+		"Z  X                                  octave down / up (the 32 keys run F to C)",
+		"1 2                                   LOAD  PLAY            (SEQUENCER)",
+		"3 4 5                                 DOWN  U&D  UP         (ARPEGGIO)",
+		"6                                     HOLD                  (LEGATO while loading)",
+		"7                                     KEY TRANSPOSE         (REST while loading)",
+		"Space                                 PLAY",
+		"Left / Right, Up                      the bender lever: bend, push (LFO MOD)",
+		"",
+		"Switches: click or drag. The bender: drag sideways, and forward for MOD. POWER switches it off and on.",
+		"MIDI notes press the keys: the firmware does the priority, arpeggio and sequencer.",
+		"Pitch bend moves the lever, the mod wheel pushes it, CC 64 is the HOLD pedal.",
+	};
+	if (m_proc.standalone())
+		lines.push_back("The MODULATOR clocks the arpeggio and sequencer (RATE sets the speed), as with nothing in EXT CLK IN.");
+	else
+		lines.insert(lines.end(), {"SYNC: HOST 1/16 clocks the arpeggio and sequencer from the DAW, a step per 16th; click SYNC for 1/8,",
+		                           "1/4, 1/32 or triplets. With SYNC off the MODULATOR clocks them, as with nothing in EXT CLK IN."});
+	lines.push_back("Sequence: LOAD, then one key per step (HOLD + key = legato, KEY TRANSPOSE = rest); PLAY.");
+	lemus::panel::drawHelp(g, {0, 0, float(kWidth), float(kPanelHeight)}, "SH-101", lemus::panel::byPlace(std::move(lines)), kMono);
 }
 
 void HardwareView::drawTooltip(juce::Graphics &g)
@@ -954,7 +958,7 @@ HardwareView::Hit HardwareView::hitAt(juce::Point<float> p) const
 		const int i = m_bar.hit(p);
 		if (i == lemus::panel::Bar::kHelp)
 			return {HitKind::BarHelp, 0};
-		if (i == m_barSync)
+		if (i >= 0 && i == m_barSync)
 			return {HitKind::BarSync, 0};
 		return {};
 	}

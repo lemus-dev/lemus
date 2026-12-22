@@ -67,6 +67,12 @@ public:
 	static constexpr int kModelVersion = 1;
 	int modelVersion() const { return m_modelVersion; }
 	juce::AudioProcessorValueTreeState &params() { return m_params; }
+	// In the standalone app, which has no transport for SYNC to follow: the panel has no SYNC there,
+	// and a state from a DAW loads with SYNC off (setStateInformation), and the unit takes MIDI
+	// clock from the app's MIDI input (SYNC CLOCK set to MIDI). The app sets this for its whole
+	// process, so it holds for a machine the host makes later too (State > Reset, ROMs added): the
+	// processor's own wrapperType is set only for the one JUCE makes at the start.
+	static bool standaloneApp() { return juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone; }
 	bool romLoaded() const { return m_machine != nullptr && m_machine->board().hasProgram() && m_waveOk && m_lcdFont.size() == 4096; }
 	// The firmware's version as it prints it ("1.10").
 	const juce::String &firmware() const { return m_firmware; }
@@ -104,6 +110,11 @@ public:
 	Display display() const;
 
 	ry30::Machine &machineForTests() { return *m_machine; }
+	// MIDI OUT bytes made into the host's messages, as each block does with the SCI's. For tests.
+	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi);
+	// The longest SysEx sent: JUCE's MidiBuffer keeps an event's size, and its size with a 6-byte
+	// header, in 16 bits.
+	static constexpr size_t kMaxSysex = 65529;
 
 	// The most panel pixels a millimetre the editor draws (its largest window on a Retina screen).
 	static constexpr float kSharpPxPerMm = 10.0f;
@@ -117,6 +128,7 @@ private:
 	void applyControls();
 	void midiIn(const juce::MidiMessage &m);
 	void takeMidiOut(juce::MidiBuffer &midi);
+	void midiOutMessages(juce::MidiBuffer &midi);
 
 	lemus::Artwork m_artwork;
 	juce::AudioProcessorValueTreeState m_params;
@@ -152,10 +164,13 @@ private:
 	int m_locating = -1; // samples since the Song Position, -1 none pending
 	bool m_locateSeen = false; // 07E0 held the message since
 
-	// MIDI out as the SCI sends it: bytes not yet whole messages, and the last status
-	std::array<uint8_t, 8192> m_midiOut{};
+	// MIDI out as the SCI sends it: bytes not yet whole messages, and the last status. It holds the
+	// longest SysEx and a block's bytes after it. m_midiSkip: dropping a SysEx too long to send, up
+	// to its F7.
+	std::array<uint8_t, kMaxSysex + 8192> m_midiOut{};
 	int m_midiOutCount = 0;
 	uint8_t m_midiStatus = 0;
+	bool m_midiSkip = false;
 
 	struct KeyEvent {
 		int key;

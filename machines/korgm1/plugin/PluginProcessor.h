@@ -80,6 +80,8 @@ public:
 		bool powered = true;
 	};
 	PanelState panelState() const;
+	// a row's lamps lit at any moment since the last call, for the view (Board::takeLampsLit)
+	uint8_t takeLampsLit(int row) { return m_lampsLit[size_t(row & 15)].exchange(0); }
 	const std::vector<uint8_t> &lcdFont() const { return m_lcdFont; }   // 256 characters x 16 rows
 	// The panel's switches (matrix row 0-7, column 0-5), the analog inputs (joystick 0/1, VALUE
 	// slider 5), the panel keyboard's notes (into MIDI IN, velocity 0 = off): from the message
@@ -98,7 +100,15 @@ public:
 	std::vector<uint8_t> boardState() const;
 	bool restoreBoard(const std::vector<uint8_t> &state);
 
+	// MIDI OUT bytes made into the host's messages, as each block does with the serial port's. For
+	// tests.
+	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi);
+	// The longest SysEx sent: JUCE's MidiBuffer keeps an event's size, and its size with a 6-byte
+	// header, in 16 bits.
+	static constexpr size_t kMaxSysex = 65529;
+
 private:
+	void midiOutByte(uint8_t b, int t, juce::MidiBuffer &midi);
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
 	// A unit with this battery RAM (none: a new unit, with Korg's factory data in it if the user has
 	// the dump, else blank, which the OS fills with its own programs). Warm (a plugin load, a session: not a power-on): the OS's start-up (2.6 s)
@@ -121,11 +131,13 @@ private:
 
 	mutable juce::SpinLock m_lcdLock;
 	PanelState m_panel;
+	std::array<std::atomic<uint8_t>, 16> m_lampsLit{};
 	std::array<std::atomic<uint8_t>, 8> m_switches;
 	std::array<std::atomic<int>, 8> m_adcSet;   // -1: as the board has it
 	juce::SpinLock m_uiMidiLock;
 	std::vector<uint8_t> m_uiMidi;
 	uint8_t m_outStatus = 0;
+	bool m_outSkip = false; // dropping a SysEx too long to send, up to its F7
 	std::vector<uint8_t> m_outData, m_outSysex;
 	// the audio thread's own buffers, sized ahead so a block allocates nothing: MIDI OUT's bytes in
 	// this block, the right side when the host gives a mono output

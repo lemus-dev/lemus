@@ -4,8 +4,9 @@
 // and wakes sounding as before, and that state (parameters + RAM) round-trips.
 //   tr909plugintest [OUT_DIR]   (writes WAVs of what it plays when given)
 //   tr909plugintest --panel OUT.png [SCALE] [running] [rear] [off] [service] [zoom=Z@X,Y] [tm] [part]
-//     [--artwork PACK.svg]   (draws the editor; zoom: SERVICE Z times onto panel mm X, Y; tm: the
-//     TM procedure's scope on a clap)
+//     [app] [keys] [--artwork PACK.svg]   (draws the editor; zoom: SERVICE Z times onto panel mm X, Y;
+//     tm: the TM procedure's scope on a clap; app: as the standalone app; keys: the key list)
+//   tr909plugintest --standalone   (the standalone app's checks alone: no SYNC there)
 //   tr909plugintest --service   (the SERVICE checks alone: serial numbers, TM)
 //   tr909plugintest --pianoroll   (a DAW's drum part with SYNC off plays every note, forum t/94)
 //   tr909plugintest --notes [key=value ...]   (that loop with its settings, the notes missed or extra;
@@ -1004,6 +1005,135 @@ void factory(const Roms &r, const juce::File &dir, double rate)
 	check(!p.snapshot().running, "factory: STOP/CONT stops it");
 }
 
+// The standalone app has no transport: no SYNC pill, a session's SYNC (the firmware in MIDI sync)
+// goes off as it loads and the firmware back to INT. TEMPO MODE then stays as the player sets it,
+// and MIDI from a MIDI input runs the 909 in MIDI sync. In a DAW, SYNC is as it was.
+void standaloneSync(const Roms &r, double rate)
+{
+	FakePlayHead ph;
+	juce::MemoryBlock synced; // saved in a DAW with SYNC on
+	{
+		TR909Processor a(&r.fw, &r.hh, &r.cr, &r.rd, {}, &r.v1);
+		a.setPlayHead(&ph);
+		a.prepareToPlay(rate, 512);
+		run(a, ph, 1.0, rate);
+		set(a, "sync", 1.0f);
+		run(a, ph, 1.0, rate);
+		a.getStateInformation(synced);
+		check(a.snapshot().syncMode == 1, "standalone: a DAW's session with SYNC on, the firmware in MIDI sync");
+	}
+	// as the app: the plugin's type while it runs (put back for the DAW's checks)
+	struct AsApp {
+		AsApp() { juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone; }
+		~AsApp() { juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined; }
+	};
+	auto make = [&] {
+		auto p = std::make_unique<TR909Processor>(&r.fw, &r.hh, &r.cr, &r.rd, lemus::Artwork{}, &r.v1);
+		p->setPlayHead(&ph);
+		p->prepareToPlay(rate, 512);
+		return p;
+	};
+	auto press = [&](TR909Processor &p, std::initializer_list<std::pair<TR909Processor::Key, bool>> keys) {
+		for (const auto &[k, down] : keys) {
+			p.setKey(k, down);
+			run(p, ph, 0.06, rate);
+		}
+		run(p, ph, 0.3, rate);
+	};
+	using K = TR909Processor::Key;
+	{
+		auto daw = make();
+		daw->setStateInformation(synced.getData(), int(synced.getSize()));
+		run(*daw, ph, 1.0, rate);
+		check(!daw->standalone() && daw->params().getRawParameterValue("sync")->load() > 0.5f && daw->snapshot().syncMode == 1,
+		      "in a DAW: the session's SYNC stays on, the firmware in MIDI sync");
+	}
+	auto asApp = std::make_unique<AsApp>();
+	auto app = make();
+	app->setStateInformation(synced.getData(), int(synced.getSize()));
+	check(app->standalone() && app->params().getRawParameterValue("sync")->load() < 0.5f, "standalone: the session's SYNC goes off as it loads");
+	run(*app, ph, 1.5, rate);
+	check(app->snapshot().syncMode == 0, "standalone: and the firmware steps back to INT, its own clock");
+	press(*app, {{K::Shift, true}, {K::TapeSync, true}, {K::TapeSync, false}, {K::Shift, false}});
+	run(*app, ph, 1.0, rate);
+	check(app->snapshot().syncMode == 1, "standalone: SHIFT + TEMPO MODE to MIDI stays as the player set it");
+	// MIDI from a MIDI input (the app hands it on as a DAW does): Start alone waits for the clock, the
+	// clock runs pattern 1, Stop stops it
+	juce::MidiBuffer start;
+	start.addEvent(juce::MidiMessage::midiStart(), 0);
+	const auto waiting = run(*app, ph, 1.0, rate, &start);
+	const bool waited = rms(waiting, 0, 0, waiting.getNumSamples()) < 1e-4;
+	juce::MidiBuffer clocks;
+	const double perClock = rate * 60.0 / 120.0 / 24.0;
+	for (int c = 0; c < 96; ++c)
+		clocks.addEvent(juce::MidiMessage::midiClock(), int(c * perClock));
+	const auto played = run(*app, ph, 2.0, rate, &clocks);
+	check(waited && app->snapshot().running && rms(played, 0, 0, played.getNumSamples()) > 1e-3,
+	      "standalone: in MIDI sync, a Start from a MIDI input waits for its clock, and the clock plays pattern 1");
+	juce::MidiBuffer stop;
+	stop.addEvent(juce::MidiMessage::midiStop(), 0);
+	stop.addEvent(juce::MidiMessage::midiClock(), int(perClock));
+	run(*app, ph, 0.5, rate, &stop);
+	check(!app->snapshot().running, "standalone: and its Stop stops it");
+
+	// The bar: no SYNC in the app, its other pills where they are and doing what they do; in a DAW
+	// SYNC first, and it switches. A click on the bar between pills does nothing.
+	using View = tr909::HardwareView;
+	auto click = [](View &v, float x) {
+		const juce::Point<float> at(x, View::kPanelHeight + View::kBarHeight / 2.0f);
+		const auto now = juce::Time::getCurrentTime();
+		const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier, 1.0f, 0.0f, 0.0f, 0.0f,
+		                         0.0f, &v, &v, now, at, now, 1, false);
+		v.mouseDown(e);
+		v.mouseUp(e);
+	};
+	// how much of the panel (above the bar) a click changed, against the view before it
+	auto panelOf = [](View &v) {
+		return v.createComponentSnapshot({0, 0, View::kWidth, View::kPanelHeight}, true, 0.25f);
+	};
+	auto changed = [](const juce::Image &a, const juce::Image &b) {
+		int n = 0;
+		for (int y = 0; y < a.getHeight(); ++y)
+			for (int x = 0; x < a.getWidth(); ++x)
+				n += a.getPixelAt(x, y) != b.getPixelAt(x, y);
+		return double(n) / (a.getWidth() * a.getHeight());
+	};
+	constexpr float kLeft = lemus::panel::Bar::kLeft, kGap = lemus::panel::Bar::kGap;
+	constexpr float rearX = kLeft + lemus::panel::Bar::kRear / 2, serviceX = kLeft + lemus::panel::Bar::kRear + kGap + lemus::panel::Bar::kService / 2;
+	{
+		View v(*app);
+		v.setBounds(0, 0, View::kWidth, View::kHeight);
+		const auto front = panelOf(v);
+		const float gap = serviceX + lemus::panel::Bar::kService / 2 + 3; // past SERVICE, in the status line
+		click(v, gap);
+		const bool still = changed(front, panelOf(v)) == 0 && app->params().getRawParameterValue("sync")->load() < 0.5f;
+		click(v, rearX); // where SYNC is in a DAW: REAR in the app
+		const double rear = changed(front, panelOf(v));
+		click(v, rearX);
+		const double back = changed(front, panelOf(v));
+		click(v, serviceX);
+		const double service = changed(front, panelOf(v));
+		click(v, serviceX);
+		char what[200];
+		std::snprintf(what, sizeof what, "standalone: no SYNC on the bar; REAR and SERVICE in its place turn the panel (%.0f %%, %.0f %% of it) and back, SYNC stays off",
+		              rear * 100, service * 100);
+		check(still && rear > 0.3 && back == 0 && service > 0.3 && app->params().getRawParameterValue("sync")->load() < 0.5f, what);
+	}
+	asApp.reset();
+	{
+		auto daw = make();
+		View v(*daw);
+		v.setBounds(0, 0, View::kWidth, View::kHeight);
+		const auto front = panelOf(v);
+		click(v, kLeft + lemus::panel::Bar::kSync / 2);
+		const bool on = daw->params().getRawParameterValue("sync")->load() > 0.5f;
+		click(v, kLeft + lemus::panel::Bar::kSync / 2);
+		const bool off = daw->params().getRawParameterValue("sync")->load() < 0.5f;
+		click(v, kLeft + lemus::panel::Bar::kSync + kGap + lemus::panel::Bar::kRear / 2);
+		check(on && off && changed(front, panelOf(v)) > 0.3, "in a DAW: SYNC first on the bar, and it switches; REAR after it");
+	}
+}
+
 void state(const Roms &r, double rate)
 {
 	TR909Processor a(&r.fw, &r.hh, &r.cr, &r.rd);
@@ -1610,6 +1740,49 @@ void midiThru(const Roms &r, double rate)
 	      what);
 }
 
+// A long SysEx of Roland's (a .syx file, say) comes in one block: the queue before MIDI IN holds it
+// all, and a note after it sounds once the cable has carried every byte (common_gotchas.md, "A long
+// SysEx cut off at MIDI IN"). The biggest dump is a bank: 16 DAT blocks of 519 bytes, each with a
+// 4-byte continue after it, 8,368 bytes (docs/firmware.md, SN p.16).
+void longSysEx(const Roms &r, double rate)
+{
+	// a bass drum from a fresh unit, after `before`: its first sample at its jack over a tenth of its peak
+	auto onset = [&](const juce::MidiMessage *before, double seconds) {
+		TR909Processor p(&r.fw, &r.hh, &r.cr, &r.rd);
+		FakePlayHead ph;
+		p.setPlayHead(&ph);
+		allJacks(p);
+		p.prepareToPlay(rate, 512);
+		run(p, ph, 1.0, rate); // past the firmware's power-on delay
+		juce::MidiBuffer midi;
+		if (before != nullptr)
+			midi.addEvent(*before, 0);
+		midi.addEvent(juce::MidiMessage::noteOn(10, TR909Processor::noteFor(tr909::Voice::BD), juce::uint8(127)), 0);
+		const auto out = run(p, ph, seconds, rate, &midi, true);
+		const int ch = 2 + int(tr909::Voice::BD);
+		const float top = out.getMagnitude(ch, 0, out.getNumSamples());
+		for (int i = 0; i < out.getNumSamples(); ++i)
+			if (top > 1e-3f && std::abs(out.getSample(ch, i)) > 0.1f * top)
+				return i / rate;
+		return -1.0;
+	};
+	const double plain = onset(nullptr, 0.5);
+	// 8,400 bytes of Roland's (F0 41), an operation code the 909 has no use for
+	std::vector<uint8_t> big(8400, 0x00);
+	big[0] = 0xf0;
+	big[1] = 0x41;
+	big[2] = 0x7f;
+	big.back() = 0xf7;
+	const auto bigSx = juce::MidiMessage::createSysExMessage(big.data() + 1, int(big.size()) - 2);
+	const double want = plain + double(big.size()) * 10 / 31250;
+	const double sec = onset(&bigSx, want + 1.0);
+	char what[240];
+	std::snprintf(what, sizeof what,
+	              "long sysex: a note after an 8,400-byte SysEx (a bank's dump is 8,368 bytes) sounds once the cable has carried it all: %.2f s, %.2f s expected (%.1f ms alone)",
+	              sec, want, plain * 1000);
+	check(plain >= 0 && sec >= 0 && std::abs(sec - want) < 0.5, what);
+}
+
 // A DAW playing a drum part from its piano roll into the 909 with SYNC off (forum t/94): a loop of
 // `bars` bars, played `passes` times, each 16th's notes lasting to the next one's (the note-offs on
 // the next note-ons' samples), the trigger lines watched (a probe on: the board doesn't sleep) and
@@ -1912,13 +2085,15 @@ int powerOnSounds(const juce::File &dir)
 // window) into a PNG; rear: the rear panel, with cables in BD and SD; off: switched off; service:
 // SERVICE, the underside; part: SERVICE with the PARTS row under the mouse.
 int panelShot(const char *path, float scale, bool running, bool rear, bool off, bool service, juce::Point<float> at, float zoom, bool tm, bool part,
-              const char *artworkPath)
+              const char *artworkPath, bool app = false, bool keys = false)
 {
 	Roms r;
 	juce::MemoryBlock artwork;
 	if (artworkPath != nullptr)
 		juce::File::getCurrentWorkingDirectory().getChildFile(artworkPath).loadFileAsData(artwork);
 	const double t0 = juce::Time::getMillisecondCounterHiRes();
+	if (app) // as the standalone app (the plugin's type, until the tool quits)
+		juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
 	TR909Processor p(&r.fw, &r.hh, &r.cr, &r.rd, lemus::Artwork::parse(artworkPath != nullptr ? &artwork : nullptr));
 	if (artworkPath != nullptr)
 		std::printf("artwork: %d marks, the processor made in %.0f ms\n", int(p.artwork().marks().size()), juce::Time::getMillisecondCounterHiRes() - t0);
@@ -1961,6 +2136,10 @@ int panelShot(const char *path, float scale, bool running, bool rear, bool off, 
 			if (auto *view = dynamic_cast<tr909::HardwareView *>(child))
 				view->showRear(true);
 	}
+	if (keys)
+		for (auto *child : ed->getChildren())
+			if (auto *view = dynamic_cast<tr909::HardwareView *>(child))
+				view->showKeys(true);
 	const auto img = ed->createComponentSnapshot(ed->getLocalBounds(), true, scale);
 	juce::File out = juce::File::getCurrentWorkingDirectory().getChildFile(path);
 	out.deleteFile();
@@ -2106,7 +2285,7 @@ int main(int argc, char **argv)
 	}
 	if (argc > 1 && juce::String(argv[1]) == "--panel") {
 		const char *artwork = nullptr;
-		bool running = false, rear = false, off = false, service = false, tm = false, part = false;
+		bool running = false, rear = false, off = false, service = false, tm = false, part = false, app = false, keys = false;
 		juce::Point<float> at;
 		float zoom = 1;
 		float scale = 1.0f;
@@ -2126,6 +2305,10 @@ int main(int argc, char **argv)
 				service = tm = true;
 			else if (s == "part")
 				service = part = true;
+			else if (s == "app")
+				app = true;
+			else if (s == "keys")
+				keys = true;
 			else if (s.startsWith("zoom=")) { // zoom=Z@X,Y: SERVICE zoomed Z times onto panel mm X, Y
 				service = true;
 				zoom = s.fromFirstOccurrenceOf("=", false, false).upToFirstOccurrenceOf("@", false, false).getFloatValue();
@@ -2135,7 +2318,12 @@ int main(int argc, char **argv)
 			else
 				scale = s.getFloatValue();
 		}
-		return argc > 2 ? panelShot(argv[2], scale > 0 ? scale : 1.0f, running, rear, off, service, at, zoom, tm, part, artwork) : 2;
+		return argc > 2 ? panelShot(argv[2], scale > 0 ? scale : 1.0f, running, rear, off, service, at, zoom, tm, part, artwork, app, keys) : 2;
+	}
+	if (argc > 1 && juce::String(argv[1]) == "--standalone") { // tools: the standalone app's checks alone
+		Roms r;
+		standaloneSync(r, 48000);
+		return failures ? 1 : 0;
 	}
 	if (argc > 3 && juce::String(argv[1]) == "--render")
 		return render(argv[2], argv[3]);
@@ -2275,10 +2463,12 @@ int main(int argc, char **argv)
 		syncLoad(r, 48000);
 		syncAhead(r, 48000);
 		syncSysEx(r, 48000);
+		standaloneSync(r, 48000);
 	}
 	state(r, 48000);
 	tempo(r, 48000);
 	midiThru(r, 48000);
+	longSysEx(r, 48000);
 	pianoRoll(r);
 	multiOut(r, 48000);
 	service(r, 48000);

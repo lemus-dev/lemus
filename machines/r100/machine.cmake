@@ -6,7 +6,7 @@ set(R100_ROMS ${LEMUS_PRIVATE_DIR}/roms)
 include(${R100_DIR}/tools/cmake/plugin.cmake)
 
 lemus_machine(r100 instrument)
-lemus_plugin(r100 NAME "ka-drums-100" CODE K100 VERSION 0.1.2 STAGE beta STANDALONE MIDI_OUT
+lemus_plugin(r100 NAME "ka-drums-100" CODE K100 VERSION 0.1.3 STAGE beta STANDALONE MIDI_OUT
   DESCRIPTION "Emulation of the Kawai R-100. Not affiliated with Kawai.")
 function(lemus_add_r100 target)
   target_sources(${target} PRIVATE ${R100_DIR}/r100.cpp)

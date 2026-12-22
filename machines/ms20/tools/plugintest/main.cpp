@@ -1,7 +1,8 @@
 // Headless test of the MS-20's processor: MIDI plays it, settings at random never blow up, long runs
 // stay finite, the session keeps the controls, the cables and the wheel and loads settled, the values
 // read as printed, it sleeps with exact zeros and wakes sounding the same, POWER (a boot from cold, a
-// run-down to exact zeros, a session load neither), the panel (--panel).
+// run-down to exact zeros, a session load neither), the bar's SIGNAL IN (in a DAW and in the standalone
+// app), the panel (--panel).
 #include "HardwareView.h"
 #include "PluginProcessor.h"
 
@@ -541,6 +542,109 @@ void testSeeds()
 	check(same(c, d), "fixed seeds (the tools): the same every time");
 }
 
+// The host turns the side-chain (the plugin's input) on or off.
+void sideChain(Ms20Processor &p, bool on)
+{
+	auto layout = p.getBusesLayout();
+	layout.inputBuses.getReference(0) = on ? juce::AudioChannelSet::stereo() : juce::AudioChannelSet::disabled();
+	p.setBusesLayout(layout);
+	prepare(p);
+}
+
+// One block with a sample that isn't zero on the input.
+void tick(Ms20Processor &p)
+{
+	juce::AudioBuffer<float> block(2, kBlock);
+	block.clear();
+	block.setSample(1, 9, 0.01f);
+	juce::MidiBuffer none;
+	p.processBlock(block, none);
+}
+
+// SIGNAL IN, the bar's first pill: in a DAW it reports the side-chain (lit once sound comes in and
+// its cable is in a jack); in the standalone app it is the switch for your audio input
+// (lemus::StandaloneInputUser), the cable from outside following it.
+void testSignalIn()
+{
+	std::printf("SIGNAL IN\n");
+	{
+		Ms20Processor p;
+		prepare(p);
+		sideChain(p, true);
+		run(p, kBlock * 4);
+		const bool silent = !p.inputHeard();
+		tick(p);
+		const bool heard = p.inputHeard();
+		run(p, kBlock * 4);
+		const bool held = p.inputHeard();
+		sideChain(p, false);
+		run(p, kBlock);
+		check(silent && heard && held && !p.inputHeard(),
+		      "in a DAW: the side-chain on with nothing in it is dim; sound lights it, held through silence, out with the bus");
+	}
+	auto hostIn = [](const Ms20Processor &p) {
+		const auto q = p.patch();
+		return q.from[size_t(ms20::Jack::EspSignalIn)] == ms20::kHostInput ? 1 : q.from[size_t(ms20::Jack::ExtSigIn)] == ms20::kHostInput ? 2 : 0;
+	};
+	auto mouse = [](ms20::HardwareView &v, const juce::String &part) {
+		const auto at = v.placeForTests(part);
+		const auto now = juce::Time::getCurrentTime();
+		const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier,
+		                         juce::MouseInputSource::defaultPressure, 0.0f, 0.0f, 0.0f, 0.0f, &v, &v, now, at, now, 1, false);
+		v.mouseDown(e);
+		v.mouseUp(e);
+	};
+	{
+		Ms20Processor d;
+		check(!d.standalone(), "in a DAW: no switch");
+		std::unique_ptr<juce::AudioProcessorEditor> ed(d.createEditor());
+		auto &v = *dynamic_cast<ms20::HardwareView *>(ed->getChildComponent(0));
+		const auto before = d.patch();
+		mouse(v, "signal in");
+		check(d.patch() == before && !d.inputOn(), "and a click on SIGNAL IN changes nothing (the DAW routes it)");
+	}
+	Ms20Processor d, s;
+	bool asked = false, want = false;
+	s.connectStandaloneInput([&](bool on) { asked = true, want = on; });
+	ms20::Patch session; // a session saved with the cable in
+	session.connect(ms20::Jack::EspSignalIn, ms20::kHostInput);
+	s.setPatch(session);
+	std::unique_ptr<juce::AudioProcessorEditor> ed(s.createEditor());
+	auto &v = *dynamic_cast<ms20::HardwareView *>(ed->getChildComponent(0));
+	v.timerCallbackForTests();
+	check(s.standalone() && hostIn(s) == 0 && !asked, "standalone: SIGNAL IN starts with nothing in the jack (a session's cable pulled, the input left off)");
+	for (auto *p : {&d, &s})
+		prepare(*p);
+	const auto daw = run(d, int(kRate * 0.8), note(60, 0.05, 0.6)), off = run(s, int(kRate * 0.8), note(60, 0.05, 0.6));
+	check(daw == off && rmsDb(off, int(0.1 * kRate), int(0.5 * kRate)) > -60, "OFF: sample for sample as in a DAW with the side-chain off");
+	mouse(v, "signal in");
+	check(asked && want && hostIn(s) == 0, "a click on SIGNAL IN asks the app for its audio input");
+	s.standaloneInputChanged(true); // the app opened it (host/StandaloneInput: the bus on with it)
+	v.timerCallbackForTests();
+	check(hostIn(s) == 1, "once it's in, the cable is in ESP SIGNAL IN");
+	asked = false;
+	mouse(v, "jack:espin"); // the plug pulled out
+	v.timerCallbackForTests();
+	check(asked && !want, "pulling the cable out switches it off");
+	s.standaloneInputChanged(false);
+	v.timerCallbackForTests();
+	s.connectStandaloneInput([&](bool on) { asked = true, want = on, s.standaloneInputChanged(on); }); // the app, at once
+	asked = false;
+	mouse(v, "jack:extsig");
+	check(asked && want && hostIn(s) == 2, "a click on an empty EXT SIGNAL IN switches it on, the cable in there");
+	mouse(v, "jack:espin");
+	check(hostIn(s) == 1 && s.standaloneInputOn(), "and on ESP SIGNAL IN moves it, still on");
+	mouse(v, "signal in");
+	v.timerCallbackForTests();
+	check(!want && !s.standaloneInputOn() && hostIn(s) == 0, "a click on SIGNAL IN pulls it out: OFF, the jack empty");
+	s.standaloneInputChanged(true); // Options: an input picked
+	v.timerCallbackForTests();
+	check(hostIn(s) == 1, "an input picked in Options is ON: the cable in the jack it was last in");
+	s.standaloneInputChanged(false); // Options: no input
+	v.timerCallbackForTests();
+	check(hostIn(s) == 0, "and none picked is OFF");
+}
+
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI gui;
@@ -560,6 +664,7 @@ int main(int argc, char **argv)
 	testPower();
 	testRev2();
 	testSeeds();
+	testSignalIn();
 	if (panel) {
 		std::printf("Panel\n");
 		Ms20Processor p;
@@ -642,7 +747,23 @@ int main(int argc, char **argv)
 				p.setPatch(ms20::Patch{});
 				view->repaint();
 			}
-			const auto img = view->createComponentSnapshot(view->getLocalBounds(), true, scale);
+			// "app" / "app-on": the standalone app's view, SIGNAL IN off or on
+			Ms20Processor ap;
+			std::unique_ptr<juce::AudioProcessorEditor> aed;
+			juce::Component *shot = view;
+			for (int a = 3; a < argc; ++a)
+				if (juce::String(argv[a]).startsWith("app")) {
+					ap.connectStandaloneInput([&](bool on) { ap.standaloneInputChanged(on); });
+					aed.reset(ap.createEditor());
+					auto *av = dynamic_cast<ms20::HardwareView *>(aed->getChildComponent(0));
+					if (juce::String(argv[a]) == "app-on")
+						av->mouseDown(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), av->placeForTests("signal in"), {},
+						                               juce::MouseInputSource::defaultPressure, 0.0f, 0.0f, 0.0f, 0.0f, av, av,
+						                               juce::Time::getCurrentTime(), av->placeForTests("signal in"), juce::Time::getCurrentTime(), 1, false));
+					av->timerCallbackForTests();
+					shot = av;
+				}
+			const auto img = shot->createComponentSnapshot(shot->getLocalBounds(), true, scale);
 			juce::File out(argv[2]);
 			out.deleteFile();
 			juce::FileOutputStream stream(out);

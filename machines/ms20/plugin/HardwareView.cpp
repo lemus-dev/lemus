@@ -226,6 +226,7 @@ HardwareView::HardwareView(Ms20Processor &p) : m_proc(p)
 			m_proc.setKey(key, down);
 		repaint();
 	});
+	m_barIn = m_bar.add(lemus::panel::inputPillWidth("SIGNAL IN"), inputTip());
 	m_barService = m_bar.add(lemus::panel::Bar::kService, kServiceTip);
 	m_wheelValue = m_proc.manual().wheel;
 	m_display = m_proc.display();
@@ -263,6 +264,8 @@ juce::Point<float> HardwareView::placeForTests(const juce::String &part) const
 		return px(m_switch.getCentre());
 	if (part == "service")
 		return m_bar[m_barService].getCentre();
+	if (part == "signal in")
+		return m_bar[m_barIn].getCentre();
 	if (part == "circuit:1" || part == "circuit:2")
 		return serviceOption(part.getLastCharacter() == '2' ? 1 : 0).getCentre();
 	return {-1, -1};
@@ -396,6 +399,37 @@ void HardwareView::setSignalIn(int where)
 	else if (where == 2)
 		p.connect(Jack::ExtSigIn, kHostInput);
 	m_proc.setPatch(p);
+}
+
+void HardwareView::followInput()
+{
+	if (!m_proc.standalone())
+		return;
+	const bool on = m_proc.standaloneInputOn();
+	const int in = signalIn();
+	if (in == 1 || in == 2)
+		m_lastSignalIn = in;
+	if (!on && in != 0) {
+		setSignalIn(0); // OFF: nothing in the jack
+	} else if (on && in == 0) {
+		if (m_inputWasOn) {
+			m_proc.setStandaloneInput(false); // its cable pulled out: the input closed
+			if (m_proc.standaloneInputOn())
+				setSignalIn(m_lastSignalIn); // it couldn't be: the cable stays
+		} else {
+			setSignalIn(m_lastSignalIn); // ON (the bar, a jack, Options): the cable in
+		}
+	}
+	m_inputWasOn = m_proc.standaloneInputOn();
+}
+
+juce::String HardwareView::inputTip() const
+{
+	if (!m_proc.standalone())
+		return lemus::panel::inputTip("SIGNAL IN") + " (click ESP SIGNAL IN or EXT SIGNAL IN for its cable)";
+	const juce::String jack = m_lastSignalIn == 2 ? "EXT SIGNAL IN" : "ESP SIGNAL IN";
+	return m_proc.standaloneInputOn() ? "SIGNAL IN: your audio input is in " + jack + ". Click to pull it out"
+	                                  : "SIGNAL IN: nothing in the jack. Click to plug your audio input into " + jack + " (Options, Audio/MIDI Settings: which one)";
 }
 
 void HardwareView::setWheel(double v)
@@ -710,6 +744,9 @@ void HardwareView::drawBar(juce::Graphics &g)
 {
 	namespace lp = lemus::panel;
 	lp::drawBarBackground(g, m_bar);
+	m_bar.setTip(m_barIn, inputTip());
+	lp::drawInputPill(g, m_bar[m_barIn], "SIGNAL IN", !m_proc.standalone() ? lp::kDawSideChain : m_proc.standaloneInputOn() ? "ON" : "OFF",
+	                  m_proc.standalone() ? m_proc.standaloneInputOn() : m_proc.inputHeard() && signalIn() != 0, m_hoverBar == m_barIn, kMono);
 	lp::drawPill(g, m_bar[m_barService], "SERVICE", m_service, m_hoverBar == m_barService, kMono);
 	// Keys and the momentary switch a right-click holds take the status line over until let go.
 	const bool held = m_held.anyLatched();
@@ -787,7 +824,9 @@ void HardwareView::drawHelp(juce::Graphics &g)
 	                           "Knobs: drag up and down, Shift for fine, double-click for the start position, or the mouse wheel.",
 	                           "Rotary switches: click for the next position (shift- or right-click: back), or drag round to one.",
 	                           "VOLUME's counter-clockwise click is POWER OFF. The wheel: drag up or down (double-click centres it).",
-	                           "ESP SIGNAL IN, EXT SIGNAL IN: click for the host's audio (the plugin's input); click again to pull it out.",
+	                           m_proc.standalone() ? "SIGNAL IN (bar), ESP SIGNAL IN, EXT SIGNAL IN: click for your audio input in the jack, or out"
+	                                               : "ESP SIGNAL IN, EXT SIGNAL IN: click for the host's audio (the plugin's input); click again to pull it out.",
+	                           m_proc.standalone() ? "  (which one: Options, Audio/MIDI Settings)." : lemus::panel::inputTip("SIGNAL IN") + ".",
 	                           "SERVICE (bar): CIRCUIT, the unit's filter board, REV 1 (two KORG35 modules) or REV 2 (KLM-307).",
 	                           "MIDI notes C3-C6 play the keys (others fold in by octaves); pitch bend moves the wheel.",
 	                       }),
@@ -801,12 +840,16 @@ juce::String HardwareView::status() const
 		return lemus::panel::heldStatus(held);
 	if (!m_proc.powered())
 		return "POWER OFF (VOLUME's click): turn VOLUME up to switch it on";
+	if (m_proc.standaloneInputError().isNotEmpty())
+		return "SIGNAL IN: " + m_proc.standaloneInputError();
 	int cables = 0;
 	const auto p = m_proc.patch();
 	for (int in = 0; in < kFirstOutput; ++in)
 		cables += p.patched(Jack(in));
 	juce::String host;
-	if (const int in = signalIn(); in == 1 || in == 2)
+	if (const int in = signalIn(); (in == 1 || in == 2) && m_proc.standalone())
+		host = juce::String(", your audio input in ") + (in == 1 ? "ESP SIGNAL IN" : "EXT SIGNAL IN");
+	else if (in == 1 || in == 2)
 		host = juce::String(", the host's audio in ") + (in == 1 ? "ESP SIGNAL IN" : "EXT SIGNAL IN") + (m_proc.inputOn() ? "" : " (off in the host)");
 	return juce::String(cables) + (cables == 1 ? " cable" : " cables") + host + "   OCT " + (m_octave > 0 ? "+" : "") + juce::String(m_octave);
 }
@@ -832,10 +875,14 @@ juce::String HardwareView::jackTip(const Socket &j) const
 		return name + (j.input ? " (input)" : " (output)");
 	const auto p = m_proc.patch();
 	if (j.input) {
+		if (!p.patched(Jack(j.jack)) && takesHost(j.jack) && m_proc.standalone())
+			return name + " (input): no cable. Click for your audio input, or drag from it to an output";
 		if (!p.patched(Jack(j.jack)))
 			return name + (takesHost(j.jack) ? " (input): no cable. Click for the host's audio (the plugin's input), or drag from it to an output"
 			                                 : " (input): no cable. Drag from it to an output to patch one");
 		const int from = p.from[size_t(j.jack)];
+		if (from == kHostInput && m_proc.standalone())
+			return name + " (input): your audio input. Click to pull it out";
 		if (from == kHostInput)
 			return name + (m_proc.inputOn() ? " (input): the host's audio (the plugin's input). Click to pull it out"
 			                                : " (input): the host's audio, silent: the host has the plugin's input off. "
@@ -935,6 +982,15 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 	const int b = m_bar.hit(e.position);
 	if (b == lemus::panel::Bar::kHelp) {
 		m_help = true;
+		repaint();
+		return;
+	}
+	if (b == m_barIn) {
+		// the standalone app's switch (nothing in a DAW: the DAW routes it)
+		if (m_proc.standalone()) {
+			m_proc.setStandaloneInput(!m_proc.standaloneInputOn());
+			followInput();
+		}
 		repaint();
 		return;
 	}
@@ -1079,8 +1135,16 @@ void HardwareView::mouseUp(const juce::MouseEvent &e)
 		const int at = jackAt(toMm(e.position));
 		const auto &from = m_jacks[size_t(m_cableFrom)];
 		if (at == m_cableFrom && e.getDistanceFromDragStart() <= 3 && from.input && takesHost(from.jack) && m_pulledIn < 0) {
-			// a click on an empty signal input: the host's audio goes in here (out of the other one)
-			setSignalIn(from.jack == int(Jack::EspSignalIn) ? 1 : 2);
+			// a click on an empty signal input: the host's audio goes in here (out of the other one);
+			// in the standalone app, your audio input, switched on if it was off
+			const int where = from.jack == int(Jack::EspSignalIn) ? 1 : 2;
+			if (m_proc.standalone() && !m_proc.standaloneInputOn()) {
+				m_lastSignalIn = where;
+				m_proc.setStandaloneInput(true);
+				followInput();
+			} else {
+				setSignalIn(where);
+			}
 			repaint();
 		} else {
 			connect(m_cableFrom, at);
@@ -1178,8 +1242,10 @@ void HardwareView::timerCallback()
 	// the whole panel 30 times a second: GitHub #9). An LED, a key, the wheel and the bar on their
 	// own; the whole panel when POWER, the patch, the host's input or a parameter (a session load,
 	// the host's automation) changes.
+	followInput();
 	const auto d = m_proc.display();
-	const bool power = m_proc.powered(), input = m_proc.inputOn();
+	const bool power = m_proc.powered();
+	const int input = int(m_proc.inputOn()) | int(m_proc.inputHeard()) << 1 | int(m_proc.standaloneInputOn()) << 2;
 	const auto patch = m_proc.patch();
 	bool all = !m_shownAny || power != m_shownPower || input != m_shownInput || patch != m_shownPatch;
 	const auto &ps = m_proc.getParameters();

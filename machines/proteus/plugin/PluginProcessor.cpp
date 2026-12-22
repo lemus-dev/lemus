@@ -44,7 +44,7 @@ ProteusProcessor::ProteusProcessor(const juce::MemoryBlock *low, const juce::Mem
 		s.resize(8192);
 	m_sent.reserve(65536);
 	m_outData.reserve(4);
-	m_outSysex.reserve(4097);
+	m_outSysex.reserve(kMaxSysex);
 	auto take = [](const juce::MemoryBlock *b, size_t size, std::vector<uint8_t> &out) {
 		if (b == nullptr || b->getSize() != size)
 			return false;
@@ -224,44 +224,7 @@ void ProteusProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
 	midi.clear();
 	// MIDI OUT: the serial port's bytes as messages (running status, system exclusive, real time)
 	for (const auto &[at, b] : m_sent)
-	{
-		const int t = juce::jlimit(0, juce::jmax(0, n - 1), at);
-		if (b >= 0xf8)
-		{
-			midi.addEvent(juce::MidiMessage(b), t);
-			continue;
-		}
-		if (b == 0xf0 || !m_outSysex.empty())
-		{
-			m_outSysex.push_back(b);
-			if (b == 0xf7 || m_outSysex.size() > 4096)
-			{
-				midi.addEvent(juce::MidiMessage(m_outSysex.data(), int(m_outSysex.size())), t);
-				m_outSysex.clear();
-			}
-			continue;
-		}
-		if (b & 0x80)
-		{
-			m_outStatus = b;
-			m_outData.clear();
-			if (b >= 0xf4)
-				midi.addEvent(juce::MidiMessage(b), t);
-			continue;
-		}
-		if (m_outStatus == 0)
-			continue;
-		m_outData.push_back(b);
-		const int need = juce::MidiMessage::getMessageLengthFromFirstByte(m_outStatus) - 1;
-		if (int(m_outData.size()) >= need)
-		{
-			uint8_t msg[3] = {m_outStatus, need > 0 ? m_outData[0] : uint8_t(0), need > 1 ? m_outData[1] : uint8_t(0)};
-			midi.addEvent(msg, need + 1, t);
-			m_outData.clear();
-			if (m_outStatus >= 0xf0)
-				m_outStatus = 0;
-		}
-	}
+		midiOutByte(b, juce::jlimit(0, juce::jmax(0, n - 1), at), midi);
 
 	const juce::SpinLock::ScopedTryLockType pl(m_panelLock);
 	if (pl.isLocked())
@@ -272,6 +235,64 @@ void ProteusProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
 		m_panel.leds = m.board().leds();
 		m_panel.viewingAngle = m.board().viewingAngle();
 		m_ledsLit.fetch_or(m.board().takeLedsLit());
+	}
+}
+
+void ProteusProcessor::midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi)
+{
+	for (size_t i = 0; i < count; ++i)
+		midiOutByte(bytes[i], 0, midi);
+}
+
+// One MIDI OUT byte, at sample t. A SysEx goes out whole, up to kMaxSysex bytes. A longer one is
+// dropped, and so is the rest of it up to its F7, so none of it is read as running status.
+void ProteusProcessor::midiOutByte(uint8_t b, int t, juce::MidiBuffer &midi)
+{
+	if (b >= 0xf8)
+	{
+		midi.addEvent(juce::MidiMessage(b), t);
+		return;
+	}
+	if (m_outSkip) // the rest of a SysEx too long to send
+	{
+		m_outSkip = b != 0xf7;
+		return;
+	}
+	if (b == 0xf0 || !m_outSysex.empty())
+	{
+		if (m_outSysex.size() == kMaxSysex) // too long: dropped up to its F7
+		{
+			m_outSysex.clear();
+			m_outSkip = b != 0xf7;
+			return;
+		}
+		m_outSysex.push_back(b);
+		if (b == 0xf7)
+		{
+			midi.addEvent(m_outSysex.data(), int(m_outSysex.size()), t);
+			m_outSysex.clear();
+		}
+		return;
+	}
+	if (b & 0x80)
+	{
+		m_outStatus = b;
+		m_outData.clear();
+		if (b >= 0xf4)
+			midi.addEvent(juce::MidiMessage(b), t);
+		return;
+	}
+	if (m_outStatus == 0)
+		return;
+	m_outData.push_back(b);
+	const int need = juce::MidiMessage::getMessageLengthFromFirstByte(m_outStatus) - 1;
+	if (int(m_outData.size()) >= need)
+	{
+		uint8_t msg[3] = {m_outStatus, need > 0 ? m_outData[0] : uint8_t(0), need > 1 ? m_outData[1] : uint8_t(0)};
+		midi.addEvent(msg, need + 1, t);
+		m_outData.clear();
+		if (m_outStatus >= 0xf0)
+			m_outStatus = 0;
 	}
 }
 

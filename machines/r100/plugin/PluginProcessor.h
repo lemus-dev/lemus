@@ -68,6 +68,12 @@ public:
 	static constexpr int kModelVersion = 1;
 	int modelVersion() const { return m_modelVersion; }
 	juce::AudioProcessorValueTreeState &params() { return m_params; }
+	// In the standalone app, which has no transport for SYNC to follow: the panel has no SYNC there,
+	// and a state from a DAW loads with SYNC off (setStateInformation), and the unit takes MIDI
+	// clock from the app's MIDI input. The app sets this for its whole process, so it holds for a
+	// machine the host makes later too (State > Reset, ROMs added): the processor's own wrapperType
+	// is set only for the one JUCE makes at the start.
+	static bool standaloneApp() { return juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone; }
 	bool romLoaded() const { return m_machine != nullptr && m_machine->board().hasProgram() && m_lcdFont.size() == 4096; }
 	// The firmware's revision ("C", "B"), empty if unknown.
 	const juce::String &revision() const { return m_revision; }
@@ -106,6 +112,11 @@ public:
 	Display display() const;
 
 	r100::Machine &machineForTests() { return *m_machine; }
+	// MIDI OUT bytes made into the host's messages, as each block does with the UART's. For tests.
+	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi);
+	// The longest SysEx sent: JUCE's MidiBuffer keeps an event's size, and its size with a 6-byte
+	// header, in 16 bits.
+	static constexpr size_t kMaxSysex = 65529;
 
 	// The most panel pixels a millimetre the editor draws (its largest window on a Retina screen).
 	static constexpr float kSharpPxPerMm = 8.0f;
@@ -137,9 +148,11 @@ private:
 	int64_t m_lastTick = kNoTick;
 	bool m_wasPlaying = false;
 
-	// MIDI out as the UART sends it: bytes not yet whole messages, and the last status
+	// MIDI out as the UART sends it: bytes not yet whole messages, and the last status.
+	// m_midiSkip: dropping a SysEx too long to send, up to its F7.
 	std::vector<uint8_t> m_midiOut, m_sent;
 	uint8_t m_midiStatus = 0;
+	bool m_midiSkip = false;
 
 	struct KeyEvent {
 		int key;

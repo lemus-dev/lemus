@@ -434,6 +434,9 @@ void DrumulatorProcessor::setStateInformation(const void *data, int sizeInBytes)
 	state.removeProperty("powered", nullptr);
 	state.removeProperty("model", nullptr);
 	m_params.replaceState(state);
+	if (standaloneApp()) // the app has no transport for SYNC to follow: a state from a DAW loads with it off
+		if (auto *sync = m_params.getParameter(kSyncId))
+			sync->setValueNotifyingHost(0.0f);
 	if (!unit.empty() && m_hasProgram) {
 		const juce::SpinLock::ScopedLockType lock(m_stateLock);
 		m_pendingState = unit;

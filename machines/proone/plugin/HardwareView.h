@@ -16,8 +16,9 @@ namespace proone {
 // from above (the printed panel with its 26 knobs, two rotary switches and 26 slide switches, the
 // GATE LED, the deck with the wheels and the badge, the 37 keys, the wooden cheeks), at 1.7 px/mm.
 // REAR shows the back: the jacks, POWER, and the DAW's cable in AUDIO IN while its side-chain
-// plays in. The brand marks come from the user's artwork (none without it). The bar every machine
-// shares sits under it (host/PanelFrame.h).
+// plays in (in the standalone app, your audio input's while the bar's AUDIO IN, or a click on the
+// jack, has it in). The brand marks come from the user's artwork (none without it). The bar every
+// machine shares sits under it (host/PanelFrame.h).
 class HardwareView : public juce::Component, private juce::Timer {
 public:
 	static constexpr float kPxPerMm = 1.7f;
@@ -52,6 +53,8 @@ public:
 	// snapshots of a UX round.
 	void hoverForTests(const juce::String &id);
 	void showHelpForTests(bool on);
+	// the rear's AUDIO IN jack (px), once the rear has been painted
+	juce::Point<float> audioInJackForTests() const { return m_audioInRear.getCentre() * kPxPerMm; }
 
 private:
 	enum class Kind { Knob, Rotary, Switch };
@@ -88,6 +91,7 @@ private:
 	void drawBar(juce::Graphics &g);
 	void drawControlTip(juce::Graphics &g);
 	juce::String status() const;
+	juce::String inputTip() const; // AUDIO IN's, on the bar
 	juce::Point<float> toMm(juce::Point<float> p) const { return p / kPxPerMm; }
 	int controlAt(juce::Point<float> mm) const;
 	int keyAt(juce::Point<float> mm) const;
@@ -102,8 +106,9 @@ private:
 	std::map<juce::String, lemus::Mark> m_logos;
 	lemus::panel::Keys m_held;
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
-	int m_barIn = -1, m_barRear = -1; // AUDIO IN's pill (report only), REAR
+	int m_barIn = -1, m_barRear = -1; // AUDIO IN's pill (report only in a DAW, the app's switch), REAR
 	juce::Rectangle<float> m_powerRear; // the rear's POWER rocker, in the rear view's mm
+	juce::Rectangle<float> m_audioInRear; // the rear's AUDIO IN jack, the same (a click: the app's switch)
 	juce::Image m_wrinkle; // the cover's wrinkle paint, a tile
 
 	int m_hoverControl = -1, m_hoverKey = -1, m_hoverBar = -1, m_hoverWheel = -1;

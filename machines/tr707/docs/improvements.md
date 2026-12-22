@@ -170,6 +170,13 @@ another ±0.35 dB; a second clean pattern recording would tell the unit from the
 
 ## Done
 
+- **2026-12-21: MIDI IN at cable speed.** The board put the next byte on the line only once the
+  firmware had read the last one, which left an idle bit after each byte: 352 us a byte instead of
+  320, about 10 % slow on a long stream (an 8,000-byte SysEx took 2.84 s, not 2.57). Now the next
+  byte follows the last with no gap, as on a cable, read or not; the UART holds at most one waiting.
+  Found by the long-SysEx check (common_gotchas.md). Check: tr707plugintest "a host's SysEx at
+  Play" (2.58 s against 2.57 expected); every other check passes, SYNC included.
+
 - 2026-12-18, the factory-pattern scenes: the D7 and D15 clips were cut at the wrong places in
   0tWJfklSewU (heard: the real side played other patterns). D15's first 2.3 s were D14's end;
   D7 started 3 steps late and ran into D8. D15 rebuilt from 490.48 s, four cycles of 2.331 s,

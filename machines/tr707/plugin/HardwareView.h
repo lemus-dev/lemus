@@ -74,7 +74,7 @@ public:
 	int controlForChar(juce::juce_wchar c) const;
 	// The panel's key for a tr707::Key, -1 none.
 	int keyIndex(int key) const;
-	static std::vector<juce::String> helpLines();
+	static std::vector<juce::String> helpLines(bool standalone = false); // the standalone app's, or a DAW's
 
 private:
 	struct PanelKey {

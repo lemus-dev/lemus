@@ -143,6 +143,114 @@ PowerOn powerOn(QVProcessor &x, const juce::String &until, bool afterBanner, con
 	return r;
 }
 
+// MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"): the events a host gets from these
+// bytes, fed to `feed` in pieces of `piece` as blocks bring them.
+using MidiEvents = std::vector<std::vector<uint8_t>>;
+template <typename Feed>
+MidiEvents feedMidiOut(Feed &&feed, const std::vector<uint8_t> &bytes, size_t piece)
+{
+	MidiEvents got;
+	for (size_t at = 0; at < bytes.size(); at += piece) {
+		juce::MidiBuffer midi;
+		feed(bytes.data() + at, std::min(piece, bytes.size() - at), midi);
+		for (const auto m : midi)
+			got.emplace_back(m.data, m.data + m.numBytes);
+	}
+	return got;
+}
+
+// A SysEx of `size` bytes, F0 to F7, its data bytes counting up.
+std::vector<uint8_t> testSysEx(size_t size)
+{
+	std::vector<uint8_t> v(size);
+	for (size_t i = 0; i < size; ++i)
+		v[i] = uint8_t((i * 7 + 3) & 0x7f);
+	v.front() = 0xf0;
+	v.back() = 0xf7;
+	return v;
+}
+
+// What the plugin does with a real-time byte inside a SysEx: sends it on its own, ahead of the
+// SysEx; leaves it out, as it does all real time; or (the unit sends no SysEx) not checked.
+enum class RealTimeOut { Sent, LeftOut, NotChecked };
+
+// Bytes as the UART sends them. A 20,000-byte SysEx between notes goes out whole, as one event, and
+// the notes either side are right (the last by running status, where the plugin keeps it). One of
+// kMaxSysex bytes goes out whole too, a note in the same block after it; one a byte longer is
+// dropped up to its F7, and none of it is read as notes. A clock and active sensing inside a SysEx
+// (the unit sending them meanwhile) never end up in it.
+template <typename Feed>
+void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, RealTimeOut realTime = RealTimeOut::Sent)
+{
+	std::printf("MIDI OUT: a long SysEx\n");
+	const auto sx = testSysEx(20000);
+	std::vector<uint8_t> bytes = {0x90, 0x3c, 0x64};
+	bytes.insert(bytes.end(), sx.begin(), sx.end());
+	bytes.insert(bytes.end(), {0x90, 0x3e, 0x50});
+	if (!runningStatus)
+		bytes.push_back(0x90);
+	bytes.insert(bytes.end(), {0x40, 0x60});
+	MidiEvents want = {{0x90, 0x3c, 0x64}, sx, {0x90, 0x3e, 0x50}, {0x90, 0x40, 0x60}};
+	auto got = feedMidiOut(feed, bytes, 31);
+	std::printf("  %zu events, the second %zu bytes\n", got.size(), got.size() > 1 ? got[1].size() : size_t(0));
+	check(got == want, "a 20,000-byte SysEx goes out whole, F0 to F7 in one event, and the notes either side are right");
+
+	const auto most = testSysEx(maxSysex), over = testSysEx(maxSysex + 1);
+	bytes = most;
+	bytes.insert(bytes.end(), {0x90, 0x3c, 0x64});
+	bytes.insert(bytes.end(), over.begin(), over.end());
+	bytes.insert(bytes.end(), {0x80, 0x3c, 0x00});
+	if (!runningStatus)
+		bytes.push_back(0x80);
+	bytes.insert(bytes.end(), {0x3e, 0x00});
+	want = {most, {0x90, 0x3c, 0x64}, {0x80, 0x3c, 0x00}, {0x80, 0x3e, 0x00}};
+	got = feedMidiOut(feed, bytes, 997);
+	std::printf("  %zu events, the first %zu bytes\n", got.size(), got.empty() ? size_t(0) : got[0].size());
+	check(got == want, "one of 65,529 bytes goes out whole; one a byte longer is dropped up to its F7, and none of it is read as notes");
+
+	if (realTime == RealTimeOut::NotChecked)
+		return;
+	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0x3c, 0x64};
+	want = {{0xf0, 0x43, 0x00, 0x7e, 0x01, 0x02, 0xf7}, {0x90, 0x3c, 0x64}};
+	if (realTime == RealTimeOut::Sent) {
+		want.insert(want.begin(), std::vector<uint8_t>{0xfe});
+		want.insert(want.begin(), std::vector<uint8_t>{0xf8});
+	}
+	got = feedMidiOut(feed, bytes, 5);
+	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx go out on their own, ahead of it, and the SysEx without them"
+	                                                 : "a clock and active sensing inside a SysEx are left out of it, as all real time is");
+}
+
+// Counts a view's repaints.
+struct RepaintCount : juce::CachedComponentImage {
+	int n = 0;
+	void paint(juce::Graphics &) override {}
+	bool invalidateAll() override { ++n; return false; }
+	bool invalidate(const juce::Rectangle<int> &) override { ++n; return false; }
+	void releaseResources() override {}
+};
+
+// The mouse over the panel, a pixel at a time: it redraws when the control under it changes, not at
+// every move (GitHub #9).
+template <typename View>
+void checkHoverRepaints(View &view, const juce::String &what)
+{
+	auto *count = new RepaintCount;
+	view.setCachedComponentImage(count); // owned by the view
+	view.setVisible(true);
+	view.hoverForTests({});
+	count->n = 0;
+	int moves = 0;
+	for (float y = 0.1f; y < 1.0f; y += 0.05f)
+		for (int x = 0; x < view.getWidth(); ++x, ++moves)
+			view.hoverForTests({float(x), y * float(view.getHeight())});
+	const int redraws = count->n;
+	view.hoverForTests({});
+	view.setCachedComponentImage(nullptr);
+	check(redraws > 0 && redraws * 10 < moves,
+	      (what + "the mouse over the panel redraws it " + juce::String(redraws) + " times in " + juce::String(moves) + " moves").toRawUTF8());
+}
+
 } // namespace
 
 int main(int argc, char **argv)
@@ -212,6 +320,11 @@ int main(int argc, char **argv)
 		juce::PNGImageFormat().writeImageToStream(img, os);
 		std::printf("    panel drawn to %s\n", snapshot.toRawUTF8());
 		return 0;
+	}
+	{
+		qv::HardwareView view(p);
+		view.setBounds(0, 0, qv::HardwareView::kWidth, qv::HardwareView::kHeight);
+		checkHoverRepaints(view, "");
 	}
 	check(p.getLatencySamples() > 0, "it reports its latency");
 
@@ -385,6 +498,45 @@ int main(int argc, char **argv)
 		check(thru, "MIDI THRU: the program change comes back out");
 		run(a, silence(int(kRate * 1.0)));
 		check(lcd(a, 1).contains("EQ+CRS+DLY+RVB"), "and program 00 is back (EQ+CRS+DLY+RVB)");
+
+		// A long SysEx isn't cut off at MIDI IN: every byte goes on the line, so a program change
+		// sent after it selects once the cable has carried them all. The biggest dump is all 100
+		// programs, 14,637 bytes (service manual 11.0: 14,629 data bytes, then the header and F7).
+		// So 15,000 bytes of Alesis's (F0 00 00 0E), for the QuadraVerb (02), with an opcode it has no
+		// use for (7F). The plugin passes all SysEx on; the firmware ignores it (SYSEX ENABLE is off).
+		// The seconds until the LCD's second line shows `name`, on a fresh unit given `msgs` in one block.
+		auto selects = [&](const std::vector<juce::MidiMessage> &msgs, const char *name, double limit) {
+			QVProcessor x(&rom, &font);
+			x.setRateAndBufferSizeDetails(kRate, kBlock);
+			x.prepareToPlay(kRate, kBlock);
+			x.waitForBoot();
+			x.prepareToPlay(kRate, kBlock);
+			run(x, silence(kBlock * 10));
+			juce::MidiBuffer midi;
+			for (const auto &msg : msgs)
+				midi.addEvent(msg, 0);
+			for (int n = 0; n < int(kRate * limit); n += kBlock) {
+				auto block = silence(kBlock);
+				x.processBlock(block, midi);
+				midi.clear();
+				if (lcd(x, 1).contains(name))
+					return double(n + kBlock) / kRate;
+			}
+			return -1.0;
+		};
+		std::vector<uint8_t> big(15000, 0x00);
+		big[0] = 0xf0;
+		big[3] = 0x0e; // F0 00 00 0E: Alesis
+		big[4] = 0x02;
+		big[5] = 0x7f; // an opcode the firmware has no use for
+		big.back() = 0xf7;
+		const auto bigSx = juce::MidiMessage::createSysExMessage(big.data() + 1, int(big.size()) - 2);
+		const double alone = selects({juce::MidiMessage::programChange(1, 5)}, "STEREO  FLANGE", 2.0);
+		const double late = selects({bigSx, juce::MidiMessage::programChange(1, 5)}, "STEREO  FLANGE", 8.0);
+		const double cable = double(big.size()) * 10 / 31250;
+		std::printf("    program change 5 alone: in %.2f s; after 15,000 bytes of SysEx: %.2f s (the cable %.2f s more)\n", alone, late, cable);
+		check(alone > 0 && std::abs(late - alone - cable) < 0.5,
+		      "a program change after a 15 KB SysEx isn't lost: it selects once the SysEx is through, about 4.8 s later");
 	}
 
 	std::printf("Session, mid-edit\n");
@@ -544,6 +696,72 @@ int main(int argc, char **argv)
 	b.setKey(qv::Unit::kKeyProgram, false);
 	std::printf("    holding BYPASS and PROG, from program 05: program 00 %.2f s after POWER on\n", reinit.seconds);
 	check(on05 && reinit.seconds > 0 && reinit.banner < 0, "POWER on holding BYPASS and PROG: reinitialized, on program 00, no banner");
+
+	std::printf("MIDI OUT\n");
+	{
+		QVProcessor x(&rom, &font);
+		checkLongSysExOut([&](const uint8_t *b, size_t n, juce::MidiBuffer &m) { x.midiOutBytes(b, n, m); }, QVProcessor::kMaxSysex);
+	}
+	{
+		// The unit's biggest message is its dump of all 100 programs, one SysEx. With SYSEX ENABLE on
+		// (MIDI, PAGE up to SYSEX, VALUE up), a dump request for all of them (F0 00 00 0E 02 03 65 F7,
+		// service manual 11.0) has it send one, and the host gets it whole. The firmware packs each
+		// program on its own, 147 bytes, so with the header and F7 it is 14,708 bytes (the service
+		// manual's 14,629 data bytes pack the 12,800 as one run).
+		QVProcessor x(&rom, &font);
+		x.setRateAndBufferSizeDetails(kRate, kBlock);
+		x.prepareToPlay(kRate, kBlock);
+		x.waitForBoot();
+		x.prepareToPlay(kRate, kBlock);
+		MidiEvents out;
+		const auto pump = [&](double seconds, const juce::MidiBuffer *in = nullptr) {
+			for (int n = 0; n < int(kRate * seconds); n += kBlock) {
+				auto block = silence(kBlock);
+				juce::MidiBuffer midi;
+				if (n == 0 && in != nullptr)
+					midi = *in;
+				x.processBlock(block, midi);
+				for (const auto m : midi)
+					out.emplace_back(m.data, m.data + m.numBytes);
+			}
+		};
+		const auto press = [&](int key) {
+			x.setKey(key, true, false);
+			pump(0.15);
+			x.setKey(key, false, false);
+			pump(0.3);
+		};
+		pump(1.0);
+		press(4);
+		for (int i = 0; i < 8 && !lcd(x, 0).contains("SYSEX"); ++i)
+			press(7);
+		press(3);
+		const bool on = lcd(x, 1).contains("ON");
+		press(11);
+		check(on, "SYSEX ENABLE on, from the panel");
+		out.clear();
+		const std::vector<uint8_t> ask = {0xf0, 0x00, 0x00, 0x0e, 0x02, 0x03, 0x65, 0xf7};
+		juce::MidiBuffer in;
+		in.addEvent(ask.data(), int(ask.size()), 0);
+		double took = 0;
+		const auto dumped = [&] { return std::any_of(out.begin(), out.end(), [](const std::vector<uint8_t> &e) { return e.size() > 4096; }); };
+		for (int k = 0; k < 150 && !dumped(); ++k, took += 0.1)
+			pump(0.1, k == 0 ? &in : nullptr);
+		pump(0.5);
+		int dumps = 0, others = 0;
+		size_t size = 0;
+		for (const auto &e : out) {
+			if (e.size() > 8 && e[0] == 0xf0 && e[4] == 0x02 && e[5] == 0x02 && e[6] == 0x65) {
+				++dumps;
+				size = e.size();
+				const bool clean = e.back() == 0xf7 && std::all_of(e.begin() + 1, e.end() - 1, [](uint8_t b) { return b < 0x80; });
+				check(clean, "the dump is F0 00 00 0E 02 02 65 to F7, data bytes only between");
+			} else if (e != ask)
+				++others;
+		}
+		std::printf("  %zu events in %.1f s: %d dumps (%zu bytes), %d others\n", out.size(), took, dumps, size, others);
+		check(dumps == 1 && size == 7 + 100 * 147 + 1 && others == 0, "a dump of all 100 programs reaches the host as one SysEx, all 14,708 bytes, with nothing else");
+	}
 
 	std::printf(g_failures ? "\n%d FAILED\n" : "\nAll passed.\n", g_failures);
 	return g_failures ? 1 : 0;

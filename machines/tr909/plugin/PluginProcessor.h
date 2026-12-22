@@ -105,6 +105,11 @@ public:
 	// switched on, and warm (warmStart()). Message thread.
 	void setPower(bool on);
 	bool powered() const { return m_powered; }
+	// The standalone app has no transport to follow, so no SYNC: a session's SYNC goes off as it loads
+	// there, and the firmware back from MIDI to INT. After that the firmware's own TEMPO MODE stays as
+	// the player sets it (MIDI: the clock from a MIDI input). The app's type, not the processor's own
+	// wrapperType: a 909 the host makes later (once ROMs are added) has none.
+	bool standalone() const { return juce::PluginHostType::getPluginLoadedAs() == wrapperType_Standalone; }
 	// Which unit this is, by its serial number: the board has the production changes up to it
 	// (core/revisions.h, SN p.7), from the earliest units (360100) to the late board (426700 up,
 	// the default). Changing it re-solders parts: the voices' circuits are rebuilt at their operating
@@ -243,6 +248,7 @@ private:
 	static constexpr double kStartLate = 5.0;    // clocks past a 16th that a start still starts on it, late (planStart)
 	int m_syncMacro = 0;    // samples to the macro's next step
 	int m_syncMacroStep = 0;
+	bool m_toInt = false; // standalone: a session's MIDI sync still to step back to INT
 	bool m_startSent = false; // a start went out since the last stop (a stop goes out only then)
 	// The firmware finishes a stop on its next clock tick: with no clock after the stop (the host
 	// stopped) it stays running and ignores the next song position. So the clock runs on for

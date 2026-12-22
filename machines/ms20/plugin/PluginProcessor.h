@@ -2,13 +2,15 @@
 // parameter, MIDI playing its keyboard (notes C3-C6 are its 37 keys, so 8' sounds at the MIDI pitch;
 // others folded into them by octaves), pitch bend the control wheel, the patch panel's cables and the
 // wheel's position saved with the session, and the plugin's audio input as the cable from outside (a
-// guitar into ESP SIGNAL IN, a sound into EXT SIGNAL IN). A plugin load is not a power-on; POWER
-// is. A session loads warm: the circuit settled at its controls and cables.
+// guitar into ESP SIGNAL IN, a sound into EXT SIGNAL IN; in the standalone app, your audio input, by
+// the bar's switch: lemus::StandaloneInputUser). A plugin load is not a power-on; POWER is. A
+// session loads warm: the circuit settled at its controls and cables.
 #pragma once
 
 #include "ms20/core/machine.h"
 
 #include "host/Artwork.h"
+#include "host/StandaloneInput.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -16,7 +18,7 @@
 #include <atomic>
 #include <vector>
 
-class Ms20Processor : public juce::AudioProcessor, public lemus::ArtworkUser {
+class Ms20Processor : public juce::AudioProcessor, public lemus::ArtworkUser, public lemus::StandaloneInputUser {
 public:
 	explicit Ms20Processor(lemus::Artwork artwork = {});
 	~Ms20Processor() override = default;
@@ -67,6 +69,9 @@ public:
 	ms20::Patch patch() const;
 	// The cable from outside carries the host's side-chain only while the host has that input on.
 	bool inputOn() const;
+	// Sound has come in on it: the host has the input on and a block brought a sample that isn't
+	// zero; held through silence, out with the bus (the bar's pill lights).
+	bool inputHeard() const { return m_inputHeard.load(std::memory_order_relaxed); }
 	// POWER: VOLUME's counter-clockwise click, below this on its 0-10 scale (docs/panel.json).
 	static constexpr float kPowerOffBelow = 0.5f;
 	bool powered() const { return m_powered.load(); }
@@ -130,7 +135,7 @@ private:
 	bool midiHolds(int key) const;
 	std::array<bool, ms20::Machine::kKeys> m_panelHeld{};
 	std::atomic<double> m_wheel{0};
-	std::atomic<bool> m_momentary{false}, m_powered{true}, m_powerChange{false}, m_asleep{false}, m_rev2{false};
+	std::atomic<bool> m_momentary{false}, m_powered{true}, m_powerChange{false}, m_asleep{false}, m_rev2{false}, m_inputHeard{false};
 	bool m_volumeOn = true; // VOLUME out of its POWER OFF click, as last seen
 	double m_rate = 0;      // as prepared (0: not yet)
 	std::vector<float> m_in;

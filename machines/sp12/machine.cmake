@@ -27,7 +27,7 @@ set(SP12_PLUGIN_INCLUDES ${SP12_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHINES_D
 set_source_files_properties(${SP12_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${SP12_PLUGIN_INCLUDES}")
 
 lemus_machine(sp12 instrument)
-lemus_plugin(sp12 NAME "em-drums-12" CODE E12d VERSION 0.1.2 STAGE beta STANDALONE MIDI_OUT
+lemus_plugin(sp12 NAME "em-drums-12" CODE E12d VERSION 0.1.3 STAGE beta STANDALONE MIDI_OUT
   DESCRIPTION "Emulation of the E-mu SP-12 Turbo. Not affiliated with E-mu Systems.")
 function(lemus_add_sp12 target)
   target_sources(${target} PRIVATE ${SP12_DIR}/sp12.cpp ${SP12_PLUGIN_SOURCES})

@@ -40,6 +40,7 @@ public:
 	// Tools and tests.
 	void timerCallbackForTests() { timerCallback(); }
 	void showRear(bool on) { m_rear = on; repaint(); }
+	bool rearShown() const { return m_rear; }
 	void showHelpForTests(bool on) { m_help = on; repaint(); }
 	void hoverForTests(juce::Point<float> at) { setHover(at); }
 	int keyCount() const { return int(m_keys.size()); }

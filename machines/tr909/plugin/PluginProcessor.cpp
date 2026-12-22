@@ -485,7 +485,11 @@ void TR909Processor::runSync(const Transport &t, int n, std::vector<std::pair<in
 	// Step the firmware's sync mode with SHIFT + TEMPO MODE until it matches (MIDI with SYNC on, INT
 	// with it off): 40 ms SHIFT, 60 ms both, 40 ms SHIFT, 150 ms to settle.
 	const int target = wantMidiSync ? 1 : 0;
-	if (m_romOk && m_syncMacro <= 0 && mode != target && !m_running) {
+	// Standalone, the sync mode is the player's (TEMPO MODE) once a session's MIDI is back at INT.
+	if (m_toInt && mode == 0 && m_syncMacro <= 0)
+		m_toInt = false;
+	const bool own = standalone() && !wantMidiSync && !m_toInt;
+	if (m_romOk && !own && m_syncMacro <= 0 && mode != target && !m_running) {
 		m_syncMacroStep = 0;
 		m_syncMacro = 1;
 	}
@@ -1073,6 +1077,12 @@ void TR909Processor::setStateInformation(const void *data, int sizeInBytes)
 	if (serial != m_serial)
 		setSerial(serial);
 	m_params.replaceState(tree);
+	// Standalone there is no transport to follow: SYNC goes off, and runSync steps the firmware back
+	// from MIDI to INT.
+	const bool toInt = standalone() && m_sync->load() > 0.5f;
+	if (toInt)
+		if (auto *p = m_params.getParameter("sync"))
+			p->setValueNotifyingHost(0.0f);
 	// A session loads switched on, as a 909 that has been on a while: the whole board as it was
 	// saved (CPU, its RAM, the latches), or, from a session of 0.2.9 and before (battery RAM only),
 	// the CPU from that RAM past its boot (warmStart). The voice board stays as it is. Only the
@@ -1083,6 +1093,7 @@ void TR909Processor::setStateInformation(const void *data, int sizeInBytes)
 	const juce::ScopedLock sl(getCallbackLock());
 	m_loadedBoard = hasBoard ? board : juce::String();
 	m_loadedRunning = hasBoard && running;
+	m_toInt = toInt;
 	const auto *b = static_cast<const uint8_t *>(mb.getData());
 	if (m_romOk && hasBoard && m_machine.loadState(std::vector<uint8_t>(b, b + mb.getDataSize()))) {
 		syncFresh(running);

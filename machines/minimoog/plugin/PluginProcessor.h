@@ -3,6 +3,7 @@
 #include "minimoog/core/board.h"
 
 #include "host/Artwork.h"
+#include "host/StandaloneInput.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
@@ -13,8 +14,10 @@
 
 // The Minimoog Model D: its analog boards as the netlists run them (minimoog::Board). MIDI notes
 // press the keyboard's keys (MIDI 41 is the low F; notes past the 44 keys extend the string), pitch
-// bend turns the PITCH wheel and CC 1 the MOD wheel. Circuit only: no ROM.
-class MinimoogProcessor : public juce::AudioProcessor, public lemus::ArtworkUser {
+// bend turns the PITCH wheel and CC 1 the MOD wheel. Circuit only: no ROM. In the standalone app
+// your audio input is the side-chain, by the bar's EXT IN (lemus::StandaloneInputUser): the app
+// opens it with the bus, so it plugs into INPUT EXT. SIGNAL as a DAW's does.
+class MinimoogProcessor : public juce::AudioProcessor, public lemus::ArtworkUser, public lemus::StandaloneInputUser {
 public:
 	// artwork: the nameplate's brand marks (artworkSpec()), or none.
 	explicit MinimoogProcessor(lemus::Artwork artwork = {});

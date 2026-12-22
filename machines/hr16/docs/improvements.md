@@ -93,6 +93,10 @@ recording (the output level); the board's schematic (the hold capacitors and the
 
 ## Done
 
+- 2026-12-22, ux: the mouse over the panel redraws it only when the control under it changes, not at every
+  move (GitHub #9: CPU up and the frame rate down while the mouse moves). The plugin test sweeps the panel
+  and counts: 86 redraws in 12,348 moves on each model. Not measured on Linux.
+
 - 2026-12-16, fix (al-drums-16 and al-drums-16b): **the LCD's dots even.** At 1x, 1.5x and 2x
   each dot was rounded to whole pixels on its own, so stems came out one pixel wide here and two
   there (3 or 4 tall at 2x); at 1.25x every dot was 2 px but each character's corner was rounded

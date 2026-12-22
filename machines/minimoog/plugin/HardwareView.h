@@ -21,7 +21,9 @@ namespace minimoog {
 // cable from PHONES (a click on PHONES toggles it too; the orange cable shows, down from PHONES
 // and off the case's right-hand end). REAR turns it round: the rear's jack strip (panel.json's
 // "rear"), where INPUT EXT. SIGNAL has that cable's other end, or the DAW's blue one while the
-// sidechain is routed; a click on it switches them.
+// sidechain is routed; a click on it switches them. In the standalone app EXT IN clicks through
+// OFF (nothing in INPUT EXT. SIGNAL), PHONES (that cable) and ON (your audio input, the blue
+// cable), as INPUT EXT. SIGNAL does; an input picked in the app's Options is ON.
 class HardwareView : public juce::Component, private juce::Timer {
 public:
 	static constexpr float kPxPerMm = 1.8f;
@@ -72,6 +74,7 @@ public:
 	// tools: the computer keyboard's octave (-2 .. 1), the help shown
 	void setOctave(int o) { m_octave = juce::jlimit(-2, 1, o); repaint(); }
 	void showHelp(bool on) { m_showHelp = on; repaint(); }
+	void timerCallbackForTests() { timerCallback(); }
 	// the bar's EXT IN pill, view mm (a click toggles the PHONES-to-EXT cable)
 	juce::Point<float> extInPill() const { return m_bar[m_barExt].getCentre() / kPxPerMm; }
 	void showRear(bool on) { m_rear = on; m_hover = {}; repaint(); }
@@ -93,6 +96,14 @@ private:
 	void renderRear(juce::Graphics &);
 	void drawCable(juce::Graphics &); // the front: the PHONES-to-EXT cable when it's in; the rear: it, or the DAW's when routed
 	bool clickable(const Hit &) const;
+	// The host's cable in INPUT EXT. SIGNAL: the DAW's once its sound comes in, or in the standalone
+	// app your audio input while it's on.
+	bool hostIn() const { return m_proc.standalone() ? m_proc.standaloneInputOn() : m_proc.sideChainIn(); }
+	// The standalone app's EXT IN: 0 OFF, 1 PHONES, 2 ON. stepExt: one on (OFF, PHONES, ON, OFF).
+	int appExt() const;
+	void stepExt();
+	void setPhones(bool in);
+	void followInput(); // an input picked in the app's Options: ON, the cable from PHONES out
 	juce::String jackTip(const Hit &, juce::Point<float> &at) const; // at: under the jack, view mm
 	void drawStaticElement(juce::Graphics &, const Element &);
 	void drawKnob(juce::Graphics &, const Element &, float angleDeg, bool hover);
@@ -143,6 +154,7 @@ private:
 	int m_barExt = -1, m_barRear = -1;
 	int m_phonesJack = -1; // the PHONES jack's element
 	bool m_hostShown = false;     // the host's audio in INPUT EXT. SIGNAL, as last drawn
+	bool m_inputWasOn = false;    // the standalone app's input at the last followInput()
 	bool m_rear = false;          // the rear shown
 	bool m_staticRear = false;    // m_static holds the rear
 	// The wheels as the view last set them, shown until the processor's snapshot has them (it

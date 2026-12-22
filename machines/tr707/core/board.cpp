@@ -517,8 +517,10 @@ void Board::setLatches(uint16_t triggers, uint8_t accent, uint8_t voiceSelect)
 void Board::runCpuTo(uint64_t target)
 {
 	while (m_cycle < target) {
-		// MIDI IN: the next byte goes on the line once the last is on it and read
-		if (!m_midiIn.empty() && m_cpu.serialRxPending() == 0 && !m_cpu.serialRxFull()) {
+		// MIDI IN: as on a cable, the next byte follows the last one on the line with no gap, whether
+		// the firmware has read the last one yet or not (waiting for the read left an idle bit
+		// between bytes, 352 us a byte instead of 320). The UART keeps at most one byte waiting.
+		if (!m_midiIn.empty() && m_cpu.serialRxPending() <= 1) {
 			m_cpu.pushSerialRx(m_midiIn.front());
 			m_midiIn.pop_front();
 		}

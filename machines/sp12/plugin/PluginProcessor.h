@@ -19,6 +19,7 @@
 #include "sp12/core/unit.h"
 
 #include "host/Artwork.h"
+#include "host/StandaloneInput.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -29,7 +30,7 @@
 #include <thread>
 #include <vector>
 
-class SP12Processor : public juce::AudioProcessor, public lemus::ArtworkUser {
+class SP12Processor : public juce::AudioProcessor, public lemus::ArtworkUser, public lemus::StandaloneInputUser {
 public:
 	// The images by role (any may be null: the unit then can't run, romLoaded() is false).
 	struct Images {
@@ -82,6 +83,12 @@ public:
 	bool asleep() const { return m_asleep.load(std::memory_order_relaxed); }
 	void waitForBoot();
 	sp12::Unit &unitForTests() { return *m_unit; }
+	// MIDI OUT bytes made into the host's messages, as each block does with the SIO's, syncOn as
+	// SYNC is. For tests.
+	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi, bool syncOn);
+	// The longest SysEx sent: JUCE's MidiBuffer keeps an event's size, and its size with a 6-byte
+	// header, in 16 bits.
+	static constexpr size_t kMaxSysex = 65529;
 
 	// SYNC: HOST. Turning it on or off from the panel also sets the OS's sync mode with its own keys
 	// (SYNC, 2 or 1, ENTER) once the sequencer is stopped; automation only follows the parameter.
@@ -117,6 +124,10 @@ public:
 	static constexpr int kOutputJacks = 9;
 	void setCable(int jack, bool in) { m_cables[size_t(jack)].store(in, std::memory_order_relaxed); }
 	bool cable(int jack) const { return m_cables[size_t(jack)].load(std::memory_order_relaxed); }
+	// A cable in the SAMPLE input: in the standalone app, its switch; in a DAW, once the host has the
+	// side-chain on and sound has come in, until the bus goes off (some hosts keep it on with
+	// nothing routed). Only what the panel shows: the jack takes whatever the bus brings.
+	bool sampleInputPlugged() const { return standalone() ? standaloneInputOn() : m_inputHeard.load(std::memory_order_relaxed); }
 	uint64_t unconverged() const { return m_unconverged.load(); }
 
 	// The parameter ids.
@@ -169,7 +180,7 @@ private:
 	std::atomic<bool> m_ready{false}, m_cancelBoot{false}, m_booting{false};
 	juce::SpinLock m_audioLock;
 	std::atomic<double> m_rate{48000.0};
-	std::atomic<bool> m_asleep{false};
+	std::atomic<bool> m_asleep{false}, m_inputHeard{false};
 	std::array<std::atomic<bool>, kOutputJacks> m_cables{};
 	std::atomic<uint64_t> m_unconverged{0};
 
@@ -184,6 +195,7 @@ private:
 
 	std::vector<uint8_t> m_midiOut;
 	uint8_t m_midiStatus = 0;
+	bool m_midiSkip = false; // dropping a SysEx too long to send, up to its F7
 
 	Events m_events;
 	// SYNC: the host's position as clock counts (24 ppqn)

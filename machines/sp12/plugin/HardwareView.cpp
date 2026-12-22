@@ -196,7 +196,9 @@ HardwareView::HardwareView(SP12Processor &p) : m_proc(p)
 		else
 			m_proc.setKey(k.matrix, down);
 	});
-	m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the SP-12's own clock. HOST: MIDI sync, run from the DAW's transport");
+	m_barIn = m_bar.add(lemus::panel::inputPillWidth("SAMPLE INPUT"), inputTip());
+	if (!m_proc.standalone()) // the app has no transport to follow: the unit's own SYNC key takes MIDI clock there
+		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the SP-12's own clock. HOST: MIDI sync, run from the DAW's transport");
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear, "The rear panel: POWER, the output jacks (click one to plug a cable in) and the footswitch jacks");
 	setWantsKeyboardFocus(true);
 	setOpaque(true);
@@ -216,11 +218,15 @@ void HardwareView::timerCallback()
 	// Repaint only what changed since the last tick: the LCD, an LED, a slider or a knob the host
 	// moved. What the bar or the rear shows (the ROMs, POWER, the boot, SYNC, the DAW's outputs)
 	// repaints the whole view; it changes seldom.
+	if (m_proc.standalone() && m_proc.synced())
+		m_proc.setSync(false); // on in a state from a DAW: nothing would run it here
 	const auto d = m_proc.display();
 	uint32_t state = (m_proc.romLoaded() ? 1u : 0u) | (m_proc.voiceMode() ? 2u : 0u) | (m_proc.powered() ? 4u : 0u) |
 	                 (m_proc.booted() ? 8u : 0u) | (m_proc.synced() ? 16u : 0u) | (d.syncMidi ? 32u : 0u);
 	for (int j = 0; j < SP12Processor::kOutputJacks; ++j)
 		state |= (m_proc.outputOn(j) ? 1u : 0u) << (6 + j);
+	state |= (m_proc.standalone() ? 1u << 16 : 0u) | (m_proc.sampleInputPlugged() ? 1u << 17 : 0u) |
+	         (m_proc.standaloneInputError().isNotEmpty() ? 1u << 18 : 0u);
 	std::vector<float> values;
 	values.reserve(m_sliders.size() + m_knobs.size());
 	for (size_t i = 0; i < m_sliders.size(); ++i)
@@ -289,8 +295,12 @@ void HardwareView::paint(juce::Graphics &g)
 		                                              "T              TAP/REPEAT",
 		                                              "Pads: click for a full hit, Shift-click for a soft one",
 		                                              "Sliders: drag; Shift for fine, double-click for the bottom, or the mouse wheel",
-		                                              "SYNC: HOST puts the SP-12 in MIDI sync (SYNC 2) and runs it from the DAW's transport",
-		                                              "  (clock, start, stop); it takes no song position, so it starts from its top at a bar line",
+		                                              m_proc.standalone() ? "SAMPLE INPUT: click for your audio input in the jack, or out (which one: Options, Audio/MIDI Settings)"
+		                                                                  : lemus::panel::inputTip("SAMPLE INPUT"),
+		                                              m_proc.standalone() ? "SYNC on the panel: 1 its own clock; 2 MIDI clock from your MIDI input"
+		                                                                  : "SYNC: HOST puts the SP-12 in MIDI sync (SYNC 2) and runs it from the DAW's transport",
+		                                              m_proc.standalone() ? "  (Options, Audio/MIDI Settings: which one)"
+		                                                                  : "  (clock, start, stop); it takes no song position, so it starts from its top at a bar line",
 		                                              "REAR: POWER; the channel and MET OUT jacks (click one to plug a cable in: the channel",
 		                                              "  leaves the mix for the DAW's output of that name); the footswitch jacks (click to close)"}),
 		                       barMono());
@@ -813,13 +823,13 @@ void HardwareView::drawCables(juce::Graphics &g)
 	juce::Graphics::ScopedSaveState s(g);
 	g.addTransform(juce::AffineTransform::scale(kPx));
 	for (const auto &j : m_jacks) {
-		const bool main = j.id == "mix_out";
-		if (!main && (j.output < 0 || !m_proc.cable(j.output)))
+		const bool main = j.id == "mix_out", in = j.id == "sample_input";
+		if (in ? !m_proc.sampleInputPlugged() : !main && (j.output < 0 || !m_proc.cable(j.output)))
 			continue;
 		const auto c = j.centre + a.getPosition();
-		const bool on = main || m_proc.outputOn(j.output);
-		// two rows of tags, so neighbours don't touch (MIX OUT's beside channel 1's)
-		const float tx = c.x, ty = a.getBottom() + (!main && j.output % 2 == 0 ? 12.0f : 26.0f);
+		const bool on = main || in || m_proc.outputOn(j.output);
+		// two rows of tags, so neighbours don't touch (MIX OUT's between SAMPLE INPUT's and channel 1's)
+		const float tx = c.x, ty = a.getBottom() + (in || (!main && j.output % 2 == 0) ? 12.0f : 26.0f);
 		juce::Path p;
 		p.startNewSubPath(c.translated(0, 2));
 		p.cubicTo(c.x, c.y + 14, tx, ty - 8, tx, ty);
@@ -835,8 +845,8 @@ void HardwareView::drawCables(juce::Graphics &g)
 		g.setColour(juce::Colour(0xff161618));
 		g.fillEllipse(c.x - 3.4f, c.y - 3.4f, 6.8f, 6.8f);
 		// its tag
-		const juce::String text = main ? juce::String("Main out") : j.output == 8 ? juce::String("Metronome") : "Out " + juce::String(j.output + 1);
-		const auto colour = main ? juce::Colour(0xff7aa2f7) : on ? lemus::panel::col::accent : juce::Colour(0xff9aa4b1);
+		const juce::String text = main ? juce::String("Main out") : in ? juce::String("Sample in") : j.output == 8 ? juce::String("Metronome") : "Out " + juce::String(j.output + 1);
+		const auto colour = main || in ? juce::Colour(0xff7aa2f7) : on ? lemus::panel::col::accent : juce::Colour(0xff9aa4b1);
 		const juce::Rectangle<float> tag(tx - 13, ty, 26, 9);
 		g.setColour(juce::Colour(0xff1b1d21));
 		g.fillRoundedRectangle(tag, 1.6f);
@@ -856,6 +866,14 @@ void HardwareView::drawCables(juce::Graphics &g)
 	}
 }
 
+juce::String HardwareView::inputTip() const
+{
+	if (!m_proc.standalone())
+		return lemus::panel::inputTip("SAMPLE INPUT");
+	return m_proc.standaloneInputOn() ? "SAMPLE INPUT: your audio input is in the jack. Click to pull it out"
+	                                  : "SAMPLE INPUT: nothing in the jack. Click to plug in your audio input (Options, Audio/MIDI Settings: which one)";
+}
+
 juce::String HardwareView::status() const
 {
 	if (!m_proc.romLoaded())
@@ -872,6 +890,8 @@ juce::String HardwareView::status() const
 	}
 	if (m_held.anyLatched())
 		return lemus::panel::heldStatus(m_held.latchedNames([this](int i) { return m_keys[size_t(i)].name; }));
+	if (m_proc.standaloneInputError().isNotEmpty())
+		return "SAMPLE INPUT: " + m_proc.standaloneInputError();
 	if (m_proc.synced())
 		return m_display.syncMidi ? "SYNC: HOST runs the SP-12 from the DAW (it starts from its top, at a bar line)"
 		                          : "SYNC: HOST waits for the SP-12's own SYNC 2 (MIDI), set once it stops";
@@ -881,8 +901,12 @@ juce::String HardwareView::status() const
 void HardwareView::drawBar(juce::Graphics &g)
 {
 	lemus::panel::drawBarBackground(g, m_bar);
-	const bool sync = m_proc.synced();
-	lemus::panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hoverBar == m_barSync, barMono());
+	const bool sync = m_proc.synced(), in = m_proc.sampleInputPlugged();
+	m_bar.setTip(m_barIn, inputTip());
+	lemus::panel::drawInputPill(g, m_bar[m_barIn], "SAMPLE INPUT", !m_proc.standalone() ? lemus::panel::kDawSideChain : in ? "ON" : "OFF", in,
+	                            m_hoverBar == m_barIn, barMono());
+	if (m_barSync >= 0)
+		lemus::panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hoverBar == m_barSync, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, barMono());
 	lemus::panel::drawStatus(g, m_bar.status(), status(), barMono(), m_held.anyLatched() ? lemus::panel::col::accent : lemus::panel::col::status);
 	lemus::panel::drawPill(g, m_bar.help(), "?", m_help, m_hoverBar == lemus::panel::Bar::kHelp, barMono());
@@ -919,7 +943,7 @@ void HardwareView::drawTip(juce::Graphics &g)
 			} else if (j.id == "mix_out")
 				text = "MIX OUT: the main output, always connected";
 			else if (j.id == "sample_input")
-				text = "SAMPLE INPUT: the host's side-chain \"Sample In\"";
+				text = inputTip();
 			else if (j.id == "midi_in" || j.id == "midi_out" || j.id == "midi_thru")
 				text = j.label.joinIntoString(" ") + ": the host's MIDI";
 			else
@@ -1027,7 +1051,9 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		const int hit = m_bar.hit(e.position);
 		if (hit == lemus::panel::Bar::kHelp)
 			m_help = true;
-		else if (hit == m_barSync)
+		else if (hit == m_barIn)
+			m_proc.setStandaloneInput(!m_proc.standaloneInputOn());
+		else if (hit >= 0 && hit == m_barSync)
 			m_proc.setSync(!m_proc.synced());
 		else if (hit == m_barRear)
 			m_rear = !m_rear;
@@ -1044,7 +1070,8 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		} else if (j >= 0 && m_jacks[size_t(j)].output >= 0) {
 			const int o = m_jacks[size_t(j)].output;
 			m_proc.setCable(o, !m_proc.cable(o));
-		}
+		} else if (j >= 0 && m_jacks[size_t(j)].id == "sample_input")
+			m_proc.setStandaloneInput(!m_proc.standaloneInputOn());
 		repaint();
 		return;
 	}

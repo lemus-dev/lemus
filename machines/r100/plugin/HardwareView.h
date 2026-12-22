@@ -52,6 +52,7 @@ public:
 	void clickRomForTests(juce::Point<float> at) { fitRom(romAt(at)); }
 	void zoomForTests(float factor, juce::Point<float> about) { zoomBoard(factor, about); }
 	juce::Rectangle<float> servicePillForTests() const { return m_bar[m_barService]; }
+	bool rearShown() const { return m_rear; }
 	juce::Point<float> jackForTests(const juce::String &name) const
 	{
 		for (const auto &j : m_jacks)

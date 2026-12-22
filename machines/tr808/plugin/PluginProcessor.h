@@ -51,6 +51,11 @@ public:
 	void setStateInformation(const void *data, int sizeInBytes) override;
 
 	juce::AudioProcessorValueTreeState &params() { return m_params; }
+	// In the standalone app, which has no transport for SYNC to follow: the panel has no SYNC there,
+	// and a state from a DAW loads with SYNC off (setStateInformation). The app sets this for its
+	// whole process, so it holds for a machine the host makes later too (State > Reset, ROMs added):
+	// the processor's own wrapperType is set only for the one JUCE makes at the start.
+	static bool standaloneApp() { return juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone; }
 	bool romLoaded() const { return m_romOk; }
 	bool voiceAsleep() const { return m_asleep; } // idle: the voicing board is skipped
 	// The model version a session is saved with (the state's "model"), so old projects keep their

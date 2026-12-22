@@ -405,6 +405,36 @@ int main(int argc, char **argv)
 	// The next voice plays it: the voices' levels differ by up to 0.83 dB (machine.cpp kVoiceLevelDb).
 	check(std::fabs(20 * std::log10(pk2 / pk)) < 1.3, "and as loud as before, within the voices' spread (" + juce::String(20 * std::log10(pk2 / pk), 2) + " dB)");
 
+	// A bank of 100 single patch dumps' worth of Oberheim's SysEx, 399 bytes each, 39,900 bytes (as
+	// FACTORY1.SYX, docs/sources.md: the biggest dump in hand), under opcode 7F, which the firmware
+	// has no use for. Every byte goes on the line, so a note sent after it sounds once the cable has
+	// carried it all, about 12.8 s later. A note alone first, for its own latency.
+	{
+		auto onset = [](const std::vector<juce::MidiMessage> &before, double seconds) {
+			Rig u;
+			u.p->waitForWarmUp();
+			u.run(0.3);
+			auto ev = before;
+			ev.push_back(juce::MidiMessage::noteOn(1, 60, juce::uint8(100)));
+			const auto a = u.run(seconds, ev);
+			size_t at = 0;
+			while (at < a.size() && std::fabs(a[at]) <= 0.001f)
+				++at;
+			return double(at) / kRate;
+		};
+		std::vector<juce::MidiMessage> bank;
+		int bytes = 0;
+		for (int n = 0; n < 100; ++n) {
+			std::vector<uint8_t> d(397, 0x00);
+			d[0] = 0x10, d[1] = 0x02, d[2] = 0x7f, d[4] = uint8_t(n);
+			bank.push_back(juce::MidiMessage::createSysExMessage(d.data(), int(d.size())));
+			bytes += bank.back().getRawDataSize();
+		}
+		const double plain = onset({}, 1.0), sec = onset(bank, 15.0), expect = bytes * 10 / 31250.0 + plain;
+		check(bytes == 39900 && std::fabs(sec - expect) < 0.5, "a note after a bank's worth (" + juce::String(bytes) + " bytes) of Oberheim SysEx isn't lost: it sounds once the SysEx is through, "
+		                                                           + juce::String(sec, 3) + " s in (the cable's time and the note's own: " + juce::String(expect, 3) + " s)");
+	}
+
 	// TUNE on the panel: the firmware answers with its page.
 	rig.p->setSwitch(1, 6, true);
 	rig.run(0.1);

@@ -88,7 +88,9 @@ sampling percussion" title, 133.0 x 16.9 mm) and `em-drums-12-maker` (E-mu Syste
   setting the level.
 - **Sampling** takes the plugin's side-chain input ("Sample In") into the SAMPLE INPUT jack, and the
   panel's GAIN sets its level. Whether you can send audio to an instrument's side-chain is up to
-  your DAW.
+  your DAW. In the standalone app, click SAMPLE INPUT under the panel (or the jack on the REAR) to
+  plug in your audio input, and again to pull it out. Options, Audio/MIDI Settings picks which
+  input.
 - **SYNC: HOST** puts the SP-12 in its MIDI sync (SYNC 2) and runs it from your DAW's transport. OS
   2.6 can't start mid-song, so the SP-12 always starts from its top on a bar line: where the DAW
   starts on one (or just past one, as a DAW does when it compensates latency), otherwise at the

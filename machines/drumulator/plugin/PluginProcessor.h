@@ -66,6 +66,11 @@ public:
 	int modelVersion() const { return m_modelVersion.load(); }
 	float outputGain() const { return modelVersion() < 2 ? 1.0f : juce::Decibels::decibelsToGain(float(kLevelDb)); }
 	juce::AudioProcessorValueTreeState &params() { return m_params; }
+	// In the standalone app, which has no transport for SYNC to follow: the panel has no SYNC there,
+	// and a state from a DAW loads with SYNC off (setStateInformation). The app sets this for its
+	// whole process, so it holds for a machine the host makes later too (State > Reset, ROMs added):
+	// the processor's own wrapperType is set only for the one JUCE makes at the start.
+	static bool standaloneApp() { return juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone; }
 	bool romLoaded() const { return m_hasProgram; }
 
 	// The panel's keys and pads (drumulator::Key), queued for the audio thread.

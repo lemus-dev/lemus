@@ -26,7 +26,7 @@ targets=()
 for id in ${MACHINES//;/ }; do
 	targets+=("plugin_${id}_All")
 done
-cmake --build "$BUILD" -j --target "${targets[@]}"
+cmake --build "$BUILD" -j 8 --target "${targets[@]}"
 
 # One component package per install location, so each lands in place; not relocatable, or the
 # installer would update a copy of the bundle it finds elsewhere (a development build) instead.
@@ -66,7 +66,11 @@ package() { # id
 	# moduleinfo.json go in, and a file added after signing breaks the signature, so a host that checks
 	# it leaves the plugin out of its list. Without a Developer ID the signature is ad hoc.
 	for b in "${bundles[@]}"; do
-		if [[ -n ${LEMUS_SIGN_APP:-} ]]; then
+		if [[ -n ${LEMUS_SIGN_APP:-} && $b == *.app ]]; then
+			# the hardened runtime: the app's audio input needs its entitlement (app.entitlements)
+			codesign --force --options runtime --timestamp --entitlements "$ROOT/tools/release/app.entitlements" \
+				--sign "$LEMUS_SIGN_APP" "$b"
+		elif [[ -n ${LEMUS_SIGN_APP:-} ]]; then
 			codesign --force --options runtime --timestamp --sign "$LEMUS_SIGN_APP" "$b"
 		else
 			codesign --force --sign - "$b"

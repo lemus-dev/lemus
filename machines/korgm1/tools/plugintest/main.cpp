@@ -154,6 +154,84 @@ PowerOn powerOn(KorgM1Processor &p, const char *program)
 	return r;
 }
 
+// MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"): the events a host gets from these
+// bytes, fed to `feed` in pieces of `piece` as blocks bring them.
+using MidiEvents = std::vector<std::vector<uint8_t>>;
+template <typename Feed>
+MidiEvents feedMidiOut(Feed &&feed, const std::vector<uint8_t> &bytes, size_t piece)
+{
+	MidiEvents got;
+	for (size_t at = 0; at < bytes.size(); at += piece) {
+		juce::MidiBuffer midi;
+		feed(bytes.data() + at, std::min(piece, bytes.size() - at), midi);
+		for (const auto m : midi)
+			got.emplace_back(m.data, m.data + m.numBytes);
+	}
+	return got;
+}
+
+// A SysEx of `size` bytes, F0 to F7, its data bytes counting up.
+std::vector<uint8_t> testSysEx(size_t size)
+{
+	std::vector<uint8_t> v(size);
+	for (size_t i = 0; i < size; ++i)
+		v[i] = uint8_t((i * 7 + 3) & 0x7f);
+	v.front() = 0xf0;
+	v.back() = 0xf7;
+	return v;
+}
+
+// What the plugin does with a real-time byte inside a SysEx: sends it on its own, ahead of the
+// SysEx; leaves it out, as it does all real time; or (the unit sends no SysEx) not checked.
+enum class RealTimeOut { Sent, LeftOut, NotChecked };
+
+// Bytes as the UART sends them. A 20,000-byte SysEx between notes goes out whole, as one event, and
+// the notes either side are right (the last by running status, where the plugin keeps it). One of
+// kMaxSysex bytes goes out whole too, a note in the same block after it; one a byte longer is
+// dropped up to its F7, and none of it is read as notes. A clock and active sensing inside a SysEx
+// (the unit sending them meanwhile) never end up in it.
+template <typename Feed>
+void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, RealTimeOut realTime = RealTimeOut::Sent)
+{
+	std::printf("MIDI OUT: a long SysEx\n");
+	const auto sx = testSysEx(20000);
+	std::vector<uint8_t> bytes = {0x90, 0x3c, 0x64};
+	bytes.insert(bytes.end(), sx.begin(), sx.end());
+	bytes.insert(bytes.end(), {0x90, 0x3e, 0x50});
+	if (!runningStatus)
+		bytes.push_back(0x90);
+	bytes.insert(bytes.end(), {0x40, 0x60});
+	MidiEvents want = {{0x90, 0x3c, 0x64}, sx, {0x90, 0x3e, 0x50}, {0x90, 0x40, 0x60}};
+	auto got = feedMidiOut(feed, bytes, 31);
+	std::printf("  %zu events, the second %zu bytes\n", got.size(), got.size() > 1 ? got[1].size() : size_t(0));
+	check(got == want, "a 20,000-byte SysEx goes out whole, F0 to F7 in one event, and the notes either side are right");
+
+	const auto most = testSysEx(maxSysex), over = testSysEx(maxSysex + 1);
+	bytes = most;
+	bytes.insert(bytes.end(), {0x90, 0x3c, 0x64});
+	bytes.insert(bytes.end(), over.begin(), over.end());
+	bytes.insert(bytes.end(), {0x80, 0x3c, 0x00});
+	if (!runningStatus)
+		bytes.push_back(0x80);
+	bytes.insert(bytes.end(), {0x3e, 0x00});
+	want = {most, {0x90, 0x3c, 0x64}, {0x80, 0x3c, 0x00}, {0x80, 0x3e, 0x00}};
+	got = feedMidiOut(feed, bytes, 997);
+	std::printf("  %zu events, the first %zu bytes\n", got.size(), got.empty() ? size_t(0) : got[0].size());
+	check(got == want, "one of 65,529 bytes goes out whole; one a byte longer is dropped up to its F7, and none of it is read as notes");
+
+	if (realTime == RealTimeOut::NotChecked)
+		return;
+	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0x3c, 0x64};
+	want = {{0xf0, 0x43, 0x00, 0x7e, 0x01, 0x02, 0xf7}, {0x90, 0x3c, 0x64}};
+	if (realTime == RealTimeOut::Sent) {
+		want.insert(want.begin(), std::vector<uint8_t>{0xfe});
+		want.insert(want.begin(), std::vector<uint8_t>{0xf8});
+	}
+	got = feedMidiOut(feed, bytes, 5);
+	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx go out on their own, ahead of it, and the SysEx without them"
+	                                                 : "a clock and active sensing inside a SysEx are left out of it, as all real time is");
+}
+
 } // namespace
 
 int main(int argc, char **argv)
@@ -269,6 +347,42 @@ int main(int argc, char **argv)
 		std::printf("    panel drawn to %s\n", argv[2]);
 	}
 
+	std::printf("\nSTART/STOP's lamp\n");
+	{
+		// The OS flashes it for 31 ms a beat while the sequencer plays. A view looks 30 times a second, so
+		// it must be told of a flash that came and went between two looks (GitHub #16).
+		auto a = make();
+		run(*a, 0.3);
+		for (const auto &[row, col] : {std::pair{1, 4}, {3, 3}}) {   // SEQ, START/STOP
+			a->setPanelKey(row, col, true);
+			run(*a, 0.1);
+			a->setPanelKey(row, col, false);
+			run(*a, 0.3);
+		}
+		a->takeLampsLit(3);
+		int flashes = 0, looked = 0;
+		bool was = false, wasNow = false;
+		std::vector<double> at;
+		const double look = 0.034;
+		for (int i = 0; i < int(20.0 / look); ++i) {
+			run(*a, look);
+			const bool now = (a->panelState().lamps[3] & 8) != 0, on = now || (a->takeLampsLit(3) & 8) != 0;
+			if (on && !was) {
+				++flashes;
+				at.push_back(i * look);
+			}
+			looked += now && !wasNow;
+			was = on;
+			wasNow = now;
+		}
+		// Song 0 is in 4 at 108 with its beats 0.55 s apart, one in three without a flash: no gap over 1.2 s
+		double gap = 0;
+		for (size_t i = 1; i < at.size(); ++i)
+			gap = std::max(gap, at[i] - at[i - 1]);
+		std::printf("    %d flashes in 20 s, the longest gap %.2f s (%d seen by looking alone)\n", flashes, gap, looked);
+		check(flashes >= 20 && gap < 1.2, "a view looking 30 times a second sees every flash");
+	}
+
 	std::printf("\nPlaying\n");
 	{
 		auto a = run(*p, 4.0, note(0.1, 1.0, 60));
@@ -299,6 +413,28 @@ int main(int argc, char **argv)
 		const int plain = onset(false), after = onset(true);
 		std::printf("    first note at %.1f ms; after a 420-byte tuning SysEx at %.1f ms\n", plain * 1000.0 / kRate, after * 1000.0 / kRate);
 		check(plain >= 0 && after == plain, "a host's tuning SysEx doesn't delay the first note");
+		{
+			// 53 K of Korg's SysEx in one message: the owner's manual (F7-1, MIDI DATA DUMP) gives All
+			// Data as 33 K to 53 K, and Korg's factory preload is 49,791 bytes. The model byte is 7F,
+			// not the M1's 19, so the OS has no use for it and the memory is left alone. Every byte still
+			// goes on the line, so a note sent after it sounds once the cable has carried it all, about
+			// 17.4 s later.
+			auto u = make();
+			run(*u, 0.5);
+			std::vector<uint8_t> big(53 * 1024, 0x00);
+			big[0] = 0xf0, big[1] = 0x42, big[2] = 0x30, big[3] = 0x7f, big[4] = 0x50; // an All Data dump, for a model that isn't an M1
+			big.back() = 0xf7;
+			const auto a = run(*u, 18.4, {{0, juce::MidiMessage::createSysExMessage(big.data() + 1, int(big.size()) - 2)},
+			                              {0, juce::MidiMessage::noteOn(1, 60, juce::uint8(100))}});
+			int at = 0;
+			while (at < a.getNumSamples() && std::abs(a.getSample(0, at)) <= 0.01f)
+				++at;
+			const double sec = double(at) / kRate, due = big.size() * 10.0 / 31250 + plain / kRate;
+			std::printf(at < a.getNumSamples() ? "    a note after %zu bytes of SysEx sounds %.2f s in (due at %.2f s)\n"
+			                                   : "    a note after %zu bytes of SysEx: none in %.2f s (due at %.2f s)\n",
+			            big.size(), sec, due);
+			check(at < a.getNumSamples() && std::abs(sec - due) < 0.5, "a note after 53 K of SysEx (an All Data dump's most) sounds once the cable has carried it, at 31,250 baud");
+		}
 	}
 	std::printf("\nFactory data\n");
 	{
@@ -494,6 +630,60 @@ int main(int argc, char **argv)
 		check(finite && peak < 4.0f, "30 s of random notes, bends, controllers and program changes: finite, under +12 dBFS");
 		const auto m = run(*a, 1.0, {}, 1);
 		check(std::isfinite(m.getSample(0, 100)), "a mono output works");
+	}
+	std::printf("\nMIDI OUT: the unit's own dump\n");
+	{
+		auto a = make();
+		checkLongSysExOut([&](const uint8_t *b, size_t n, juce::MidiBuffer &m) { a->midiOutBytes(b, n, m); }, KorgM1Processor::kMaxSysex);
+	}
+	{
+		// The unit's biggest message is its All Data dump, one SysEx (F0 42 3n 19 50 ... F7) the size
+		// of Korg's M1preld.syx, about 16 s on the cable. With EXCL on (GLOBAL's MIDI FILTERING, kept
+		// in the battery RAM), an All Data dump request (F0 42 30 19 0F 00 F7, 00 the memory
+		// allocation, as the dump's own sixth byte) has it send one, and the host gets it whole. Its
+		// active sensing (FE) goes on meanwhile.
+		auto a = make();
+		auto ram = a->ram();
+		ram[0x1447] |= 8;
+		a->setRam(ram);
+		run(*a, 4.0);
+		MidiEvents out;
+		auto pump = [&](double seconds, const std::vector<uint8_t> &in) {
+			for (int at = 0; at < int(seconds * kRate); at += kBlock) {
+				juce::AudioBuffer<float> block(2, kBlock);
+				juce::MidiBuffer midi;
+				if (at == 0 && !in.empty())
+					midi.addEvent(in.data(), int(in.size()), 0);
+				a->processBlock(block, midi);
+				for (const auto m : midi)
+					out.emplace_back(m.data, m.data + m.numBytes);
+			}
+		};
+		const auto dumped = [&] { return std::any_of(out.begin(), out.end(), [](const std::vector<uint8_t> &e) { return e.size() > 4096; }); };
+		double took = 0;
+		for (int k = 0; k < 50 && !dumped(); ++k, took += 0.5)
+			pump(0.5, k == 0 ? std::vector<uint8_t>{0xf0, 0x42, 0x30, 0x19, 0x0f, 0x00, 0xf7} : std::vector<uint8_t>{});
+		pump(0.5, {});
+		std::vector<std::vector<uint8_t>> sysex;
+		int others = 0;
+		for (const auto &e : out)
+			if (e[0] == 0xf0)
+				sysex.push_back(e);
+			else if (e != std::vector<uint8_t>{0xfe})
+				++others;
+		const auto &file = g_files[12];
+		const auto *ref = static_cast<const uint8_t *>(file.getData());
+		const std::vector<uint8_t> head = {0xf0, 0x42, 0x30, 0x19, 0x50};
+		const bool one = sysex.size() == 1 && others == 0 && std::equal(head.begin(), head.end(), sysex[0].begin()) && sysex[0].back() == 0xf7 &&
+		                 std::all_of(sysex[0].begin() + 1, sysex[0].end() - 1, [](uint8_t b) { return b < 0x80; });
+		int differ = 0;
+		if (!sysex.empty() && sysex[0].size() == file.getSize())
+			for (size_t i = 0; i < file.getSize(); ++i)
+				differ += sysex[0][i] != ref[i];
+		std::printf("    in %.1f s: %zu SysEx, the first %zu bytes, %d others but active sensing; Korg's M1preld.syx %zu bytes (%d differ)\n", took,
+		            sysex.size(), sysex.empty() ? size_t(0) : sysex[0].size(), others, file.getSize(), differ);
+		check(one, "an All Data dump request is answered with one SysEx, F0 42 30 19 50 to F7, and nothing else but active sensing");
+		check(one && sysex[0].size() == file.getSize() && differ == 0, "every byte: Korg's All Data dump, which the unit holds");
 	}
 	std::printf(g_failures ? "\n%d checks failed.\n" : "\nAll checks passed.\n", g_failures);
 	return g_failures ? 1 : 0;

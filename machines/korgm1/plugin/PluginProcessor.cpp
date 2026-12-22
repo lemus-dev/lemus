@@ -54,7 +54,7 @@ KorgM1Processor::KorgM1Processor(const juce::MemoryBlock *osLow, const juce::Mem
 {
 	m_volume = m_params.getRawParameterValue("volume");
 	m_outData.reserve(4);
-	m_outSysex.reserve(4097);
+	m_outSysex.reserve(kMaxSysex);
 	m_sent.reserve(4096);
 	m_scratch.resize(4096);
 	for (auto &s : m_switches)
@@ -215,45 +215,10 @@ void KorgM1Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 	midi.clear();
 	// MIDI OUT: the serial port's bytes as messages (running status, system exclusive, real time)
 	for (const auto &[at, b] : m_sent)
-	{
-		const int t = juce::jlimit(0, juce::jmax(0, n - 1), at);
-		if (b >= 0xf8)
-		{
-			midi.addEvent(juce::MidiMessage(b), t);
-			continue;
-		}
-		if (b == 0xf0 || m_outSysex.size() > 0)
-		{
-			m_outSysex.push_back(b);
-			if (b == 0xf7 || m_outSysex.size() > 4096)
-			{
-				midi.addEvent(juce::MidiMessage(m_outSysex.data(), int(m_outSysex.size())), t);
-				m_outSysex.clear();
-			}
-			continue;
-		}
-		if (b & 0x80)
-		{
-			m_outStatus = b;
-			m_outData.clear();
-			if (b >= 0xf4)   // tune request and the undefined ones: no data
-				midi.addEvent(juce::MidiMessage(b), t);
-			continue;
-		}
-		if (m_outStatus == 0)
-			continue;
-		m_outData.push_back(b);
-		const int need = juce::MidiMessage::getMessageLengthFromFirstByte(m_outStatus) - 1;
-		if (int(m_outData.size()) >= need)
-		{
-			uint8_t msg[3] = {m_outStatus, need > 0 ? m_outData[0] : uint8_t(0), need > 1 ? m_outData[1] : uint8_t(0)};
-			midi.addEvent(msg, need + 1, t);
-			m_outData.clear();
-			if (m_outStatus >= 0xf0)
-				m_outStatus = 0;   // system common: no running status
-		}
-	}
+		midiOutByte(b, juce::jlimit(0, juce::jmax(0, n - 1), at), midi);
 
+	for (int r = 0; r < 16; ++r)
+		m_lampsLit[size_t(r)].fetch_or(m.board().takeLampsLit(r));
 	const juce::SpinLock::ScopedTryLockType ll(m_lcdLock);
 	if (ll.isLocked())
 	{
@@ -267,6 +232,64 @@ void KorgM1Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 		for (int r = 0; r < 16; ++r)
 			m_panel.lamps[size_t(r)] = m.board().lampRow(r);
 		m_panel.adc = m.board().adc;
+	}
+}
+
+void KorgM1Processor::midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi)
+{
+	for (size_t i = 0; i < count; ++i)
+		midiOutByte(bytes[i], 0, midi);
+}
+
+// One MIDI OUT byte, at sample t. A SysEx goes out whole, up to kMaxSysex bytes. A longer one is
+// dropped, and so is the rest of it up to its F7, so none of it is read as running status.
+void KorgM1Processor::midiOutByte(uint8_t b, int t, juce::MidiBuffer &midi)
+{
+	if (b >= 0xf8)
+	{
+		midi.addEvent(juce::MidiMessage(b), t);
+		return;
+	}
+	if (m_outSkip) // the rest of a SysEx too long to send
+	{
+		m_outSkip = b != 0xf7;
+		return;
+	}
+	if (b == 0xf0 || !m_outSysex.empty())
+	{
+		if (m_outSysex.size() == kMaxSysex) // too long: dropped up to its F7
+		{
+			m_outSysex.clear();
+			m_outSkip = b != 0xf7;
+			return;
+		}
+		m_outSysex.push_back(b);
+		if (b == 0xf7)
+		{
+			midi.addEvent(m_outSysex.data(), int(m_outSysex.size()), t);
+			m_outSysex.clear();
+		}
+		return;
+	}
+	if (b & 0x80)
+	{
+		m_outStatus = b;
+		m_outData.clear();
+		if (b >= 0xf4)   // tune request and the undefined ones: no data
+			midi.addEvent(juce::MidiMessage(b), t);
+		return;
+	}
+	if (m_outStatus == 0)
+		return;
+	m_outData.push_back(b);
+	const int need = juce::MidiMessage::getMessageLengthFromFirstByte(m_outStatus) - 1;
+	if (int(m_outData.size()) >= need)
+	{
+		uint8_t msg[3] = {m_outStatus, need > 0 ? m_outData[0] : uint8_t(0), need > 1 ? m_outData[1] : uint8_t(0)};
+		midi.addEvent(msg, need + 1, t);
+		m_outData.clear();
+		if (m_outStatus >= 0xf0)
+			m_outStatus = 0;   // system common: no running status
 	}
 }
 

@@ -7,7 +7,8 @@
 //   tr808plugintest --panel OUT.png [SCALE] [running|off] [service] [zoom=Z@X,Y] [setup=N] [part]
 //     (draws the hardware view; running: in 1st PART, BD selected, a rhythm playing; service:
 //     SERVICE, zoomed Z times onto panel mm X, Y; setup: trimmer N's procedure on the scope; part:
-//     SERVICE with PARTS' VR6 as under the mouse; bddecaymax=V: VR6 there, 0-1)
+//     SERVICE with PARTS' VR6 as under the mouse; bddecaymax=V: VR6 there, 0-1; standalone: as the
+//     app shows it)
 //   tr808plugintest --factory DIR   (the factory rhythms from the sequencer, as WAVs)
 //   tr808plugintest --service [DIR]   (the SERVICE checks alone; DIR: the view's shots, whole and
 //                                     zoomed)
@@ -148,11 +149,64 @@ void choose(TR808Processor &p, const char *id, int index)
 }
 } // namespace
 
+// The standalone app: no SYNC pill (the app has no transport for it), a state from a DAW with SYNC
+// on loads with it off, and the bar's other pills still click right. In a DAW, SYNC is there and
+// works.
+void standaloneChecks(double rate)
+{
+	using V = tr808::HardwareView;
+	using lemus::panel::Bar;
+	std::printf("\nThe standalone app: no SYNC\n");
+	const float y = float(V::kPanelHeight) + float(V::kBarHeight) / 2;
+	const float syncX = Bar::kLeft + Bar::kSync / 2, rearX = Bar::kLeft + Bar::kSync + Bar::kGap + Bar::kRear / 2;
+	auto click = [](V &v, juce::Point<float> at) {
+		const auto now = juce::Time::getCurrentTime();
+		const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), at, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &v, &v, now, at, now, 1, false);
+		v.mouseDown(e);
+		v.mouseUp(e);
+	};
+	auto sync = [](TR808Processor &p) { return p.params().getParameter("sync")->getValue() > 0.5f; };
+	juce::MemoryBlock synced; // a state saved in a DAW with SYNC on
+	{
+		TR808Processor p(nullptr);
+		p.prepareToPlay(rate, 512);
+		V v(p);
+		v.setBounds(0, 0, V::kWidth, V::kHeight);
+		check(!TR808Processor::standaloneApp(), "in a DAW: not the app");
+		click(v, {syncX, y});
+		check(sync(p), "in a DAW: a click on the bar's first pill, SYNC, puts it on");
+		p.getStateInformation(synced);
+		click(v, {syncX, y});
+		check(!sync(p), "in a DAW: a second click puts SYNC off");
+		click(v, {rearX, y});
+		check(v.rearShown(), "in a DAW: REAR is the pill after SYNC");
+		p.setStateInformation(synced.getData(), int(synced.getSize()));
+		check(sync(p), "in a DAW: a state saved with SYNC on loads with it on");
+	}
+	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
+	{
+		TR808Processor p(nullptr);
+		p.prepareToPlay(rate, 512);
+		p.setStateInformation(synced.getData(), int(synced.getSize()));
+		check(TR808Processor::standaloneApp() && !sync(p), "standalone: a state from a DAW with SYNC on loads with it off, there is no transport to follow");
+		V v(p);
+		v.setBounds(0, 0, V::kWidth, V::kHeight);
+		check(!sync(p), "standalone: and it stays off with the panel open");
+		click(v, {Bar::kLeft + Bar::kRear + Bar::kGap / 2, y}); // SYNC's in a DAW; here between REAR and SERVICE
+		check(!v.rearShown() && !sync(p), "standalone: a click between the bar's pills does nothing");
+		click(v, {Bar::kLeft + 8, y});
+		check(v.rearShown() && !sync(p), "standalone: the bar's first pill is REAR");
+	}
+	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
+}
+
 // --panel OUT.png [SCALE] [running|off] [--artwork PACK.svg]: draws the hardware view (no window)
 // into a PNG and quits; running: a pattern playing; off: switched off; with an artwork pack, its marks.
 int panelShot(const char *path, float scale, bool running, bool off, const char *artworkPath, bool service = false, float zoom = 1,
-              juce::Point<float> at = {}, int setup = -1, bool rear = false, bool part = false, float decayMax = -1)
+              juce::Point<float> at = {}, int setup = -1, bool rear = false, bool part = false, float decayMax = -1, bool standalone = false)
 {
+	if (standalone) // as the standalone app shows it, after a state from a DAW with SYNC on
+		juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
 	juce::MemoryBlock rom, artwork;
 	juce::File(TR808_ROM_PATH).loadFileAsData(rom);
 	if (artworkPath != nullptr)
@@ -194,6 +248,12 @@ int panelShot(const char *path, float scale, bool running, bool off, const char 
 		for (int b = 0; b < 4; ++b)
 			p.processBlock(buf, midi);
 	}
+	if (standalone) { // a state from a DAW with SYNC on, loaded in the app
+		p.params().getParameter("sync")->setValueNotifyingHost(1.0f);
+		juce::MemoryBlock b;
+		p.getStateInformation(b);
+		p.setStateInformation(b.getData(), int(b.getSize()));
+	}
 	tr808::HardwareView view(p);
 	view.setBounds(0, 0, tr808::HardwareView::kWidth, tr808::HardwareView::kHeight);
 	if (rear) { // the rear panel, with cables in BD and SD
@@ -225,6 +285,7 @@ int panelShot(const char *path, float scale, bool running, bool off, const char 
 	juce::FileOutputStream stream(out);
 	juce::PNGImageFormat().writeImageToStream(image, stream);
 	std::printf("%s: %d x %d\n", out.getFullPathName().toRawUTF8(), image.getWidth(), image.getHeight());
+	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
 	return 0;
 }
 
@@ -829,7 +890,7 @@ int main(int argc, char **argv)
 		return factoryClips(argv[2]);
 	if (argc > 2 && std::string(argv[1]) == "--panel") {
 		const char *art = nullptr;
-		bool running = false, off = false, svc = false, rear = false, part = false;
+		bool running = false, off = false, svc = false, rear = false, part = false, standalone = false;
 		float decayMax = -1;
 		float scale = 1, zoom = 1;
 		juce::Point<float> at;
@@ -842,6 +903,8 @@ int main(int argc, char **argv)
 				running = true;
 			else if (s == "rear")
 				rear = true;
+			else if (s == "standalone")
+				standalone = true;
 			else if (s == "off")
 				off = true;
 			else if (s == "service")
@@ -861,7 +924,7 @@ int main(int argc, char **argv)
 			} else if (s.containsOnly("0123456789."))
 				scale = s.getFloatValue();
 		}
-		return panelShot(argv[2], scale > 0 ? scale : 1.0f, running, off, art, svc, zoom, at, setup, rear, part, decayMax);
+		return panelShot(argv[2], scale > 0 ? scale : 1.0f, running, off, art, svc, zoom, at, setup, rear, part, decayMax, standalone);
 	}
 	if (argc > 1 && std::string(argv[1]) == "--bddecaymax") { // the BD DECAY MAX checks alone
 		juce::MemoryBlock rom;
@@ -1319,6 +1382,9 @@ int main(int argc, char **argv)
 
 	// 14. SERVICE
 	service(juce::File());
+
+	// 15. The standalone app: no SYNC
+	standaloneChecks(rate);
 
 	std::printf("%s\n", failures ? "FAILED" : "all passed");
 	return failures ? 1 : 0;

@@ -182,7 +182,8 @@ HardwareView::HardwareView(TR808Processor &p) : m_proc(p)
 			m_proc.setKey(k, down);
 		repaint();
 	});
-	m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the 808's own clock. HOST: run from the DAW's transport (DIN sync)");
+	if (!TR808Processor::standaloneApp()) // the app has no transport to follow
+		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the 808's own clock. HOST: run from the DAW's transport (DIN sync)");
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear, "The rear panel: the MULTI OUT jacks");
 	m_barService = m_bar.add(lemus::panel::Bar::kService);
 	m_snap = p.snapshot();
@@ -1129,7 +1130,8 @@ void HardwareView::drawBar(juce::Graphics &g)
 	namespace panel = lemus::panel;
 	panel::drawBarBackground(g, m_bar);
 	const bool sync = paramValue("sync") > 0.5f;
-	panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hover.kind == HitKind::BarSync, kMono);
+	if (m_barSync >= 0)
+		panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hover.kind == HitKind::BarSync, kMono);
 	panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hover.kind == HitKind::BarRear, kMono);
 	panel::drawPill(g, m_bar[m_barService], "SERVICE", m_service, m_hover.kind == HitKind::BarService, kMono);
 	const bool dot = offDefault();
@@ -1172,7 +1174,8 @@ void HardwareView::drawHelp(juce::Graphics &g)
 	                           "MIDI notes play the voices directly (36 BD, 37 RS, 38 SD, 39 CP, 42 CH, 43 LT, 46 OH,",
 	                           "47 MT, 49 CY, 50 HT, 56 CB; congas 62-64, claves 75 and maracas 70 play their rows):",
 	                           "velocity 100 and up accents.",
-	                           "SYNC: HOST runs the sequencer from the DAW transport (DIN sync: run + 24 ppqn clock).",
+	                           TR808Processor::standaloneApp() ? "The app has no DAW transport, so the 808 runs on its own TEMPO."
+	                                                           : "SYNC: HOST runs the sequencer from the DAW transport (DIN sync: run + 24 ppqn clock).",
 	                           "REAR: the back panel. A cable in a MULTI OUT jack takes its voice out of the main mix to its own output.",
 	                           "SERVICE: the top panel off, every part on the boards (wheel or pinch: zoom, drag: move); the",
 	                           "six trimmers (SN p.14), BD DECAY's pot VR6 (how long the kick rings at full DECAY: units",
@@ -1276,7 +1279,7 @@ HardwareView::Hit HardwareView::hitAt(juce::Point<float> px) const
 	if (px.y >= float(kPanelHeight)) {
 		const int i = m_bar.hit(px);
 		return i == lemus::panel::Bar::kHelp ? Hit{HitKind::BarHelp, -1}
-		     : i == m_barSync                ? Hit{HitKind::BarSync, -1}
+		     : i >= 0 && i == m_barSync      ? Hit{HitKind::BarSync, -1}
 		     : i == m_barRear                ? Hit{HitKind::BarRear, -1}
 		     : i == m_barService             ? Hit{HitKind::BarService, -1}
 		                                     : Hit{};

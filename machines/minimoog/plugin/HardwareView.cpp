@@ -428,7 +428,8 @@ HardwareView::HardwareView(MinimoogProcessor &p) : m_proc(p)
 	// PHONES (drawBar sets its tooltip)
 	m_barExt = m_bar.add(lemus::panel::inputPillWidth("EXT IN", {"PHONES"}));
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear,
-	                      "The rear: INPUT EXT. SIGNAL, with the DAW's cable (blue) or the one from PHONES (orange) in it");
+	                      p.standalone() ? "The rear: INPUT EXT. SIGNAL, with your audio input's cable (blue) or the one from PHONES (orange) in it"
+	                                     : "The rear: INPUT EXT. SIGNAL, with the DAW's cable (blue) or the one from PHONES (orange) in it");
 	// The nameplate's marks come from the user's artwork (MinimoogProcessor::artworkSpec): a place's
 	// own file, drawn as it looks in its box, or an older pack's outline (deck millimetres, in the
 	// panel's colour); without either the plate is plain black. Ids are the logo elements' "logo".
@@ -552,8 +553,9 @@ void HardwareView::pressKey(int key, bool down)
 void HardwareView::timerCallback()
 {
 	// Repaint what changed: a key MIDI holds, a wheel, a parameter the host moved, POWER.
+	followInput();
 	const auto s = m_proc.snapshot();
-	bool changed = s.keys != m_snap.keys || s.overload != m_snap.overload || m_proc.sideChainIn() != m_hostShown;
+	bool changed = s.keys != m_snap.keys || s.overload != m_snap.overload || hostIn() != m_hostShown;
 	if (m_pitchPending && std::abs(s.pitchWheel - m_pitch) < 1e-6)
 		m_pitchPending = false;
 	if (m_modPending && std::abs(s.modWheel - m_mod) < 1e-6)
@@ -937,9 +939,46 @@ void HardwareView::renderRear(juce::Graphics &g)
 						rearText(g, (*lines)[k].toString(), num(l["x"]), k == 0 ? top0 : top1, cap, legend);
 }
 
+int HardwareView::appExt() const
+{
+	return paramValue(Id::phonesToExt) >= 0.5f ? 1 : m_proc.standaloneInputOn() ? 2 : 0;
+}
+
+void HardwareView::setPhones(bool in)
+{
+	if ((paramValue(Id::phonesToExt) >= 0.5f) == in)
+		return;
+	beginGesture(Id::phonesToExt);
+	setParamValue(Id::phonesToExt, in ? 1.0f : 0.0f);
+	endGesture(Id::phonesToExt);
+}
+
+void HardwareView::stepExt()
+{
+	switch (appExt()) {
+	case 0: setPhones(true); break;
+	case 1:
+		setPhones(false);
+		m_proc.setStandaloneInput(true); // can't be had: OFF, and the status line says why
+		break;
+	default: m_proc.setStandaloneInput(false); break;
+	}
+	m_inputWasOn = m_proc.standaloneInputOn();
+}
+
+void HardwareView::followInput()
+{
+	if (!m_proc.standalone())
+		return;
+	const bool on = m_proc.standaloneInputOn();
+	if (on && !m_inputWasOn)
+		setPhones(false);
+	m_inputWasOn = on;
+}
+
 void HardwareView::drawCable(juce::Graphics &g)
 {
-	m_hostShown = m_proc.sideChainIn();
+	m_hostShown = hostIn();
 	const bool phones = paramValue(Id::phonesToExt) >= 0.5f;
 	if (m_rear) {
 		juce::Point<float> c{-1, -1};
@@ -1005,6 +1044,13 @@ bool HardwareView::clickable(const Hit &h) const
 juce::String HardwareView::jackTip(const Hit &h, juce::Point<float> &at) const
 {
 	const bool in = paramValue(Id::phonesToExt) >= 0.5f, host = m_proc.sideChainIn();
+	if (h.kind == HitKind::Jack && m_proc.standalone()) {
+		const auto &e = elements()[size_t(h.index)];
+		at = {e.centre.x, e.centre.y + num(e.v["nut_d"], 15.0f) / 2};
+		return in ? "PHONES: a cable into INPUT EXT. SIGNAL on the rear, the owners' feedback patch. Click to pull it out (EXT IN goes OFF)"
+		          : juce::String("PHONES: click to plug in a cable to INPUT EXT. SIGNAL on the rear, the owners' feedback patch") +
+		                (m_proc.standaloneInputOn() ? ", in place of your audio input" : "");
+	}
 	if (h.kind == HitKind::Jack) {
 		const auto &e = elements()[size_t(h.index)];
 		at = {e.centre.x, e.centre.y + num(e.v["nut_d"], 15.0f) / 2};
@@ -1013,6 +1059,13 @@ juce::String HardwareView::jackTip(const Hit &h, juce::Point<float> &at) const
 	}
 	const auto &j = rearJacks()[size_t(h.index)];
 	at = {j.c.x, j.c.y + j.d / 2};
+	if (j.cable && m_proc.standalone()) {
+		const int ext = appExt();
+		return ext == 1 ? "INPUT EXT. SIGNAL: the cable from PHONES, the owners' feedback patch. Click to plug in your audio input"
+		       : ext == 2 ? "INPUT EXT. SIGNAL: your audio input, through EXTERNAL INPUT VOLUME and the MIXER's EXT. Hold a key to hear it. Click to "
+		                    "pull it out"
+		                  : "INPUT EXT. SIGNAL: nothing in it. Click for the cable from PHONES, the owners' feedback patch";
+	}
 	if (j.cable) {
 		if (in)
 			return "INPUT EXT. SIGNAL: the cable from PHONES, the owners' feedback patch. Click for the DAW sidechain";
@@ -1395,12 +1448,23 @@ void HardwareView::drawBar(juce::Graphics &g)
 	const bool cable = paramValue(Id::phonesToExt) >= 0.5f;
 	// EXT IN, the shared side-chain pill: lit with the cable from PHONES in, or once the DAW's sound
 	// comes in (its blue cable on the rear)
-	m_bar.setTip(m_barExt, cable ? "EXT IN: the cable from PHONES, the owners' feedback patch (the MIXER's EXT and EXTERNAL INPUT VOLUME set "
-	                               "it). Click for the DAW's side-chain"
-	                             : lp::inputTip("EXT IN") + " (the MIXER's EXT and EXTERNAL INPUT VOLUME set it), or click for the cable from "
-	                                                        "PHONES, the owners' feedback patch");
-	lp::drawInputPill(g, m_bar[m_barExt], "EXT IN", cable ? juce::String("PHONES") : lp::kDawSideChain, cable || m_proc.sideChainIn(), hover(m_barExt),
-	                  kMono);
+	if (m_proc.standalone()) {
+		// the app: OFF, PHONES or ON, a click one on
+		const int ext = appExt();
+		m_bar.setTip(m_barExt, ext == 1 ? "EXT IN: the cable from PHONES, the owners' feedback patch (the MIXER's EXT and EXTERNAL INPUT VOLUME "
+		                                  "set it). Click to plug in your audio input (Options, Audio/MIDI Settings: which one)"
+		                       : ext == 2 ? "EXT IN: your audio input is in INPUT EXT. SIGNAL (the MIXER's EXT and EXTERNAL INPUT VOLUME set it). "
+		                                    "Click to pull it out"
+		                                  : "EXT IN: nothing in INPUT EXT. SIGNAL. Click for the cable from PHONES, the owners' feedback patch");
+		lp::drawInputPill(g, m_bar[m_barExt], "EXT IN", ext == 1 ? "PHONES" : ext == 2 ? "ON" : "OFF", ext != 0, hover(m_barExt), kMono);
+	} else {
+		m_bar.setTip(m_barExt, cable ? "EXT IN: the cable from PHONES, the owners' feedback patch (the MIXER's EXT and EXTERNAL INPUT VOLUME set "
+		                               "it). Click for the DAW's side-chain"
+		                             : lp::inputTip("EXT IN") + " (the MIXER's EXT and EXTERNAL INPUT VOLUME set it), or click for the cable from "
+		                                                        "PHONES, the owners' feedback patch");
+		lp::drawInputPill(g, m_bar[m_barExt], "EXT IN", cable ? juce::String("PHONES") : lp::kDawSideChain, cable || m_proc.sideChainIn(),
+		                  hover(m_barExt), kMono);
+	}
 	lp::drawPill(g, m_bar[m_barRear], "REAR", m_rear, hover(m_barRear), kMono);
 	// keys a right-click holds take the status line over until they're let go
 	lp::drawStatus(g, m_bar.status(), status(), kMono, m_held.anyLatched() ? lp::col::accent : lp::col::status);
@@ -1414,6 +1478,12 @@ juce::String HardwareView::status() const
 		return lemus::panel::heldStatus(held);
 	if (paramValue(Id::power) < 0.5f)
 		return "POWER OFF: the POWER rocker switches it on";
+	if (m_proc.standaloneInputError().isNotEmpty())
+		return "EXT IN: " + m_proc.standaloneInputError();
+	if (m_rear && m_proc.standalone())
+		return appExt() == 1 ? "THE REAR: INPUT EXT. SIGNAL has the cable from PHONES (click it for your audio input)"
+		       : appExt() == 2 ? "THE REAR: INPUT EXT. SIGNAL has your audio input (click it to pull it out)"
+		                       : "THE REAR: INPUT EXT. SIGNAL is empty (click it for the cable from PHONES)";
 	if (m_rear)
 		return paramValue(Id::phonesToExt) >= 0.5f ? "THE REAR: INPUT EXT. SIGNAL has the cable from PHONES (click it for the DAW sidechain)"
 		       : m_proc.sideChainIn()             ? "THE REAR: INPUT EXT. SIGNAL has the DAW sidechain (click it for the cable from PHONES)"
@@ -1467,8 +1537,9 @@ void HardwareView::drawTooltip(juce::Graphics &g)
 	} else {
 		text = paramText(e.paramId);
 		// the external input's controls: what they set, when nothing is plugged in
-		if ((e.paramId == Id::volExt || e.paramId == Id::onExt) && paramValue(Id::phonesToExt) < 0.5f && !m_proc.sideChainIn())
-			text << "  (nothing in INPUT EXT. SIGNAL: route a track to the DAW sidechain, or set EXT IN to PHONES)";
+		if ((e.paramId == Id::volExt || e.paramId == Id::onExt) && paramValue(Id::phonesToExt) < 0.5f && !hostIn())
+			text << (m_proc.standalone() ? "  (nothing in INPUT EXT. SIGNAL: set EXT IN to PHONES or ON)"
+			                             : "  (nothing in INPUT EXT. SIGNAL: route a track to the DAW sidechain, or set EXT IN to PHONES)");
 	}
 	// under the control, clear of its skirt or paddle
 	const float below = h.kind == HitKind::Knob || h.kind == HitKind::Switch ? e.centre.y + num(e.v["base_d"], 22.6f) / 2 : e.box.getBottom();
@@ -1478,6 +1549,16 @@ void HardwareView::drawTooltip(juce::Graphics &g)
 
 void HardwareView::drawHelp(juce::Graphics &g)
 {
+	// EXT IN: in a DAW, its side-chain or the cable from PHONES; in the app, OFF, PHONES or ON
+	const auto ext = m_proc.standalone()
+	                     ? std::vector<juce::String>{"EXT IN: click for OFF, PHONES (the owners' feedback cable from PHONES) or ON (your audio input,",
+	                                                 "which one: Options, Audio/MIDI Settings), in INPUT EXT. SIGNAL on the rear (REAR turns it round).",
+	                                                 "The PHONES jack and INPUT EXT. SIGNAL take clicks too. Hold a key to open the VCA. The MIXER's EXT",
+	                                                 "and EXTERNAL INPUT VOLUME set either. OVERLOAD lights as the signal gets too hot."}
+	                     : std::vector<juce::String>{lemus::panel::inputTip("EXT IN") + " to play it through the filter (hold a key to",
+	                                                 "open the VCA). Or click EXT IN, the PHONES jack or INPUT EXT. SIGNAL on the rear (REAR turns",
+	                                                 "it round) for the owners' feedback cable from PHONES. The MIXER's EXT and EXTERNAL INPUT",
+	                                                 "VOLUME set either; OVERLOAD lights as the signal gets too hot."};
 	lemus::panel::drawHelp(g, juce::Rectangle<float>(0, 0, float(kWidth), float(kPanelHeight)), "MINIMOOG",
 	                       lemus::panel::byPlace({
 	                           "A W S E D F T G Y H U J K O L P ; '   keys C C# D D# E F F# G G# A A# B C C# D D# E F",
@@ -1490,10 +1571,10 @@ void HardwareView::drawHelp(juce::Graphics &g)
 	                           "has a detent at its centre). Double-click a wheel to hand it back to MIDI.",
 	                           "MIDI notes press the keys (MIDI 41 is the low F; notes past the 44 keys extend the",
 	                           "string). Pitch bend turns PITCH and CC 1 turns MOD. while the panel's wheel is MIDI's.",
-	                           lemus::panel::inputTip("EXT IN") + " to play it through the filter (hold a key to",
-	                           "open the VCA). Or click EXT IN, the PHONES jack or INPUT EXT. SIGNAL on the rear (REAR turns",
-	                           "it round) for the owners' feedback cable from PHONES. The MIXER's EXT and EXTERNAL INPUT",
-	                           "VOLUME set either; OVERLOAD lights as the signal gets too hot.",
+	                           ext[0],
+	                           ext[1],
+	                           ext[2],
+	                           ext[3],
 	                       }),
 	                       kMono);
 }
@@ -1654,7 +1735,20 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 	case HitKind::Jack:
 	case HitKind::RearJack:
 		// the cable in or out
-		if (clickable(m_drag)) {
+		if (clickable(m_drag) && m_proc.standalone()) {
+			// the app: PHONES toggles the cable from PHONES (pulling your audio input out for it);
+			// INPUT EXT. SIGNAL steps on as EXT IN does
+			if (m_drag.kind == HitKind::RearJack) {
+				stepExt();
+			} else if (paramValue(Id::phonesToExt) >= 0.5f) {
+				setPhones(false);
+			} else {
+				if (m_proc.standaloneInputOn())
+					m_proc.setStandaloneInput(false);
+				setPhones(true);
+				m_inputWasOn = m_proc.standaloneInputOn();
+			}
+		} else if (clickable(m_drag)) {
 			beginGesture(Id::phonesToExt);
 			setParamValue(Id::phonesToExt, paramValue(Id::phonesToExt) >= 0.5f ? 0.0f : 1.0f);
 			endGesture(Id::phonesToExt);
@@ -1693,6 +1787,8 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		else if (b == m_barRear) {
 			m_rear = !m_rear;
 			m_hover = {};
+		} else if (b == m_barExt && m_proc.standalone()) {
+			stepExt();
 		} else if (b == m_barExt) {
 			beginGesture(Id::phonesToExt);
 			setParamValue(Id::phonesToExt, paramValue(Id::phonesToExt) >= 0.5f ? 0.0f : 1.0f);

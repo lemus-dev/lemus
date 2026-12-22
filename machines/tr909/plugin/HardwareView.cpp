@@ -270,7 +270,8 @@ HardwareView::HardwareView(TR909Processor &p) : m_proc(p)
 		repaint();
 	});
 	using Bar = lemus::panel::Bar;
-	m_barSync = m_bar.add(Bar::kSync, "OFF: the 909's own clock. HOST: MIDI sync, run from the DAW's transport");
+	if (!m_proc.standalone()) // the app has no transport to follow (TEMPO MODE takes MIDI clock there)
+		m_barSync = m_bar.add(Bar::kSync, "OFF: the 909's own clock. HOST: MIDI sync, run from the DAW's transport");
 	m_barRear = m_bar.add(Bar::kRear, "The rear panel: the MULTI OUT jacks and POWER");
 	m_barService = m_bar.add(Bar::kService);
 	// The brand marks come from the user's artwork (a file per place, or an older tr909.svg pack);
@@ -877,7 +878,8 @@ void HardwareView::drawBar(juce::Graphics &g)
 	namespace panel = lemus::panel;
 	panel::drawBarBackground(g, m_bar);
 	const bool sync = paramValue("sync") > 0.5f;
-	panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hover.kind == HitKind::BarSync, kMono);
+	if (m_barSync >= 0)
+		panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hover.kind == HitKind::BarSync, kMono);
 	panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hover.kind == HitKind::BarRear, kMono);
 	panel::drawPill(g, m_bar[m_barService], "SERVICE", m_service, m_hover.kind == HitKind::BarService, kMono);
 	{
@@ -961,7 +963,8 @@ void HardwareView::drawHelp(juce::Graphics &g)
 	                           ",  .                               START, STOP/CONT",
 	                           "Space                              START, or STOP/CONT while running",
 	                           "",
-	                           "SYNC: HOST puts the 909 in MIDI sync and runs it from the DAW's transport (clock, start, stop).",
+	                           m_proc.standalone() ? "SHIFT + TEMPO MODE steps the sync: INT runs on its own clock, MIDI on the clock from your MIDI input."
+	                                               : "SYNC: HOST puts the 909 in MIDI sync and runs it from the DAW's transport (clock, start, stop).",
 	                           "REAR: the back panel. A cable in a MULTI OUT jack takes its voice out of the main mix to its own output.",
 	                           "POWER, on the rear, switches the 909 off and on (a session always loads switched on).",
 	                           "SERVICE: the top panel off, every part on the boards (wheel or pinch: zoom, drag: move); the",
@@ -1313,7 +1316,7 @@ HardwareView::Hit HardwareView::hitAt(juce::Point<float> px) const
 		if (i == lemus::panel::Bar::kHelp)
 			return {HitKind::BarHelp, -1};
 		if (i >= 0)
-			return {i == m_barSync ? HitKind::BarSync : i == m_barRear ? HitKind::BarRear : HitKind::BarService, -1};
+			return {m_barSync >= 0 && i == m_barSync ? HitKind::BarSync : i == m_barRear ? HitKind::BarRear : HitKind::BarService, -1};
 		return {};
 	}
 	if (m_service)

@@ -184,26 +184,39 @@ void BassStationProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
 	m_machine.prepare(sampleRate);
 	m_in.assign(size_t(juce::jmax(1, samplesPerBlock)), 0.0f);
-	m_midiOut.ensureSize(4096);
-	m_sysex.reserve(4096);
+	m_midiOut.ensureSize(kMaxSysex + 4096);
+	m_sysex.reserve(kMaxSysex);
+}
+
+void BassStationProcessor::midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &out)
+{
+	for (size_t i = 0; i < count; ++i)
+		midiOutByte(bytes[i], 0, out);
 }
 
 // One byte from the UART: running status, the channel messages' lengths, system exclusive (a
 // program dump) passed whole. Real-time bytes stay on the cable: a host plays its own transport.
+// A SysEx goes out whole up to kMaxSysex bytes. A longer one is dropped, and so is the rest of it
+// up to its F7.
 void BassStationProcessor::midiOutByte(uint8_t b, int at, juce::MidiBuffer &out)
 {
 	if (b >= 0xf8)
 		return;
 	if (m_inSysex) {
 		if (b & 0x80 && b != 0xf7) { // cut short: dropped, the byte taken as itself below
-			m_inSysex = false;
+			m_inSysex = m_sysexTooLong = false;
 			m_sysex.clear();
 		} else {
-			if (m_sysex.size() < m_sysex.capacity())
+			if (m_sysex.size() == kMaxSysex) { // too long: dropped up to its F7
+				m_sysexTooLong = true;
+				m_sysex.clear();
+			}
+			if (!m_sysexTooLong)
 				m_sysex.push_back(b);
 			if (b == 0xf7) {
-				out.addEvent(m_sysex.data(), int(m_sysex.size()), at);
-				m_inSysex = false;
+				if (!m_sysexTooLong)
+					out.addEvent(m_sysex.data(), int(m_sysex.size()), at);
+				m_inSysex = m_sysexTooLong = false;
 				m_sysex.clear();
 			}
 			return;
@@ -211,6 +224,7 @@ void BassStationProcessor::midiOutByte(uint8_t b, int at, juce::MidiBuffer &out)
 	}
 	if (b == 0xf0) {
 		m_inSysex = true;
+		m_sysexTooLong = false;
 		m_sysex.clear();
 		m_sysex.push_back(b);
 		m_outStatus = 0;
@@ -278,6 +292,16 @@ void BassStationProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::
 	const auto *bus = getBus(true, 0);
 	const int chans = bus != nullptr && bus->isEnabled() ? juce::jmin(getTotalNumInputChannels(), buffer.getNumChannels()) : 0;
 	m_filterIn.store(chans > 0, std::memory_order_relaxed);
+	if (chans == 0)
+		m_filterHeard.store(false, std::memory_order_relaxed);
+	else if (!m_filterHeard.load(std::memory_order_relaxed))
+		for (int ch = 0; ch < chans; ++ch) {
+			const auto range = juce::FloatVectorOperations::findMinAndMax(buffer.getReadPointer(ch), n);
+			if (range.getStart() != 0.0f || range.getEnd() != 0.0f) {
+				m_filterHeard.store(true, std::memory_order_relaxed);
+				break;
+			}
+		}
 	if (chans > 0) {
 		if (int(m_in.size()) < n)
 			m_in.assign(size_t(n), 0.0f);

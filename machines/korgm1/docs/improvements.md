@@ -154,6 +154,23 @@ machines with a sequencer got the endless tail then): either with the cost, or o
 
 ## Done
 
+- 2026-12-22, two faults a user reported (GitHub #16):
+  - **One-shot samples stop at their end** (accuracy). TG bank 2 register 3, bit 2, is the loop switch: over
+    every factory program the OS clears it for all 52 one-shot samples (45 with a loop start five words before
+    their end, 7 with it past the end) and sets it for the other 272. We went round those five words for as long
+    as the voice was up. In 26 of the 45 they are all one value, so nothing was heard; in the others they
+    aren't, and they rang at 6250 Hz times the pitch: Drums #1's G#3 (-48 dBFS a second after the hit), D#3
+    and F#4, and Metal Hit, Hammer, Drop, Pole, Zephyr and Hold too. The real M1's Drop (Free Wave Samples)
+    settles it: nothing at 3128 Hz, where ours had a tone 9 dB under its low-frequency peak, and without the
+    loop the strongest peaks 0.3-0.8 s in are within 0.1 dB of the real one's. The rule of 0.1.2 (a loop start
+    after the end plays once) is the same switch. The chip may hold the last word instead of stopping: the
+    recording leans to stopping above 40 Hz, not proven. `korgm1corners` checks the ring (-54 dBFS before,
+    none now). Golden renders exact but p09-drums (-45 dB). Saved sessions get the fix too.
+  - **START/STOP's lamp shows every flash** (ux). The OS lights it for 31 ms a beat and the view looks every
+    33 ms, so some fell between two looks. The board now keeps what was lit since the last look
+    (`Board::takeLampsLit`), as em-digital-p1 does for its MIDI LED. plugintest: 27 flashes in 20 s, 23 by
+    looking alone.
+
 - 2026-12-16, the LCD's dots even (ux). Each dot's edges were rounded to whole pixels on their
   own, so in the close-up at 100 % and 125 % and the whole unit at 150 % a dot came out one pixel
   here and two there; the whole unit at 100 % started its characters on fractional pixels, and at

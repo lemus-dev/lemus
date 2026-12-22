@@ -22,7 +22,7 @@ set(PROONE_PLUGIN_INCLUDES ${PROONE_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHIN
 set_source_files_properties(${PROONE_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${PROONE_PLUGIN_INCLUDES}")
 
 lemus_machine(proone instrument)
-lemus_plugin(proone NAME "se-mono-p1" CODE Sp1m VERSION 0.1.2 STAGE beta STANDALONE
+lemus_plugin(proone NAME "se-mono-p1" CODE Sp1m VERSION 0.1.3 STAGE beta STANDALONE
   DESCRIPTION "Emulation of the Sequential Circuits Pro-One. Not affiliated with Sequential.")
 function(lemus_add_proone target)
   target_sources(${target} PRIVATE ${PROONE_DIR}/proone.cpp ${PROONE_PLUGIN_SOURCES})
