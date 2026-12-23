@@ -572,6 +572,7 @@ const toc: Entry[] = [
 <li><span class="k">SYNC: OFF</span> (the default): START/STOP, TEMPO and FINE run the 808's own clock.</li>
 <li><span class="k">SYNC: HOST:</span> with the DAW playing, its transport is the 808's DIN sync input, run and a 24 ppqn clock. The rhythm starts with the transport and follows its tempo. START/STOP does nothing while it plays; when the DAW stops, the 808 stops, and START/STOP runs it on its own clock again.</li>
 <li>The pattern starts where the DAW starts: the 808 has no song position. Its steps land 4.5 to 5 ms after the DAW's grid, as DIN sync makes them.</li>
+<li>The standalone app has no SYNC, because there's no DAW for it to follow. The 808 runs on its own TEMPO.</li>
 </ul>
 
 <h3 id="automation">Automation and sessions</h3>

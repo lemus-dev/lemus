@@ -136,7 +136,7 @@ const toc: Entry[] = [
 
 <h3 id="bottom-bar">The bottom bar</h3>
 <dl class="legend">
-<div><dt>EXT IN</dt><dd>What's in INPUT EXT. SIGNAL, your DAW's side-chain or the feedback cable from PHONES, and a click swaps them (<a href="#ext-in">Audio in and the feedback cable</a>). It lights once sound comes in from your DAW, and while the cable is in.</dd></div>
+<div><dt>EXT IN</dt><dd>What's in INPUT EXT. SIGNAL, your DAW's side-chain or the feedback cable from PHONES, and a click swaps them (<a href="#ext-in">Audio in and the feedback cable</a>). It lights once sound comes in from your DAW, and while the cable is in. In the standalone app it steps through OFF, PHONES and ON.</dd></div>
 <div><dt>REAR</dt><dd>Turns the Minimoog round (<a href="#rear">REAR</a>).</dd></div>
 <div><dt>Status</dt><dd>The computer keys' range. While keys are latched it shows those instead, and while the unit is off, POWER OFF.</dd></div>
 <div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
@@ -155,7 +155,7 @@ const toc: Entry[] = [
 <p>The Minimoog has no MIDI, so the plugin plays its keys from MIDI notes, with the keyboard's own low-note priority and single triggering. MIDI 41 is the low F, and notes past the 44 keys carry on up and down. Pitch bend turns the PITCH wheel and CC 1 the MOD. wheel, until you move that wheel with the mouse. Double-click a wheel to give it back to MIDI.</p>
 
 <h3 id="ext-in">Audio in and the feedback cable</h3>
-<p>INPUT EXT. SIGNAL is the plugin's side-chain. Route a track to it in your DAW, turn on the MIXER's EXT and raise EXTERNAL INPUT VOLUME, and the track runs through the filter and the VCA, the way owners ran guitars and drum machines through their Minimoogs. Hold a key (or send a MIDI note) to open the VCA. 0 dBFS is 1 V at the jack, and OVERLOAD lights when it's too hot.</p>
+<p>INPUT EXT. SIGNAL is the plugin's side-chain. Route a track to it in your DAW, turn on the MIXER's EXT and raise EXTERNAL INPUT VOLUME, and the track runs through the filter and the VCA, the way owners ran guitars and drum machines through their Minimoogs. Hold a key (or send a MIDI note) to open the VCA. 0 dBFS is 1 V at the jack, and OVERLOAD lights when it's too hot. In the standalone app, ON at EXT IN plugs in your audio input instead, and Audio/MIDI Settings in the Options menu picks which input.</p>
 <p>The feedback cable is the owners' trick of patching PHONES back into INPUT EXT. SIGNAL. Click EXT IN, the PHONES jack or the jack on the rear to plug it in, then turn up EXTERNAL INPUT VOLUME and PHONES VOLUME for drive. There's only one jack, so while the cable is in you won't hear your DAW's side-chain.</p>
 
 <h3 id="automation">Automation and sessions</h3>

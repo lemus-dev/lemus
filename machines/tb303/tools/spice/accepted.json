@@ -1,0 +1,107 @@
+{
+ "conv.ladder": {
+  "why": "The first milliseconds of a hard accent (ACCENT and ENV MOD full): the accent's rise into the converter is under the netlist's. Left for a round of its own.",
+  "points": {
+   "C1 R0.5 E1 D0.5 A1 note 2 accent 12ms": -32.4382,
+   "C1 R0.5 E1 D0.5 A1 note 3 accent 12ms": -39.2933
+  }
+ },
+ "env.iabc": {
+  "why": "Only in a note held for two seconds: 0.6 dB high after a fall of 11 dB. Within the limit up to 0.8 s.",
+  "points": {
+   "C0.5 R0.5 E0.5 D0 A0.5 note 1 2000ms": 0.6017,
+   "C0.5 R0.5 E0.5 D0.5 A0.5 note 1 2000ms": 0.6017,
+   "C0.5 R0.5 E0.5 D1 A0.5 note 1 2000ms": 0.6017
+  }
+ },
+ "vca.harm": {
+  "why": "As vca.swing: the harmonics of the same clipping.",
+  "points": {
+   "mixer h2 1V 170uA VOL 1": -7.3634,
+   "mixer h2 3V 170uA VOL 0.3": -1.0586,
+   "mixer h2 3V 170uA VOL 1": -9.9714,
+   "mixer h3 1V 170uA VOL 1": -4.3046,
+   "mixer h3 3V 170uA VOL 1": 2.8759,
+   "mixer h4 1V 170uA VOL 1": -6.0244,
+   "mixer h4 3V 170uA VOL 1": -9.5356,
+   "mixer h5 3V 170uA VOL 1": 8.7582,
+   "pin8 h2 3V 170uA VOL 1": -7.7359
+  }
+ },
+ "vca.swing": {
+  "why": "The netlist's chip swings to its rails, and there our two limiters are simpler than its transistors. The voice doesn't get there: it plays a fifth of that swing, measured from recordings (docs/model.md, the VCA's swing).",
+  "points": {
+   "mixer bottom 1V 170uA VOL 1": -0.634,
+   "mixer bottom 3V 170uA VOL 1": -0.7153,
+   "mixer top 3V 170uA VOL 1": -0.5508
+  }
+ },
+ "vcf.peak": {
+  "why": "RESONANCE full sits just under self-oscillation: 1 dB of peak there is 0.02 dB of loop gain.",
+  "points": {
+   "33uA RES 1": -1.0503
+  }
+ },
+ "vcf.sawharm": {
+  "why": "The same peak, with a harmonic of the saw on it.",
+  "points": {
+   "262Hz 33uA RES 1": 1.2395
+  }
+ },
+ "vcf.sawlevel": {
+  "why": "The same peak, with a harmonic of the saw on it.",
+  "points": {
+   "262Hz 33uA RES 1": -0.3709
+  }
+ },
+ "vco.harm": {
+  "why": "The square's duty is 0.5 % under the netlist's at every note (Q8 without its junction capacitance and stored charge, an ideal saw buffer, a straight ramp), which moves the harmonics next to its nulls. C11's tolerance alone moves the duty more: 1.2 % at C2.",
+  "points": {
+   "square 131Hz h10": 0.6466,
+   "square 131Hz h11": -0.4133,
+   "square 131Hz h12": 0.6245,
+   "square 131Hz h13": -0.676,
+   "square 131Hz h14": 0.5939,
+   "square 131Hz h15": -1.1094,
+   "square 131Hz h16": 0.554,
+   "square 131Hz h17": -1.9243,
+   "square 131Hz h18": 0.5031,
+   "square 131Hz h20": 0.4384,
+   "square 131Hz h6": 0.6604,
+   "square 131Hz h8": 0.6598,
+   "square 262Hz h11": 0.5128,
+   "square 262Hz h12": -0.7146,
+   "square 262Hz h18": 0.9497,
+   "square 262Hz h19": -0.9189,
+   "square 262Hz h20": 0.5607,
+   "square 262Hz h5": -0.3587,
+   "square 262Hz h9": 0.982,
+   "square 33Hz h12": -0.8047,
+   "square 33Hz h13": 0.6976,
+   "square 33Hz h14": -0.372,
+   "square 33Hz h17": -0.8936,
+   "square 33Hz h18": 1.0513,
+   "square 33Hz h19": -0.3323,
+   "square 33Hz h2": -0.3659,
+   "square 33Hz h7": -0.7098,
+   "square 33Hz h8": 0.3453,
+   "square 33Hz h9": -0.3635,
+   "square 523Hz h11": -0.5638,
+   "square 523Hz h13": 0.6377,
+   "square 523Hz h15": 0.3131,
+   "square 65Hz h10": -0.7576,
+   "square 65Hz h11": 0.6054,
+   "square 65Hz h12": -0.7075,
+   "square 65Hz h13": 0.9447,
+   "square 65Hz h14": -0.6371,
+   "square 65Hz h15": 1.4766,
+   "square 65Hz h16": -0.548,
+   "square 65Hz h18": -0.44,
+   "square 65Hz h20": -0.3116,
+   "square 65Hz h4": -0.6538,
+   "square 65Hz h6": -0.7624,
+   "square 65Hz h8": -0.7814,
+   "square 65Hz h9": 0.3766
+  }
+ }
+}

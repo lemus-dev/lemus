@@ -18,7 +18,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 REPO = os.path.abspath(os.path.join(ROOT, "..", ".."))
-BLOCKS = os.path.join(REPO, "build", "cmake", "tb303blocks")
+BLOCKS = os.path.join(REPO, "build", "tb303", "tb303blocks")
 MODELS = {"datasheet": os.path.join(HERE, "models-datasheet.lib"),
           "ds-low": os.path.join(HERE, "models-datasheet-low.lib"),
           "ds-high": os.path.join(HERE, "models-datasheet-high.lib"),
@@ -44,7 +44,7 @@ def run_spice(models, f, ideal, c17, tmp, ichg=None):
     with open(deck, "w") as fh:
         fh.write(f"* compare_vco\n.param ichg={ichg:.6e} ideal={int(ideal)} f={f} treset={TRESET} c17ic={c17:.4f}\n")
         fh.write(f".include {models}\n.include {os.path.join(HERE, 'vco.cir')}\n")
-        fh.write(".control\nset wr_singlescale\noption numdgt=10\n")
+        fh.write(".options temp=25\n.control\nset wr_singlescale\noption numdgt=10\n")
         fh.write(f"tran 0.5u {TSTOP} {TFROM} 0.5u uic\nwrdata {out} v(nsrc) v(nsq)\nquit\n.endc\n.end\n")
     subprocess.run(["ngspice", "-b", deck], capture_output=True, check=True)
     d = np.loadtxt(out)
@@ -57,14 +57,13 @@ def period_of(saw):
     """Frequency from the saw's resets (big upward steps)."""
     jumps = np.where(np.diff(saw) > 1.5)[0]
     jumps = jumps[np.insert(np.diff(jumps) > 2, 0, True)]   # a reset split over two samples counts once
-    return np.median(np.diff(jumps)) / RATE, jumps
+    return (jumps[-1] - jumps[0]) / max(1, len(jumps) - 1) / RATE, jumps    # over all of them: one is a whole sample
 
 
 def analyse(saw, sq, f):
     per, jumps = period_of(saw)
-    n = int(round(per * RATE))
-    k = max(1, (len(saw) - jumps[0] - 1) // n)       # whole periods from the first reset
-    a, b = jumps[0] + 1, jumps[0] + 1 + k * n
+    k = max(1, int((len(saw) - jumps[0] - 1) / (per * RATE)))       # whole periods from the first reset
+    a, b = jumps[0] + 1, jumps[0] + 1 + int(round(k * per * RATE))
     s, q = saw[a:b], sq[a:b]
     spec = np.abs(np.fft.rfft(q - q.mean())) / (len(q) / 2)
     h = spec[k * np.arange(1, 17)]                    # harmonics 1..16

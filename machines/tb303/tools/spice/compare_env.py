@@ -16,7 +16,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 REPO = os.path.abspath(os.path.join(ROOT, "..", ".."))
-BLOCKS = os.path.join(REPO, "build", "cmake", "tb303blocks")
+BLOCKS = os.path.join(REPO, "build", "tb303", "tb303blocks")
 MODELS = {"datasheet": os.path.join(HERE, "models-datasheet.lib"),
           "ds-low": os.path.join(HERE, "models-datasheet-low.lib"),
           "ds-high": os.path.join(HERE, "models-datasheet-high.lib")}
@@ -64,7 +64,7 @@ def spice(models, scn, params, tmp):
         fh.write(f"* compare_env\n.param {p}\n.include {models}\n.include {os.path.join(HERE, 'ba662.lib')}\n"
                  f".include {os.path.join(HERE, 'env.cir')}\n")
         fh.write(f"Vgate ngate 0 PWL({pwl(g)})\nVacc nacc 0 PWL({pwl(a)})\n")
-        fh.write(f".control\nset wr_singlescale\noption numdgt=10\ntran 10u {sec} 0 10u\n"
+        fh.write(f".options temp=25\n.control\nset wr_singlescale\noption numdgt=10\ntran 10u {sec} 0 10u\n"
                  f"wrdata {out} v(ngi) v(nmeg) i(vabc) v(nw4b) i(vlad)\nquit\n.endc\n.end\n")
     r = subprocess.run(["ngspice", "-b", deck], capture_output=True, text=True)
     if not os.path.exists(out):

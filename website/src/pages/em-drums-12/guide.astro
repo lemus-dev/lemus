@@ -171,7 +171,7 @@ const toc: Entry[] = [
 
 <h3 id="sampling">Sampling</h3>
 <Shot src={panel} base={base} alt="SAMPLE and GAIN outlined in the Sample section" crop={{ x: 590, y: 95, w: 300, h: 240 }} marks={[{ ...at.sample, n: 1 }, { ...at.gain, n: 2 }]} />
-<p>SAMPLE INPUT on the rear is the plugin's side-chain input, "Sample In". Route a track to it in your DAW, and SAMPLE <Num n="1" /> works as the owner's manual says, with GAIN <Num n="2" /> setting the level going in. Whether you can send audio to an instrument's side-chain is up to your DAW.</p>
+<p>SAMPLE INPUT on the rear is the plugin's side-chain input, "Sample In". Route a track to it in your DAW, and SAMPLE <Num n="1" /> works as the owner's manual says, with GAIN <Num n="2" /> setting the level going in. Whether you can send audio to an instrument's side-chain is up to your DAW. In the standalone app, click SAMPLE INPUT under the panel (or the jack on the rear) to plug in your audio input, and again to pull it out. Audio/MIDI Settings in the Options menu picks which input.</p>
 <p>A stereo track goes in as one, its two sides mixed.</p>
 
 <h3 id="voice-mode">Voice mode</h3>
@@ -226,6 +226,7 @@ const toc: Entry[] = [
 <dl class="legend">
 <div><dt>SYNC</dt><dd>OFF runs the SP-12 on its own clock, and HOST runs it from your DAW (<a href="#sync">SYNC</a>).</dd></div>
 <div><dt>REAR</dt><dd>The rear panel (<a href="#rear">The rear</a>).</dd></div>
+<div><dt>SAMPLE INPUT</dt><dd>Lights once sound comes in from your DAW. In the standalone app it plugs in your audio input (<a href="#sampling">Sampling</a>).</dd></div>
 <div><dt>Status</dt><dd>NO ROMS, voice mode, OFF while POWER is off, or STARTING while the firmware boots. It also shows a footswitch held closed, keys held by a right-click, and what SYNC: HOST is doing.</dd></div>
 <div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
 </dl>
@@ -259,7 +260,7 @@ const toc: Entry[] = [
 </div>
 
 <h3 id="sync">SYNC</h3>
-<p>SYNC: HOST (off by default) puts the SP-12 in its MIDI sync, SYNC 2, and runs it from your DAW's transport. If the sequencer is running when you turn it on, the SP-12 switches once it stops. SYNC: OFF puts it back on its own clock, SYNC 1.</p>
+<p>SYNC: HOST (off by default) puts the SP-12 in its MIDI sync, SYNC 2, and runs it from your DAW's transport. If the sequencer is running when you turn it on, the SP-12 switches once it stops. SYNC: OFF puts it back on its own clock, SYNC 1. The standalone app has no SYNC, because there's no DAW for it to follow.</p>
 <p>OS 2.6 can't start mid-song, so the SP-12 always starts from its top on a bar line. If the DAW starts on one (or just past one, as a DAW does when it compensates latency), it starts there, and otherwise at the next. A loop that starts on a bar line restarts it each time round.</p>
 <p>The plugin reports the firmware's 2.2 ms lag as latency, so the steps land on the grid, though the very first one after you press play comes about 5 ms late.</p>
 

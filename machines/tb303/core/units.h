@@ -18,12 +18,21 @@ namespace tb303 {
 // its sound, and a released change to Factory's sound adds a row for the one it replaces. The real
 // units play on the latest model: each is the closest fit we have of that unit, so it may move.
 // Indices are the "unit" parameter's (and tb303render --unitfit's): new rows go at the end; the
-// list shows them in kUnitOrder: the Factory rows, then the measured units by name.
+// list shows them in kUnitOrder: the Factory rows, then the measured units by name. AV isn't in it
+// (2026-12-23: three recordings are too few to fit a unit by); it stays for the sessions saved with it.
 enum class Unit : int { Factory = 0, DinSync, Adolf, AcidvoiceTb303, KT, AcidvoiceRe303, FactoryV2, FactoryV1, FactoryV3, Count };
 constexpr int kUnitCount = int(Unit::Count);
-constexpr Unit kUnitOrder[kUnitCount] = {Unit::Factory,        Unit::FactoryV3, Unit::FactoryV2, Unit::FactoryV1,
-                                         Unit::Adolf,          Unit::AcidvoiceTb303 /* AV */,
-                                         Unit::AcidvoiceRe303 /* AV-RE303 */, Unit::DinSync, Unit::KT};
+constexpr int kUnitsListed = kUnitCount - 1;
+constexpr Unit kUnitOrder[kUnitsListed] = {Unit::Factory, Unit::FactoryV3, Unit::FactoryV2, Unit::FactoryV1,
+                                           Unit::Adolf, Unit::AcidvoiceRe303 /* AV-RE303 */, Unit::DinSync, Unit::KT};
+// A unit's place in the list, or -1 for one that isn't in it.
+constexpr int unitPlace(Unit u)
+{
+	for (int i = 0; i < kUnitsListed; ++i)
+		if (kUnitOrder[i] == u)
+			return i;
+	return -1;
+}
 
 // The model of the voice a unit plays on: Factory vN on model N, every other on the latest.
 constexpr int unitModel(Unit u)
@@ -52,10 +61,10 @@ inline const UnitDef &unitDef(Unit u)
 		{"Factory", "A TB-303 as Roland trimmed it: the service notes' 2.0 ms ring and 110 Hz, every part as printed or typical.",
 		 2.0, 2300, 0, 2},
 		{"Din Sync", "Din Sync's TB-303. Trims and parts as measured, the rest as Factory.",
-		 2.875, 1939, 0, 2},
+		 2.94, 1939, 0, 2},
 		{"Adolf", "Adolf's TB-303. Trims and parts as measured, the rest as Factory.",
 		 2.800, 2069, -3.1, 2.00146},
-		{"AV", "AV's TB-303. Trims and parts as measured, the rest as Factory.",
+		{"AV", "AV's TB-303, for sessions saved with it. Trims and parts as measured, the rest as Factory.",
 		 2.966, 2856, -2.5, 2.0319},
 		{"KT", "A user's TB-303, its CUT OFF range modded lower. Trims and parts as measured, the rest as Factory.",
 		 2.491, 2429, 0, 2},
@@ -97,7 +106,7 @@ inline void applyUnitParts(Unit u, int model, Calibration &c)
 		c.accentDialLow = 0.11;
 		c.accentDialHigh = 0.89;
 		c.c13UF = 1.197;
-		c.megPeakV = 9.897;
+		c.megPeakV = 9.946;
 		c.decayPotOhms = 866.4e3;
 		c.envModDialLow = 0.145;
 		c.envModDialHigh = 0.8925;
@@ -111,8 +120,26 @@ inline void applyUnitParts(Unit u, int model, Calibration &c)
 		c.cutoffStopTrack = 0.03;
 		c.resDialLow = 0.195;
 		c.resDialHigh = 0.855;
-		c.vr4bOhms = 42.87e3;
+		c.vr4bOhms = 44.58e3;
 		c.r72Ohms = 91.16e3;
+		// C11 0.87 uF (2026-12-20, within a 1 uF electrolytic's 20 %): the unit's square is a 46.6 % pulse at C2
+		// (its even harmonics 6-14 dB under the odd, the 15th nulled; the square over the saw at the same knobs), the
+		// model's 47.8 % at 1 uF, so the 9th-15th harmonics stood 3-25 dB over the unit's (heard on a listen). Over the
+		// 84 square scenes each harmonic against the fundamental 2.86 -> 1.05 dB mean abs (unitcheck's harm), all 84
+		// closer, as close as its saw (1.01, unchanged).
+		c.c11UF = 0.87;
+		// With RESONANCE's wiper loaded as the circuit loads it (resWiperLoads, 2026-12-23), refitted: Q21's gain 408
+		// and its tail current 4 % up (Q20's bias, 0.5425 mA), so the loop rings a little harder, with TM3 2.875 -> 2.94
+		// ms, the MEG's peak 9.897 -> 9.946 V and VR4-B 42.87k -> 44.58k around them. A note's first 50 ms, its
+		// brightness (mean abs over the 168 clips) 97 -> 59 cents (117 before the wiper), at RESONANCE 10 270 -> 114;
+		// long-term spectrum 1.41 -> 1.29 dB. Fitted on either half of the clips, the other half comes closer too.
+		// 408 and 0.5425 mA then; on Q12's bias node with its capacitor (2026-12-23), which gives a note a little more
+		// of its fundamental, 385 and 0.5475: fitted on three quarters of its settings, the rest come closer
+		// all four times, and its averages are back within a few % of where they stood before the node (CUT OFF 5's
+		// late resonant peak 6 cents further). With every knob at 100 % the whistle starts at 16.1 / 17.7 kHz, the unit's 16.4 / 17.8 (15.3 /
+		// 16.6 before the converter was put right).
+		c.q21Beta = 385;
+		c.q21TailmA = 0.5475;
 		break;
 	case Unit::Adolf:
 		// 34 scenes (the record set's bass lines, sweeps and accents): 3.78 -> 1.67 dB at Factory with each note at
@@ -131,12 +158,19 @@ inline void applyUnitParts(Unit u, int model, Calibration &c)
 		c.accentDialLow = 0;
 		c.accentDialHigh = 0.9425;
 		c.c13UF = 1.452;
-		c.megPeakV = 10.22;
+		c.megPeakV = 10.17;
 		c.decayPotOhms = 847.3e3;
 		c.envModDialLow = 0.05;
-		c.envModDialHigh = 0.885;
+		c.envModDialHigh = 0.9;
 		c.pin1ShiftV = -0.135;
 		c.cutoffDialHigh = 1.0;
+		// Refitted on model 4's converter and Q12's bias node (2026-12-23), fitted on three quarters of its settings and
+		// scored on the rest: Q21's gain 363 and tail current 0.53 mA, the MEG's peak 10.22 -> 10.17 V and ENV MOD's end
+		// 88.5 -> 90 %. The resonant peak 44 -> 37 cents, a note's first 50 ms ~7 cents darker. With every knob at 10
+		// its whistle is now 250 cents over the unit's (120-150 before: the old converter's droop at the top hid it), and no
+		// part that takes it down (the MEG, R63) leaves its other settings where they are.
+		c.q21Beta = 363;
+		c.q21TailmA = 0.53;
 		break;
 	case Unit::AcidvoiceTb303:
 		// Three clips (CUT OFF 0, 60 and 100 %, RESONANCE and ACCENT full): the long-term spectrum 3.70 ->
@@ -215,7 +249,10 @@ inline void applyUnitParts(Unit u, int model, Calibration &c)
 		c.envModDialHigh = 0.9275;
 		c.envModTaperMid = 0.225;
 		c.envModKnee = 0.61625;
-		c.r63Ohms = 214.1e3;
+		// 214.1k until 2026-12-23, when the cutoff converter's node E and Q10's base current were put right: with those
+		// ENV MOD at 10 came out 17 cents lower, and 1 % off R63 takes it back up. Every measure's average is as
+		// before the change but the brightness of a note's first 50 ms, 12-15 -> 8-9 cents (ENV MOD 8-9 peaks 15 sharper).
+		c.r63Ohms = 212e3;
 		c.cutoffDialLow = 0;
 		c.cutoffDialHigh = 0.927;
 		c.cutoffKnee = 0.778;
@@ -223,6 +260,13 @@ inline void applyUnitParts(Unit u, int model, Calibration &c)
 		c.r47Ohms = 6.8e3;
 		c.cutoffDialStart = 0.1;
 		c.cutoffStopTrack = 0.078;
+		// With RESONANCE's wiper loaded as the circuit loads it (resWiperLoads, 2026-12-23), refitted: Q21's gain 342,
+		// its tail current 1.5 % up (0.5275 mA) and RESONANCE's track to 90.75 % of the turn: a note's first 50 ms, its
+		// brightness 23-67 -> 12-47 cents over the three sets (RESONANCE 8-9 still ~35 bright). Fitted on either half
+		// of the clips, the other half comes closer too.
+		c.q21Beta = 342;
+		c.q21TailmA = 0.5275;
+		c.resDialHigh = 0.9075;
 		break;
 	case Unit::AcidvoiceRe303:
 		// 32 clips (one pattern at 16 knob settings, saw and square): 2.72 -> 1.11 dB at Factory with each note at
@@ -252,6 +296,14 @@ inline void applyUnitParts(Unit u, int model, Calibration &c)
 		c.resDialHigh = 0.84;
 		c.vr4bOhms = 39.69e3;
 		c.r72Ohms = 96.63e3;
+		// C11 0.9 uF and C10 7 nF (2026-12-20): the replica's square is a 45.8/47.8/49.6/48.0 % pulse at 55/73/110/
+		// 147 Hz, the model's 46.3/48.4/48.6/47.0 % at 1 uF and 10 nF (C11 sets the low notes' duty, C10 how it
+		// follows the pitch); now 45.2/47.8/49.5/48.0 %. Over the 16 square scenes each harmonic against the
+		// fundamental 3.62 -> 1.64 dB mean abs (unitcheck's harm), 15 closer; the saws unchanged; closer on a listen.
+		// C10 30 % under its printed 0.01 uF is past a film capacitor's 10 % (the replica's parts list wasn't found):
+		// held to 9 nF, the 147 Hz note fits but 55 Hz falls to a 43.8 % pulse.
+		c.c11UF = 0.9;
+		c.c10UF = 0.007;
 		break;
 	}
 }

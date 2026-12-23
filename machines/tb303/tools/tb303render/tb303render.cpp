@@ -267,6 +267,9 @@ int main(int argc, char **argv)
 		else if (key == "vcaSwing") g_cal.vcaSwing = v;
 		else if (key == "vcaSatV") g_cal.vcaSatV = v;
 		else if (key == "c13UF") g_cal.c13UF = v;
+		else if (key == "c11UF") g_cal.c11UF = v;
+		else if (key == "r45Ohms") g_cal.r45Ohms = v;
+		else if (key == "c10UF") g_cal.c10UF = v;
 		else if (key == "r119Ohms") g_cal.r119Ohms = v;
 		else if (key == "r120Ohms") g_cal.r120Ohms = v;
 		else if (key == "vr4bOhms") g_cal.vr4bOhms = v;
@@ -282,6 +285,10 @@ int main(int argc, char **argv)
 		else if (key == "r72Ohms") g_cal.r72Ohms = v;
 		else if (key == "r63Ohms") g_cal.r63Ohms = v;
 		else if (key == "resTrackMax") g_cal.resTrackMax = v;
+		else if (key == "resWiperLoads") g_cal.resWiperLoads = int(v);
+		else if (key == "converterCircuit") g_cal.converterCircuit = int(v);
+		else if (key == "q12BiasNode") g_cal.q12BiasNode = int(v);
+		else if (key == "resetCarried") g_cal.resetCarried = int(v);
 		else if (key == "vcaNoiseNv") g_cal.vcaNoiseNv = v;
 		else if (key == "cutoffDialHigh") g_cal.cutoffDialHigh = v;
 		else if (key == "cutoffKnee") g_cal.cutoffKnee = v;

@@ -271,7 +271,7 @@ const toc: Entry[] = [
 <p>Hold EXTERNAL CLOCK and press RUN/STOP, and the unit goes into its own MIDI mode, as the owner's manual describes for E-mu's MIDI IN board. The DAW's MIDI then goes into its MIDI IN and the operating system plays it, on the channel it's set to. ENTER leaves the mode.</p>
 
 <h3 id="sync">SYNC</h3>
-<p>SYNC (off by default) sends your DAW's transport into CLK/CASS IN as a 24 ppqn clock, and the unit follows it in its EXTERNAL CLOCK mode (press EXTERNAL CLOCK, then RUN/STOP). The operating system starts a step's sound about 0.7 ms after its clock pulse, so the plugin reports that as latency and holds MIDI notes back by as much, and both land on the DAW's grid.</p>
+<p>SYNC (off by default) sends your DAW's transport into CLK/CASS IN as a 24 ppqn clock, and the unit follows it in its EXTERNAL CLOCK mode (press EXTERNAL CLOCK, then RUN/STOP). The operating system starts a step's sound about 0.7 ms after its clock pulse, so the plugin reports that as latency and holds MIDI notes back by as much, and both land on the DAW's grid. The standalone app has no SYNC, because there's no DAW for it to follow.</p>
 
 <h3 id="automation">Automation and sessions</h3>
 <p>Six parameters can be automated: Mix Volume, Metronome Volume, Slider, Sync and the two trimmers. Everything else goes by the panel or MIDI.</p>

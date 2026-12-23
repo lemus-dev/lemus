@@ -175,7 +175,7 @@ const toc: Entry[] = [
 </ul>
 
 <h3 id="inputs">EXT IN</h3>
-<p>The two inputs <Num n="2" /> are the plugin's side-chain, read only while the DAW feeds it: for the vocoder, the INPUT modes and the input follower. Logic, Live, Cubase, Reaper, Bitwig and FL Studio (VST3) feed an instrument's side-chain; GarageBand doesn't. The standalone app has no inputs.</p>
+<p>The two inputs <Num n="2" /> are the plugin's side-chain, read only while the DAW feeds it: for the vocoder, the INPUT modes and the input follower. Logic, Live, Cubase, Reaper, Bitwig and FL Studio (VST3) feed an instrument's side-chain; GarageBand doesn't. In the standalone app, click EXT IN on the bar (or either jack on the rear) to plug in your audio input. Audio/MIDI Settings in the Options menu picks which input.</p>
 
 <h3 id="on-off">ON/OFF</h3>
 <p>The rocker <Num n="1" /> switches the unit off and on. Off, it's silent and dark, and its memory is kept; on, it boots from it, as the unit does. A new instance or a session load doesn't need it: the plugin starts on. MIDI IN, OUT and THRU <Num n="4" /> take no cable: MIDI comes from the DAW (<a href="#midi">MIDI and your DAW</a>), and THRU isn't emulated.</p>
@@ -203,6 +203,7 @@ const toc: Entry[] = [
 
 <h3 id="bottom-bar">The bottom bar</h3>
 <dl class="legend">
+<div><dt>EXT IN</dt><dd>Lights once sound comes in from your DAW. In the standalone app it plugs in your audio input (<a href="#inputs">EXT IN</a>).</dd></div>
 <div><dt>REAR</dt><dd>The rear panel: <a href="#rear">The rear</a>.</dd></div>
 <div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
 </dl>

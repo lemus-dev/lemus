@@ -24,8 +24,7 @@ agreed before it ships.
   than that unit's at ENV MOD 3-10, while the note body is within about 1 dB (2026-12-19, measured by time
   since note-on, so the unit's notes starting ~2 ms late don't count). Not the MEG: model 4's C62, C55 and
   MEG follow SPICE within 0.02 V from 0.3 ms after note-on, one sample (~25 us) ahead before that
-  (`TB303_MEGCIRCUIT=1` for `tools/spice`'s comparisons: without it they run model 3's MEG, which does rise
-  about twice as fast).
+  (model 3's MEG does rise about twice as fast: `TB303_CIRCUIT=3` for `tools/spice`'s comparisons).
 - **That unit's resonance starts low over a run's first notes.** After silence its ringing sits 200-240 cents
   under the run's own level on the first note and 50-95 under on the second at ENV MOD 8-10 (ours 150-185 and
   0-15); at ENV MOD 0 the first note alone, 215 (ours 90). SPICE's MEG is full by the second note at DECAY
@@ -59,7 +58,13 @@ agreed before it ships.
   cents from the real unit's (the unit against its own retakes: 41 / 60; model 1: 388 / 410); later
   in the note (0.6-1.2 s) 84 / 94 cents (33 / 30; model 1: 184 / 174). The whole spectrum:
   log-spectral distance 2.6 / 2.6 dB (2.5 / 2.2; model 1: 2.9); level 0.4 dB (0.1; model 1: 0.8).
-  The knobs' dials took about half of it (below); the rest not located.
+  The knobs' dials took about half of it (below). Much of the rest near mid RESONANCE was the wiper's load (Done,
+  2026-12-23): over the first 50 ms, note by note, Din Sync's 117 -> 59 cents on its row; what is left, plain notes
+  ~40-65 cents dark at RESONANCE 5-10, is ~0.1-0.2 dB on the fundamental, not located.
+- **KT's ENV MOD sweep is slightly bright.** At RESONANCE and ACCENT 10, CUT OFF 2, ENV MOD 9 stands 1.2-1.7 dB
+  over the unit's recording at 2.4-3 kHz, just over the resonant peak, and 0.5 dB over 1 kHz in a note's first 40 ms;
+  ENV MOD 5-8 0.9-1.3 dB over 1-4 kHz. Heard as slightly brighter (2026-12-23), the same before and after the
+  converter was put right. Not general: over KT's 58 clips brightness is within 1 cent (median). Not located.
 - **Resonant peak.** 152 / 98 cents from Din Sync's on average (retakes 95 / 43; model 1: 148 / 135);
   the sets with the other knobs at 25 % +121 cents (model 1: +258), at 75 % −142.
 - **The resonance near the top of the range: fitted, not explained.** On both measured units the
@@ -68,8 +73,11 @@ agreed before it ships.
   0.15 dB of the model's at 3-15 kHz). At low cutoffs full RESONANCE matches Din Sync's unit within
   0.1 dB. Model 2 takes it out with a loss growing with the ladder current (`resLossI` 1.1 mA,
   fitted to Din Sync's note: now within 0.5 dB of it; Adolf's, a clipped take, still +2.5 to
-  +3.3 dB). Both units' sweep also starts ~2 semitones higher than ours (15.4 / 16 kHz against
-  13.9). Heard first on acidvoice.com's RE-303 setting 11 (A/B 628): model 1 had the same excess at
+  +3.3 dB). Din Sync's sweep now starts where its unit's does with every knob at 100 % (16.1 / 17.7 kHz on
+  the first two notes against 16.4 / 17.8; 15.3 / 16.6 before the converter was put right, Done, 2026-12-23).
+  Adolf's starts 250 cents over his with every knob at 10 (120-150 before): his MEG's peak, 10.17 V against
+  the schematic's 9.96, was fitted on the old converter's droop, and what takes the top down (the MEG, R63)
+  takes his other settings away with it. Heard first on acidvoice.com's RE-303 setting 11 (A/B 628): model 1 had the same excess at
   17-20 kHz (0.2.8 at FULL CUT OFF 1.35 kHz whistles as loud: A/B 660-662).
   Model 3's RESONANCE stop (Done, 2026-12-11) takes it further down: with every knob at 100 %,
   4-16 kHz now stands 3-5 dB under Din Sync's (was within 0-2). Without the loss it comes back ~1 dB
@@ -194,11 +202,12 @@ agreed before it ships.
   law sets the top and the whole upper half: at 2.5 kHz, CUT OFF 60 % (RESONANCE full, no env mod)
   rings ~1040 Hz where acidvoice's unit rings ~700 Hz at 60 % (the fitted law: 622 Hz; ours at 54 %
   matches it). Both measured units sit low (Din Sync's 1.37 kHz, Adolf's 1.42).
-- **Against SPICE of the schematic** (`docs/model.md`, "SPICE"): the square's 4-8 kHz content
-  +2.8 dB at C5 (junction capacitances soften the real edges); full CUT OFF with full RESONANCE
-  ~3.5 dB of spectral distance (the self-oscillation threshold); with Q21 at the top of its F rank
-  (gain 435) SPICE's ring at the top of the range decays ~5 dB per 100 ms, ours 26; the resonant
-  peak's frequency within ~6 %; the whole voice's harmonics within 0.2-1.4 dB RMS.
+- **Against SPICE of the schematic** (`docs/model.md`, "SPICE"; `tools/spice/suite.py` holds each of these to its size,
+  `tools/spice/accepted.json` says why it is left): the square's duty 0.5 % under, which moves single harmonics
+  by up to 1.9 dB next to its nulls; full CUT OFF with full RESONANCE 1.3 dB of spectral distance (the
+  self-oscillation threshold); a hard accent's first ms at full CUT OFF and ENV MOD 39 cents low; a note held
+  2 s 0.6 dB loud; with Q21 at the top of its F rank (gain 435) SPICE's ring at the top of the range decays
+  ~5 dB per 100 ms, ours 26; the whole voice's harmonics within 0.2-1.4 dB RMS.
 - **Against the RE-303** (32 clips, one pattern at 16 knob settings, saw and square;
   `tools/compare/re303.py`, third-octave bands in three slices a step, at the clip's own pitch).
   RMS distance 4.79 dB as the plugin ships; 4.54 with its trims fitted (FULL CUT OFF 2.0 kHz, TM3
@@ -283,14 +292,12 @@ No paid sets, and no real unit here to measure.
   random-settings stress, TM3's ring, FULL CUT OFF, long-run stability at both ends of TM3, each
   trimmer, state with the model version); `lemustest_tb303` (`tests/host.cpp`: ROMs, the ROM
   folder, artwork pack and places, editor, MIDI); `tb303bench time|golden|check` (CPU % per
-  workload at 44.1 and 48 kHz, max difference against golden renders); the SPICE checks
-  (`tools/spice/compare_slide.py`, `compare_vco.py`, `compare_vcf.py`, `compare_env.py`,
-  `compare_out.py`, `compare_voice.py`, through `tb303blocks`); `tools/service/check.py`;
+  workload at 44.1 and 48 kHz, max difference against golden renders); the SPICE check, pass or fail
+  (`tools/spice/suite.py`, through `tb303blocks`; the `compare_*.py` scripts to look into a figure); `tools/service/check.py`;
   `tools/compare/` (`dinsync.py` note by note, `acidvoice_check.py`, `compare.py`); `tools/host/abscan.py` over the A/B scenes (each recording against the shipped and
   the next version, frame by frame); the A/B scenes
   (`private/tb303/reference/scenes/acidvoice-real/`, the three accent tests against Lemus); `auval -v aumu R303 Lmus`. Missing: the bench's
-  worst block, time asleep, Mins/s and instruction counts; one SPICE run with pass or fail
-  (`tools/spice/suite.py`); `tb303plugintest --panel`. The ship gate needs none of them.
+  worst block, time asleep, Mins/s and instruction counts; `tb303plugintest --panel`. The ship gate needs none of them.
 
 ## Plan, in order
 
@@ -302,8 +309,8 @@ record and play back pattern changes. One way for every machine, in the host; ho
    `build/tb303-golden-0`, the bench re-run against the budget. Every round starts from it.
 2. **Decision:** confirm the CPU budget above (cpu).
 3. **The check set's missing pieces** (tooling): `tb303bench` with the worst block, time asleep,
-   Mins/s and instruction counts, as `tr909bench` has; `tools/spice/suite.py` running the six
-   comparisons with pass or fail bounds from `docs/model.md`'s table; `tb303plugintest --panel`.
+   Mins/s and instruction counts, as `tr909bench` has; `tb303plugintest --panel`. (`tools/spice/suite.py`:
+   done 2026-12-23.)
 4. **README status** (tooling), for the next release: the Idle paragraph's "about 15 %" predates
    2026-10-09's CPU pass.
 5. **Decision:** take acidvoice.com's full-CUT-OFF figure out of the README's "Units differ" (and out
@@ -317,8 +324,8 @@ record and play back pattern changes. One way for every machine, in the host; ho
    ring's decay with Q21 at the top of its rank 26 against 5 dB per 100 ms.
 9. **A third unit** (accuracy): ADSR Sounds' takes against Lemus, note by note, to tell unit spread
    from model error (lossy, knobs only roughly known).
-10. **The square's top** (accuracy): 4-8 kHz +2.8 dB at C5 against SPICE (Q8's junction
-    capacitances).
+10. **The square's top** (accuracy; closed 2026-12-23): the +2.8 dB at C5 against SPICE was
+    `compare_vco.py` measuring over a window that wasn't whole periods. Measured right it is within 0.2 dB.
 11. **SERVICE's TM6** (accuracy): its range from the IC16b network (`docs/circuit.md` §1), and the
     VCF and VCA biases moving with the reference.
 12. **PA2** (accuracy): what drives Q7, from the schematic, and what the firmware does with it.
@@ -326,6 +333,16 @@ record and play back pattern changes. One way for every machine, in the host; ho
     ENV MOD 8 / DECAY 3 from the note's start, 3-4 at DECAY 5; DECAY 0 and 10 match. No trim or
     part value closes it. Compare Din Sync's ENV MOD and DECAY sets at 25-75 % note by note; if they
     show it too, it's the model.
+    2026-12-20, on a listen to its CUT OFF 8 / ENV MOD 8 / DECAY 0 square (setting 13): the plain
+    notes' filter comes down a little further than the unit's over each note. On the resonant peak
+    note by note (saw), ours lands 100-190 cents under from ~90 ms to the note's end, within ~40 at
+    the start. Part of it is CUT OFF 8 (below); the rest is the fall's shape at ENV MOD 8: ENV MOD
+    at 7.7 meets the note's end (within 20 cents) but sits a semitone under at 30-70 ms, DECAY a
+    touch up meets the end but goes 1-1.5 semitones over in the middle, C13 hardly moves it. At ENV
+    MOD 10 / DECAY 0 (setting 16) ours follows the unit; at ENV MOD 8 / DECAY 3.2 (setting 10) it
+    stays 3-4 semitones over late in the note. **CUT OFF 8:** its plain notes at ENV MOD 0 (setting
+    05) sit ~90 cents under the unit's all through the note (CUT OFF 5 and 10 on it), while its
+    accents there are 0.5-1.5 semitones over. See Tried and dropped (CUT OFF's track to 91 %).
 14. **sources.md** (tooling): every source file with its URL and SHA1; `docs/research.md` §0 lists
     the papers with URLs, without hashes, and the recordings' indexes are in the private folder.
 15. **Decision: the solver check's sound changes** (accuracy). The square shaper now converges at
@@ -487,6 +504,33 @@ Waits on data:
   sequencer keeps the logic analysers' 3 of 6 clocks (`docs/sequencer.md` §8.1).
 
 ## Tried and dropped
+
+- 2026-12-23, voice model 4: **refits on the corrected converter and bias node that didn't hold** (Done, 2026-12-23;
+  each fitted on part of a unit's knob settings and scored on the rest, in turn). AV's (six parts, three clips):
+  4.58 -> 4.58 on all, the held-out clip no closer in any round and further in two. The RE-303's: nine parts 5.07 -> 4.66 on all its clips,
+  the held-out settings 0.42 further, all four times; Q21's two alone, no gain. Din Sync's with ENV MOD's law, the
+  MEG, the sweep's parts and the loss at the top free as well as Q21: 3.92 -> 3.83 on all, but it took ENV MOD's law
+  up again (16.2 % at mid) and with it the resonant peak away at every knob's 5 (CUT OFF 5 68 -> 84 cents), and the
+  first held-out quarter further; Q21's two alone hold (Done). **Adolf's every knob at 10** (above): the MEG at
+  9.96 V and R63 at 225-231k bring its whistle from 250 to within 60 cents, and put the rest of his settings 0.17-0.62
+  further on average.
+
+- 2026-12-23, voice model 4: **the other rows refitted on RESONANCE's real wiper load** (Done, 2026-12-23).
+  Adolf's: RESONANCE's and ENV MOD's tracks from 17 and 7 % of the turn and VR4-B 51k, J 4.93 -> 4.83 on all its
+  clips, but fitted on half of them ENV MOD's start ran to 12.5 % and the other half went further (4.69 -> 5.20): not
+  the unit's. AV's: Q21's gain 408, 4.61 -> 4.59, three clips. The RE-303's: nine values, 4.96 -> 4.68, with CUT OFF
+  5's notes 25 -> 81 cents off in brightness; held from moving any position away, 4.81 with CUT OFF 5 still further
+  (40). Q21's tail current alone at 0.49 and 0.55 mA (0.52) takes Adolf's and the RE-303's further both ways.
+  **ENV MOD's law** (+3 and +6 % at mid) for the dark starts: brighter, but it moves the resonant peak away on Din
+  Sync (56 -> 62 and 72 cents) and Adolf (44 -> 61 and 75).
+
+- 2026-12-20, the RE-303: **CUT OFF's track ending at 91 % of the turn** (93.4 %), for its CUT OFF 8 plain
+  notes ~90 cents under (plan 13). It puts them on the unit's (setting 05 within ±40 cents over the note; setting
+  13's first 70 ms within ±40, its end still 40-100 under) and heard very close on setting 13's square, but it
+  lifts the accents at CUT OFF 8, already over the unit's (long-term spectrum of setting 05 1.3 -> 2.8 dB), and on a
+  listen setting 05's saw sounded further. A refit of CUT OFF's top with the accent sweep (R72, VR4-B, C13) left
+  CUT OFF where it was and R72 +6 % (J 5.01 -> 4.97, CUT OFF 10 and ACCENT 10 further): not taken. Needs the
+  plain notes up at CUT OFF 8 without the accents, which no part does on its own.
 
 - 2026-12-19, voice model 4: **R63 in the other rows.** With R63 a unit part, every other row refitted on
   model 4 with its MEG peak, DECAY's pot, ENV MOD's ends and law and R63 (220k, 5 %) free (`rowrefit.py`,
@@ -652,6 +696,132 @@ Waits on data:
 
 ## Done
 
+- 2026-12-23, UX (unreleased, no sound change): **AV is off UNIT's list.** Decided 2026-12-23. It has three recordings,
+  all with RESONANCE and ACCENT full; its last refit brought the held-out one closer in none of three rounds (Tried and
+  dropped), and on the website's pattern it plays within 0.4 dB of Adolf's (third octaves, mean). The row stays in `core/units.h` at its index, so a session
+  saved with it (0.4.0, 0.4.1) loads with it, its name on the row; `kUnitOrder` no longer has it, so the list and the
+  arrows don't offer it. A DAW's own parameter list still shows it, as the choices' order can't change. Checks: two new
+  (a saved AV session keeps AV; the arrows from it go to Factory and to the last unit); the voice is bit-exact.
+
+- 2026-12-23, accuracy (unreleased, model 4): **The cutoff converter and Q12's bias node, as the schematic has them,
+  and a SPICE check that passes or fails.** Every block was held against the full netlists through its knobs' range,
+  and three things in the model weren't the circuit's:
+  The converter. Q9's base current had the wrong sign: it is a PNP, so the current lifts its base, and node E with it,
+  where ours pulled it down. The ladder current's limit was a curve that already took 100 cents at half of Q11's
+  saturation, and Q10's base current was left out. At the top
+  of the range the cutoff was up to 500 cents under the circuit's (every knob full), 262 with ENV MOD and CUT OFF full.
+  Now within 25 cents at 61 knob settings through five notes, but for the first ms of a hard accent (39 low), and
+  within 7 at rest (`Calibration::converterCircuit`).
+  Q12's bias node. R68 2.2k and C16 10 uF hold it, not a fixed voltage: 0.2-0.5 dB more at 30 Hz, up to 0.15 at C2,
+  the most with RESONANCE part way up (`q12BiasNode`). The filter's gain is within 0.2 dB of the netlist's, 30 Hz-8 kHz.
+  The saw's reset. What was left of its 1 us at the next sample was dropped, so a note whose period sat just over a
+  whole number of samples played that number: up to 1.4 cents sharp (A5 at 48 kHz). Carried now, within 0.2 cents at 44.1,
+  48 and 96 kHz (`resetCarried`).
+  **`tools/spice/suite.py`** runs it all: ~6000 figures over the VCO, the pitch heard at the OUTPUT jack, the filter,
+  the control circuits, the converter and the VCA, one limit each, both sides at 25 C (SPICE's side ran at 27 before).
+  What we know and leave is in `accepted.json` with its reason and may not grow. Mistakes planted to try it: the
+  wiper's load, the old converter, bias node, reset and MEG, and 0.1 % on the octave all fail it; R63 2 % off passes,
+  since TM3 is set after it as on the bench. Models 1-3's circuit fails 12 of its 20 figures. `compare_*.py` are for
+  looking into a figure: they run the latest model's circuit (`TB303_CIRCUIT=3` for the older; it replaces
+  `TB303_MEGCIRCUIT` and `TB303_WIPERLOADS`), and `compare_vco.py` measures over whole periods (its +2.8 dB at C5 was
+  the window).
+  **The rows.** On the corrected circuit with the old rows every unit but AV's scored a little further (J 3.84 -> 3.92,
+  4.93 -> 5.04, 3.43 -> 3.47, 4.96 -> 5.07; AV's 4.61 -> 4.58), so each was fitted again, on three quarters of its knob
+  settings and scored on the quarter it hadn't seen, four times over; kept only if the unseen ones came closer by more
+  than the standard error in at least three. Three held. Din Sync's: Q21's gain 385 and tail current 0.5475 mA, 0.070 +-
+  0.019 closer unseen, four of four. Adolf's: Q21 363 and 0.53 mA, the MEG's peak 10.17 V, ENV MOD's end 90 %, 0.073 +-
+  0.042, three of four; its resonant peak 44 -> 37 cents, its settings at 5 darker in a note's first 50 ms (33 -> 53).
+  KT's: R63 212k, 0.043 +- 0.028, three of four. AV's and the RE-303's stay (Tried and dropped). J against before the
+  round: Din Sync 3.84 -> 3.85, Adolf 4.93 -> 4.91, AV 4.61 -> 4.58, KT 3.43 -> 3.43, the RE-303 4.96 -> 5.07 (0.05 +-
+  0.06 a setting). So by that score nothing is won or lost; it reads peaks to 5.5 kHz only. What moved is the top:
+  over a note's first 8 ms in Din Sync's seven saw scenes with RESONANCE, CUT OFF and ENV MOD at 100 %, the whistle was
+  116 cents under the unit's (median of 14 notes; mean abs 139) and is now 31 (77). Adolf's went further (Known
+  inaccuracies). The extra bass is the schematic's, and Din Sync's, Adolf's and
+  the RE-303's recordings score a little further for it (0.11, 0.10 and 0.12 a setting with the old rows), as if they
+  had less; a recorder's own low cut would do that, so it isn't taken out of the voice.
+  Checks: models 1 and 2 within -198 dBFS of before (rounding), 3 bit-exact, model 4's goldens now
+  `build/tb303-golden-29`; plugin and host tests pass, corners 0 unconverged at 44.1/48/96 kHz, service 11 of 11, no
+  block late at 128 or 1024 (worst 23 and 37 %), auval passes; no CPU cost (midi 7.0-7.1 % of a core before and after).
+
+- 2026-12-23, accuracy (unreleased, model 4): **RESONANCE's wiper, loaded as the board loads it.** With the knobs
+  near 5 every measured unit's notes started brighter than ours. Harmonic by harmonic the error was the fundamental:
+  0.3-0.7 dB strong against the rest at RESONANCE part way up, nothing at 0 and little at 10, in 0.4.1 as well. The
+  model loaded VR4-A's wiper with a fixed 50k. On the board half of that load is the VCA's R122 through C22 (10 nF,
+  156 Hz), which lets go of the wiper at the lows, so the wiper sits higher there and the loop takes more of the
+  fundamental away. Now solved with both loads (`Calibration::resWiperLoads`, 1 from model 4; models 1-3 bit-exact).
+  Against SPICE at VCF OUT, 65 Hz, RESONANCE 0.25-0.85: +0.12 to +0.52 dB before, -0.06 to -0.15 now; the whole
+  voice with every knob at 0.5, the waveform's error -23.9 / -25.3 -> -27.2 / -29.8 dB. A plain saw's first 50 ms at
+  RESONANCE 5, brightness against the unit's: Din Sync -119 -> -59 cents, Adolf -100 -> -51, the RE-303 -33 -> -3,
+  KT (RESONANCE 5-7) -28 -> +23. No fitted value in it.
+  The rows then refitted on it (`q21Beta`, `q21TailmA`, TM3, RESONANCE's track, the MEG, ENV MOD's track and the
+  accent sweep's parts free, scored on every set), and each fitted again on half its clips and scored on the other
+  half. Two hold and are taken. Din Sync: Q21's gain 408 and tail current 0.5425 mA, TM3 2.94 ms, the MEG's peak
+  9.95 V, VR4-B 44.6k: brightness over its 168 clips 97 -> 59 cents (117 before the wiper; RESONANCE 10 270 -> 114),
+  spectrum 1.41 -> 1.29 dB, J 4.26 -> 3.84 (4.71); held-out halves 4.12 -> 3.92 and 4.61 -> 4.41 (those two
+  fits stopped in their first pass); five positions 5-13
+  cents further on resonant peaks 57-111 cents off before. KT: Q21's gain 342 and 0.5275 mA, RESONANCE's track to
+  90.75 %: brightness 27 / 23 / 67 -> 15 / 12 / 47 cents over its three sets, J 3.60 -> 3.43 (3.58); held-out halves 3.73 ->
+  3.58 and 3.45 -> 3.29. Adolf's, AV's and the RE-303's rows stay (Tried and dropped). Every unit's J against before the
+  round: Din Sync 4.71 -> 3.84, Adolf 5.05 -> 4.93, AV 4.61, KT 3.58 -> 3.43, the RE-303 5.01 -> 4.96. SERVICE's WHAT
+  DIFFERS lists Q21/Q20, and R63 and R72 on one line (KT's 18 parts fit). `tb303blocks vcf` runs the VCA's input too, or
+  C22 never charges; `TB303_WIPERLOADS=1` for `tools/spice`'s comparisons, with `TB303_MEGCIRCUIT=1`. Checks: goldens
+  of models 1-3 bit-exact (model 4's now `build/tb303-golden-28`), plugin and host tests pass, corners 0 unconverged at
+  44.1/48/96 kHz, SERVICE self-test 0 FAIL, auval passes, no block late at 128 or 1024; no CPU cost.
+
+- 2026-12-21, UX (unreleased): **The panel's legends, one width per typeface.** Each legend was fitted to the
+  width measured off the photo (0.78-1.25x), so letters of one typeface came out different widths: C#, D#, F#, G#
+  and A# stretched 10-25 % beside a plain C and D, where on the panel the C of C# is a plain C (reported by a
+  user). Now the legends of one font and cap height share the median of their words' measured/natural widths
+  (the medium legends' median is 1.00: the font's own width), and a single character or a note with its sharp
+  takes its set's width. The sharp is drawn as the photo's: 1.17x the cap height (0.64x before), from 0.16 cap
+  above the baseline to 0.33 cap over the letters, 0.2-0.3 mm from the letter. Other legends moved 3-16 % (PLAY
+  -16 %, SLOW +11 %, DEL +8 % and INS -7 %, now alike). Sound bit-exact (drawing only). The same per-legend fit is
+  in the SH-101, TR-606, TR-808, TR-909 and DX7 panels, not changed here.
+
+- 2026-12-20, accuracy (unreleased, model 4): **The RE-303's square.** With squares in the note-by-note check, the
+  RE-303's sat 3.62 dB per harmonic off against 0.95 for its saws. The square over the saw at the same knobs gives
+  its duty note by note: a 45.8/47.8/49.6/48.0 % pulse at 55/73/110/147 Hz, the model's 46.3/48.4/48.6/47.0 %, so
+  its duty follows pitch more steeply. C11 sets the low notes' duty; C10 (0.01 uF, the saw's path into Q8's base
+  through R34) how it follows the pitch, made a unit part for this (Factory 10 nF; models 1-4 bit-exact). At C11
+  0.9 uF and C10 7 nF: 45.2/47.8/49.5/48.0 %, each harmonic against the fundamental 3.62 -> 1.64 dB, 15 of 16
+  closer, long-term spectrum 0.87 -> 0.82 dB; the saws unchanged. C10 is 30 % under its printed value, past a
+  film capacitor's 10 %, and the replica's parts list wasn't found: held to 9 nF, 55 Hz falls to a 43.8 % pulse.
+  Two scenes (ACCENT, CUT OFF and ENV MOD) measure darker in their first 50 ms (the centroid 21 -> 155 and 43 -> 68
+  cents) while their harmonics come closer; on a listen the new parts sounded closer in all six, though still not
+  the same.
+
+- 2026-12-20, accuracy (unreleased, model 4): **Din Sync's square, and squares in the note-by-note check.** On a
+  listen to the two Din Sync clips `unitcheck.py` scored furthest on the resonant peak, the first (square, CUT OFF,
+  RESONANCE, DECAY and ACCENT 5, ENV MOD 10: +709 cents) sounded the same as the recording and the second (CUT OFF
+  7.5, ENV MOD 5: +689) didn't. The first was one 40 ms window of one note: on a C2 square read on its odd harmonics
+  only (131 Hz apart), at RESONANCE 5, the picked peak jumps between them. The second wasn't the resonance at all: at
+  the same knobs the saw matches within 1-3 dB per harmonic, the square's 9th-15th harmonics stood 3-25 dB over the
+  unit's. The square over the saw at the same knobs (the filter cancels) gives each unit's square: Din Sync's at C2 is
+  a 46.6 % pulse (even harmonics 6-14 dB under the odd, the 15th nulled; within ~1 dB of a pure pulse), ours 47.8 %.
+  The model's duty follows the other units' squares across pitch (Adolf's C1-C4 40-48 %, within 0.1-1.1 %; the
+  RE-303's within 0.5-1 %), so it's that unit's part: C11, the shaper Q8's emitter capacitor (1 uF electrolytic), at
+  0.87 uF (R45 22k moves it too, but past its 5 % only). Its 84 square scenes, each harmonic against the
+  fundamental: 2.86 -> 1.05 dB mean abs, every one closer, as close as its saw (1.01, which doesn't move); long-term
+  spectrum 1.81 -> 1.60 dB, frames 3.16 -> 3.05. The first 50 ms' centroid goes 122 -> 139 cents darker: the square's
+  excess 600 Hz-1 kHz had hidden a 1-2 dB shortfall at its 3rd-11th harmonics there that the saw shows too (Known
+  inaccuracies, the brightness in the first 100 ms). C11 and R45 are unit parts now (Factory 1 uF, 22k; models 1-4
+  bit-exact), C11 on SERVICE's WHAT DIFFERS. The check itself: a `harm` measure (above), the centroid on every
+  harmonic, the resonant peak the median over three windows and on the saw only; it ranks those two clips as heard
+  (2.6 and 3.9 dB). Read that way, Din Sync's resonant peak is 56 cents off its unit (69.6 in 0.4.1), not the 131
+  the odd-only reading gave. Against 0.4.1, now: Din Sync J 5.49 -> 4.71 (harm 1.99 -> 1.03 dB, late 85 -> 66 cents,
+  spectrum 1.56 -> 1.42), CUT OFF 5's saws 15-21 cents further on the peak; AV and KT nothing moved away; Adolf's and
+  the RE-303's as before (resonance ~10 cents, excepted after a listen). Goldens bit-exact (models 4 and 3), plugin
+  and host tests, corners 0 unconverged at 44.1/48/96 kHz, auval, SERVICE self-test 0 FAIL; no CPU cost.
+- 2026-12-20, release gate (unreleased, model 4): **0.5.0 against 0.4.1.** Adolf and the RE-303, model 4 against
+  model 3 as released, on a listen over their recordings (Adolf's S1, E2 and L3 at 120 BPM and E2 at 40, five RE-303
+  clips; slides at recorded timing): both sound right, so both stay on model 4 with their rows, and the gate excepts
+  their resonant peak (Adolf's first set 52 -> 63 cents, late 23 -> 31; the RE-303's 56 -> 64), spectra the same.
+  `unitcheck.py` over every set, the released 0.4.1's renderer against now: AV and KT nothing moved away (J 5.12 ->
+  4.88, 6.94 -> 3.87); Din Sync's set closer on every measure but its pitch (4.64 -> 4.82 cents), the five positions
+  above 9-16 cents further; Adolf's second set the same. Factory closer over Din Sync's, Adolf's, AV's and the
+  RE-303's clips (spectrum 3.78 -> 3.68, 3.38 / 4.02 -> 3.34 / 3.97, 3.75 -> 3.72, 2.72 -> 2.68 dB; the RE-303's
+  ACCENT 0 / 8, CUT OFF 8, ENV MOD 8 and RESONANCE 10 peaks 10-19 cents further), further over the modded unit's
+  (CUT OFF opening from the start, excepted). The plugin is unchanged since the last check set.
 - 2026-12-19, tools: **`tb303render`'s slides at recorded timing.** A note's `shift` (its recorded timing) moved its
   key-up with it, so a slide whose next note was recorded later let the key go first and played a new note: 8 of
   the 22 slides in Adolf's two S1 takes (heard in the A/B, 1.4-2.1 s into S1 at 120 BPM). A slide now holds its key

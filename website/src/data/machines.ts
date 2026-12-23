@@ -196,8 +196,15 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '909 drums drum machine rhythm composer roland',
     nav: true,
-    release: { version: '0.2.15', tag: 'ro-drums-909-v0.2.15', stage: 'beta', mac: 'ro-drums-909-0.2.15-mac.pkg', windows: 'ro-drums-909-0.2.15-windows.zip', linux: 'ro-drums-909-0.2.15-linux.tar.gz' },
+    release: { version: '0.2.16', tag: 'ro-drums-909-v0.2.16', stage: 'beta', mac: 'ro-drums-909-0.2.16-mac.pkg', windows: 'ro-drums-909-0.2.16-windows.zip', linux: 'ro-drums-909-0.2.16-linux.tar.gz' },
     changes: [
+      {
+        version: '0.2.16',
+        notes: [
+          "The standalone app has no SYNC any more, because there's no DAW for it to follow. A session saved with SYNC on opens there with it off.",
+          'TEMPO MODE stays where you set it in the standalone app, so with it on MIDI the 909 follows the clock from your MIDI input.',
+        ],
+      },
       {
         version: '0.2.15',
         notes: [
@@ -316,8 +323,14 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '808 drums drum machine rhythm composer roland',
     nav: true,
-    release: { version: '0.1.13', tag: 'ro-drums-808-v0.1.13', stage: 'beta', mac: 'ro-drums-808-0.1.13-mac.pkg', windows: 'ro-drums-808-0.1.13-windows.zip', linux: 'ro-drums-808-0.1.13-linux.tar.gz' },
+    release: { version: '0.1.14', tag: 'ro-drums-808-v0.1.14', stage: 'beta', mac: 'ro-drums-808-0.1.14-mac.pkg', windows: 'ro-drums-808-0.1.14-windows.zip', linux: 'ro-drums-808-0.1.14-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.14',
+        notes: [
+          "The standalone app has no SYNC any more, because there's no DAW for it to follow. A session saved with SYNC on opens there with it off.",
+        ],
+      },
       {
         version: '0.1.13',
         notes: [
@@ -410,8 +423,16 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'virus c access virtual analog va synth dsp osirus',
     nav: true,
-    release: { version: '0.1.6', tag: 'ac-digital-vc-v0.1.6', stage: 'beta', mac: 'ac-digital-vc-0.1.6-mac.pkg', windows: 'ac-digital-vc-0.1.6-windows.zip', linux: 'ac-digital-vc-0.1.6-linux.tar.gz' },
+    release: { version: '0.1.7', tag: 'ac-digital-vc-v0.1.7', stage: 'beta', mac: 'ac-digital-vc-0.1.7-mac.pkg', windows: 'ac-digital-vc-0.1.7-windows.zip', linux: 'ac-digital-vc-0.1.7-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.7',
+        notes: [
+          'You can play your own audio into the Virus in the standalone app. Click EXT IN on the bar, and pick the input in Options.',
+          'Programs you send with MIDI DUMP TX reach your DAW now. They used to get lost.',
+          'In a DAW, EXT IN on the bar lights once sound comes in on the side-chain, and the cables on the rear only show then.',
+        ],
+      },
       {
         version: '0.1.6',
         notes: [
@@ -469,8 +490,15 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'quadraverb quadgt gt alesis guitar preamp amp distortion overdrive cabinet reverb delay chorus multi effects',
     nav: true,
-    release: { version: '0.1.6', tag: 'al-fx-quadgt-v0.1.6', stage: 'beta', mac: 'al-fx-quadgt-0.1.6-mac.pkg', windows: 'al-fx-quadgt-0.1.6-windows.zip', linux: 'al-fx-quadgt-0.1.6-linux.tar.gz' },
+    release: { version: '0.1.7', tag: 'al-fx-quadgt-v0.1.7', stage: 'beta', mac: 'al-fx-quadgt-0.1.7-mac.pkg', windows: 'al-fx-quadgt-0.1.7-windows.zip', linux: 'al-fx-quadgt-0.1.7-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.7',
+        notes: [
+          'A dump of all the programs reaches your DAW now. Anything over 4 KB used to get lost.',
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+        ],
+      },
       {
         version: '0.1.6',
         notes: [
@@ -534,8 +562,14 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '101 sh101 sh-101 mono synth bass lead arpeggio sequencer roland',
     nav: true,
-    release: { version: '0.1.10', tag: 'ro-mono-101-v0.1.10', stage: 'beta', mac: 'ro-mono-101-0.1.10-mac.pkg', windows: 'ro-mono-101-0.1.10-windows.zip', linux: 'ro-mono-101-0.1.10-linux.tar.gz' },
+    release: { version: '0.1.11', tag: 'ro-mono-101-v0.1.11', stage: 'beta', mac: 'ro-mono-101-0.1.11-mac.pkg', windows: 'ro-mono-101-0.1.11-windows.zip', linux: 'ro-mono-101-0.1.11-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.11',
+        notes: [
+          "The standalone app has no SYNC any more, because there's no DAW for it to follow. A session saved with SYNC on opens there with it off, so the arpeggio and sequencer run instead of waiting.",
+        ],
+      },
       {
         version: '0.1.10',
         notes: [
@@ -715,8 +749,16 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'bass station rack novation bassstation analogue mono monophonic bass dco 24db 12db filter 1u module mn1880',
     nav: true,
-    release: { version: '0.1.4', tag: 'no-mono-bsr-v0.1.4', stage: 'beta', mac: 'no-mono-bsr-0.1.4-mac.pkg', windows: 'no-mono-bsr-0.1.4-windows.zip', linux: 'no-mono-bsr-0.1.4-linux.tar.gz' },
+    release: { version: '0.1.5', tag: 'no-mono-bsr-v0.1.5', stage: 'beta', mac: 'no-mono-bsr-0.1.5-mac.pkg', windows: 'no-mono-bsr-0.1.5-windows.zip', linux: 'no-mono-bsr-0.1.5-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.5',
+        notes: [
+          'You can play your own audio through the filter in the standalone app. Click FILTER INPUT on the bar, and pick the input in Options.',
+          'In a DAW, FILTER INPUT on the bar lights once sound comes in on the side-chain, and the cable on the rear only shows then.',
+          'Save All reaches your DAW whole. The end of it used to get cut off.',
+        ],
+      },
       {
         version: '0.1.4',
         notes: [
@@ -759,8 +801,15 @@ export const machines: Machine[] = [
     withoutRom: 'not-needed',
     keywords: 'ms20 ms-20 korg korg35 klm-307 lm13600 rev 1 rev 2 semi-modular patch analogue mono monophonic filter scream esp external signal processor',
     nav: true,
-    release: { version: '0.1.5', tag: 'ko-mono-20-v0.1.5', stage: 'beta', mac: 'ko-mono-20-0.1.5-mac.pkg', windows: 'ko-mono-20-0.1.5-windows.zip', linux: 'ko-mono-20-0.1.5-linux.tar.gz' },
+    release: { version: '0.1.6', tag: 'ko-mono-20-v0.1.6', stage: 'beta', mac: 'ko-mono-20-0.1.6-mac.pkg', windows: 'ko-mono-20-0.1.6-windows.zip', linux: 'ko-mono-20-0.1.6-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.6',
+        notes: [
+          'You can play your own audio into the MS-20 in the standalone app. Click SIGNAL IN on the bar, and pick the input in Options.',
+          'In a DAW, SIGNAL IN on the bar lights once sound comes in on the side-chain and its cable is in a jack.',
+        ],
+      },
       {
         version: '0.1.5',
         notes: [
@@ -807,8 +856,15 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'quadraverb quadraverb plus quad qv alesis reverb delay chorus flange leslie eq ring modulator resonator sampler multi effects',
     nav: true,
-    release: { version: '0.1.3', tag: 'al-fx-quad-v0.1.3', stage: 'beta', mac: 'al-fx-quad-0.1.3-mac.pkg', windows: 'al-fx-quad-0.1.3-windows.zip', linux: 'al-fx-quad-0.1.3-linux.tar.gz' },
+    release: { version: '0.1.4', tag: 'al-fx-quad-v0.1.4', stage: 'beta', mac: 'al-fx-quad-0.1.4-mac.pkg', windows: 'al-fx-quad-0.1.4-windows.zip', linux: 'al-fx-quad-0.1.4-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.4',
+        notes: [
+          'A dump of all 100 programs reaches your DAW now. Anything over 4 KB used to get lost.',
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+        ],
+      },
       {
         version: '0.1.3',
         notes: [
@@ -984,8 +1040,14 @@ export const machines: Machine[] = [
     standalone: false,
     keywords: 'eventide h3000 h3000se h3000-se se ultra harmonizer ultra-harmonizer pitch shifter shift diatonic micropitch micro pitch reverse reverb delay flanger chorus multi effects rack',
     nav: true,
-    release: { version: '0.1.0', tag: 'ev-fx-3000-v0.1.0', stage: 'beta', mac: 'ev-fx-3000-0.1.0-mac.pkg', windows: 'ev-fx-3000-0.1.0-windows.zip', linux: 'ev-fx-3000-0.1.0-linux.tar.gz' },
+    release: { version: '0.1.1', tag: 'ev-fx-3000-v0.1.1', stage: 'beta', mac: 'ev-fx-3000-0.1.1-mac.pkg', windows: 'ev-fx-3000-0.1.1-windows.zip', linux: 'ev-fx-3000-0.1.1-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.1',
+        notes: [
+          "The panel looks closer to a real H3000. The display's lit dots are brighter, and we redrew the knob, the keys and the lettering from photos.",
+        ],
+      },
       { version: '0.1.0', notes: ['The first release, a beta.'] },
     ],
   },
@@ -998,8 +1060,14 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: 'drumulator emu e-mu drum machine drums sampled 8-bit z80 ssm2044 1983',
     nav: true,
-    release: { version: '0.1.5', tag: 'em-drums-d-v0.1.5', stage: 'beta', mac: 'em-drums-d-0.1.5-mac.pkg', windows: 'em-drums-d-0.1.5-windows.zip', linux: 'em-drums-d-0.1.5-linux.tar.gz' },
+    release: { version: '0.1.6', tag: 'em-drums-d-v0.1.6', stage: 'beta', mac: 'em-drums-d-0.1.6-mac.pkg', windows: 'em-drums-d-0.1.6-windows.zip', linux: 'em-drums-d-0.1.6-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.6',
+        notes: [
+          "The standalone app has no SYNC any more, because there's no DAW for it to follow. A session saved with SYNC on opens there with it off.",
+        ],
+      },
       {
         version: '0.1.5',
         notes: [
@@ -1048,8 +1116,16 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'm1 korg workstation digital rompler pcm ai synthesis v50 mde universe piano organ 2 house 1988',
     nav: true,
-    release: { version: '0.1.3', tag: 'ko-digital-1-v0.1.3', stage: 'beta', mac: 'ko-digital-1-0.1.3-mac.pkg', windows: 'ko-digital-1-0.1.3-windows.zip', linux: 'ko-digital-1-0.1.3-linux.tar.gz' },
+    release: { version: '0.1.4', tag: 'ko-digital-1-v0.1.4', stage: 'beta', mac: 'ko-digital-1-0.1.4-mac.pkg', windows: 'ko-digital-1-0.1.4-windows.zip', linux: 'ko-digital-1-0.1.4-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.4',
+        notes: [
+          "An All Data dump from the M1 reaches your DAW in one piece. It used to arrive broken up, so you couldn't send it back.",
+          'Some drum samples, like G#3 in Drums #1, no longer end in a long loud hiss. They stop at their end now, as on a real M1.',
+          'The START/STOP lamp flashes on every beat. It used to miss some.',
+        ],
+      },
       {
         version: '0.1.3',
         notes: [
@@ -1091,8 +1167,16 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'hr16 hr-16 alesis drum machine drums sampled 16-bit 80c31 dm3ag 1987',
     nav: true,
-    release: { version: '0.1.4', tag: 'al-drums-16-v0.1.4', stage: 'beta', mac: 'al-drums-16-0.1.4-mac.pkg', windows: 'al-drums-16-0.1.4-windows.zip', linux: 'al-drums-16-0.1.4-linux.tar.gz' },
+    release: { version: '0.1.5', tag: 'al-drums-16-v0.1.5', stage: 'beta', mac: 'al-drums-16-0.1.5-mac.pkg', windows: 'al-drums-16-0.1.5-windows.zip', linux: 'al-drums-16-0.1.5-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.5',
+        notes: [
+          "The standalone app has no SYNC any more, because there's no DAW for it to follow. A session saved with SYNC on opens there with it off. The HR-16 still follows a clock from your MIDI input.",
+          "A memory dump from the HR-16 reaches your DAW whole now. Anything over 4 KB used to get lost, so a unit with a lot in its memory couldn't send it.",
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+        ],
+      },
       {
         version: '0.1.4',
         notes: [
@@ -1137,8 +1221,16 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'hr16b hr-16b hr-16:b alesis drum machine drums sampled 16-bit 80c31 dm3ag 1989',
     nav: true,
-    release: { version: '0.1.4', tag: 'al-drums-16b-v0.1.4', stage: 'beta', mac: 'al-drums-16b-0.1.4-mac.pkg', windows: 'al-drums-16b-0.1.4-windows.zip', linux: 'al-drums-16b-0.1.4-linux.tar.gz' },
+    release: { version: '0.1.5', tag: 'al-drums-16b-v0.1.5', stage: 'beta', mac: 'al-drums-16b-0.1.5-mac.pkg', windows: 'al-drums-16b-0.1.5-windows.zip', linux: 'al-drums-16b-0.1.5-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.5',
+        notes: [
+          "The standalone app has no SYNC any more, because there's no DAW for it to follow. A session saved with SYNC on opens there with it off. The HR-16:B still follows a clock from your MIDI input.",
+          "A memory dump from the HR-16:B reaches your DAW whole now. Anything over 4 KB used to get lost, so a unit with a lot in its memory couldn't send it.",
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+        ],
+      },
       {
         version: '0.1.4',
         notes: [
@@ -1183,8 +1275,14 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: 'tr606 tr-606 606 drumatix roland drum machine drums analog sequencer upd650c 1981',
     nav: true,
-    release: { version: '0.1.3', tag: 'ro-drums-606-v0.1.3', stage: 'beta', mac: 'ro-drums-606-0.1.3-mac.pkg', windows: 'ro-drums-606-0.1.3-windows.zip', linux: 'ro-drums-606-0.1.3-linux.tar.gz' },
+    release: { version: '0.1.4', tag: 'ro-drums-606-v0.1.4', stage: 'beta', mac: 'ro-drums-606-0.1.4-mac.pkg', windows: 'ro-drums-606-0.1.4-windows.zip', linux: 'ro-drums-606-0.1.4-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.4',
+        notes: [
+          "The standalone app has no SYNC any more, because there's no DAW for it to follow. A session saved with SYNC on opens there with it off.",
+        ],
+      },
       {
         version: '0.1.3',
         notes: [
@@ -1221,8 +1319,14 @@ export const machines: Machine[] = [
     withoutRom: 'not-needed',
     keywords: 'minimoog mini moog model d moog ladder filter analogue analog mono monophonic bass lead glide feedback overdrive external input',
     nav: true,
-    release: { version: '0.1.2', tag: 'mo-mono-mmd-v0.1.2', stage: 'beta', mac: 'mo-mono-mmd-0.1.2-mac.pkg', windows: 'mo-mono-mmd-0.1.2-windows.zip', linux: 'mo-mono-mmd-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'mo-mono-mmd-v0.1.3', stage: 'beta', mac: 'mo-mono-mmd-0.1.3-mac.pkg', windows: 'mo-mono-mmd-0.1.3-windows.zip', linux: 'mo-mono-mmd-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          'You can play your own audio into the Minimoog in the standalone app. EXT IN on the bar steps through OFF, PHONES (the feedback cable) and ON (your audio input), and Options picks the input.',
+        ],
+      },
       {
         version: '0.1.2',
         notes: [
@@ -1250,8 +1354,14 @@ export const machines: Machine[] = [
     withoutRom: 'not-needed',
     keywords: 'pro-one pro one sequential circuits sci prophet curtis cem3340 cem3320 analogue analog mono monophonic bass lead arpeggiator sequencer',
     nav: true,
-    release: { version: '0.1.2', tag: 'se-mono-p1-v0.1.2', stage: 'beta', mac: 'se-mono-p1-0.1.2-mac.pkg', windows: 'se-mono-p1-0.1.2-windows.zip', linux: 'se-mono-p1-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'se-mono-p1-v0.1.3', stage: 'beta', mac: 'se-mono-p1-0.1.3-mac.pkg', windows: 'se-mono-p1-0.1.3-windows.zip', linux: 'se-mono-p1-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          'You can play your own audio into the Pro-One in the standalone app. Click AUDIO IN on the bar, and pick the input in Options.',
+        ],
+      },
       {
         version: '0.1.2',
         notes: [
@@ -1344,8 +1454,15 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: 'sp-12 sp12 sp 12 turbo emu e-mu drum machine drums sampler sampling sampled 12-bit z80 ssm2044 hip hop boom bap 1985',
     nav: true,
-    release: { version: '0.1.2', tag: 'em-drums-12-v0.1.2', stage: 'beta', mac: 'em-drums-12-0.1.2-mac.pkg', windows: 'em-drums-12-0.1.2-windows.zip', linux: 'em-drums-12-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'em-drums-12-v0.1.3', stage: 'beta', mac: 'em-drums-12-0.1.3-mac.pkg', windows: 'em-drums-12-0.1.3-windows.zip', linux: 'em-drums-12-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          'You can sample in the standalone app now. Click SAMPLE INPUT under the panel, and pick the input in Options.',
+          "The standalone app has no SYNC any more, because there's no DAW for it to follow, and turning it on stopped the sequencer.",
+        ],
+      },
       {
         version: '0.1.2',
         notes: [
@@ -1373,8 +1490,15 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: 'tr707 tr-707 707 rhythm composer roland drum machine drums sampled sequencer hd6303 house chicago 1985',
     nav: true,
-    release: { version: '0.1.2', tag: 'ro-drums-707-v0.1.2', stage: 'beta', mac: 'ro-drums-707-0.1.2-mac.pkg', windows: 'ro-drums-707-0.1.2-windows.zip', linux: 'ro-drums-707-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'ro-drums-707-v0.1.3', stage: 'beta', mac: 'ro-drums-707-0.1.3-mac.pkg', windows: 'ro-drums-707-0.1.3-windows.zip', linux: 'ro-drums-707-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          'MIDI notes play a little sooner, because we were reading MIDI IN about 10 % slower than a real cable sends it.',
+          "The standalone app has no SYNC any more, because there's no DAW for it to follow. A session saved with SYNC on opens there with it off.",
+        ],
+      },
       {
         version: '0.1.2',
         notes: [
@@ -1400,8 +1524,15 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'ry30 ry-30 ry 30 yamaha rhythm programmer drum machine drums sampled awm2 pads sequencer hd6303 1991',
     nav: true,
-    release: { version: '0.1.1', tag: 'ya-drums-30-v0.1.1', stage: 'beta', mac: 'ya-drums-30-0.1.1-mac.pkg', windows: 'ya-drums-30-0.1.1-windows.zip', linux: 'ya-drums-30-0.1.1-linux.tar.gz' },
+    release: { version: '0.1.2', tag: 'ya-drums-30-v0.1.2', stage: 'beta', mac: 'ya-drums-30-0.1.2-mac.pkg', windows: 'ya-drums-30-0.1.2-windows.zip', linux: 'ya-drums-30-0.1.2-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.2',
+        notes: [
+          "The standalone app has no SYNC any more, because there's no DAW for it to follow. A session saved with SYNC on opens there with it off. The RY30 still follows a clock from your MIDI input, with its SYNC CLOCK on MIDI.",
+          'A memory dump from the RY30 reaches your DAW whole now. It used to get lost.',
+        ],
+      },
       { version: '0.1.1', notes: ['A long SysEx sent from your DAW goes in whole. Anything over 8 KB used to get cut off.'] },
       { version: '0.1.0', notes: ['The first release, a beta.'] },
     ],
@@ -1415,8 +1546,15 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'r100 r-100 r 100 kawai digital drum machine drums sampled 12-bit pads sequencer m50734 m60009 electronic jazz fusion kit 1987',
     nav: true,
-    release: { version: '0.1.2', tag: 'ka-drums-100-v0.1.2', stage: 'beta', mac: 'ka-drums-100-0.1.2-mac.pkg', windows: 'ka-drums-100-0.1.2-windows.zip', linux: 'ka-drums-100-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'ka-drums-100-v0.1.3', stage: 'beta', mac: 'ka-drums-100-0.1.3-mac.pkg', windows: 'ka-drums-100-0.1.3-windows.zip', linux: 'ka-drums-100-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          "The standalone app has no SYNC any more, because there's no DAW for it to follow. A session saved with SYNC on opens there with it off. The R-100 still follows a clock from your MIDI input.",
+          'A memory dump from the R-100 reaches your DAW whole now. It used to get lost.',
+        ],
+      },
       {
         version: '0.1.2',
         notes: [

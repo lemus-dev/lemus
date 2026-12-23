@@ -745,7 +745,7 @@ constexpr float kMenuPad = 4, kMenuHeadH = 19, kMenuItemH = 23, kMenuGap = 5;
 int firstMeasured()
 {
 	int i = 0;
-	while (i < tb303::kUnitCount && tb303::kUnitOrder[i] != tb303::Unit::FactoryV1)
+	while (i < tb303::kUnitsListed && tb303::kUnitOrder[i] != tb303::Unit::FactoryV1)
 		++i;
 	return i + 1;
 }
@@ -754,7 +754,7 @@ int firstMeasured()
 juce::Rectangle<float> HardwareView::unitMenuArea() const
 {
 	const auto r = unitRow();
-	const float h = 2 * kMenuPad + 2 * kMenuHeadH + kMenuGap + float(tb303::kUnitCount) * kMenuItemH;
+	const float h = 2 * kMenuPad + 2 * kMenuHeadH + kMenuGap + float(tb303::kUnitsListed) * kMenuItemH;
 	return {r.getX(), r.getBottom() + 3, r.getWidth(), h};
 }
 
@@ -767,10 +767,10 @@ juce::Rectangle<float> HardwareView::unitMenuItem(int place) const
 
 void HardwareView::stepUnit(int dir)
 {
-	const int n = tb303::kUnitCount;
-	int at = 0; // where the unit is in the list
-	while (at < n - 1 && tb303::kUnitOrder[at] != m_proc.unit())
-		++at;
+	const int n = tb303::kUnitsListed;
+	int at = tb303::unitPlace(m_proc.unit());
+	if (at < 0) // a session's unit that isn't in the list: on to Factory, or back to the list's last
+		at = dir > 0 ? n - 1 : n;
 	m_proc.chooseUnit(tb303::kUnitOrder[(at + dir + n) % n]);
 	repaint();
 }
@@ -778,9 +778,7 @@ void HardwareView::stepUnit(int dir)
 void HardwareView::showUnitMenu(bool open)
 {
 	m_unitMenu = open;
-	m_unitMenuHot = 0; // on the unit that's on the bench
-	while (m_unitMenuHot < tb303::kUnitCount - 1 && tb303::kUnitOrder[m_unitMenuHot] != m_proc.unit())
-		++m_unitMenuHot;
+	m_unitMenuHot = juce::jmax(0, tb303::unitPlace(m_proc.unit())); // on the unit that's on the bench, or Factory if it isn't listed
 	repaint();
 }
 
@@ -873,7 +871,7 @@ juce::String HardwareView::trimmerText(int i) const
 HardwareView::Hit HardwareView::hitTestService(juce::Point<float> p) const
 {
 	if (m_unitMenu) {
-		for (int i = 0; i < tb303::kUnitCount; ++i)
+		for (int i = 0; i < tb303::kUnitsListed; ++i)
 			if (unitMenuItem(i).contains(p))
 				return {HitKind::UnitItem, i};
 		if (unitMenuArea().contains(p))
@@ -2041,7 +2039,7 @@ void HardwareView::drawUnitMenu(juce::Graphics &g)
 	g.setColour(juce::Colour(0xff2c3139));
 	g.fillRect(juce::Rectangle<float>(area.getX() + 12, unitMenuItem(split).getY() - kMenuHeadH - kMenuGap / 2 - 0.5f, area.getWidth() - 24, 1));
 	heading(split, "MEASURED UNITS", "");
-	for (int i = 0; i < tb303::kUnitCount; ++i) {
+	for (int i = 0; i < tb303::kUnitsListed; ++i) {
 		const auto r = unitMenuItem(i);
 		const auto u = tb303::kUnitOrder[i];
 		const bool on = m_proc.unit() == u, hot = m_unitMenuHot == i;
@@ -2131,10 +2129,14 @@ std::vector<HardwareView::UnitPart> HardwareView::unitParts(tb303::Unit u)
 	add("VR6 DECAY", sig(c.decayPotOhms / 1e3) + "k", sig(f.decayPotOhms / 1e3) + "k");
 	add("C62", sig(c.megCapUF) + uF, sig(f.megCapUF) + uF);
 	add("MEG peak", sig(c.megPeakV) + " V", sig(f.megPeakV) + " V");
+	// the VCF's output amp: Q21's gain and Q20's current (mA), how hard RESONANCE rings
+	auto amp = [&](const tb303::Calibration &k) { return sig(k.q21Beta) + "/" + sig(k.q21TailmA); };
+	add("Q21/Q20", amp(c), amp(f));
+	add("C11", sig(c.c11UF) + uF, sig(f.c11UF) + uF);
+	add("C10", sig(1e3 * c.c10UF) + " nF", sig(1e3 * f.c10UF) + " nF");
 	add("C13", sig(c.c13UF) + uF, sig(f.c13UF) + uF);
 	add("VR4-B", sig(c.vr4bOhms / 1e3) + "k", sig(f.vr4bOhms / 1e3) + "k");
-	add("R63", sig(c.r63Ohms / 1e3) + "k", sig(f.r63Ohms / 1e3) + "k");
-	add("R72", sig(c.r72Ohms / 1e3) + "k", sig(f.r72Ohms / 1e3) + "k");
+	add("R63/72", sig(c.r63Ohms / 1e3) + "k/" + sig(c.r72Ohms / 1e3) + "k", sig(f.r63Ohms / 1e3) + "k/" + sig(f.r72Ohms / 1e3) + "k");
 	add("R119/120", sig(c.r119Ohms / 1e3) + "k/" + sig(c.r120Ohms / 1e3) + "k", sig(f.r119Ohms / 1e3) + "k/" + sig(f.r120Ohms / 1e3) + "k");
 	// Where the BA662's output flattens the loud accents: models 1 and 2 had it follow VOLUME's load
 	// (vcaSwing of 5.4 V up to VOLUME 7, of 4.7 V at 10).
@@ -2400,12 +2402,25 @@ juce::StringArray HardwareView::serviceSelfTest()
 		                      juce::String(int(most)) + ", of 18)");
 		// The arrows go through the list in its order, every unit once, and round to Factory.
 		bool order = true;
-		for (int i = 1; i <= tb303::kUnitCount; ++i) {
+		for (int i = 1; i <= tb303::kUnitsListed; ++i) {
 			stepUnit(1);
-			order = order && m_proc.unit() == tb303::kUnitOrder[i % tb303::kUnitCount] &&
-			        m_proc.modelVersion() == tb303::unitModel(tb303::kUnitOrder[i % tb303::kUnitCount]);
+			order = order && m_proc.unit() == tb303::kUnitOrder[i % tb303::kUnitsListed] &&
+			        m_proc.modelVersion() == tb303::unitModel(tb303::kUnitOrder[i % tb303::kUnitsListed]);
 		}
 		check(order, "UNIT: the arrows step through Factory, Factory v3, v2, v1, then the real units, each on its model");
+		// AV, off the list, is still what a session saved with it has: the arrows go from it to Factory and to the
+		// list's last, and the list opens with Factory lit.
+		m_proc.chooseUnit(tb303::Unit::AcidvoiceTb303);
+		bool off = tb303::unitPlace(m_proc.unit()) < 0;
+		showUnitMenu(true);
+		off = off && m_unitMenuHot == 0;
+		showUnitMenu(false);
+		stepUnit(1);
+		off = off && m_proc.unit() == tb303::Unit::Factory;
+		m_proc.chooseUnit(tb303::Unit::AcidvoiceTb303);
+		stepUnit(-1);
+		off = off && m_proc.unit() == tb303::kUnitOrder[tb303::kUnitsListed - 1];
+		check(off, "UNIT: AV isn't in the list; from a session that has it, the arrows go to Factory and to the last unit");
 		// The list: a click on the name opens it under the row, a click on a unit puts that on the bench and
 		// closes it; down then return take the next; esc, or a click outside it, closes it and changes nothing.
 		m_proc.chooseUnit(tb303::Unit::Factory);

@@ -139,6 +139,7 @@ const toc: Entry[] = [
 
 <h3 id="bottom-bar">The bottom bar</h3>
 <dl class="legend">
+<div><dt>SIGNAL IN</dt><dd>Lights once sound comes in from your DAW with its cable in a jack. In the standalone app it plugs in your audio input (<a href="#audio-in">Audio in</a>).</dd></div>
 <div><dt>SERVICE</dt><dd>Opens the service card, with CIRCUIT (<a href="#service">SERVICE</a>).</dd></div>
 <div><dt>Status</dt><dd>How many cables are in, which jack has your DAW's audio, and the computer keys' octave (OCT). While keys are latched it shows those instead, and while the unit is off, POWER OFF.</dd></div>
 <div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
@@ -157,7 +158,7 @@ const toc: Entry[] = [
 <p>The MS-20 has no MIDI, so the plugin plays its keys from MIDI notes. C3 to C6 play the 37 keys, and notes outside that fold in by octaves. Pitch bend moves the control wheel.</p>
 
 <h3 id="audio-in">Audio in</h3>
-<p>Route a track to the plugin's side-chain and it becomes a cable from outside. Click EXT SIGNAL IN to plug it in there, into the filters, or ESP SIGNAL IN to send it through the ESP, and click again to pull it out. The bottom bar says where it is, and whether your DAW has the input switched off.</p>
+<p>Route a track to the plugin's side-chain and it becomes a cable from outside. Click EXT SIGNAL IN to plug it in there, into the filters, or ESP SIGNAL IN to send it through the ESP, and click again to pull it out. The bottom bar says where it is, and whether your DAW has the input switched off. In the standalone app, SIGNAL IN on the bar or a click on either jack plugs in your audio input, and Audio/MIDI Settings in the Options menu picks which input.</p>
 
 <h3 id="automation">Automation and sessions</h3>
 <p>Every knob and switch on the panel can be automated. A session saves the instance as <a href="#state">State</a> does, and reopened, it carries on settled where it was, with the same cables and filter board.</p>

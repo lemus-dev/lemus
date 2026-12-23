@@ -15,10 +15,21 @@ in `docs/model.md`, "Validation / SPICE".
 | `ba662.lib` | the BA662 at transistor level, and the ideal OTA the model's law started from | used by `env.cir` and `out.cir` |
 | all four joined | the whole voice: the blocks' netlists joined into one circuit, the gate and accent driven as notes | `compare_voice.py` (`--scenarios ... --keep DIR`) |
 
-Run from the machine folder after building `tb303blocks` and `tb303render`, with the repo's
-Python environment and ngspice (`brew install ngspice`):
+**`suite.py` is the check to run after any change to the voice.** It takes every block through its
+knobs' range against the netlists, about 6000 figures with one limit each, and passes or fails; the
+pitch is measured from the sound at the OUTPUT jack. The differences we know and leave are in
+`accepted.json` with the reason, and may not grow. It takes about 30 s (some minutes the first time,
+while SPICE runs). The `compare_*.py` scripts print the two sides of one block next to each other,
+for looking into a figure that fails and for the other device models.
 
+Build `tb303blocks` in `build/tb303` first, then run from the machine folder with the repo's Python
+environment and ngspice (`brew install ngspice`):
+
+    ../../.venv/bin/python tools/spice/suite.py
     ../../.venv/bin/python tools/spice/compare_vcf.py --models datasheet,ds-low,ds-high
+
+Both sides run at 25 °C. The circuit is the latest model's with the data-sheet parts;
+`TB303_CIRCUIT=3` runs models 1-3's (and fails the suite, as it should).
 
 **Device models.** `models-datasheet.lib` sets each part from its data sheet at typical values
 (NEC 2SA733 and 2SC945, Toshiba 2SK30A and Mitsubishi 2SC1583 sheets, in `private/docs/datasheets`;

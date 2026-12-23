@@ -20,7 +20,7 @@ import numpy as np
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 REPO = os.path.abspath(os.path.join(ROOT, "..", ".."))
-BLOCKS = os.path.join(REPO, "build", "cmake", "tb303blocks")
+BLOCKS = os.path.join(REPO, "build", "tb303", "tb303blocks")
 MODELS = {"datasheet": os.path.join(HERE, "models-datasheet.lib"),
           "ds-low": os.path.join(HERE, "models-datasheet-low.lib"),
           "ds-high": os.path.join(HERE, "models-datasheet-high.lib")}
@@ -39,7 +39,7 @@ def spice(models, body, analysis, outputs, tmp, params):
     p = " ".join(f"{k}={v}" for k, v in params.items())
     with open(deck, "w") as fh:
         fh.write(f"* compare_vcf\n.param {p}\n.include {models}\n.include {os.path.join(HERE, 'vcf.cir')}\n{body}\n")
-        fh.write(f".control\nset wr_singlescale\noption numdgt=10\n{analysis}\nwrdata {out} {outputs}\nquit\n.endc\n.end\n")
+        fh.write(f".options temp=25\n.control\nset wr_singlescale\noption numdgt=10\n{analysis}\nwrdata {out} {outputs}\nquit\n.endc\n.end\n")
     r = subprocess.run(["ngspice", "-b", deck], capture_output=True, text=True)
     if r.returncode != 0 or not os.path.exists(out):
         raise RuntimeError(r.stdout[-2000:] + r.stderr[-2000:])

@@ -149,7 +149,7 @@ const toc: Entry[] = [
 
 <h3 id="bottom-bar">The bottom bar</h3>
 <dl class="legend">
-<div><dt>AUDIO IN</dt><dd>Lights while your DAW's side-chain has its cable in AUDIO IN (<a href="#audio-in">AUDIO IN</a>).</dd></div>
+<div><dt>AUDIO IN</dt><dd>Lights while your DAW's side-chain has its cable in AUDIO IN (<a href="#audio-in">AUDIO IN</a>). In the standalone app a click plugs in your audio input.</dd></div>
 <div><dt>REAR</dt><dd>Turns the Pro-One round (<a href="#rear">REAR</a>).</dd></div>
 <div><dt>Status</dt><dd>The computer keys' octave, and IDLE while the circuit sleeps. While keys are latched it shows those instead, and while the unit is off, POWER OFF.</dd></div>
 <div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
@@ -169,7 +169,7 @@ const toc: Entry[] = [
 <p>A note sounds 5-10 ms after it comes in, as a key does on the unit while the firmware scans the keyboard. se-mono-p1 reports the 7.5 ms average as latency, so your DAW puts the notes back on the grid.</p>
 
 <h3 id="audio-in">AUDIO IN</h3>
-<p>AUDIO IN is the plugin's side-chain. Route a track to it in your DAW and the cable goes in once sound comes in, and it comes out when the DAW turns the side-chain off. While it's in, the track takes the noise's place in the MIXER, so turn up NOISE/EXT and hold a key (or turn on DRONE) to hear it through the filter and the amplifier. Its gate clocks the arpeggiator and sequencer, and with REPEAT/EXT on it triggers the envelopes too. 0 dBFS is 1 V at the jack.</p>
+<p>AUDIO IN is the plugin's side-chain. Route a track to it in your DAW and the cable goes in once sound comes in, and it comes out when the DAW turns the side-chain off. While it's in, the track takes the noise's place in the MIXER, so turn up NOISE/EXT and hold a key (or turn on DRONE) to hear it through the filter and the amplifier. Its gate clocks the arpeggiator and sequencer, and with REPEAT/EXT on it triggers the envelopes too. 0 dBFS is 1 V at the jack. In the standalone app, click AUDIO IN on the bar (or the jack on the rear) to plug in your audio input. Audio/MIDI Settings in the Options menu picks which input.</p>
 
 <h3 id="automation">Automation and sessions</h3>
 <p>Every knob and switch on the panel can be automated. A session saves the instance as <a href="#state">State</a> does, with the model's version, so if we change the sound later your old projects can still sound as they did.</p>

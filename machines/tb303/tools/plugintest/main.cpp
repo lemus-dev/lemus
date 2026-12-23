@@ -1105,6 +1105,13 @@ int main(int argc, char **argv)
 		juce::AudioProcessor::copyXmlToBinary(*old, oldState);
 		r.setStateInformation(oldState.getData(), int(oldState.getSize()));
 		const bool real = r.unit() == tb303::Unit::DinSync && r.modelVersion() == TB303Processor::kModelVersion;
+		// One saved with AV, which UNIT's list no longer has, keeps AV.
+		if (auto *u = old->getChildByAttribute("id", "unit"))
+			u->setAttribute("value", int(tb303::Unit::AcidvoiceTb303));
+		juce::AudioProcessor::copyXmlToBinary(*old, oldState);
+		r.setStateInformation(oldState.getData(), int(oldState.getSize()));
+		check(r.unit() == tb303::Unit::AcidvoiceTb303 && tb303::unitPlace(r.unit()) < 0 && r.modelVersion() == TB303Processor::kModelVersion,
+		      "a session saved with AV, which isn't in the list any more, keeps it");
 		r.setStateInformation(state.getData(), int(state.getSize()));
 		check(real && r.unit() == tb303::Unit::Factory && r.modelVersion() == TB303Processor::kModelVersion,
 		      "a session saved with a real unit keeps it, on the latest model; one saved now keeps Factory");
@@ -1186,6 +1193,72 @@ int main(int argc, char **argv)
 	juce::MemoryBlock state2;
 	q.getStateInformation(state2);
 	check(state2.getSize() > 3000, "state carries pattern memory");
+
+	// The standalone app has no transport: no SYNC on the bar, and a session's SYNC goes off as it
+	// loads; RUN/STOP runs the 303 on its own clock. In a DAW SYNC is as it was. With OUT_DIR, the
+	// panels as the app and a DAW draw them (panel-app.png, panel-daw.png).
+	{
+		juce::MemoryBlock synced; // saved in a DAW with SYNC on
+		{
+			TB303Processor a(&rom);
+			a.params().getParameter("sync")->setValueNotifyingHost(1.0f);
+			a.getStateInformation(synced);
+		}
+		auto syncOn = [](TB303Processor &u) { return u.params().getRawParameterValue("sync")->load() > 0.5f; };
+		auto click = [](HardwareView &v, float x) {
+			const juce::Point<float> at(x, HardwareView::kPanelHeight + HardwareView::kBarHeight / 2.0f);
+			const auto now = juce::Time::getCurrentTime();
+			const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier, 1.0f, 0.0f, 0.0f,
+			                         0.0f, 0.0f, &v, &v, now, at, now, 1, false);
+			v.mouseDown(e);
+			v.mouseUp(e);
+		};
+		auto shot = [&](HardwareView &v, const char *name) {
+			if (dir == juce::File())
+				return;
+			auto f = dir.getChildFile(name);
+			f.deleteFile();
+			juce::FileOutputStream os(f);
+			juce::PNGImageFormat().writeImageToStream(v.createComponentSnapshot(v.getLocalBounds(), true, 1.0f), os);
+		};
+		using Bar = lemus::panel::Bar;
+		{
+			TB303Processor d(&rom);
+			d.setStateInformation(synced.getData(), int(synced.getSize()));
+			HardwareView v(d);
+			v.setBounds(0, 0, HardwareView::kWidth, HardwareView::kHeight);
+			shot(v, "panel-daw.png");
+			const bool loaded = syncOn(d);
+			click(v, Bar::kLeft + Bar::kSync / 2);
+			check(loaded && !syncOn(d), "in a DAW: a session's SYNC stays on, and SYNC first on the bar switches it");
+		}
+		// as the app: the plugin's type while it runs
+		juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
+		{
+			TB303Processor s(&rom);
+			FakePlayHead none; // the app's: never playing
+			s.setPlayHead(&none);
+			s.prepareToPlay(rate, 512);
+			s.setStateInformation(synced.getData(), int(synced.getSize()));
+			check(!syncOn(s), "standalone: a session's SYNC goes off as it loads");
+			s.toggleRun();
+			run(s, none, 1.0, rate);
+			const bool ran = s.snapshot().running;
+			s.toggleRun();
+			run(s, none, 0.2, rate);
+			check(ran && !s.snapshot().running, "standalone: RUN/STOP runs the 303 on its own clock");
+			HardwareView v(s);
+			v.setBounds(0, 0, HardwareView::kWidth, HardwareView::kHeight);
+			shot(v, "panel-app.png");
+			click(v, HardwareView::kWidth / 2.0f); // the status line
+			const bool still = !syncOn(s) && !v.service();
+			click(v, Bar::kLeft + Bar::kService / 2); // where SYNC is in a DAW: SERVICE in the app
+			const bool service = v.service();
+			click(v, Bar::kLeft + Bar::kService / 2);
+			check(still && service && !v.service() && !syncOn(s), "standalone: no SYNC on the bar; SERVICE in its place, and it switches");
+		}
+		juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
+	}
 
 	syncChecks(rom);
 	std::printf("%s\n", failures ? "FAILED" : "all passed");

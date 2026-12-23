@@ -720,6 +720,8 @@ void TB303Processor::setStateInformation(const void *data, int sizeInBytes)
 				unit.setProperty("value", int(tb303::factoryOfModel(model)), nullptr);
 		}
 		m_params.replaceState(tree);
+		if (juce::PluginHostType::getPluginLoadedAs() == wrapperType_Standalone) // the app has no transport to follow: no SYNC
+			m_params.getParameter("sync")->setValueNotifyingHost(0.0f);
 		// A session loads switched on, as a 303 that has been on a while: the board as it was
 		// saved, CPU included, so it keeps its selected pattern. Only the POWER switch runs the
 		// power-on. Hosts load a state while playing: not in the middle of a block.

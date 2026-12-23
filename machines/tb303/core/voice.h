@@ -65,6 +65,11 @@ struct Calibration {
 	double r119Ohms = 47e3, r120Ohms = 22e3; // R119 and R120, the ACCENT wiper's way to the VCA's control pin (through C36, D27)
 	double c13UF = 1.0;         // C13, the accent sweep's capacitor (1 uF electrolytic)
 	double vr4bOhms = 50e3;     // VR4-B, RESONANCE's second gang in the accent sweep (50k B)
+	double c11UF = 1.0;         // C11, the square shaper Q8's emitter capacitor (1 uF electrolytic): with R45 it sets
+	                            // where Q8 switches on the saw, so the square's duty
+	double r45Ohms = 22e3;      // R45, Q8's emitter resistor from +12 V
+	double c10UF = 0.01;        // C10, the saw's path into Q8's base through R34: the ramp's slope through it moves where
+	                            // Q8 switches with pitch, so how the square's duty follows the note
 	// The knobs against their dials: each pot's track runs from <knob>DialLow to <knob>DialHigh of
 	// the knob's turn (0 and 1: the dial is the track), before its law (taperA, taperB).
 	double cutoffDialLow = 0, cutoffDialHigh = 1, resDialLow = 0, resDialHigh = 1;
@@ -84,6 +89,24 @@ struct Calibration {
 	double r72Ohms = 100e3;     // R72, the accent sweep's wiper into the cutoff summing node
 	double r63Ohms = 220e3;     // R63, ENV MOD's wiper into the cutoff summing node: how far ENV MOD at 10 opens the filter
 	double resTrackMax = 1;     // RESONANCE at the end of its turn: the share of its track both gangs' wipers reach
+	// What VR4-A's wiper is loaded by. 0 (models 1-3): 50k at every frequency, its two loads at the highs.
+	// 1: the circuit: Q18's ~98k through C15 (1.6 Hz) and the VCA's R122 through C22 (156 Hz), which lets go
+	// of the wiper at the lows, so with RESONANCE part way up it sits higher there and the loop takes more
+	// of the fundamental away (tools/spice/vcf.cir).
+	int resWiperLoads = 0;
+	// The cutoff converter's own transistors. 0 (models 1-3): the ladder current bends from ~60 uA (ladderIMax's
+	// soft curve) and Q9's base current lowers its base. 1: the circuit: Q11 gives its full current until R69's
+	// drop brings its collector to node E (~0.63 mA), and Q9, a PNP, lifts its base (tools/spice/env.cir).
+	// Q10's base current also lifts the summing node, as it does there (15 cents at full CUT OFF).
+	int converterCircuit = 0;
+	// The saw's 1 us flyback, where it ends between two samples. 0 (models 1-3): the ramp starts again on the sample,
+	// so a note whose period is just over a whole number of samples plays that whole number: up to 1.4 cents sharp
+	// (A5 at 48 kHz). 1: what is left of the flyback is carried into the ramp: the pitch exact.
+	int resetCarried = 0;
+	// Q12's bias node (R68 2.2k from the reference, C16 10 uF). 0 (models 1-3): a perfect ground. 1: the
+	// circuit: C16 is 530 ohms at 30 Hz, so the resonance loop takes less of the lowest octave away
+	// (tools/spice/vcf.cir).
+	int q12BiasNode = 0;
 	// The hiss a note carries: the BA662's input noise (nV/sqrt(Hz), white; 0: none). It goes through
 	// the VCA with the signal, so it comes and goes with each note.
 	double vcaNoiseNv = 0;
@@ -217,6 +240,17 @@ inline Calibration unitCalibration(int model = kLatestModel)
 		// C62 charged as the circuit charges it (megCircuit above): the MEG's peak follows the note
 		// before. Within ~0.5 % of SPICE's peak on a first note, in a run, after and on an accent.
 		c.megCircuit = 1;
+		// VR4-A's wiper with its two loads (resWiperLoads above): the lows at mid RESONANCE stood 0.1-0.5 dB
+		// over SPICE's, and a note's start that much too dark on the units recorded there; now within 0.15 dB at
+		// 65 Hz and up.
+		c.resWiperLoads = 1;
+		// Q11's limit and Q9's base current as the circuit has them (converterCircuit above): the filter opened up
+		// to 2.6 semitones short of SPICE's at the top of ENV MOD and accent sweeps.
+		c.converterCircuit = 1;
+		// The saw's flyback carried over the sample it ends in (resetCarried above).
+		c.resetCarried = 1;
+		// Q12's bias node with its capacitor (q12BiasNode above): 0.2-0.5 dB more at 30 Hz, as SPICE has it.
+		c.q12BiasNode = 1;
 	}
 	return c;
 }

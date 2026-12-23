@@ -369,6 +369,7 @@ const cc: [string, string, string, string, string, string][] = [
 <ul>
 <li><span class="k">SYNC: OFF</span> (the default): the MODULATOR's square clocks the arpeggio and sequencer, as with nothing plugged in.</li>
 <li><span class="k">SYNC: HOST</span>: the DAW's transport clocks them, a step per 1/16 or the step chosen. The first step falls on the first grid line at or after where the DAW starts. While the DAW is stopped there is no clock, so a running arpeggio or sequence waits.</li>
+<li>The standalone app has no SYNC, because there's no DAW for it to follow. The MODULATOR clocks the arpeggio and sequencer there.</li>
 </ul>
 
 <h3 id="automation">Automation and sessions</h3>

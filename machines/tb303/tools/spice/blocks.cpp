@@ -8,6 +8,10 @@
 //   tb303blocks env CAL KNOBS NOTES SECONDS OUT.txt
 //   tb303blocks out INPUT FREQ AMP IABC RES VOLUME SECONDS FROM OUT.txt
 //   tb303blocks voice CAL KNOBS saw|square NOTE NOTES SECONDS OUT.txt
+//   tb303blocks raw MODE OUT.bin A,B,...
+//
+// The circuit is the latest model's (its flags in core/voice.h's unitCalibration) with the data-sheet calibration;
+// TB303_CIRCUIT=3 runs models 1-3's.
 //
 // vco: the saw core and the Q8 square shaper at the VCO rate, loaded by the VCF input network as
 //   with WAVEFORM on square. Writes "t saw square" rows from FROM seconds on, and prints the
@@ -32,8 +36,10 @@
 //   with KNOBS = "cutoff,resonance,envmod,decay,accent,volume", the DAC code NOTE held and NOTES
 //   as for env. Prints what the SPICE run needs (pot fractions, TM3, the VCO's frequency, the
 //   output's latency in samples), then writes "t jack" rows: the OUTPUT jack voltage.
+// raw: a block with its output as raw doubles, for tools/spice/suite.py (its calls say what each mode takes).
 #include "tb303/core/voice.cpp"
 
+#include <complex>
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
@@ -42,13 +48,34 @@
 
 namespace {
 
-// The data-sheet calibration (Calibration's defaults); TB303_MEGCIRCUIT=1 charges C62 through Q38
-// as model 4 does (Calibration::megCircuit).
-void useCalibration(tb303::Voice::Impl &v, const std::string &)
+// The circuit under test: the latest model's flags over the data-sheet calibration (Calibration's defaults), or
+// models 1-3's with TB303_CIRCUIT=3.
+void useCircuit(tb303::Voice::Impl &v)
 {
-	if (const char *m = std::getenv("TB303_MEGCIRCUIT"))
-		v.cal.megCircuit = std::atoi(m);
+	const char *e = std::getenv("TB303_CIRCUIT");
+	const auto c = tb303::unitCalibration(e != nullptr ? std::atoi(e) : tb303::kLatestModel);
+	v.cal.megCircuit = c.megCircuit;
+	v.cal.resWiperLoads = c.resWiperLoads;
+	v.cal.converterCircuit = c.converterCircuit;
+	v.cal.q12BiasNode = c.q12BiasNode;
+	v.cal.resetCarried = c.resetCarried;
 	v.applyCalibration();
+}
+
+// Q18's ~98k through C15 and the VCA's R122 through C22 on RESONANCE's wiper: its share of VCF OUT at a frequency.
+double wiperShare(double hz, double kr)
+{
+	const std::complex<double> w(0, 2 * tb303::kPi * hz);
+	const auto y = 1.0 / (1.0 / (w * 1e-6) + 98e3) + 1.0 / (1.0 / (w * 10e-9) + 102.2e3);
+	return std::abs(kr / (1.0 + kr * (1 - kr) * 50e3 * y));
+}
+
+// The control circuits at rest with these knobs, as SPICE's operating point has them: C13 takes ~0.1 s a time
+// constant from where a new voice puts it, and 25 mV of it is 40 cents of cutoff.
+void settle(tb303::Voice::Impl &v, const tb303::Controls &k)
+{
+	for (long i = 0; i < long(3 * v.fsc); ++i)
+		v.controlStep(k, tb303::CpuLines(), false);
 }
 
 int vco(int argc, char **argv)
@@ -91,7 +118,7 @@ int vcf(int argc, char **argv)
 	v.setRates(176400, 44100);
 	v.cal.q21Beta = std::atof(argv[7]);
 	v.cal.q21TailmA = std::atof(argv[8]);
-	v.applyCalibration();
+	useCircuit(v);
 	if (argc == 13)
 		v.ampGain *= std::atof(argv[12]); // experiment: scale Q21's gain (output and loop)
 	v.vCv = 2.75 + std::log2(std::max(freq, 1.0) / 110.0);
@@ -116,9 +143,8 @@ int vcf(int argc, char **argv)
 		} else {
 			osc = 8.2 + (i == kick ? amp : 0.0);
 		}
-		const double i17 = (osc - tb303::kVref - v.c17) / 222.2e3;
-		v.c17 += v.h / 1e-6 * i17;
-		v.vcfStep(2.2e3 * i17, iF, res);
+		v.vcfStep(v.inputStep(osc), iF, res);
+		v.vcaStep(1e-6); // C22, one of the wiper's loads, charges through the VCA's input
 		if (t >= from)
 			std::fprintf(out, "%.9f %.6f %.9f\n", t, osc, v.vcfOut);
 	}
@@ -132,7 +158,7 @@ int iff(int argc, char **argv)
 		return 2;
 	tb303::Voice::Impl v;
 	v.setRates(176400, 44100);
-	useCalibration(v, argv[5]);
+	useCircuit(v);
 	tb303::Controls k;
 	k.cutoff = std::atof(argv[2]);
 	k.envMod = std::atof(argv[3]);
@@ -167,7 +193,7 @@ int env(int argc, char **argv)
 	tb303::Voice::Impl v;
 	const double fs = 44100;
 	v.setRates(176400, fs);
-	useCalibration(v, argv[2]);
+	useCircuit(v);
 	const auto kn = numbers(argv[3], ',');
 	tb303::Controls k;
 	k.cutoff = kn.at(0);
@@ -208,6 +234,7 @@ int env(int argc, char **argv)
 		            c.decayPotOhms / 1e6 * tb303::taperA(k.decay, c.decayTaperMid, c.decayTaperShape));
 	}
 	tb303::CpuLines lines;
+	settle(v, k);
 	for (long i = 0; i < long(seconds * fs); ++i) {
 		const double t = i / fs;
 		bool gate = false, accent = false;
@@ -240,8 +267,11 @@ int out(int argc, char **argv)
 		return 1;
 	tb303::Voice::Impl v;
 	v.setRates(176400, 44100);
+	useCircuit(v);
 	const double kr = tb303::taperB(res);
-	const double wiper = kr * 50e3 / (50e3 + kr * (1 - kr) * 50e3);
+	// The wiper as the voice's filter leaves it. An impulse has no one frequency: it takes the loads at 1 kHz
+	// (suite.py runs the two branches apart and joins them at each frequency).
+	const double wiper = v.cal.resWiperLoads ? wiperShare(input == "sine" ? freq : 1000, kr) : kr * 50e3 / (50e3 + kr * (1 - kr) * 50e3);
 	const long n = long(seconds * v.fs), kick = long(from * v.fs);
 	v.setVolume(volume);
 	for (long i = 0; i < n; ++i) {
@@ -296,7 +326,7 @@ int voice(int argc, char **argv)
 	// The calibration's TM3, from a bare Impl set up the same way.
 	tb303::Voice::Impl probe;
 	probe.setRates(176400, fs);
-	useCalibration(probe, argv[2]);
+	useCircuit(probe);
 	tb303::Voice voice;
 	voice.prepare(fs);
 	voice.setCalibration(probe.cal);
@@ -334,18 +364,162 @@ int voice(int argc, char **argv)
 	return 0;
 }
 
+// suite.py's side: each block's output as raw doubles, so nothing is lost to a text file's rounding.
+int raw(int argc, char **argv)
+{
+	if (argc != 5)
+		return 2;
+	const std::string what = argv[2];
+	const auto a = numbers(argv[4], ',');
+	FILE *o = std::fopen(argv[3], "wb");
+	if (o == nullptr)
+		return 1;
+	const auto put = [&](std::initializer_list<double> r) { std::fwrite(r.begin(), sizeof(double), r.size(), o); };
+	const auto prepare = [](tb303::Voice::Impl &v) {
+		v.setRates(176400, 44100);
+		useCircuit(v);
+	};
+	int r = 0;
+	if (what == "vco") { // Hz, seconds, from: the saw and the loaded square
+		tb303::Voice::Impl v;
+		prepare(v);
+		v.vCv = 2.75 + std::log2(a.at(0) / 110.0);
+		for (long i = 0; i < long(a.at(1) * v.fsv); ++i) {
+			const double s = v.sawStep(), q = v.squareStep(s, true);
+			v.c17 += v.hv / 1e-6 * (q - tb303::kVref - v.c17) / 222.2e3;
+			if (i * v.hv >= a[2])
+				put({s, q});
+		}
+	} else if (what == "vcfac") { // ladder A, RESONANCE, seconds, from, Q21 beta, tail mA: the impulse response at VCF OUT
+		tb303::Voice::Impl v[2]; // with the impulse and without: the difference leaves the settling out
+		for (auto &x : v) {
+			prepare(x);
+			x.cal.q21Beta = a.at(4);
+			x.cal.q21TailmA = a.at(5);
+			x.applyCalibration();
+			x.vcaStep(1e-6);
+			x.c17 = 8.2 - tb303::kVref;
+		}
+		const long n = long(a[2] * v[0].fs), k = long(a[3] * v[0].fs);
+		for (long i = 0; i < n; ++i) {
+			for (int j = 0; j < 2; ++j) {
+				v[j].vcfStep(v[j].inputStep(8.2 + (j == 0 && i == k ? 0.5 : 0.0)), a[0], a[1]);
+				v[j].vcaStep(1e-6);
+			}
+			if (i >= k)
+				put({v[0].vcfOut - v[1].vcfOut});
+		}
+	} else if (what == "vcfsaw") { // Hz, ladder A, RESONANCE, seconds, from, Q21 beta, tail mA: VCF OUT with the saw
+		tb303::Voice::Impl v;
+		prepare(v);
+		v.cal.q21Beta = a.at(5);
+		v.cal.q21TailmA = a.at(6);
+		v.applyCalibration();
+		v.vCv = 2.75 + std::log2(a[0] / 110.0);
+		v.c17 = 8.225 - tb303::kVref;
+		for (long i = 0; i < long(a[3] * v.fs); ++i) {
+			for (int p = 0; p < 2; ++p)
+				v.vcoBuf[p] = float(v.sawStep());
+			v.vcfStep(v.inputStep(v.vcoDown.process(v.vcoBuf)), a[1], a[2]);
+			v.vcaStep(1e-6);
+			if (i * v.h >= a[4])
+				put({v.vcfOut});
+		}
+	} else if (what == "env") { // CUT OFF, RESONANCE, ENV MOD, DECAY, ACCENT, seconds, then on, off, accent a note
+		tb303::Voice::Impl v;
+		prepare(v);
+		tb303::Controls k;
+		k.cutoff = a.at(0);
+		k.resonance = a.at(1);
+		k.envMod = a.at(2);
+		k.decay = a.at(3);
+		k.accent = a.at(4);
+		tb303::CpuLines l;
+		settle(v, k);
+		for (long i = 0; i < long(a.at(5) * v.fsc); ++i) {
+			const double t = i / v.fsc;
+			l.gate = l.accent = false;
+			for (size_t n = 6; n + 2 < a.size(); n += 3) {
+				l.gate = l.gate || (t >= a[n] && t < a[n + 1]);
+				const double next = n + 5 < a.size() ? a[n + 3] : 1e9;
+				if (t >= a[n] - 0.001 && t < next - 0.001)
+					l.accent = a[n + 2] > 0.5;
+			}
+			v.controlStep(k, l, false);
+			put({t, v.gateInt, v.meg, v.iAbcNow, v.sweepWiper, v.ifNow});
+		}
+	} else if (what == "out") { // 0 impulse at VCF OUT, 1 at the wiper, 2 a sine; Hz, V, the wiper's share, I_ABC, VOLUME, seconds, from
+		tb303::Voice::Impl v;
+		prepare(v);
+		v.setVolume(a.at(5));
+		const long n = long(a.at(6) * v.fs), k = long(a.at(7) * v.fs);
+		for (long i = 0; i < n; ++i) {
+			const double s = a[0] > 1 ? a[2] * std::sin(2 * tb303::kPi * a[1] * i * v.h) : (i == k ? a[2] : 0.0);
+			v.vcfOut = a[0] == 1 ? 0 : s;
+			v.vcfWiper = a[0] == 1 ? s : a[0] > 1 ? a[3] * s : 0;
+			const double c = v.vcaStep(a[4]), y = v.outputStage(c);
+			if (i >= k)
+				put({c, y});
+		}
+	} else if (what == "sound") { // DAC code, host rate, seconds, TUNING: the OUTPUT jack of a held note, the filter open
+		tb303::Voice::Impl bare;
+		prepare(bare);
+		tb303::Voice v;
+		v.prepare(a.at(1));
+		v.setCalibration(bare.cal);
+		tb303::Controls k;
+		k.cutoff = 1;
+		k.resonance = 0;
+		k.envMod = 0;
+		k.tuning = a.at(3);
+		v.setControls(k);
+		tb303::CpuLines l;
+		l.note = int(a[0]);
+		l.gate = true;
+		v.setLines(l, 1);
+		float y = 0;
+		for (long i = 0; i < long(a[2] * a[1]); ++i) {
+			v.render(&y, 1);
+			put({double(y)});
+		}
+	} else if (what == "slide") { // from code, to code: the CV after SLIDE, each host sample
+		tb303::Voice v;
+		v.prepare(44100);
+		tb303::Controls k;
+		v.setControls(k);
+		tb303::CpuLines l;
+		float y = 0;
+		l.note = int(a.at(0));
+		v.setLines(l, 0);
+		for (int i = 0; i < 2000; ++i)
+			v.render(&y, 1);
+		l.note = int(a.at(1));
+		l.slide = true;
+		v.setLines(l, 0);
+		for (int i = 0; i < 6000; ++i) {
+			v.render(&y, 1);
+			put({v.probe().cvVolts});
+		}
+	} else {
+		r = 2;
+	}
+	std::fclose(o);
+	return r;
+}
+
 } // namespace
 
 int main(int argc, char **argv)
 {
 	const std::string mode = argc > 1 ? argv[1] : "";
-	const int r = mode == "vco" ? vco(argc, argv) : mode == "vcf" ? vcf(argc, argv) : mode == "iff" ? iff(argc, argv) : mode == "env" ? env(argc, argv) : mode == "out" ? out(argc, argv) : mode == "voice" ? voice(argc, argv) : 2;
+	const int r = mode == "vco" ? vco(argc, argv) : mode == "vcf" ? vcf(argc, argv) : mode == "iff" ? iff(argc, argv) : mode == "env" ? env(argc, argv) : mode == "out" ? out(argc, argv) : mode == "voice" ? voice(argc, argv) : mode == "raw" ? raw(argc, argv) : 2;
 	if (r == 2)
 		std::fprintf(stderr, "usage: tb303blocks vco FREQ SECONDS FROM OUT.txt\n"
 		                     "       tb303blocks vcf saw|square|sine|impulse FREQ AMP IF RES BETA TAILMA SECONDS FROM OUT.txt\n"
 		                     "       tb303blocks iff CUTOFF ENVMOD RES service\n"
 		                     "       tb303blocks env service CUTOFF,RES,ENVMOD,DECAY,ACCENT ON,OFF,ACC;... SECONDS OUT.txt\n"
 		                     "       tb303blocks out sine|impulse FREQ AMP IABC RES VOLUME SECONDS FROM OUT.txt\n"
-		                     "       tb303blocks voice service CUTOFF,RES,ENVMOD,DECAY,ACCENT,VOLUME saw|square NOTE ON,OFF,ACC;... SECONDS OUT.txt\n");
+		                     "       tb303blocks voice service CUTOFF,RES,ENVMOD,DECAY,ACCENT,VOLUME saw|square NOTE ON,OFF,ACC;... SECONDS OUT.txt\n"
+		                     "       tb303blocks raw vco|vcfac|vcfsaw|env|out|sound|slide OUT.bin A,B,...\n");
 	return r;
 }

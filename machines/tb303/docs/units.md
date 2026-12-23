@@ -9,9 +9,13 @@ one is on the bench:
 - **Factory v3, v2 and v1** - Factory as the released models 3, 2 and 1 had it: v1 as 0.2.8 and
   earlier shipped it (TM3 at a 2.5 ms ring), v2 as 0.3.0 and 0.3.1 did, v3 as 0.4.0 and 0.4.1 (CUT
   OFF dead over its first 18 %).
-- **The measured units** - Adolf, AV (acidvoice.com's), AV-RE303 (acidvoice.com's RE-303), Din Sync
-  and KT, listed by name: real TB-303s (and one replica) whose owners recorded them, each one fitted to its own recordings (`core/units.h`), on model 3's circuit without the click a note starts
+- **The measured units** - Adolf, AV-RE303 (acidvoice.com's RE-303), Din Sync and KT, listed by name: real TB-303s (and one replica) whose owners recorded them, each one fitted to its own recordings (`core/units.h`), on model 3's circuit without the click a note starts
   with; each has the factory's BA662 turn-on (that click) on top.
+
+AV (acidvoice.com's TB-303) was in the list in 0.4.0 and 0.4.1. It came out on 2026-12-23: it has three
+recordings, all with RESONANCE and ACCENT full, and a refit on two of them didn't bring the third closer, so
+most of what it plays is a guess. A session saved with it still loads with it, by its name; the arrows and
+the list leave it for another unit, and don't go back.
 
 Choosing one turns TM3, TM4, TM5 and FULL CUT OFF to where that unit has them, so they show on
 their rows and can be turned from there. The parts SERVICE doesn't show come with the unit, and
@@ -46,6 +50,7 @@ The values it moves, each held within its part's tolerance or its trimmer's trav
 - **R119 and R120** - the accent's current into the VCA (with C36 and D27).
 - **VR7 and VR2 on the turn** - where ACCENT's and ENV MOD's tracks start and end under the knob.
 - **C13** - how fast the accent sweep charges.
+- **Q21 and Q20** - the filter's output amp, its gain and tail current: how hard RESONANCE rings (since 2026-12-23).
 - **The MEG's peak, VR6** - the envelope's top and DECAY's pot.
 - **Pin 1 of the BA662** - how fast the VCA opens (below, "How notes open").
 
@@ -65,17 +70,17 @@ Factory and with the unit on the bench:
 
 | Unit | Recordings | Scenes | Factory | Unit | Closer / further | What moved most |
 |---|---|---|---|---|---|---|
-| Din Sync | every knob at 0, 25, 50, 75 and 100 %, note by note, saw and square | 168 | 3.65 | 1.59 | 141 / 5 | TM3 2.88 ms, CUT OFF's track 21-93.5 % of the turn with FULL CUT OFF 1939 Hz, its pot's stop 3 % up the track, RESONANCE's 20-86 % |
-| Adolf | the record set: bass lines, sweeps and accents at stated knobs | 34 | 3.74 | 1.67 | 27 / 1 | TM3 2.80 ms, its accent sweep slower, the MEG's peak higher |
-| AV | three clips: CUT OFF 0, 60 and 100 %, RESONANCE and ACCENT full | 3 | 3.71 | 2.56 | 2 / 0 | its octave 25 cents wide, its accent sweep reaching higher, its loud accents flattening sooner, TM3 2.97 ms, R63 219k |
-| KT | every CUT OFF, RESONANCE, ACCENT and ENV MOD position 0-10, ACCENT's also at RESONANCE 0, VOLUME 5 and 10 (its CUT OFF range modded) | 58 | 6.35 | 0.57 | 58 / 0 | CUT OFF's track 0-93 % with R47 6.8k, loud accents flatten later, RESONANCE's track from 8 %, its stop at 98 %, ENV MOD's 15-93 % with R63 214k, TM3 2.49 ms |
-| AV-RE303 | one pattern at 16 knob settings, saw and square | 32 | 2.66 | 0.84 | 26 / 0 | CUT OFF's and RESONANCE's tracks 13-93 and 9-84 %, ENV MOD's law its own, VR4-B 21 % under |
+| Din Sync | every knob at 0, 25, 50, 75 and 100 %, note by note, saw and square | 168 | 3.68 | 1.25 | 150 / 4 | TM3 2.94 ms, CUT OFF's track 21-93.5 % of the turn with FULL CUT OFF 1939 Hz, its pot's stop 3 % up the track, RESONANCE's 20-86 %, Q21's gain 385 and tail current 5 % up, C11 0.87 µF (its square a 46.6 % pulse at C2) |
+| Adolf | the record set: bass lines, sweeps and accents at stated knobs | 34 | 3.69 | 1.71 | 26 / 1 | TM3 2.80 ms, its accent sweep slower, the MEG's peak higher, Q21's gain 363 |
+| AV (not in the list) | three clips: CUT OFF 0, 60 and 100 %, RESONANCE and ACCENT full | 3 | 3.74 | 2.66 | 2 / 0 | its octave 25 cents wide, its accent sweep reaching higher, its loud accents flattening sooner, TM3 2.97 ms, R63 219k |
+| KT | every CUT OFF, RESONANCE, ACCENT and ENV MOD position 0-10, ACCENT's also at RESONANCE 0, VOLUME 5 and 10 (its CUT OFF range modded) | 58 | 6.32 | 0.55 | 58 / 0 | CUT OFF's track 0-93 % with R47 6.8k, loud accents flatten later, RESONANCE's track 8-91 %, its stop at 98 %, Q21's gain 342, ENV MOD's 15-93 % with R63 212k, TM3 2.49 ms |
+| AV-RE303 | one pattern at 16 knob settings, saw and square | 32 | 2.71 | 0.77 | 29 / 0 | CUT OFF's and RESONANCE's tracks 13-93 and 9-84 %, ENV MOD's law its own, VR4-B 21 % under, C11 0.9 µF and C10 7 nF (its square a 45.8-49.6 % pulse over 55-147 Hz) |
 
 (Each note at its recording's phase and timing, below, Factory as well; acidvoice.com's clips sit
 too far from their timeline for that, and are scored at the render's own phases. Closer or further:
-by more than 0.5 dB. On model 4, 2026-12-18.) Din Sync's worst are every knob 75 % with ENV MOD 100 %
-(+1.0 dB: its whistle at 2.5-6 kHz under the recording's) and ACCENT 75 % at CUT OFF 0 (+1.0 dB), the
-rest within 0.75 dB. A user's unit, fitted on half its clips (before the phases), brought the other half from
+by more than 0.5 dB. On model 4, 2026-12-23, `unitcheck.py`.) Din Sync's worst are every knob 25 % with ENV MOD 50 %
+(+1.1 dB) and every knob 100 % with RESONANCE 25 % (+0.8 dB), the square both times, the rest within
+0.65 dB. A user's unit, fitted on half its clips (before the phases), brought the other half from
 0.77 to 0.54 dB, so the parts it moves are the unit's, not the recordings'. On the A/B sets (scenes
 1072-1111, through the plugin) the anomaly cells, where ours stands 10 dB over the recording, drop
 from 3942 to 235 on Din Sync's and from 4349 to 1609 on Adolf's. The rest sit at note starts,

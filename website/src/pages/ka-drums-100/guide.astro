@@ -364,6 +364,7 @@ const toc: Entry[] = [
 <ul>
 <li><span class="k">SYNC: OFF</span> (the default) - the R-100 runs on its own clock.</li>
 <li><span class="k">SYNC: HOST</span> - the plugin sends your DAW's transport into the R-100's MIDI IN as MIDI sync, a clock 24 times a quarter note. Play from the very start sends Start, Play from anywhere else sends Song Position and Continue, and Stop sends Stop. Your DAW's Play starts the pattern, and its Stop stops it.</li>
+<li>The standalone app has no SYNC, because there's no DAW for it to follow. The R-100 follows the clock, Start and Stop from your MIDI input instead.</li>
 </ul>
 
 <h3 id="automation">Automation and sessions</h3>

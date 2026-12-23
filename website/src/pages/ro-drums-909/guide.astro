@@ -560,6 +560,7 @@ const toc: Entry[] = [
 <li><span class="k">SYNC: OFF</span> (the default): START, STOP/CONT and TEMPO run the 909's own clock.</li>
 <li><span class="k">SYNC: HOST:</span> the 909 goes into its MIDI sync mode, as SHIFT with TEMPO MODE puts it, once the sequencer is stopped. The DAW's transport is sent to it as MIDI clock, start, stop and continue: play starts it at the DAW's tempo, stop stops it. START and STOP/CONT don't run it.</li>
 <li>Started from the top of the song, the DAW sends start; from anywhere else, the song position and continue. In track play the 909 goes to that sixteenth of the track, counting each measure at its pattern's length (last step and scale), and plays on from there. In pattern play it ignores the song position and goes on from where the pattern stopped, as a real 909 does. To start the pattern from step 1 anywhere else, press START while it's stopped, and the DAW's next Play starts it there.</li>
+<li>The standalone app has no SYNC, because there's no DAW for it to follow. Set TEMPO MODE to MIDI (SHIFT with TEMPO MODE) and the 909 follows the clock from your MIDI input.</li>
 </ul>
 
 <h3 id="automation">Automation and sessions</h3>

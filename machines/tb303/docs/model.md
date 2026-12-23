@@ -31,7 +31,8 @@ TUNING ±700 cents (service notes). The saw core ramps from 10.85 V down to 5.6 
 and resets in about 1 µs, which adds to each period. These levels come from a SPICE simulation of
 the saw core (`tools/spice/vco.cir`; see "SPICE" below), not from the service notes' scope sketch,
 which is labelled 12 V and 5.5 V: the reset can't charge C33 above the rail less Q27's saturation
-voltage, D25 and Q25's V_BE. The reset is a 2-point polyBLEP step.
+voltage, D25 and Q25's V_BE. The reset is a 2-point polyBLEP step. What is left of its 1 µs at the next
+sample is carried into the ramp (model 4; models 1-3 drop it, so some high notes ran up to 1.4 cents sharp).
 
 **Square shaper.** Q8 (PNP) is solved per sample (backward Euler, 4x4 Newton, Ebers-Moll with
 β_F 250 / β_R 5): emitter R45 22 k / C11 1 µF self-biasing, collector R36 10 k to 5.333 V,
@@ -39,7 +40,10 @@ base fed through R35 100 k in parallel with C10 10 nF + R34 10 k, and the VCF in
 load through C17 when SQUARE is selected. Duty cycle, the sloped top and the soft middle edge
 come out of the circuit, not from a fitted curve.
 
-**VCF input.** R62 220 k / C17 1 µF / R70 2.2 k: the 5.25 Vpp saw arrives as ~52 mVpp at Q12.
+**VCF input.** R62 220 k / C17 1 µF / R70 2.2 k: the 5.25 Vpp saw arrives as ~52 mVpp at Q12. R70 and
+the feedback's R98 end on Q12's bias node, held by R68 2.2 k and C16 10 µF (7 Hz), so at the lowest notes the
+node moves with them: model 4 solves it, which gives 0.2-0.5 dB more at 30 Hz with RESONANCE up. Models 1-3
+hold the node still.
 
 **Ladder.** Four caps, bottom to top C18 18 nF, C19, C24, C26 33 nF. State is the differential
 voltage on each cap; each diode pair and the Q12 input pair pass I_f·tanh(ΔV/2V_T), the Q22
@@ -50,8 +54,10 @@ and Newton on all four states, including the feedback loop (zero delay).
 0.1 µF into R113/R114 100 k in parallel with r_π (β and tail current from the calibration; the
 schematic's own bias network gives 0.52 mA). The same network draws current from C26, which
 damps the ladder at low cutoff. Q21 is a tanh pair with 22 k loads, then Q19 and C14 (3.2 Hz).
-The loaded RESONANCE pot (50 k B into ~50 k) feeds C15 (1.6 Hz), R67 into Q18, C23 (13 Hz) and
-the R97 10 k / R98 2.2 k divider into Q12's other base. The real stages lose about 10 % of the
+The RESONANCE pot (50 k B) feeds C15 (1.6 Hz), R67 into Q18, C23 (13 Hz) and
+the R97 10 k / R98 2.2 k divider into Q12's other base. Its wiper is loaded by Q18's ~98 k and, through
+C22 (156 Hz), by the VCA's R122: ~50 k at the highs, ~98 k at the lows, so part way up the loop takes
+more of the fundamental away (model 4; models 1-3 load it with 50 k throughout). The real stages lose about 10 % of the
 ideal loop gain, and the model includes it: Q21's output resistance (Early voltage ~100 V) and
 Q19's input in parallel with R110, the Q19 and Q18 followers (0.994, 0.989) and R67 into Q18's
 ~94 k input (0.977). SPICE gives the Q21 stage a further 2.5 % less gain, flat across cutoff
@@ -63,12 +69,17 @@ where the circuit doesn't (see "SPICE" below).
 linearly through R73 100 k + TM3 into the reference node, one V_BE11 above node E; ENV MOD (50 k
 A, R61 10 k to node E, R63 220 k) and the accent-sweep wiper (R72 100 k) set the voltage across
 R71 2.2 k, which scales the ladder current exponentially. V_BE11 follows the ladder current (it
-moves ~90 mV between 1 and 40 µA, taking headroom from the pot at high currents), and the pot's
-current also feeds Q11's base; the converter is solved by Newton on the ladder current. Node E
-is Q9's emitter and moves with the current Q9 sinks (~3.22 V at rest, ~40 mV higher at the top
-of an env-mod sweep, while C13 holds the sweep's voltage). TM3 is solved so the ring at cutoff
+moves ~90 mV between 1 and 40 µA, taking headroom from the pot at high currents), the pot's
+current also feeds Q11's base, and Q10's base current goes into the summing node (model 4); the
+converter is solved by Newton on the ladder current. Node E
+is Q9's emitter and moves with the current Q9 sinks: ~3.22 V at rest, ~40 mV higher at the top of an
+env-mod sweep in models 1-3, higher still in model 4. Q9 is a PNP, so its base current flows out into R64
+and R65 and lifts its base; models 1-3 had it pull the base down. TM3 is solved so the ring at cutoff
 centre and full resonance has the calibration's nominal period; SERVICE turns it as the
-rheostat it is (see "Service trimmers"). The ladder current is soft-limited at 0.65 mA, where Q11 saturates.
+rheostat it is (see "Service trimmers"). Q11 saturates near 0.63 mA, where R69 has brought its collector down to node E: model 4 solves it
+(Ebers-Moll), so nothing below ~0.3 mA is touched. Models 1-3 soft-limit the current at 0.65 mA, a curve
+that already takes 100 cents at half of that. With Q9's base as well they stay up to 500 cents under the circuit
+at the top of the range, every knob full.
 
 **Calibration.** The service notes' unit calibration:
 
@@ -200,15 +211,18 @@ with an independent set of published models; a result counts only if it holds ac
 The BA662, which has no data sheet, is a transistor-level model (`tools/spice/ba662.lib`): the
 circuit Open Music Labs reverse engineered from an original chip, with the values of Alfa's
 AS662 clone; its gm at 500 µA (8430 µS) lands in the clone's published range. Its unknowns
-(transistor gains, emitter resistors, pull-up) are run at both ends too. Typical-part results:
+(transistor gains, emitter resistors, pull-up) are run at both ends too. `tools/spice/suite.py` runs every
+block through its knobs' range with typical parts and passes or fails each of its ~6000 figures; run it
+after any change to the voice. Typical-part results:
 
 | Block | Compared | Model against SPICE |
 |---|---|---|
 | Pitch DAC and slide | CV for all 64 codes; slide time constant | exact; 22.00 / 22.04 ms |
 | Saw core and Q28 | levels, reset | 10.85-5.60 V / 10.85-5.61 V (spread 10.65-10.87 top, 5.34-6.08 bottom); reset ~1 µs |
-| Q8 square shaper | levels, duty cycle, level, C1-C5 | within 0.03 dB (±0.3 dB across the spread), same duty; 4-8 kHz content +2.8 dB at C5 (junction capacitances soften the real edges) |
-| VCF, small signal | gain VCO side of R62 to VCF OUT, 4 cutoffs × RES 0/0.5/0.85 | passband within 0.0-0.5 dB (0.0-0.1 at RES 0); resonant peak within 0.2-0.5 dB, its frequency within ~6 %; ≤ 2.5 dB anywhere 30 Hz-8 kHz except the lowest cutoff's bass |
-| VCF, saw and square | C2/C4 × 3 cutoffs × RES 0/0.5/1: level, spectrum | levels within ±0.8 dB; spectral distance ≤ 0.5 dB except full cutoff with full resonance (~3.5 dB, the self-oscillation threshold) |
+| Q8 square shaper | levels, duty cycle, level, C1-C5 | within 0.03 dB (±0.3 dB across the spread), duty within 0.5 %; C5's 8th-16th harmonics within 0.2 dB |
+| Pitch | the sound at the OUTPUT jack, DAC codes 24-84 at 44.1, 48 and 96 kHz, against 110 Hz at 2.75 V and 1 V an octave | within 0.2 cents (models 1-3: up to 1.4 cents sharp on some high notes, their saw's reset on whole samples) |
+| VCF, small signal | gain VCO side of R62 to VCF OUT, 30 Hz-8 kHz, 6 ladder currents 4-250 µA × RES 0-1 | within 0.2 dB (models 1-3: up to 0.6); resonant peak within 0.2 dB and 13 cents, but 1.05 dB under at RES 1 and 33 µA, where 1 dB is 0.02 dB of loop gain |
+| VCF, saw and square | C2/C4 × 3 cutoffs × RES 0/0.5/1: level, spectrum | levels and spectral distance within 0.2 dB, but 0.34 and 1.3 dB at full cutoff with full resonance (the self-oscillation threshold) |
 | VCF, full resonance | ring after a kick: decay rate at cutoff 0 / 0.5 / 0.75 / 1, and what is left after 300 ms | −242 / −245 / −247 / −184 against −251 / −249 / −242 / −174 dB per 100 ms; neither self-oscillates with any parts in the spread. With Q21 at the top of its F rank (gain 435) SPICE's top of the range decays only ~5 dB per 100 ms, ours 26 |
 | Gate conditioning | note-start delay (first note, later notes); release (VCA current under 10 % after gate-off) | 6.7 / 7.0 ms, 5.8 / 5.8 ms; 13.8 / 14.1 ms (SPICE 12.3-15.3 ms across the spread) |
 | MEG | peak; fall to 10 % at DECAY min / mid / max | 9.96 / 10.04 V (megPeakV, a calibration, sets it); 176 / 173, 536 / 530, 2459 / 2437 ms (models 1-3: 10.00 V; 173, 530, 2469 ms) |
@@ -217,7 +231,7 @@ AS662 clone; its gm at 500 µA (8430 µS) lands in the clone's published range. 
 | VEG | VCA current peak; 240 ms into the note | 47.0 / 47.2 µA; 43.2 / 43.3 µA |
 | Accent | VCA current boost at ACCENT half / full | +4.1 / +4.2 dB; +8.8 / +9.0 dB (SPICE +3.7 to +4.7, +8.3 to +9.8 dB across the spread; models 1-3 +4.1, +8.9) |
 | Accent sweep | wiper excursion at RES full / 0 | 1.08 / 1.08 V; 2.56 / 2.63 V (models 1-3: 1.09, 2.53) |
-| Cutoff converter | ladder current at rest; full env mod peak; accented, RES 0 | 18.0 / 18.2 µA; 49.8 / 49.3 µA; 145 / 146 µA |
+| Cutoff converter | ladder current at 61 knob settings, at rest and through five notes | within 7 cents; within 25 cents but for a hard accent's first ms at full ENV MOD, 39 low (models 1-3: up to 500 low, every knob full) |
 | VCA input, output, VOLUME | gain VCF OUT to output at 30 Hz / 100 Hz / 1 kHz, RES × VOLUME | within 0.0-0.4 dB (bass roll-off, resonance compensation, VOLUME law) |
 | BA662 gain | gain against I_ABC, 5-300 µA | within 0.11 dB (at the ends of the chip's unknowns SPICE is 0.8 dB lower to 0.13 dB higher, 5-170 µA) |
 | BA662 swing | pin 8 peaks driven hard, VOLUME 0.3 / full | +5.46 / −4.50 V against +5.54 / −4.50 V; +4.69 / −4.50 V against +4.97 / −4.50 V |

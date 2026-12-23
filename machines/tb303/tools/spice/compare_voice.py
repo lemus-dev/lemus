@@ -24,7 +24,7 @@ from scipy import signal
 HERE = os.path.dirname(os.path.abspath(__file__))
 ROOT = os.path.abspath(os.path.join(HERE, "..", ".."))
 REPO = os.path.abspath(os.path.join(ROOT, "..", ".."))
-BLOCKS = os.path.join(REPO, "build", "cmake", "tb303blocks")
+BLOCKS = os.path.join(REPO, "build", "tb303", "tb303blocks")
 MODELS = {"datasheet": os.path.join(HERE, "models-datasheet.lib"),
           "ds-low": os.path.join(HERE, "models-datasheet-low.lib"),
           "ds-high": os.path.join(HERE, "models-datasheet-high.lib")}
@@ -132,7 +132,7 @@ def tune_ichg(models, hz, tmp):
         deck, out = os.path.join(tmp, "tune.cir"), os.path.join(tmp, "tune.txt")
         with open(deck, "w") as fh:
             fh.write(f"* tune\n.param ichg={ichg:.6e} ideal=0 f={hz} treset=1e-6 c17ic=0\n.include {models}\n"
-                     f".include {os.path.join(HERE, 'vco.cir')}\n.control\nset wr_singlescale\noption numdgt=10\n"
+                     f".include {os.path.join(HERE, 'vco.cir')}\n.options temp=25\n.control\nset wr_singlescale\noption numdgt=10\n"
                      f"tran 0.5u 0.4 0.2 0.5u uic\nwrdata {out} v(nsrcc)\nquit\n.endc\n.end\n")
         subprocess.run(["ngspice", "-b", deck], capture_output=True, check=True)
         d = np.loadtxt(out)
@@ -159,7 +159,7 @@ def spice(models, scn, params, ichg, tmp):
         fh.write(f".include {models}\n.include {os.path.join(HERE, 'ba662.lib')}\n")
         fh.write(netlist(wave))
         fh.write(sources(notes, total))
-        fh.write(f".options method=gear\n.control\nset wr_singlescale\noption numdgt=10\n"
+        fh.write(f".options method=gear\n.options temp=25\n.control\nset wr_singlescale\noption numdgt=10\n"
                  f"tran 10u {total} {SETTLE} 1u\nwrdata {out} v(out_njack) i(vabc) i(vlad)\nquit\n.endc\n.end\n")
     r = subprocess.run(["ngspice", "-b", deck], capture_output=True, text=True)
     if not os.path.exists(out):

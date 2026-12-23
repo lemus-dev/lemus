@@ -190,7 +190,8 @@ struct Voice::Impl {
 
 	// Q8 square shaper (§3.5): states V_E (C11), q = C10 voltage; solved node voltages.
 	double q8Ve = 8.6, q8Q = 0, q8Vb = 8.0, q8Vc = 5.4;
-	double c17 = 0; // VCF input coupling state (C17), relative to the bias node
+	double c17 = 0; // VCF input coupling state (C17), relative to the reference
+	double v16 = 0; // Q12's bias node (C16) from the reference (q12BiasNode 1)
 
 	// 2x -> 1x half-band for the VCO output
 	Decimator vcoDown;
@@ -208,7 +209,8 @@ struct Voice::Impl {
 	HighPass hpC14;  // Q19 -> VCF OUT
 	HighPass hpC15;  // pot wiper -> Q18
 	HighPass hpC23;  // Q18 -> R97/R98 (in loop)
-	double resWiper = 0; // loaded VR4-A wiper fraction
+	// VR4-A's wiper: resWiper x VCF OUT + resWiper0 (what its loads' capacitors hold; resWiperLoads 1)
+	double resWiper = 0, resWiper0 = 0;
 	double ampGain = 5.94; // Q21 into R110, through Q19 (V per unit tanh)
 	double loopFollower = 0.966; // R67 into Q18's input, and Q18's gain (feedback only)
 	double rLoad = 38e3;   // differential input resistance of Q21: 2 x (100k || r_pi)
@@ -253,10 +255,40 @@ struct Voice::Impl {
 	// sweep, while C13 (accent sweep) holds its voltage (SPICE: tools/spice/env.cir).
 	double nodeE = 3.225;
 	static constexpr double kQ9Is = 3.3e-14, kQ9Beta = 300;
-	static double nodeEFor(double iE9)
+	double nodeEFor(double iE9) const
 	{
 		iE9 = std::max(iE9, 1e-9);
-		return kVref / 2 - iE9 / (kQ9Beta + 1) * 5e3 + kVt * std::log(iE9 / kQ9Is + 1);
+		// Q9 is a PNP: its base current flows out into R64/R65 and lifts the base (models 1-3 had it lower it).
+		const double lift = iE9 / (kQ9Beta + 1) * 5e3;
+		return (cal.converterCircuit ? kVref / 2 + lift : kVref / 2 - lift) + kVt * std::log(iE9 / kQ9Is + 1);
+	}
+	// The ladder current Q11 can give when its base asks for `i`. Its collector is R69 2.2k under Q12's emitters
+	// (their base at the reference), its emitter on node E: it stays a current source until V_CE falls to ~0.1 V,
+	// then saturates (Ebers-Moll, beta_R 5). Newton from V_CE 0, the steep side, so it comes down to the answer.
+	double q11Limit(double i)
+	{
+		if (!cal.converterCircuit) {
+			const double iMax = cal.ladderIMax;
+			return i / std::sqrt(1 + (i / iMax) * (i / iMax));
+		}
+		if (i < 300e-6) // V_CE over 0.8 V: nothing to solve
+			return i;
+		constexpr double r69 = 2.2e3, is12 = 8.4e-14, br = 5; // Q12 2SC1583
+		const auto headroom = [&](double x) { return kVref - kVt * std::log(0.5 * x / is12) - nodeE; };
+		double x = std::min(i, headroom(600e-6) / r69);
+		int it = 0;
+		bool converged = false;
+		for (; it < 40; ++it) {
+			const double sat = i * (1 + 1 / br) * std::exp(std::min(-(headroom(x) - r69 * x) / kVt, 40.0));
+			const double step = (x - i + sat) / (1 + sat * (r69 / kVt + 1 / x));
+			x = std::max(x - step, 1e-6);
+			if (std::abs(step) < 1e-9 * x) {
+				converged = true;
+				break;
+			}
+		}
+		tally(stats[kSolverExpo], converged, converged ? it + 1 : it);
+		return x;
 	}
 	double tm3 = 106e3; // calibrated in calibrate()
 	// A pot's taper, kept for its last knob position (controlStep needs three, several times).
@@ -275,7 +307,9 @@ struct Voice::Impl {
 		}
 	};
 	Taper cutoffTaper, envModTaper, decayTaper;
-	double vSum = 3.27, vR71 = 0, iE10 = 0;
+	double vSum = 3.27, vR71 = 0;
+	double iB10 = 0; // Q10's base current into the summing node (converterCircuit 1)
+	double baseQ10(double iE10) const { return cal.converterCircuit ? iE10 / 301 : 0; } // beta 300
 	double ladderK = 1; // I_S11/I_S10 (absorbed into TM3)
 
 	// ------------------------------------------------------------------ VCA / output (§6-7)
@@ -348,24 +382,24 @@ struct Voice::Impl {
 	// the state calibrateTm3 sets TM3 in), with node E solved for the currents it sinks there.
 	double fullCutOffRingHz()
 	{
-		double i = 0;
+		double i = 0, ib = 0;
 		for (int it = 0; it < 30; ++it) {
 			double vth, rth;
 			envModThevenin(0, 0, vth, rth);
 			const double g5 = 1 / (rth + cal.r63Ohms), g71 = 1 / 2.2e3;
-			const double vs = (vth * g5 + nodeE * g71) / (g5 + g71);
+			const double vs = (vth * g5 + nodeE * g71 + ib) / (g5 + g71);
 			const double v71 = vs - nodeE;
 			i = ladderK * ladderCurrent(1.0, v71);
 			double vth3, rth3, ra3;
 			cutoffPot(1.0, vth3, rth3, &ra3);
 			const double iE10 = i / std::exp(std::min(v71 / kVt, 30.0));
+			ib = baseQ10(iE10);
 			const double i63 = (vth - vs) / (rth + cal.r63Ohms);
 			const double raE = 10e3 + 50e3 * envModTaper(0, envModMid(), envModShape(), cal.envModKnee) + 1;
 			nodeE = nodeEFor((vth3 - (iE10 + i / 300) * rth3 - nodeE) / ra3 + iE10 + (vth - i63 * rth - nodeE) / raE +
 			                 (vs - nodeE) / 2.2e3 + i);
 		}
-		const double iMax = cal.ladderIMax;
-		return ringHzForCurrent(i / std::sqrt(1 + (i / iMax) * (i / iMax)));
+		return ringHzForCurrent(q11Limit(i));
 	}
 
 	// ------------------------------------------------------------------ helpers
@@ -433,10 +467,11 @@ struct Voice::Impl {
 		// minimum, sits at cal.vcfRingHz. At rest MEG = 0 and C13 sits at the summing node.
 		// Node E depends on the currents TM3 sets: iterate to the rest state.
 		const double target = cal.vcfRingHz * 2 * kPi * 2 * kVt * 33e-9 / 0.692;
+		double ib = 0;
 		for (int it = 0; it < 20; ++it) {
 			double vth, rth;
 			envModThevenin(0, 0, vth, rth);
-			const double vs = (vth / (rth + cal.r63Ohms) + nodeE / 2.2e3) / (1 / (rth + cal.r63Ohms) + 1 / 2.2e3);
+			const double vs = (vth / (rth + cal.r63Ohms) + nodeE / 2.2e3 + ib) / (1 / (rth + cal.r63Ohms) + 1 / 2.2e3);
 			const double factor = std::exp((vs - nodeE) / kVt);
 			// Solve for tm3: target = factor * (vth3 - E - V_BE11(target))/(rth3 + 100k + tm3)
 			// CUT OFF at its dial's centre, as the service notes set it.
@@ -446,6 +481,7 @@ struct Voice::Impl {
 			const double vbe11 = kVt * std::log(target / kQ11Is);
 			tm3 = std::max(0.0, factor * (vth3 - nodeE - vbe11) / target - rth3 - 100e3);
 			const double iE10 = target / factor;
+			ib = baseQ10(iE10);
 			const double i63 = (vth - vs) / (rth + cal.r63Ohms);
 			const double iE9 = (vth3 - iE10 * rth3 - nodeE) / ra3 + iE10 + (vth - i63 * rth - nodeE) / (10e3 + 1) +
 			                   (vs - nodeE) / 2.2e3 + target;
@@ -680,11 +716,9 @@ struct Voice::Impl {
 		double vth5, rth5;
 		envModThevenin(k.envMod, meg, vth5, rth5);
 		const double g5 = 1 / (rth5 + cal.r63Ohms), g71 = 1 / 2.2e3;
-		vSum = (vth5 * g5 + sweepWiper * g72 + nodeE * g71) / (g5 + g72 + g71);
+		vSum = (vth5 * g5 + sweepWiper * g72 + nodeE * g71 + iB10) / (g5 + g72 + g71);
 		vR71 = vSum - nodeE;
 		ifPrev = ifNow;
-		// Q11 saturates once its collector (R69 2.2k below Q12's emitters, ~4.7 V) nears node
-		// E: about 0.65 mA, ~40 kHz of cutoff. Soft-limit there.
 		const double iRaw = ladderK * ladderCurrent(k.cutoff, vR71);
 		// Node E for the next step, from the currents Q9 sinks: the cutoff pot (R47) and I_E10,
 		// the env-mod pot (R61), R71 and the ladder current.
@@ -692,6 +726,7 @@ struct Voice::Impl {
 			double vth3, rth3, ra3;
 			cutoffPot(k.cutoff, vth3, rth3, &ra3);
 			const double iE10 = iRaw / std::exp(std::min(vR71 / kVt, 30.0));
+			iB10 = baseQ10(iE10);
 			const double iPot = iE10 + iRaw / 300;
 			const double i63 = (vth5 - vSum) / (rth5 + cal.r63Ohms);
 			const double raE = 10e3 + 50e3 * envModTaper(k.envMod, envModMid(), envModShape(), cal.envModKnee) + 1;
@@ -699,8 +734,8 @@ struct Voice::Impl {
 			                   (vSum - nodeE) / 2.2e3 + iRaw;
 			nodeE = nodeEFor(iE9);
 		}
-		const double iMax = cal.ladderIMax;
-		ifNow = std::max(1e-9, iRaw / std::sqrt(1 + (iRaw / iMax) * (iRaw / iMax)));
+		// Q11 saturates once its collector nears node E: about 0.63 mA, ~40 kHz of cutoff.
+		ifNow = std::max(1e-9, q11Limit(iRaw));
 		lnIfPrev = lnIfNow;
 		lnIfNow = std::log(ifNow);
 	}
@@ -732,8 +767,10 @@ struct Voice::Impl {
 		if (phase >= 1) {
 			const double since = (phase - 1) * ramp;        // seconds since the ramp hit bottom
 			const double ta = std::min(since / hv, 1.0);    // fraction of a sample since the jump
-			phase = std::max(0.0, since - kResetSec) / ramp; // next ramp starts after the flyback
-			const double naive = kSawTop - jump * phase;
+			// The next ramp starts after the flyback. Still in it at this sample, the phase is below 0 with
+			// resetCarried and the saw waits at its top (the VCO's sample is always longer than the flyback).
+			phase = (cal.resetCarried ? since - kResetSec : std::max(0.0, since - kResetSec)) / ramp;
+			const double naive = kSawTop - jump * std::max(phase, 0.0);
 			held += 0.5 * jump * ta * ta;
 			sawHeld = naive - 0.5 * jump * (1 - ta) * (1 - ta);
 		} else {
@@ -745,9 +782,10 @@ struct Voice::Impl {
 	// Q8 PNP shaper (§3.5), backward Euler + Newton on V_E, q (C10), V_B, V_C.
 	double squareStep(double vSaw, bool loaded)
 	{
-		constexpr double R45 = 22e3, C11 = 1e-6, R36 = 10e3, R35 = 100e3, R34 = 10e3, C10 = 0.01e-6;
+		constexpr double R36 = 10e3, R35 = 100e3, R34 = 10e3;
 		constexpr double Is = 2e-14, bF = 250, bR = 5;
-		constexpr double g45 = 1 / R45, g36 = 1 / R36, g35 = 1 / R35, g34 = 1 / R34, iVt = 1 / kVt;
+		const double C11 = cal.c11UF * 1e-6, g45 = 1 / cal.r45Ohms, C10 = cal.c10UF * 1e-6; // the unit's (Factory: 1 uF, 22k, 0.01 uF)
+		constexpr double g36 = 1 / R36, g35 = 1 / R35, g34 = 1 / R34, iVt = 1 / kVt;
 		constexpr double iaF = (1 + bF) / bF, iaR = (1 + bR) / bR, ibF = 1 / bF, ibR = 1 / bR; // 1/alpha, 1/beta
 		const double cC11 = C11 * fsv, cC10 = C10 * fsv; // the capacitors' backward-Euler conductances
 		const double gLoad = loaded ? 1 / 222.2e3 : 0.0; // R62 into the VCF input (via C17)
@@ -817,13 +855,29 @@ struct Voice::Impl {
 	// ------------------------------------------------------------------ VCF (runs at fs)
 	static constexpr int kLadderIterations = 8; // Newton's cap for one step (vcfStep)
 	static constexpr int kLadderMaxParts = 16;  // a retried sample's most steps
-	// x_in: Q12 left-base signal (V). Returns VCF OUT (V, AC) and leaves the wiper voltage.
+	// The input network: R62 220k, C17 1 uF, R70 2.2k to Q12's bias node. Returns Q12's left base over that node.
+	double inputStep(double osc)
+	{
+		const double i17 = (osc - kVref - c17 - v16) / 222.2e3;
+		c17 += h / 1e-6 * i17;
+		return 2.2e3 * i17;
+	}
+	// x_in: Q12's left base over its bias node (V). Returns VCF OUT (V, AC) and leaves the wiper voltage.
 	double vcfStep(double xIn, double iF, double resKnob)
 	{
-		// Loaded resonance pot: wiper into ~50k (Q18 bias 100k || R122 path 100k).
 		const double kr = taperB(resKnob);
-		const double rl = 50e3;
-		resWiper = kr * rl / (rl + kr * (1 - kr) * 50e3);
+		if (cal.resWiperLoads) {
+			// The resonance pot's wiper solved with its two loads: Q18's ~98k through C15, and the VCA's
+			// R122 + R124 through C22 (vcaStep's branch, its trapezoidal step), which holds the lows back.
+			const double rth = kr * (1 - kr) * 50e3, r22 = 100e3 + 2.2e3;
+			const double g15 = 1 / 98e3, g22 = 1 / (r22 * (1 + h / (2 * r22 * 10e-9)));
+			resWiper = kr / (1 + rth * (hpC15.a() * g15 + g22));
+			resWiper0 = rth * (c22 * g22 - hpC15.b() * g15) / (1 + rth * (hpC15.a() * g15 + g22));
+		} else { // loaded by ~50k at every frequency (Q18 bias 100k || R122 path 100k)
+			const double rl = 50e3;
+			resWiper = kr * rl / (rl + kr * (1 - kr) * 50e3);
+			resWiper0 = 0;
+		}
 		if (cal.resLossI > 0) // the loop's loss at the top of the range (Calibration::resLossI)
 			resWiper /= 1 + (iF / cal.resLossI) * (iF / cal.resLossI);
 
@@ -836,14 +890,15 @@ struct Voice::Impl {
 
 		// Linear parts of the feedback chain at this step:
 		// w = aW*u4 + bW (C25/C27), amp = G tanh(w/2Vt), out = a14*amp + b14 (C14),
-		// wiper = resWiper*out, q18 = a15*wiper + b15 (C15), fb = 0.18*(a23*q18 + b23) (C23).
+		// wiper = resWiper*out + resWiper0, q18 = a15*wiper + b15 (C15), fb = 0.18*(a23*q18 + b23) (C23).
 		const double aW = hpC25.a(), bW = hpC25.b();
 		const double a14 = hpC14.a(), b14 = hpC14.b();
-		const double a15 = hpC15.a(), b15 = hpC15.b();
+		const double a15 = hpC15.a();
+		const double b15 = hpC15.b() + a15 * resWiper0;
 		const double a23 = hpC23.a(), b23 = hpC23.b();
 		constexpr double div = 2.2 / 12.2;
 		const double A = div * a23 * loopFollower * a15 * resWiper * a14 * ampGain;
-		const double B = div * (a23 * loopFollower * (a15 * resWiper * b14 + b15) + b23);
+		const double B = div * (a23 * loopFollower * (a15 * resWiper * b14 + b15) + b23) - div * a23 * v16;
 		auto feedback = [&](double u4, double &dfb) {
 			const double w = aW * u4 + bW;
 			const double t = std::tanh(w * kInv2Vt);
@@ -977,9 +1032,11 @@ struct Voice::Impl {
 		const double w = hpC25.process(u[3]);
 		const double amp = ampGain * std::tanh(w * kInv2Vt);
 		vcfOut = hpC14.process(amp);
-		vcfWiper = resWiper * vcfOut;
+		vcfWiper = resWiper * vcfOut + resWiper0;
 		const double q18 = hpC15.process(vcfWiper);
-		hpC23.process(loopFollower * q18);
+		const double v23 = hpC23.process(loopFollower * q18 - v16);
+		if (cal.q12BiasNode) // C16 with what R70 and R98 bring to it, R68 to the reference
+			v16 += h / 10e-6 * (xIn / 2.2e3 + v23 / 12.2e3 - v16 / 2.2e3);
 		return vcfOut;
 	}
 
@@ -1554,11 +1611,7 @@ void Voice::render(float *out, int n, float *s1, float *tp6)
 				v.vcoBuf[o] = float(square ? sq : saw);
 			}
 			const double osc = v.vcoDown.process(v.vcoBuf);
-			// Input network: R62 220k, C17 1 uF, R70 2.2k to the bias node.
-			const double i17 = (osc - kVref - v.c17) / 222.2e3;
-			v.c17 += v.h / 1e-6 * i17;
-			const double xIn = 2.2e3 * i17;
-			const double vcf = v.vcfStep(xIn, iF, k.resonance);
+			const double vcf = v.vcfStep(v.inputStep(osc), iF, k.resonance);
 			const double vca = v.vcaStep(iAbc);
 			const double o = v.outputStage(vca);
 			m_work[size_t(j)] = float(o / kFullScaleVolts);

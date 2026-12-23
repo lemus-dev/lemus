@@ -3,8 +3,11 @@
 #include "PanelData.h"
 #include "PowerSwitch.h"
 
+#include <algorithm>
 #include <cmath>
+#include <map>
 #include <string_view>
+#include <vector>
 
 using tb303::Machine;
 using namespace panel;
@@ -14,6 +17,10 @@ constexpr float kPi = juce::MathConstants<float>::pi;
 const lemus::panel::Mono kMono = [](float size, int weight) { return fonts::mono(size, fonts::Weight(weight)); };
 
 juce::Colour col(uint32_t argb) { return juce::Colour(argb); }
+
+// The standalone app has no transport to follow: no SYNC there (a session's goes off as it loads),
+// RUN/STOP and TEMPO run the 303. The app's type: a 303 the host makes later has no wrapperType.
+bool standalone() { return juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone; }
 
 const Element &el(int i) { return elements[i]; }
 
@@ -48,13 +55,10 @@ juce::Font legendFont(PFont f, float capH)
 	}
 }
 
-// Draws text as glyph paths with its cap height centred in box, scaled horizontally to the
-// measured width (within reason). '#' is drawn as the panel's raised, smaller sharp sign.
-void drawLegendPath(juce::Graphics &g, const juce::String &text, juce::Rectangle<float> box, juce::Font font, juce::Colour c,
-                    bool fitWidth = true)
+// A legend as glyph paths, baseline at y = 0. '#' is drawn as the panel's raised, smaller sharp sign.
+juce::Path legendPath(const juce::String &text, const juce::Font &font)
 {
 	const int sharp = text.indexOfChar('#');
-	const juce::String main = sharp >= 0 ? text.substring(0, sharp) + text.substring(sharp + 1) : text;
 	const juce::String before = sharp >= 0 ? text.substring(0, sharp) : text;
 	juce::GlyphArrangement ga;
 	ga.addLineOfText(font, before, 0, 0);
@@ -62,10 +66,12 @@ void drawLegendPath(juce::Graphics &g, const juce::String &text, juce::Rectangle
 	ga.createPath(p);
 	float w = before.isEmpty() ? 0.0f : ga.getBoundingBox(0, -1, true).getRight();
 	if (sharp >= 0) {
-		const juce::Font sf = font.withHeight(font.getHeight() * 0.64f);
+		// As the photo's keys: the sharp 1.17x the cap height, from 0.16 cap above the baseline to 0.33 cap
+		// over the letters, its ink 0.2-0.3 mm from the letter's (2026-12-21; 0.64x, top-aligned, before).
+		const juce::Font sf = font.withHeight(font.getHeight() * 1.2f);
 		juce::GlyphArrangement gs;
 		const float capH = font.getHeight() * 0.717f;
-		gs.addLineOfText(sf, "#", w + font.getHeight() * 0.04f, -capH + sf.getHeight() * 0.717f);
+		gs.addLineOfText(sf, "#", w, -0.16f * capH);
 		juce::Path ps;
 		gs.createPath(ps);
 		p.addPath(ps);
@@ -76,16 +82,19 @@ void drawLegendPath(juce::Graphics &g, const juce::String &text, juce::Rectangle
 			juce::Path p2;
 			ga2.createPath(p2);
 			p.addPath(p2);
-			w = ga2.getBoundingBox(0, -1, true).getRight();
 		}
 	}
-	(void)main;
+	return p;
+}
+
+// Draws a legend with its cap height centred in box, at sx times the font's own width.
+void drawLegendPath(juce::Graphics &g, const juce::String &text, juce::Rectangle<float> box, juce::Font font, juce::Colour c,
+                    float sx = 1.0f)
+{
+	juce::Path p = legendPath(text, font);
 	const auto bb = p.getBounds();
 	if (bb.isEmpty())
 		return;
-	float sx = 1.0f;
-	if (fitWidth)
-		sx = juce::jlimit(0.78f, 1.25f, box.getWidth() / bb.getWidth());
 	const float capH = font.getHeight() * 0.717f;
 	// Baseline so the cap height is centred in the box.
 	const float baseline = box.getCentreY() + capH * 0.5f;
@@ -94,6 +103,42 @@ void drawLegendPath(juce::Graphics &g, const juce::String &text, juce::Rectangle
 	                     .translated(box.getCentreX(), baseline));
 	g.setColour(c);
 	g.fillPath(p);
+}
+
+// A Text legend's width: one per typeface and size. Each legend used to be fitted to the width measured
+// off the photo (0.78-1.25x), so letters of one typeface came out different widths: C# and D# stretched
+// 10-25 % beside a plain C and D, where on the panel the C of C# is a plain C. Now the legends of one font
+// and cap height share the median of their words' measured/natural widths; a single character, or a
+// note and its sharp (the '#' is drawn, not measured), takes its set's width: the font's own where the
+// set has no words (the note keys, the pattern digits).
+float legendWidthScale(int index)
+{
+	static const std::vector<float> scales = [] {
+		const auto set = [](const Element &e) { return std::make_pair(int(e.font), juce::roundToInt(e.capH * 100.0f)); };
+		std::map<std::pair<int, int>, std::vector<float>> words;
+		for (int i = 0; i < kElementCount; ++i) {
+			const Element &e = elements[i];
+			const juce::String text(e.label);
+			if (e.type != PType::Text || text.removeCharacters("#").length() < 2)
+				continue;
+			const auto bb = legendPath(text, legendFont(e.font, e.capH)).getBounds();
+			if (bb.getWidth() > 0)
+				words[set(e)].push_back((e.x1 - e.x0) / bb.getWidth());
+		}
+		std::vector<float> s(kElementCount, 1.0f);
+		for (int i = 0; i < kElementCount; ++i) {
+			const auto it = words.find(set(elements[i]));
+			if (elements[i].type != PType::Text || it == words.end())
+				continue;
+			auto r = it->second;
+			std::sort(r.begin(), r.end());
+			const size_t n = r.size();
+			const float median = n % 2 ? r[n / 2] : 0.5f * (r[n / 2 - 1] + r[n / 2]);
+			s[i] = juce::jlimit(0.78f, 1.25f, median);
+		}
+		return s;
+	}();
+	return scales[index];
 }
 
 
@@ -176,7 +221,8 @@ HardwareView::HardwareView(TB303Processor &p) : m_proc(p)
 		repaint();
 	});
 	using Bar = lemus::panel::Bar;
-	m_barSync = m_bar.add(Bar::kSync, "OFF: the 303's own clock. HOST: run from the DAW's transport (DIN sync)");
+	if (!standalone())
+		m_barSync = m_bar.add(Bar::kSync, "OFF: the 303's own clock. HOST: run from the DAW's transport (DIN sync)");
 	m_barService = m_bar.add(Bar::kService);
 
 	auto led = [this](const char *id, Machine::Led l) { m_leds.push_back({findElement(id), l}); };
@@ -370,7 +416,7 @@ void HardwareView::drawElement(juce::Graphics &g, int index)
 		g.fillRect(box);
 		const float capH = juce::jmin(box.getHeight() * 0.64f, 2.3f);
 		drawLegendPath(g, juce::String(e.label), box.reduced(box.getWidth() * 0.12f, 0), legendFont(e.font, capH),
-		               col(e.textColour), false);
+		               col(e.textColour));
 		break;
 	}
 	case PType::OutlineBox: {
@@ -394,13 +440,13 @@ void HardwareView::drawElement(juce::Graphics &g, int index)
 		} else {
 			const float capH = e.font == PFont::TimesBoldItalic ? box.getHeight() * 0.56f : 1.9f;
 			drawLegendPath(g, label, box.reduced(box.getWidth() * (e.font == PFont::TimesBoldItalic ? 0.14f : 0.06f), 0),
-			               legendFont(e.font, capH), col(e.colour), false);
+			               legendFont(e.font, capH), col(e.colour));
 		}
 		break;
 	}
 	case PType::Text: {
 		juce::String label(e.label);
-		drawLegendPath(g, label, box, legendFont(e.font, e.capH), col(e.colour), label.length() > 1);
+		drawLegendPath(g, label, box, legendFont(e.font, e.capH), col(e.colour), legendWidthScale(index));
 		break;
 	}
 	case PType::Symbol: {
@@ -487,7 +533,7 @@ void HardwareView::drawElement(juce::Graphics &g, int index)
 			br.lineTo(box.getRight() - h * 0.15f, by);
 			br.lineTo(box.getRight() - h * 0.15f, by - h * 0.12f);
 			g.strokePath(br, juce::PathStrokeType(0.18f));
-			drawLegendPath(g, "3", {c.x - 1.0f, by - 0.6f, 2.0f, 1.2f}, legendFont(PFont::HelvBold, 1.1f), col(e.colour), false);
+			drawLegendPath(g, "3", {c.x - 1.0f, by - 0.6f, 2.0f, 1.2f}, legendFont(PFont::HelvBold, 1.1f), col(e.colour));
 		}
 		break;
 	}
@@ -934,7 +980,8 @@ void HardwareView::drawBar(juce::Graphics &g)
 	namespace lp = lemus::panel;
 	lp::drawBarBackground(g, m_bar);
 	auto pill = [&](BarItem i, const juce::String &text, bool on, bool hover) { lp::drawPill(g, barRect(i), text, on, hover, kMono); };
-	pill(BarItem::Sync, paramValue("sync") > 0.5f ? "SYNC: HOST" : "SYNC: OFF", paramValue("sync") > 0.5f, m_hover.kind == HitKind::BarSync);
+	if (m_barSync >= 0)
+		pill(BarItem::Sync, paramValue("sync") > 0.5f ? "SYNC: HOST" : "SYNC: OFF", paramValue("sync") > 0.5f, m_hover.kind == HitKind::BarSync);
 	pill(BarItem::Service, "SERVICE", m_service, m_hover.kind == HitKind::BarService);
 	if (offFactory()) { // a measured unit, or one out of its factory trim or with the part moved: a dot on SERVICE
 		const auto r = barRect(BarItem::Service);
@@ -995,7 +1042,8 @@ void HardwareView::drawHelp(juce::Graphics &g)
 	                           "FUNCTION won't end PITCH MODE while TAP is down. For TAP + ACCENT/SLIDE, latch TAP and click them.",
 	                           "MIDI notes play the voice directly: velocity >= 100 accents, overlapping notes slide (the same pitch too),",
 	                           "and with the sustain pedal down every note slides: an accented slide into the same note.",
-	                           "SYNC: HOST runs the sequencer from the DAW transport (DIN sync: run + 24 ppqn clock).",
+	                           standalone() ? "RUN/STOP and TEMPO run the sequencer on the 303's own clock."
+	                                        : "SYNC: HOST runs the sequencer from the DAW transport (DIN sync: run + 24 ppqn clock).",
 	                           "SERVICE: the panel off. Pick a trimmer or part on the right (up/down), turn it there or on the board (left/right).",
 	                           "PARTS in SERVICE: VR3, CUT OFF's pot law: how high full CUT OFF reaches, 1.2 to 3 kHz (double-click: 2.3 kHz, as it ships).",
 	                           "UNIT in SERVICE: which TB-303 is on the bench. Factory, or a real one fitted to its owner's recordings, its trims and parts.",
@@ -1124,7 +1172,7 @@ HardwareView::Hit HardwareView::hitTest(juce::Point<float> p) const
 		const int i = m_bar.hit(p);
 		if (i == lemus::panel::Bar::kHelp)
 			return {HitKind::BarHelp, int(BarItem::Help)};
-		if (i == m_barSync)
+		if (i >= 0 && i == m_barSync)
 			return {HitKind::BarSync, int(BarItem::Sync)};
 		if (i == m_barService)
 			return {HitKind::BarService, int(BarItem::Service)};
@@ -1402,7 +1450,7 @@ bool HardwareView::keyPressed(const juce::KeyPress &k)
 		const int code = k.getKeyCode();
 		if (m_unitMenu) { // the list of units open: up/down go through it, return puts the one lit on the bench
 			if (code == juce::KeyPress::upKey || code == juce::KeyPress::downKey) {
-				m_unitMenuHot = (m_unitMenuHot + (code == juce::KeyPress::upKey ? tb303::kUnitCount - 1 : 1)) % tb303::kUnitCount;
+				m_unitMenuHot = (m_unitMenuHot + (code == juce::KeyPress::upKey ? tb303::kUnitsListed - 1 : 1)) % tb303::kUnitsListed;
 				repaint();
 				return true;
 			}
