@@ -9,7 +9,7 @@ one is on the bench:
 - **Factory v3, v2 and v1** - Factory as the released models 3, 2 and 1 had it: v1 as 0.2.8 and
   earlier shipped it (TM3 at a 2.5 ms ring), v2 as 0.3.0 and 0.3.1 did, v3 as 0.4.0 and 0.4.1 (CUT
   OFF dead over its first 18 %).
-- **The measured units** - Adolf, AV-RE303 (acidvoice.com's RE-303), Din Sync and KT, listed by name: real TB-303s (and one replica) whose owners recorded them, each one fitted to its own recordings (`core/units.h`), on model 3's circuit without the click a note starts
+- **The measured units** - Adolf, AV-RE303 (acidvoice.com's RE-303), Din Sync and Kai Tracid, listed by name: real TB-303s (and one replica) whose owners recorded them, each one fitted to its own recordings (`core/units.h`), on model 3's circuit without the click a note starts
   with; each has the factory's BA662 turn-on (that click) on top.
 
 AV (acidvoice.com's TB-303) was in the list in 0.4.0 and 0.4.1. It came out on 2026-12-23: it has three
@@ -73,7 +73,7 @@ Factory and with the unit on the bench:
 | Din Sync | every knob at 0, 25, 50, 75 and 100 %, note by note, saw and square | 168 | 3.68 | 1.25 | 150 / 4 | TM3 2.94 ms, CUT OFF's track 21-93.5 % of the turn with FULL CUT OFF 1939 Hz, its pot's stop 3 % up the track, RESONANCE's 20-86 %, Q21's gain 385 and tail current 5 % up, C11 0.87 µF (its square a 46.6 % pulse at C2) |
 | Adolf | the record set: bass lines, sweeps and accents at stated knobs | 34 | 3.69 | 1.71 | 26 / 1 | TM3 2.80 ms, its accent sweep slower, the MEG's peak higher, Q21's gain 363 |
 | AV (not in the list) | three clips: CUT OFF 0, 60 and 100 %, RESONANCE and ACCENT full | 3 | 3.74 | 2.66 | 2 / 0 | its octave 25 cents wide, its accent sweep reaching higher, its loud accents flattening sooner, TM3 2.97 ms, R63 219k |
-| KT | every CUT OFF, RESONANCE, ACCENT and ENV MOD position 0-10, ACCENT's also at RESONANCE 0, VOLUME 5 and 10 (its CUT OFF range modded) | 58 | 6.32 | 0.55 | 58 / 0 | CUT OFF's track 0-93 % with R47 6.8k, loud accents flatten later, RESONANCE's track 8-91 %, its stop at 98 %, Q21's gain 342, ENV MOD's 15-93 % with R63 212k, TM3 2.49 ms |
+| Kai Tracid | every CUT OFF, RESONANCE, ACCENT and ENV MOD position 0-10, ACCENT's also at RESONANCE 0, VOLUME 5 and 10 (its CUT OFF range modded) | 58 | 6.32 | 0.77 | 58 / 0 | CUT OFF's track 0-93 % with R47 6.8k, loud accents flatten later, RESONANCE's track 8-91 %, its stop at 98 %, Q21's gain 342, ENV MOD's 15-93 % with R63 212k, TM3 2.35 ms (its owner's setting) |
 | AV-RE303 | one pattern at 16 knob settings, saw and square | 32 | 2.71 | 0.77 | 29 / 0 | CUT OFF's and RESONANCE's tracks 13-93 and 9-84 %, ENV MOD's law its own, VR4-B 21 % under, C11 0.9 µF and C10 7 nF (its square a 45.8-49.6 % pulse over 55-147 Hz) |
 
 (Each note at its recording's phase and timing, below, Factory as well; acidvoice.com's clips sit
@@ -127,7 +127,7 @@ semitones off (now within 0.5), and to the long-term spectrum of all 16 saw clip
 FULL CUT OFF 2.63 kHz, CUT OFF's track 13-93 % of the turn, ENV MOD's 23-86 % with 24 % of its track
 at mid. The same check on a user's unit found nothing to change.
 
-KT's ENV MOD law (2026-12-16) comes from a second set: ENV MOD 0-10 at RESONANCE and ACCENT
+Kai Tracid's ENV MOD law (2026-12-16) comes from a second set: ENV MOD 0-10 at RESONANCE and ACCENT
 10, ACCENT 0-10 at RESONANCE 0, VOLUME 5 and 10. The first had ENV MOD at 0 throughout, so the row
 played the model's own law, and ENV MOD 6-9 came out 2.4-3.8 dB off. Only that law moved: its track
 20-95 % of the turn (16-90 before), 18 % at mid (15). ENV MOD 0-10: 1.45 -> 0.74 dB; the other 36
@@ -139,7 +139,7 @@ closest at 7.0, 8.2, 9.0 and 9.6 up. Five of the new clips (ENV MOD 8-10, ACCENT
 have their accents' peaks cut flat at the same level, -0.5 to -0.7 dBFS, which looks like the
 recording's input and not the unit, so the BA662's limit is not refitted to them.
 
-KT's CUT OFF law (2026-12-17) comes from a third set: CUT OFF 0-10 at RESONANCE and ACCENT
+Kai Tracid's CUT OFF law (2026-12-17) comes from a third set: CUT OFF 0-10 at RESONANCE and ACCENT
 10, ENV MOD 0. The row had model 2's track, starting 18 % into the turn, so CUT OFF 0 and 1 played
 the same and 1.2-1.6 semitones high. Its pot measured note by note (the resonant peak of each plain
 note): the track from the start of the turn to 93 %, its two segments meeting at 78 % and bent half
@@ -189,6 +189,16 @@ the shape: Q21's beta lowers the resonance alike everywhere, Q20's tail current 
 stop 96 -> 98 % (2026-12-19) splits it: ENV MOD 7-10 within ~1 dB (were 1-2.6 dB short), the low
 cutoffs ~1 dB hotter; the CUT OFF set 0.952 -> 0.881 dB, the 47 clips 0.483 -> 0.500, the accents' peaks
 44 -> 37 cents.
+
+That unit's TM3 and FULL CUT OFF are its owner's own (2026-12-25): 2.35 ms and 2300 Hz, set by ear against
+the unit, where the fit had 2.49 ms and 2429 Hz (0.55 dB over the 58 clips, 0.77 now). The owner heard the row too
+dark, and at CUT OFF 3-5 the recordings agree: the resonant peak at CUT OFF 0-10, cents from the unit's,
+-20, -8, +10, -97, -92, -165, +25, +68, -12, +22, +13 before and +19, +14, +50, -3, -24, -64, +112, +133, +12, +15, -1
+now. So 3-5 were not only where the knob sat, as read on 2026-12-19. The cost is everywhere the two trims
+lift with them: CUT OFF 6 and 7, and the clips at CUT OFF 2 (the first set 8 -> 44 cents, the ENV MOD sweep 13 -> 61, mean abs).
+Reshaping CUT OFF's law instead (knee, shape, ends, TM3 and FULL CUT OFF free, 180 tries on the CUT OFF set alone)
+put 6-10 within 7 cents and left 3-5 at -59, -68 and -155: two segments can't rise as the unit does
+from 2 to 3 and then nearly stop from 5 to 6.
 
 On model 4's MEG the other units' MEG peaks went up 0.1-0.3 V (the faster fall now solved), with
 ENV MOD's start and Adolf's DECAY pot moving a little; each scores as close as before or closer

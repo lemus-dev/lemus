@@ -121,10 +121,11 @@ CLEAR leaves it (16 steps, all rest). Pattern memory is saved with the session.
     brightens the whole upper half of CUT OFF, not only the top. Saved with the session. With it picked, the scope stays on TM3's TP6, the filter.
   - **UNIT**, at the top of the instruments: which TB-303 is on the bench. Factory; Factory v3, v2
     and v1, as earlier versions had it (a session saved with Factory by one of them loads with its row);
-    or one of four measured units, Adolf, AV-RE303, Din Sync and KT, each fitted to
+    or one of four measured units, Adolf, AV-RE303, Din Sync and Kai Tracid, each fitted to
     its own recordings (`docs/units.md`). Choosing one turns the
     trimmers and VR3 to where it has them, and with UNIT picked the scope's screen lists what else
-    differs from Factory, the unit's value beside Factory's.
+    differs from Factory, the unit's value beside Factory's. Kai Tracid's panel is drawn as that unit's is: blue
+    LEDs, its tracid sticker, and no cap on TUNING (the shaft still turns).
 - **Power:** VOLUME is ganged with the POWER switch, as on the unit: turned to OFF, the 303 is
   off (silent, every LED dark, no keys or MIDI notes). The knob rests at the end until it is pulled
   past the switch, off and on. Switched on, the panel stays dark for 0.66 s while the reset circuit

@@ -2,6 +2,7 @@
 #include "Fonts.h"
 #include "PanelData.h"
 #include "PowerSwitch.h"
+#include "TracidPanel.h"
 
 #include <algorithm>
 #include <cmath>
@@ -606,6 +607,9 @@ void HardwareView::renderStatic(juce::Graphics &g)
 			if (el(i).type == t)
 				drawElement(g, i);
 
+	if (tracid())
+		tb303::tracid::drawSticker(g);
+
 	// Knob scales and wells.
 	for (const auto &k : m_knobs) {
 		const Element &e = el(k.element);
@@ -741,6 +745,10 @@ void HardwareView::drawKnob(juce::Graphics &g, const Knob &k, float v, bool hove
 	const auto c = centreOf(e);
 	const bool large = e.extra > 15;
 	const float angle = juce::degreesToRadians(-150.0f + 300.0f * v);
+	if (tracid() && std::strcmp(k.param, "tuning") == 0) {
+		tb303::tracid::drawShaft(g, c, angle, hover);
+		return;
+	}
 	const float rBase = large ? 9.75f : 6.5f, rFoot = large ? 8.2f : 4.95f, rCap = large ? 7.1f : 4.05f;
 	const float flat = rCap * (large ? 0.6f : 0.7f); // the cap's centre to its straight edge
 	const int ridges = large ? 50 : 30;
@@ -921,14 +929,18 @@ void HardwareView::drawLed(juce::Graphics &g, const Led &l, float level)
 	const auto c = centreOf(e);
 	const float r = 1.5f;
 	level = juce::jlimit(0.0f, 1.0f, level);
-	const juce::Colour unlit = col(c_led_unlit), lit = col(c_led_lit);
+	const bool blue = tracid();
+	const juce::Colour unlit = col(blue ? tb303::tracid::kLedUnlit : c_led_unlit), lit = col(blue ? tb303::tracid::kLedLit : c_led_lit);
 	if (level > 0.02f) {
-		juce::ColourGradient glow(lit.withAlpha(0.55f * level), c.x, c.y, lit.withAlpha(0.0f), c.x + r * 3.2f, c.y, true);
+		const juce::Colour halo = blue ? col(tb303::tracid::kLedGlow) : lit;
+		juce::ColourGradient glow(halo.withAlpha(0.55f * level), c.x, c.y, halo.withAlpha(0.0f), c.x + r * 3.2f, c.y, true);
 		g.setGradientFill(glow);
 		g.fillEllipse(c.x - r * 3.2f, c.y - r * 3.2f, r * 6.4f, r * 6.4f);
 	}
 	const juce::Colour body = unlit.interpolatedWith(lit, level);
-	juce::ColourGradient dome(body.brighter(0.4f + 0.5f * level), c.x - r * 0.4f, c.y - r * 0.4f, body.darker(0.6f - 0.4f * level), c.x + r,
+	// Brightened towards white as the red is, the blue goes pale: it keeps its hue, and its lit spot is a colour of its own.
+	const juce::Colour top = blue ? body.withMultipliedBrightness(1.4f).interpolatedWith(col(tb303::tracid::kLedCore), level) : body.brighter(0.4f + 0.5f * level);
+	juce::ColourGradient dome(top, c.x - r * 0.4f, c.y - r * 0.4f, body.darker(0.6f - 0.4f * level), c.x + r,
 	                          c.y + r, true);
 	g.setGradientFill(dome);
 	g.fillEllipse(c.x - r, c.y - r, 2 * r, 2 * r);
@@ -1120,8 +1132,9 @@ void HardwareView::paint(juce::Graphics &g)
 	}
 	const float phys = juce::jmax(1.0f, g.getInternalContext().getPhysicalPixelScaleFactor());
 	m_lastPhys = phys;
-	if (redrawCache(m_static, m_staticScale, phys)) {
+	if (m_staticTracid != tracid() || redrawCache(m_static, m_staticScale, phys)) {
 		m_staticScale = phys;
+		m_staticTracid = tracid();
 		m_static = juce::Image(juce::Image::RGB, juce::roundToInt(kWidth * phys), juce::roundToInt(kPanelHeight * phys), true);
 		juce::Graphics sg(m_static);
 		sg.addTransform(juce::AffineTransform::scale(phys * kPxPerMm));

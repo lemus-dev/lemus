@@ -17,6 +17,9 @@ agreed before it ships.
 
 ### Sound
 
+- **One user's unit's CUT OFF 5-7** (2026-12-25): on its owner's TM3 and FULL CUT OFF the resonant peak sits 64 cents
+  under the unit's at CUT OFF 5 and 112-133 over at 6-7. The pot's two-segment law can't follow the unit's own steps
+  (`docs/units.md`); a third segment is the next thing to try, against all 58 clips and the owner's ear.
 - **One user's unit's resonance climbs with the cutoff faster than the model's** (2026-12-19): the stop at
   98 % splits it, low cutoffs ~1 dB hot and the top (CUT OFF 9-10) ~1 dB short. No part tried gives the
   shape (Done, 2026-12-19); the next thing to look at is what in the loop gains with the ladder current.
@@ -696,6 +699,12 @@ Waits on data:
 
 ## Done
 
+- 2026-12-25, accuracy (unreleased): **UNIT's KT gets its owner's own TM3 and FULL CUT OFF.** 2.491 -> 2.35 ms and
+  2429 -> 2300 Hz, asked for by the owner after setting them by ear against the unit. CUT OFF 3-5's resonant peak 97, 92
+  and 165 cents dark -> 3, 24 and 64; CUT OFF 6-7 25 and 68 bright -> 112 and 133, the clips at CUT OFF 2 8-13 -> 44-61
+  off; the spectrum over its 58 clips 0.55 -> 0.77 dB, all still closer than Factory's (6.32). A reshaped CUT OFF law was
+  tried first and left 3-5 dark (`docs/units.md`). Only a newly picked KT moves: a session keeps the TM3 and FULL CUT OFF
+  it was saved with. No other row or part changed. Checks: plugin tests pass.
 - 2026-12-23, UX (unreleased, no sound change): **AV is off UNIT's list.** Decided 2026-12-23. It has three recordings,
   all with RESONANCE and ACCENT full; its last refit brought the held-out one closer in none of three rounds (Tried and
   dropped), and on the website's pattern it plays within 0.4 dB of Adolf's (third octaves, mean). The row stays in `core/units.h` at its index, so a session
@@ -985,13 +994,13 @@ Waits on data:
   it shipped) gives the pot's first quarter a segment of its own, from the stop to where the track is
   at 25 % (`docs/model.md`, "CUT OFF from the start"). Factory at CUT OFF 0, 1, 2: 449, 484, 518 Hz
   (model 3: 449, 449, 468); from 2.5 up, the same to the hertz. Every measured unit's score as it was.
-  UNIT's Factory v3 is model 3 (0.4.0, 0.4.1), and sessions saved with it load with it. KT's
+  UNIT's Factory v3 is model 3 (0.4.0, 0.4.1), and sessions saved with it load with it. Kai Tracid's
   row refitted to its CUT OFF 0-10 set: its own pot law and R47 6.8k, 2.47 -> 1.20 dB, its other clips
   as they were (`docs/units.md`). WHAT DIFFERS lists a dead CUT OFF start, CUT OFF's knee and R47;
-  R119 and R120 share a line, so the longest list (KT's, 15) fits. CPU: one comparison a
+  R119 and R120 share a line, so the longest list (Kai Tracid's, 15) fits. CPU: one comparison a
   block; `tb303bench time 3` at 48 kHz: midi 7.35 %, sequencer 7.13 %, idle 1.01 % of a core (7.1 / 7.0 /
   1.0 on 2026-12-13, before this and the other work since). Checks: plugin test (2 new: CUT OFF 0 -> 1.5 brightens a note 0.89 dB, model 3 none), host
-  tests, SERVICE's self-test, auval. Open: with KT's unit on the bench the scope times TP6's
+  tests, SERVICE's self-test, auval. Open: with Kai Tracid's unit on the bench the scope times TP6's
   ring at 2.73 ms where TM3 says 2.42 (2.66 against 2.39 before this change), the only unit off by
   more than 0.15 ms.
 
@@ -1010,12 +1019,15 @@ Waits on data:
   0.7 of the small caps' radius and 0.6 of the large ones', about 30 and 50 ridges (64 and 90 were
   drawn). The line across VOLUME's cap was that groove misread, and is gone. Sizes in `panel.md`,
   section 6. Drawing only: SERVICE's self-test and auval pass.
-- 2026-12-16, accuracy (unreleased): **UNIT's KT gets its ENV MOD law.** 24 more clips from the unit
-  (ENV MOD 0-10, ACCENT 0-10 at RESONANCE 0, VOLUME 5 and 10). ENV MOD's track 20-95 % of the turn
-  with 18 % at mid: ENV MOD 0-10 1.45 -> 0.74 dB (frame by frame 2.99 -> 2.62), all 47 clips 0.68 ->
-  0.52, none more than 0.13 dB further (docs/units.md). The ACCENT sweep answers plan 17. Factory and
-  the other units are untouched. Checks: plugin and host tests, corners (none unconverged), SERVICE's
-  self-test, auval.
+- 2026-12-16, accuracy and UX (unreleased): **UNIT's KT is Kai Tracid, with its ENV MOD law and its
+  own panel.** Accuracy: 24 more clips from the unit (ENV MOD 0-10, ACCENT 0-10 at RESONANCE 0, VOLUME 5
+  and 10). ENV MOD's track 20-95 % of the turn with 18 % at mid: ENV MOD 0-10 1.45 -> 0.74 dB (frame by
+  frame 2.99 -> 2.62), all 47 clips 0.68 -> 0.52, none more than 0.13 dB further (docs/units.md). The
+  ACCENT sweep answers plan 17. Factory and the other units are untouched. UX: with that unit on the
+  bench the panel is drawn as a photo of it shows (`plugin/TracidPanel.h`): blue LEDs, on the panel
+  and in SERVICE, the tracid sticker above TB-303, and no cap on TUNING, whose shaft still turns. The
+  name changed with its owner's OK; a session keeps its unit (it stores the index). Checks: plugin and
+  host tests, corners (none unconverged), SERVICE's self-test, auval.
 
 - 2026-12-15, by ear (unreleased): **model 3 heard against the units before release: all as the
   real ones.** Five scenes (`private/tb303/reference/scenes/release-check/`), each the real

@@ -77,6 +77,7 @@ private:
 	// The bar's items, left to right.
 	enum class BarItem { Sync, Service, Help };
 	juce::Rectangle<float> barRect(BarItem) const;
+	bool tracid() const { return m_proc.unit() == tb303::Unit::KaiTracid; } // that unit's own look (TracidPanel.h)
 	bool offFactory() const; // a unit other than Factory, a trimmer off the factory's trim, or the part off its default: the dot on SERVICE
 	struct Hit {
 		HitKind kind = HitKind::None;
@@ -170,6 +171,7 @@ private:
 
 	juce::Image m_static;
 	float m_staticScale = 0;
+	bool m_staticTracid = false; // drawn with the sticker
 	uint32_t m_resizedAt = 0;
 	// Whether a cached image drawn at scale `drawnAt` is to be redrawn for `phys` now.
 	bool redrawCache(const juce::Image &image, float drawnAt, float phys) const;

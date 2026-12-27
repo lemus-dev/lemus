@@ -17,6 +17,7 @@
 #include "HardwareView.h"
 #include "Fonts.h"
 #include "PanelData.h"
+#include "TracidPanel.h"
 
 #include <algorithm>
 #include <cmath>
@@ -1589,16 +1590,20 @@ void HardwareView::drawServiceParts(juce::Graphics &g)
 			g.drawRoundedRectangle(r.expanded(L(1)), L(1.2f), 1.6f);
 		}
 	}
+	const bool blue = tracid();
+	const juce::Colour glow(blue ? tb303::tracid::kLedGlow : 0xffff3b1f), off(blue ? tb303::tracid::kLedUnlit : 0xff8a120d),
+	    on(blue ? tb303::tracid::kLedLit : 0xffff5a3c), shine(blue ? tb303::tracid::kLedShine : 0xffff9a8a),
+	    core(blue ? tb303::tracid::kLedCore : 0xffffffff);
 	for (const auto &l : m_leds) {
 		const auto c = servicePos(l.element);
 		const float level = m_snap.leds[size_t(l.led)];
 		const float r = L(1.5f);
 		if (level > 0.02f) {
-			g.setGradientFill(juce::ColourGradient(juce::Colour(0xffff3b1f).withAlpha(0.55f * level), c.x, c.y, juce::Colour(0x00ff3b1f), c.x + r * 4, c.y, true));
+			g.setGradientFill(juce::ColourGradient(glow.withAlpha(0.55f * level), c.x, c.y, glow.withAlpha(0.0f), c.x + r * 4, c.y, true));
 			g.fillEllipse(c.x - r * 4, c.y - r * 4, r * 8, r * 8);
 		}
-		const auto lit = juce::Colour(0xff8a120d).interpolatedWith(juce::Colour(0xffff5a3c), level);
-		g.setGradientFill(juce::ColourGradient(juce::Colour(0xffff9a8a).interpolatedWith(juce::Colours::white, level * 0.8f), c.x - r * 0.3f, c.y - r * 0.4f,
+		const auto lit = off.interpolatedWith(on, level);
+		g.setGradientFill(juce::ColourGradient(shine.interpolatedWith(core, level * (blue ? 1.0f : 0.8f)), c.x - r * 0.3f, c.y - r * 0.4f,
 		                                       lit, c.x + r, c.y + r, true));
 		g.fillEllipse(c.x - r, c.y - r, 2 * r, 2 * r);
 	}

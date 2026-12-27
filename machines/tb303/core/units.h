@@ -20,11 +20,11 @@ namespace tb303 {
 // Indices are the "unit" parameter's (and tb303render --unitfit's): new rows go at the end; the
 // list shows them in kUnitOrder: the Factory rows, then the measured units by name. AV isn't in it
 // (2026-12-23: three recordings are too few to fit a unit by); it stays for the sessions saved with it.
-enum class Unit : int { Factory = 0, DinSync, Adolf, AcidvoiceTb303, KT, AcidvoiceRe303, FactoryV2, FactoryV1, FactoryV3, Count };
+enum class Unit : int { Factory = 0, DinSync, Adolf, AcidvoiceTb303, KaiTracid, AcidvoiceRe303, FactoryV2, FactoryV1, FactoryV3, Count };
 constexpr int kUnitCount = int(Unit::Count);
 constexpr int kUnitsListed = kUnitCount - 1;
 constexpr Unit kUnitOrder[kUnitsListed] = {Unit::Factory, Unit::FactoryV3, Unit::FactoryV2, Unit::FactoryV1,
-                                           Unit::Adolf, Unit::AcidvoiceRe303 /* AV-RE303 */, Unit::DinSync, Unit::KT};
+                                           Unit::Adolf, Unit::AcidvoiceRe303 /* AV-RE303 */, Unit::DinSync, Unit::KaiTracid};
 // A unit's place in the list, or -1 for one that isn't in it.
 constexpr int unitPlace(Unit u)
 {
@@ -66,8 +66,8 @@ inline const UnitDef &unitDef(Unit u)
 		 2.800, 2069, -3.1, 2.00146},
 		{"AV", "AV's TB-303, for sessions saved with it. Trims and parts as measured, the rest as Factory.",
 		 2.966, 2856, -2.5, 2.0319},
-		{"KT", "A user's TB-303, its CUT OFF range modded lower. Trims and parts as measured, the rest as Factory.",
-		 2.491, 2429, 0, 2},
+		{"Kai Tracid", "Kai Tracid's TB-303, its CUT OFF range modded lower. Trims and parts as measured, the rest as Factory.",
+		 2.35, 2300, 0, 2},
 		{"AV-RE303", "AV's RE-303, a replica of the TB-303's boards. Trims and parts as measured, the rest as Factory.",
 		 2.532, 2635, 3.1, 2},
 		{"Factory v2", "Factory as 0.3.0 and 0.3.1 had it. Sessions saved with those versions load with it.", 2.0, 2300, 0, 2},
@@ -199,7 +199,7 @@ inline void applyUnitParts(Unit u, int model, Calibration &c)
 		c.r63Ohms = 218.9e3;
 		c.megPeakV = 9.817;
 		break;
-	case Unit::KT:
+	case Unit::KaiTracid:
 		// 23 clips (every RESONANCE and ACCENT position 0-10): 4.20 -> 0.43 dB at Factory with each note at its
 		// recording's phase, all closer (docs/units.md). Its loud accents flatten later, RESONANCE's track from 8 %
 		// of the turn and its stop at 96 %, ACCENT's from 11 %, VR4-B 11 % under its 50k, 10 % more accent
@@ -232,6 +232,9 @@ inline void applyUnitParts(Unit u, int model, Calibration &c)
 		// with its knee at 61.6 %. ENV MOD plain notes 35.8 -> 28.5 cents (mean abs; 0 +37 -> +6, 10 +9 -> -3), the
 		// accent 36.6 -> 37.6, CUT OFF marks 62.6 -> 44.1 (0 +65 -> -5, 10 +53 -> +4). What's left at CUT OFF 3-5
 		// (-105, -105, -174) follows the unit's own knob: its 5 -> 6 step is half its neighbours'.
+		// TM3 2.491 -> 2.35 ms and FULL CUT OFF 2429 -> 2300 Hz (2026-12-25): the owner's own settings, by ear against
+		// the unit, who heard the row too dark. CUT OFF 3-5 play 3-64 cents dark (92-165 before); what it costs is in
+		// docs/units.md. The parts below stay as fitted at 2.491 ms and 2429 Hz.
 		c.r119Ohms = 42604;
 		c.r120Ohms = 19942;
 		c.c13UF = 1.196;

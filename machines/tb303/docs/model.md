@@ -486,7 +486,7 @@ short and 1 ms late, after I_ABC's ~1 ms rise. The nodes don't move a note's tim
 
 **CUT OFF from the start (model 4, 2026-12-17).** Model 2's CUT OFF track starts 18 % into the turn,
 fitted to recordings at 0, 25, 50, 75 and 100 %, which can't tell a dead start from a slow one: over
-the first 18 % nothing moved. A unit recorded at every dial position (KT's, CUT OFF 0-10 at
+the first 18 % nothing moved. A unit recorded at every dial position (Kai Tracid's, CUT OFF 0-10 at
 RESONANCE and ACCENT full, ENV MOD 0) opens from 0, its resonance at 285, 311 and 374 Hz at 0, 1 and
 2. Model 4 gives the pot's first quarter a segment of its own (`Calibration::cutoffDialStart`),
 straight from the stop to where the track is at 25 %: every position from 2.5 up plays as before,
