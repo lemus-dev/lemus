@@ -71,7 +71,7 @@ const sections = [
 <tr><td>Circuit</td><td>A service manual or schematic, data sheets, published analyses</td></tr>
 <tr><td>Firmware, if it has a CPU</td><td>A ROM dump (a MAME set) and a CPU core (MAME's, BSD-3)</td></tr>
 <tr><td>Custom chips</td><td>A data sheet, a community decode, or a decode from the firmware</td></tr>
-<tr><td>Reference</td><td>Free recordings of real units, several to see the spread; for digital gear, an open bit-exact emulator run as an oracle</td></tr>
+<tr><td>Reference</td><td>Free recordings of real units with their settings known, several to see the spread. YouTube is fine; an owner who can record for you is much better. We don't take a machine without them</td></tr>
 </tbody>
 </table>
 </div>
@@ -87,14 +87,14 @@ const sections = [
 <table class="table steps">
 <thead><tr><th scope="col">Step</th><th scope="col">The agent</th><th scope="col">The person</th></tr></thead>
 <tbody>
-<tr><th scope="row">0 Choose <span class="gate">gate</span></th><td>Finds the schematic, ROM set, chip documents and free recordings. Proposes the target unit (revision, serial range) and the plugin name, and drafts the claim issue.</td><td>Picks the machine. Posts the claim. Waits for the maintainers to agree the target and the name; they assign the plugin code.</td></tr>
+<tr><th scope="row">0 Choose <span class="gate">gate</span></th><td>Finds the schematic, ROM set, chip documents and free recordings. Proposes the target unit (revision, serial range) and the plugin name, and drafts the claim issue.</td><td>Picks the machine. Posts the claim. Waits for the maintainers to agree the target, the name and the recordings; they assign the plugin code.</td></tr>
 <tr><th scope="row">1 Research</th><td>Downloads every source into the private folder, beside the clone. Writes <span class="mono">sources.md</span> and <span class="mono">research.md</span>.</td><td>Supplies the ROM images, and recordings of their own unit if they have one.</td></tr>
 <tr><th scope="row">2 Skeleton</th><td>Lays out <span class="mono">machines/&lt;id&gt;/</span> from the 909's: driver, sleep, model version, artwork places, plugin name.</td><td>—</td></tr>
 <tr><th scope="row">3 Firmware</th><td>Ports MAME's CPU core, maps the board's I/O by running it, checks every procedure in the owner's manual.</td><td>—</td></tr>
 <tr><th scope="row">4 Circuit</th><td>Transcribes the schematic part by part, checks every netlist against ngspice, passes the service manual's checks.</td><td>—</td></tr>
 <tr><th scope="row">5 First playable <span class="gate">gate</span></th><td>Draws the panel from a photo, adds keys, MIDI, state and power, builds the check set, compares against every real unit, writes <span class="mono">improvements.md</span>. Opens a draft pull request.</td><td>Installs it and plays it. Says what's wrong. Picks the first round.</td></tr>
 <tr><th scope="row">Rounds <span class="gate">gate</span></th><td>One kind per round, accuracy, CPU or UX, with the whole check set before and after, and the numbers logged. A UX round checks the panel, ROMs, sessions and host behaviour against the shipped machines.</td><td>Picks each round, listens to its A/B scenes, decides any trade between sound and CPU.</td></tr>
-<tr><th scope="row">Ship <span class="gate">gate</span></th><td>Every service check passes, the CPU budget is met, a UX round has passed, the README has the numbers and the known differences.</td><td>Signs off the commits and marks the pull request ready. The maintainers review it, listen, merge and release it.</td></tr>
+<tr><th scope="row">Ship <span class="gate">gate</span></th><td>It's A/B'd against recordings of at least one real unit, every service check passes, the CPU budget is met, a UX round has passed, the README has the numbers and the known differences.</td><td>Signs off the commits and marks the pull request ready. The maintainers review it, listen, merge and release it.</td></tr>
 </tbody>
 </table>
 </div>
@@ -128,6 +128,7 @@ const sections = [
 <li><strong>Nothing copyrighted in the repo.</strong> No ROMs, manuals, schematics, photos, recordings, vendor renders or logos. They stay in the private folder.</li>
 <li><strong>Licences.</strong> MAME's CPU cores are BSD-3 and are ported with their notice. GPL projects are oracles by default: run as separate programs, their source not read for this code. A machine may use AGPL-compatible GPL code instead where its README says so and names what it took.</li>
 <li><strong>A machine is its folder.</strong> The pull request changes only <span class="mono">machines/&lt;id&gt;/</span>. A change to shared code is a pull request of its own.</li>
+<li><strong>A/B'd against a real unit.</strong> Compared with recordings of at least one, with the settings known. No recordings, no machine.</li>
 <li><strong>Free reference data.</strong> No bought sample sets. Every value in the docs names its source.</li>
 <li><strong>The hardware, only.</strong> The panel is the machine's one view, and it has only the controls the unit has.</li>
 </ul>

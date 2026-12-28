@@ -17,8 +17,8 @@ agent.
 3. **Ship gate:** a threshold, not "everything done".
 
 The person behind the work signs off at phase 0, at phase 5, on each round's pick and result, and
-on the pull request. The maintainers agree the target unit and the plugin name at phase 0, and
-review and listen at the ship gate.
+on the pull request. The maintainers agree the target unit, the plugin name and the recordings at
+phase 0, and review and listen at the ship gate.
 
 The machines in this repo are the examples: `machines/tr909` (firmware on an emulated CPU, every
 analog circuit run from its netlist, sample ROMs) and `machines/tb303` (firmware plus one voice).
@@ -43,9 +43,9 @@ a sampler, a reverb), or circuit only (an analog synth, an effect).
   name goes only in descriptions, with "Not affiliated with <maker>."
 - **Nothing from memory.** Every value in the docs names its source: a page, a figure, a file and
   its SHA1, a measurement.
-- **Free reference data.** Recordings people have published, the vendor's own demos, owners'
-  recordings given for the purpose. Never bought sample sets or recordings with terms that bar
-  this use. Say where each came from.
+- **Free reference data.** Recordings people have published, YouTube included, the vendor's own
+  demos, owners' recordings given for the purpose, always with the settings known. Never bought
+  sample sets or recordings with terms that bar this use. Say where each came from.
 - **Realism first.** Model what the hardware does and state what it costs. The hardware panel is
   the machine's only view; settings the unit doesn't have go in the bar under it (README, "Machine
   panels"). No controls the unit lacks: no memory clear, no factory reload, no reset.
@@ -79,24 +79,27 @@ A machine can be emulated to the standard of the ones in this repo when four inp
 | Circuit | Service manual or schematic, data sheets, published analyses | Out of reach, unless a unit can be traced from photos |
 | Firmware (if it has a CPU) | A ROM dump (a MAME set) and a CPU core (MAME, BSD-3) | A mask ROM nobody has read ends it |
 | Custom chips | A data sheet, a community decode, or one of our own from the firmware | A chip known only from a decap caps it at behaviour |
-| Reference | Free recordings of real units (several, to see the spread), captures, an open bit-exact emulator as an oracle, SPICE of the schematic | Checked against specs only |
+| Reference | Free recordings of real units with their settings known (several units, to see the spread). An open bit-exact emulator run as an oracle and SPICE of the schematic help too, but don't replace them | We don't take the machine |
 
-Tiers: **1** everything public; **2** one input is our own work; **3** behaviour only; **4** out of
-reach.
+**No recordings, no machine.** Every machine is A/B'd against recordings of at least one real unit,
+and of more where you can find them. YouTube is fine when the settings are known: the knobs or the
+program are on screen, said, or in the description. Finding an owner is much better, because they
+can record what you need, dry, with the settings written down.
 
 Decide, before any code:
-- the tier;
 - the **target unit**: the revision and serial range the model follows; other revisions can be
   switches later;
 - the **plugin name**, `<maker>-<kind>-<model>`; the maintainers assign its four-character plugin
   code. Names and codes never change once shipped;
-- the free reference recordings found.
+- the recordings of real units: whose unit, a link, and the settings.
 
 Write it as an issue on lemus-dev/lemus titled `Machine: <Maker> <Model>`, after checking there
-isn't one already. **Stop until the person and the maintainers OK the target and the name.**
+isn't one already. **Stop until the person and the maintainers OK the target, the
+name and the recordings.**
 
-For digital gear an open bit-exact emulator is the better reference. For analog gear the target is
-inside the spread of real units, not a null against one.
+For digital gear, check against an open bit-exact emulator as well where there is one; it doesn't
+replace the recordings. For analog gear the target is inside the spread of real units, not a null
+against one.
 
 ### 1. Research
 
@@ -292,6 +295,9 @@ behaviour.
 
 ## Ship gate
 
+- It's A/B'd against recordings of at least one real unit, with the settings known. The README says
+  which units, `tools/compare/` has the numbers, and the maintainers have the A/B scenes to listen
+  to. We don't take a machine without this.
 - Every service-manual check passes.
 - `<id>corners` passes: no unconverged solve anywhere in the controls' range.
 - The CPU budget in improvements.md is met.
