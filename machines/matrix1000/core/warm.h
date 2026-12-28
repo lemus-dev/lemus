@@ -37,6 +37,12 @@ WarmUp warmUp(Machine& m, const std::function<bool()>& cancel = {}, const std::v
 // The single-patch messages of a SysEx file (F0 10 06 01 ... F7), in order.
 std::vector<std::vector<uint8_t>> singlePatches(const std::vector<uint8_t>& sysex);
 
+// Whether a battery RAM is a new unit's from before its first start was through: no calibration in any
+// voice's table ($62A8-$62BB, and every $300 on; the firmware writes its own defaults there before it
+// calibrates and never blanks them again, so a unit that is being recalibrated isn't one), and no
+// patch stored in it. It plays nothing.
+bool neverStarted(const std::vector<uint8_t>& ram);
+
 // Power-on and the firmware's start (the version on the display, then the patch), the voices not computed.
 void boot(Machine& m);
 

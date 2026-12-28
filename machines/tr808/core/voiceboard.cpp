@@ -262,6 +262,9 @@ struct Block {
 		controls.clear();
 		for (size_t k = 0; k < net.controls.size(); ++k)
 			controls[net.controls[k]] = int(k);
+		ref.reserve(size_t(c.stateCount())); // here, not in the first quiet window (the audio thread)
+		yRef.reserve(outs.size());
+		partRef.reserve(partIns.size());
 		floor = 1e-5; // see Unit::quietFloor
 		awake = true;
 		quiet = 0;
@@ -480,6 +483,11 @@ struct Unit {
 			b.sleeps = b.ownSleep && !noOwnSleep;
 			b.floor = b.ownSleep ? std::max(floorV, kOwnFloor) : floorV;
 		}
+		size_t states = 0;
+		for (const auto &b : blocks)
+			states += size_t(b.c.stateCount());
+		jRef.reserve(jacks.size()); // (as Block::load's)
+		cRef.reserve(states);
 		on = true;
 		quiet = 0;
 		steps = 0;
@@ -823,7 +831,7 @@ void VoiceBoard::setCalibration(const Calibration &c)
 	prepare(m_hostRate);
 }
 
-void VoiceBoard::prepare(double hostRate)
+void VoiceBoard::prepare(double hostRate, int mostSamples)
 {
 	m_hostRate = hostRate;
 	m_factor = hostRate < 80000 ? 2 : 1;
@@ -1017,7 +1025,7 @@ void VoiceBoard::prepare(double hostRate)
 	im.jobsOk = im.checkJobs() && !std::getenv("TR808_INTERLEAVED"); // tools: the voices sample by sample
 	for (auto &js : im.jobSig)
 		js.assign(size_t(sig.size()), 0.0);
-	im.growJobs(4096);
+	im.growJobs(std::max(4096, mostSamples) * m_factor);
 	im.controls = &m_controls;
 	setControls(m_controls);
 	for (int c = 0; c < kProbes; ++c) // the scope's probes, on the new circuits
@@ -1107,9 +1115,7 @@ void VoiceBoard::coldStart()
 	im.prevMono = false;
 	s[im.sMono] = 15;
 	auto discharge = [](Block &b) {
-		const auto &c = b.c;
-		b.c.setState({std::vector<double>(size_t(c.stateCount()), 0.0), std::vector<double>(size_t(c.stateCount()), 0.0),
-		              std::vector<double>(size_t(c.portCount()), 0.0), {}});
+		b.c.discharge();
 		b.wake();
 	};
 	for (Block *b : {&im.accent, &im.mtrig, &im.noise, &im.metal, &im.mix})
@@ -1292,10 +1298,11 @@ bool VoiceBoard::Impl::checkJobs()
 
 void VoiceBoard::Impl::growJobs(int boardSamples)
 {
-	// a block larger than any before: grows once (prepare sizes them for 4096)
-	if (int(edgeAt.size()) >= boardSamples)
+	// a block larger than any before: grows once (prepare sizes them for the host's, 4096 at least)
+	// (or as large at another rate, the metal group's share of it more)
+	const size_t n = std::max(edgeAt.size(), size_t(boardSamples));
+	if (edgeAt.size() >= n && subBuf.size() >= n * size_t(over) * subIdx.size() && jackBuf[size_t(Voice::CH)].size() >= n * size_t(over))
 		return;
-	const size_t n = size_t(boardSamples);
 	sharedBuf.assign(n * sharedIdx.size(), 0.0);
 	subBuf.assign(n * size_t(over) * subIdx.size(), 0.0);
 	edgeAt.assign(n, 0);

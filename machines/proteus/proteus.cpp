@@ -1,4 +1,5 @@
-// E-mu Proteus/1 XR (v2.30, the stock 4 MB wave ROMs): the driver.
+// E-mu Proteus/1 XR (v2.30, the stock 4 MB wave ROMs, and the expansion's 4 MB if they're there): the
+// driver.
 #include "machines/drivers.h"
 #include "proteus/plugin/ArtworkPlaces.h"
 #include "proteus/plugin/PluginProcessor.h"
@@ -28,6 +29,17 @@ RomSpec userBank()
 	r.extra = true;
 	return r;
 }
+
+// The ProtoLogic expansion's eight wave ROMs, an extra: v2.30 is the program of a unit with it fitted
+// and has its instruments and presets (384-511) either way. All eight are needed for any of it.
+RomSpec expansion(const char *name, const char *sha1, const char *crc, const char *what)
+{
+	RomSpec r = required(name, 0x80000, sha1, crc, what);
+	r.optional = true;
+	r.without = "most of presets 384 to 511 make no sound";
+	r.extra = true;
+	return r;
+}
 } // namespace
 
 const MachineInfo &proteus()
@@ -50,18 +62,30 @@ const MachineInfo &proteus()
 			 required("ip385_b3lsb.bin", 0x80000, "4d662ac18bc2bd8f5fdeb45124b48a62e0ac5489", "375ca330", "Waves 4 (low)"),
 			 // the LCD module's HD44780 character ROM (the A00 font); the LCD is drawn from it
 			 required("hd44780_a00.bin", 4096, "65cf075a988cdcbb316b9afdd0529b374a1a65ec", "e459877c", "LCD font ROM"),
-			 userBank()},
+			 userBank(),
+			 expansion("ip705.bin", "35c2ee0fafa9bf99643a34a610a8ab0b32a0f42d", "9291ac91", "Expansion waves 1 (high)"),
+			 expansion("ip505.bin", "e7c587010713bd911b9805c8616e1e920c4307e1", "26c3cbc5", "Expansion waves 1 (low)"),
+			 expansion("ip706.bin", "f02a46f2bbfa928356a0c4521b021f9fa38049b1", "e23d5890", "Expansion waves 2 (high)"),
+			 expansion("ip506.bin", "4eb67d722c064d66ab1604ffb9ffe02b039dfcd9", "a316d1c7", "Expansion waves 2 (low)"),
+			 expansion("ip707.bin", "1d10905cad823d340cfa5ceec1b3ade323f2bc31", "94b926ed", "Expansion waves 3 (high)"),
+			 expansion("ip507.bin", "316df7f76b48f17b49b4397268a9c7021c84ed12", "e0fc7a84", "Expansion waves 3 (low)"),
+			 expansion("ip708.bin", "18fc57153bf69e854efa0c48f4fcec0b62c73654", "6235247e", "Expansion waves 4 (high)"),
+			 expansion("ip508.bin", "54571ee9b4c1992172a94557cf8e9c4b74fef0d4", "5d48b113", "Expansion waves 4 (low)")},
 			// The panel's brand marks (optional, from the user; plugin/ArtworkPlaces.h).
 			proteus::artworkSpec(),
 			[](const RomSet &roms) {
 				const juce::MemoryBlock *waves[8];
 				const char *names[8] = {"ip402_b0msb.bin", "ip382_b0lsb.bin", "ip403_b1msb.bin", "ip383_b1lsb.bin",
 				                        "ip404_b2msb.bin", "ip384_b2lsb.bin", "ip405_b3msb.bin", "ip385_b3lsb.bin"};
-				for (int i = 0; i < 8; i++)
+				const juce::MemoryBlock *more[8];
+				const char *moreNames[8] = {"ip705.bin", "ip505.bin", "ip706.bin", "ip506.bin", "ip707.bin", "ip507.bin", "ip708.bin", "ip508.bin"};
+				for (int i = 0; i < 8; i++) {
 					waves[i] = roms.find(names[i]);
+					more[i] = roms.find(moreNames[i]);
+				}
 				return std::make_unique<ProteusProcessor>(roms.find("ip485_901101.ic37"), roms.find("ip486_901101.ic38"), waves,
 				                                          roms.find("hd44780_a00.bin"), Artwork::load(roms, proteus().artwork),
-				                                          roms.find("Proteus1XRPresets.syx"));
+				                                          roms.find("Proteus1XRPresets.syx"), more);
 			},
 			// the rear's SUB 1 and SUB 2 (ProteusProcessor's buses after the main one)
 			{"Sub 1", "Sub 2"}};

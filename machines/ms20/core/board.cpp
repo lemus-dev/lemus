@@ -223,11 +223,8 @@ void Board::setCapacitor(const std::string &block, const std::string &cap, doubl
 	for (auto &b : m_blocks)
 		if (b->name == block) {
 			const int c = b->circuit.capIndex(cap);
-			if (c < 0)
-				continue;
-			auto st = b->circuit.state();
-			st.vc[size_t(c)] = volts;
-			b->circuit.setState(st);
+			if (c >= 0)
+				b->circuit.setCapVoltage(c, volts);
 		}
 }
 
@@ -306,6 +303,12 @@ void Board::wire()
 		std::map<int, Block *> maker; // signal -> block
 		for (auto &b : m_blocks) {
 			b->needed = m_wanted.empty();
+			// what discharge() and the first steps fill on the audio thread (the low-pass's at 16 steps a sample)
+			b->last.reserve(b->inputs.size());
+			for (auto *v : {&b->held, &b->late[0], &b->late[1]})
+				v->reserve(b->outputs.size());
+			b->fir.reserve(size_t(kOutFir * 16));
+			b->firRing.reserve(b->outputs.size() * size_t(kOutFir * 16));
 			for (const auto &[co, sig] : b->outputs)
 				maker[sig] = b.get();
 		}
@@ -455,7 +458,8 @@ void Board::stepOn(int group, double *values)
 				const int n = firLen < 0 ? 3 * b->over - 2 : firLen * b->over;
 				const size_t no = b->outputs.size();
 				if (b->firOver != b->over) {
-					std::vector<double> h(1, 1.0);
+					std::vector<double> &h = b->fir;
+					h.assign(1, 1.0);
 					if (firLen < 0) {
 						for (int pass = 0; pass < 3; ++pass) {
 							std::vector<double> g(h.size() + size_t(b->over) - 1, 0.0);
@@ -486,7 +490,6 @@ void Board::stepOn(int group, double *values)
 						for (auto &v : h)
 							v /= sum;
 					}
-					b->fir.swap(h);
 					b->firRing.assign(no * size_t(n), 0.0);
 					for (size_t j = 0; j < no; ++j)
 						std::fill_n(b->firRing.begin() + long(j) * n, n, b->circuit.output(b->outputs[j].first));

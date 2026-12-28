@@ -107,6 +107,7 @@ void TR606Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	m_samples = 0;
 	m_latency = juce::roundToInt(kLatencySeconds * sampleRate);
 	setLatencySamples(m_latency);
+	m_follow.prepare(sampleRate);
 }
 
 tr606::Controls TR606Processor::currentControls() const
@@ -223,51 +224,13 @@ void TR606Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	}
 	m_wasPowered = power;
 
-	// Transport: with SYNC on and the host playing, the host is the DIN sync source.
-	bool hostPlaying = false;
-	const double tempo = m_tempo->load();
-	double ppq = 0, bpm = m_osc.bpmAt(tempo);
+	// Transport: with SYNC on and the host playing, the host is the DIN sync source (host/DinClock.h).
+	const double tempo = m_tempo->load(), knobBpm = m_osc.bpmAt(tempo);
 	const bool syncOn = m_sync->load() > 0.5f;
-	if (auto *ph = getPlayHead())
-		if (auto pos = ph->getPosition()) {
-			hostPlaying = pos->getIsPlaying();
-			if (auto p = pos->getPpqPosition())
-				ppq = *p;
-			if (auto b = pos->getBpm(); b && syncOn)
-				bpm = *b;
-		}
-	const bool synced = power && syncOn && hostPlaying;
-	const double perSample = bpm / 60.0 / m_rate; // quarters
+	m_follow.block(getPlayHead(), n, power && syncOn, isNonRealtime());
 	const double irqSamples = m_intSeconds.load() * m_rate; // TM-1: the firmware's polling
 	const int syncGap = int(std::ceil(kSyncGap * irqSamples));
-	const auto syncRestart = [this, irqSamples] {
-		m_syncRun = m_syncClock = m_syncLine = false;
-		m_syncLineFor = 1 << 20;
-		m_syncStopLeft = std::max(0, int(kSyncStop * irqSamples) - m_runLowSamples);
-	};
-	if (synced && !m_hostWasPlaying) {
-		m_runFF = false; // the host takes over; RUN/STOP runs the unit again afterwards
-		syncRestart();
-	} else if (synced) {
-		// The host moved (a jump, or it stopped calling for a while): if the song's 16ths no longer
-		// fall where the clock had them, start again, as a master does that sends stop, the new
-		// position and continue. A loop of whole 16ths goes on without a break, the clocks counted
-		// on from the new place.
-		const double moved = ppq - m_syncExpected, in16ths = moved * 4;
-		if (std::abs(moved) > 0.01) {
-			if (std::abs(in16ths - std::round(in16ths)) > 0.02) {
-				m_runLowSamples = 0;
-				syncRestart();
-			} else {
-				m_syncNext += 6 * std::llround(in16ths);
-			}
-		}
-	} else {
-		m_syncRun = m_syncClock = m_syncLine = false;
-		m_syncLineFor = 1 << 20;
-	}
-	m_syncExpected = ppq + n * perSample;
-	m_hostWasPlaying = synced;
+	const lemus::DinClock::Times syncTimes{int(kSyncStop * irqSamples), syncGap, syncGap, true};
 
 	{
 		const juce::SpinLock::ScopedLockType lock(m_queueLock);
@@ -283,13 +246,12 @@ void TR606Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 				m_machine.setKey(K::Group, e.down);
 			else if (e.key == Tap)
 				m_tapDown = e.down;
-			else if (e.key == RunStop && e.down && !synced && m_romOk && power)
+			else if (e.key == RunStop && e.down && !m_follow.playing() && m_romOk && power)
 				m_runFF = !m_runFF;
 		}
 		m_queue.clear();
 	}
 	applyPanelSwitches();
-	const bool run = synced || m_runFF;
 	{
 		const juce::SpinLock::ScopedLockType lock(m_uiNoteLock);
 		if (power)
@@ -305,6 +267,10 @@ void TR606Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	bool lastTrig = false;
 	for (int i = 0; i < n; ++i) {
 		while (midiIt != midi.cend() && (*midiIt).samplePosition <= i) {
+			if ((*midiIt).numBytes > 3) { // a SysEx is none of its own, and a MidiMessage of one takes memory
+				++midiIt;
+				continue;
+			}
 			const auto m = (*midiIt).getMessage();
 			if (m.isNoteOn() && m_heldCount < int(m_held.size())) {
 				// held back by the latency, as the CPU's steps are late (kLatencySeconds)
@@ -326,42 +292,15 @@ void TR606Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		// its own; its output reaches the open hat's shut-off either way.
 		const bool tp3 = power && m_osc.advance(1.0 / m_rate, tempo);
 		m_tclk[size_t(i)] = power && m_osc.pulsed() ? 1 : 0;
-		bool clock = tp3;
-		if (synced) {
-			const double at = ppq + i * perSample, phase = at * 24.0;
-			const auto songClock = int64_t(std::floor(phase)); // the song's clock now
-			const bool high = phase - std::floor(phase) < 0.5;
-			if (m_syncStopLeft > 0) {
-				--m_syncStopLeft;
-			} else if (!m_syncRun) {
-				m_syncRun = true;
-				m_syncSinceRun = 0;
-			}
-			if (m_syncRun && !m_syncClock) {
-				// the first clock: that of the 16th the song is in, unless it is in its last clock
-				const int64_t first = int64_t(std::floor(at * 4)) * 6;
-				if (m_syncSinceRun >= syncGap && songClock - first >= 0 && songClock - first < kSyncLate) {
-					m_syncClock = true;
-					m_syncNext = first;
-				}
-				++m_syncSinceRun;
-			}
-			if (m_syncClock) {
-				// each of the song's clocks once: up at its own time, or once the line has been low long
-				// enough for the firmware to have seen it, and down with the song's, or sooner for the next
-				m_syncLineFor = std::min(m_syncLineFor + 1, 1 << 20);
-				if (!m_syncLine && m_syncNext <= songClock && m_syncLineFor >= syncGap) {
-					m_syncLine = true;
-					m_syncLineFor = 0;
-					++m_syncNext;
-				} else if (m_syncLine && m_syncLineFor >= syncGap && (!high || songClock != m_syncNext - 1)) {
-					m_syncLine = false;
-					m_syncLineFor = 0;
-				}
-			}
-			clock = m_syncClock && m_syncLine;
-		}
-		const bool runLine = synced ? m_syncRun : run;
+		const bool hadHost = m_follow.playing();
+		m_din.next(m_follow, i, syncTimes, m_runLowSamples);
+		const bool synced = m_follow.playing();
+		if (synced && !hadHost)
+			m_runFF = false; // the host takes over; RUN/STOP runs the unit again afterwards
+		// SYNC on with the host stopped: the plug is in the DIN jack and its master sends no clock (one of the unit's own
+		// just before RUN counted as the host's first).
+		const bool clock = synced ? m_din.clock() : tp3 && (!syncOn || m_runFF);
+		const bool runLine = synced ? m_din.run() : m_runFF;
 		m_runLowSamples = runLine ? 0 : std::min(m_runLowSamples + 1, 1 << 20);
 		if (m_romOk && power) {
 			using S = tr606::Machine::Status;
@@ -418,6 +357,7 @@ void TR606Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	for (int ch = 1; ch < channels; ++ch)
 		buffer.copyFrom(ch, 0, buffer, 0, 0, n);
 
+	const bool synced = m_follow.playing(), run = synced || m_runFF;
 	Snapshot s;
 	for (int k = 0; k < 16; ++k)
 		s.steps[size_t(k)] = m_romOk && power ? m_machine.stepLed(k) : 0.0f;
@@ -429,7 +369,7 @@ void TR606Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	s.running = run && power;
 	s.power = power;
 	s.synced = synced;
-	s.bpm = bpm;
+	s.bpm = m_follow.bpm(knobBpm);
 	const juce::SpinLock::ScopedLockType lock(m_snapLock);
 	m_snap = s;
 }

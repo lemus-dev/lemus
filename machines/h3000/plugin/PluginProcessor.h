@@ -8,6 +8,7 @@
 #include "h3000/core/unit.h"
 
 #include "host/Artwork.h"
+#include "host/MidiOut.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -96,9 +97,8 @@ public:
 
 	// MIDI OUT bytes made into the host's messages, as each block does with the UART's. For tests.
 	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi);
-	// The longest SysEx sent: JUCE's MidiBuffer keeps an event's size, and its size with a 6-byte
-	// header, in 16 bits.
-	static constexpr size_t kMaxSysex = 65529;
+	// The longest SysEx sent: a juce::MidiBuffer keeps an event's size in 16 bits.
+	static constexpr size_t kMaxSysex = lemus::MidiOut::kMaxSysex;
 
 private:
 	enum InputKind { kKey, kLine, kKnob };
@@ -117,9 +117,7 @@ private:
 	// K1 at rest: the XLRs' input on the output, delayed by the latency the host was told.
 	void passThrough(juce::AudioBuffer<float> &buffer);
 
-	std::vector<uint8_t> m_midiOut; // MIDI out bytes not yet whole messages (audio thread)
-	uint8_t m_midiStatus = 0;       // the last status sent, for running status
-	bool m_midiSkip = false;        // dropping a SysEx too long to send, up to its F7
+	lemus::MidiOut m_midiOut; // the bytes at MIDI OUT made into messages (audio thread)
 	std::vector<uint8_t> m_lcdFont;
 	Board::Roms m_roms; // copies: the host's ROM set doesn't outlive the constructor
 	lemus::Artwork m_artwork;

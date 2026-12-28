@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "host/PanelFrame.h"
+#include "host/Rack.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -17,10 +18,10 @@ namespace h3000 {
 // it (host/PanelFrame.h).
 class HardwareView : public juce::Component, private juce::Timer {
 public:
-	static constexpr float kPxPerMm = 2.6f;
-	static constexpr int kPanelHeight = 225; // the 86.6 mm plate
+	static constexpr float kPxPerMm = lemus::rack::kPxPerMm;
+	static constexpr int kPanelHeight = lemus::rack::panelHeight(86.6f);
 	static constexpr int kBarHeight = 40;
-	static constexpr int kWidth = 1255, kHeight = kPanelHeight + kBarHeight;
+	static constexpr int kWidth = lemus::rack::kWidth, kHeight = kPanelHeight + kBarHeight;
 
 	explicit HardwareView(H3000Processor &);
 	~HardwareView() override;

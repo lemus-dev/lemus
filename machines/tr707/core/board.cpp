@@ -55,6 +55,17 @@ struct Reader {
 		std::memcpy(&x, p + at, sizeof(T));
 		at += sizeof(T);
 	}
+	void get(bool &x) // (a damaged state's flag is still true or false)
+	{
+		uint8_t b = 0;
+		get(b);
+		x = b != 0;
+	}
+	template <size_t N> void get(std::array<bool, N> &x)
+	{
+		for (bool &b : x)
+			get(b);
+	}
 	void bytes(uint8_t *d, size_t k)
 	{
 		if (at + k > n) {
@@ -74,6 +85,7 @@ constexpr uint32_t kStateVersion = 1;
 Board::Board(std::vector<uint8_t> program, std::vector<uint8_t> voices, std::vector<uint8_t> crash, std::vector<uint8_t> ride)
 	: m_program(std::move(program)), m_voices(std::move(voices)), m_crash(std::move(crash)), m_ride(std::move(ride)), m_cpu(*this)
 {
+	m_midiOut.reserve(4096); // over a second of MIDI at 31,250 baud: the audio thread doesn't grow it
 	m_hasProgram = m_program.size() == kProgramSize;
 	if (!m_hasProgram)
 		m_program.clear();
@@ -755,6 +767,8 @@ bool Board::loadState(const uint8_t *data, size_t size)
 	r.get(m_cartIn);
 	r.get(m_cartBank);
 	r.get(m_cartLed);
+	m_cartBank &= 1;
+	m_cartLed &= 3;
 	r.get(m_cycle);
 	r.get(m_cycleFrac);
 	r.get(m_keyRows);
@@ -766,6 +780,7 @@ bool Board::loadState(const uint8_t *data, size_t size)
 	r.get(m_accentCode);
 	r.get(m_voiceSelect);
 	r.get(m_macOut);
+	m_macOut &= 0x0f;
 	r.get(m_xck);
 	r.get(m_xst);
 	r.get(m_counters);
@@ -805,6 +820,20 @@ bool Board::loadState(const uint8_t *data, size_t size)
 		r.get(b);
 		m_midiIn.push_back(b);
 	}
+	// A damaged state whose timing can't be: the unit from power-on, its memory as loaded. (The board would run
+	// to a moment that never comes, or in steps too small to get there. One long past is good: without the program
+	// ROM nothing runs to them, and they fall behind for as long as the unit plays.)
+	const double now = double(m_cycle);
+	const auto soon = [&](double at) { return at < now + 60 * kECycleHz; };
+	bool sane = m_cycle < uint64_t(1) << 52 && std::fabs(m_cycleFrac) < kECycleHz && m_tempoPeriod > 1 && m_tempoPeriod < 60 * kECycleHz &&
+	            (m_tempoNext == 1e300 || soon(m_tempoNext)) && soon(m_tempoRestartAt) && soon(m_accClearAt) && m_accT >= 0 && m_accT <= now + kECycleHz &&
+	            std::fabs(m_accV) <= 2 * kVcc && std::fabs(m_accTarget) <= 2 * kVcc && m_accRc > 1e-9 && m_accRc < 60;
+	for (double *pot : {&m_tempoPos, &m_accentPos, &m_tm1, &m_tm2, &m_tm3}) {
+		sane = sane && *pot >= 0 && *pot <= 1;
+		*pot = *pot >= 0 && *pot <= 1 ? *pot : 0.5;
+	}
+	if (r.ok && !sane)
+		powerOn();
 	return r.ok;
 }
 

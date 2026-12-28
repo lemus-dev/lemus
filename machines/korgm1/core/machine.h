@@ -17,6 +17,7 @@ namespace korgm1 {
 
 constexpr double kOutputRate = 31250.0;
 constexpr double kDacRate = 62500.0;   // the DAC board's output as modelled (dac.h)
+constexpr size_t kMostBlock = 8192 + 64;   // the host samples there is room for from the start
 
 class Machine
 {

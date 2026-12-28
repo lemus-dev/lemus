@@ -82,9 +82,8 @@ public:
 	// MIDI OUT bytes made into the host's messages, as each block does with the UART's (after
 	// prepareToPlay). For tests.
 	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &out);
-	// The longest SysEx sent: JUCE's MidiBuffer keeps an event's size, and its size with a 6-byte
-	// header, in 16 bits.
-	static constexpr size_t kMaxSysex = 65529;
+	// The longest SysEx sent: a juce::MidiBuffer keeps an event's size in 16 bits.
+	static constexpr size_t kMaxSysex = 65535;
 
 private:
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();

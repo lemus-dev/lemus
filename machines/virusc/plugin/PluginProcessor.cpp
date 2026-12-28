@@ -36,7 +36,6 @@ VirusCProcessor::VirusCProcessor(const juce::MemoryBlock *rom, lemus::Artwork ar
 	                     .withInput("Input", juce::AudioChannelSet::stereo(), false)),
 	  m_artwork(std::move(artwork)), m_params(*this, nullptr, "virusc", layout())
 {
-	m_midiOut.reserve(kMaxSysex + 8192); // the longest SysEx and a block's bytes after it
 	if (rom != nullptr)
 		m_rom = *rom;
 	for (int i = 0; i < virusc::kKnobs; ++i) {
@@ -67,6 +66,7 @@ void VirusCProcessor::setPowered(bool on)
 		m_live = false;
 		m_liveShown = false;
 		m_powered = false;
+		m_midiOut.reset(); // a message half sent went with the power
 		return;
 	}
 	m_powered = true;
@@ -562,27 +562,30 @@ void VirusCProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 				pushInput(l, r);
 		}
 		for (; event != midi.end() && (*event).samplePosition <= s; ++event) {
-			const auto msg = (*event).getMessage();
+			const auto *data = (*event).data; // (not getMessage(): one of a SysEx takes memory)
+			const int size = (*event).numBytes;
 			// System exclusive not Access's (00 20 33, nor a universal identity request) stays out of
 			// the firmware: Logic and GarageBand send an instrument a master fine tuning and a MIDI
 			// tuning dump (about 420 bytes) at each Play, and at MIDI's 0.32 ms a byte it held the
 			// first notes back about 130 ms (RULES.md; tests/plugin.cpp). The firmware ignores them.
-			if (msg.isSysEx()) {
-				const auto *s = msg.getSysExData();
-				const int len = msg.getSysExDataSize();
+			if (data[0] == 0xf0) {
+				const auto *s = data + 1;
+				const int len = size - 2;
 				const bool identity = len == 4 && s[0] == 0x7e && s[2] == 0x06 && s[3] == 0x01;
 				if (!identity && !(len >= 3 && s[0] == 0x00 && s[1] == 0x20 && s[2] == 0x33))
 					continue;
 			}
-			const auto *data = msg.getRawData();
-			for (int b = 0; b < msg.getRawDataSize(); ++b)
+			for (int b = 0; b < size; ++b)
 				m.midiIn(data[b]);
-			if (msg.isNoteOn())
-				++m_notesHeld;
-			else if (msg.isNoteOff() && m_notesHeld > 0)
-				--m_notesHeld;
-			else if (msg.isAllNotesOff() || msg.isAllSoundOff())
-				m_notesHeld = 0;
+			if (size <= 3) {
+				const auto msg = (*event).getMessage();
+				if (msg.isNoteOn())
+					++m_notesHeld;
+				else if (msg.isNoteOff() && m_notesHeld > 0)
+					--m_notesHeld;
+				else if (msg.isAllNotesOff() || msg.isAllSoundOff())
+					m_notesHeld = 0;
+			}
 			m_silentFrames = 0;
 			m_asleep = false;
 		}
@@ -646,9 +649,7 @@ void VirusCProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 	}
 
 	midi.clear();
-	const auto out = m.takeMidiOut();
-	if (!out.empty())
-		midiOutBytes(out.data(), out.size(), midi);
+	m.takeMidiOut([&](const uint8_t *bytes, size_t count) { midiOutBytes(bytes, count, midi); });
 	publishDisplay(m);
 }
 
@@ -657,45 +658,7 @@ void VirusCProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 // its own, ahead of it. A longer one is dropped, and so is the rest of it up to its F7.
 void VirusCProcessor::midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi)
 {
-	m_midiOut.insert(m_midiOut.end(), bytes, bytes + count);
-	size_t at = 0;
-	if (m_midiSkip) { // the rest of a SysEx too long to send
-		const auto f7 = std::find(m_midiOut.begin(), m_midiOut.end(), uint8_t(0xf7));
-		m_midiSkip = f7 == m_midiOut.end();
-		at = size_t(f7 - m_midiOut.begin()) + (m_midiSkip ? 0 : 1);
-	}
-	while (at < m_midiOut.size()) {
-		const int status = m_midiOut[at];
-		if (status == 0xf0) {
-			const auto start = m_midiOut.begin() + std::ptrdiff_t(at);
-			const auto end = std::find(start, m_midiOut.end(), uint8_t(0xf7));
-			if (end == m_midiOut.end()) { // still coming
-				if (m_midiOut.size() - at > kMaxSysex) { // too long: dropped up to its F7
-					m_midiSkip = true;
-					at = m_midiOut.size();
-				}
-				break;
-			}
-			const size_t len = size_t(end - start) + 1;
-			if (len <= kMaxSysex) {
-				for (auto b = start; b != end; ++b) // a real-time byte in it goes out on its own, ahead of it
-					if (*b >= 0xf8)
-						midi.addEvent(&*b, 1, 0);
-				const auto kept = std::remove_if(start, end, [](uint8_t b) { return b >= 0xf8; });
-				*kept = 0xf7;
-				midi.addEvent(m_midiOut.data() + at, int(kept - start) + 1, 0);
-			}
-			at += len;
-		} else if (status >= 0x80) {
-			int len = juce::MidiMessage::getMessageLengthFromFirstByte(uint8_t(status));
-			if (at + size_t(len) > m_midiOut.size())
-				break; // still coming
-			midi.addEvent(m_midiOut.data() + at, len, 0);
-			at += size_t(len);
-		} else
-			++at;
-	}
-	m_midiOut.erase(m_midiOut.begin(), m_midiOut.begin() + std::ptrdiff_t(at));
+	m_midiOut.add(bytes, count, midi);
 }
 
 juce::AudioProcessorEditor *VirusCProcessor::createEditor() { return new VirusCEditor(*this); }
@@ -708,7 +671,7 @@ void VirusCProcessor::getStateInformation(juce::MemoryBlock &destData)
 	const bool live = m_live.load(std::memory_order_acquire); // switched on and booting: the worker answers
 	if (m_ready.load(std::memory_order_acquire) || live) {
 		m_ramAsk.store(1, std::memory_order_release);
-		for (int i = 0; i < 400 && m_ramAsk.load(std::memory_order_acquire) != 2; ++i)
+		for (const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(400); m_ramAsk.load(std::memory_order_acquire) != 2 && std::chrono::steady_clock::now() < end;)
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		if (m_ramAsk.load(std::memory_order_acquire) == 2) {
 			ram = m_ramCopy;

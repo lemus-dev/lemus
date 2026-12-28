@@ -29,6 +29,12 @@ class MidiDriver {
 public:
 	static constexpr int kAccentVelocity = 100;
 
+	MidiDriver() // more than hands or a DAW hold, so a note takes no memory (the audio thread)
+	{
+		m_held.reserve(256);
+		m_waiting.reserve(256);
+	}
+
 	const CpuLines &lines() const { return m_lines; }
 
 	void noteOn(int note, int velocity)

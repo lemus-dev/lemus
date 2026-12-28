@@ -1,5 +1,6 @@
 #include "warm.h"
 
+#include <algorithm>
 #include <map>
 
 namespace matrix1000 {
@@ -115,6 +116,17 @@ void boot(Machine& m)
         if (t > 4.0 && (m.board().leds() & 1))
             break;
     }
+}
+
+bool neverStarted(const std::vector<uint8_t>& ram)
+{
+    if (ram.size() != size_t(Board::kRamSize))
+        return false;
+    auto blank = [&](int from, int to) { return std::all_of(ram.begin() + from, ram.begin() + to, [](uint8_t b) { return b == 0; }); };
+    for (int voice = 0; voice < 6; ++voice)
+        if (const int table = 0x300 * voice + 0x2a8; !blank(table, table + 20))
+            return false;
+    return blank(0x2000, Board::kRamSize); // banks 1-3: the stored patches
 }
 
 } // namespace matrix1000

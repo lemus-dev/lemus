@@ -29,12 +29,24 @@ ROM. All eleven are needed. A MAME zip works as it is.
 | ip385_b3lsb.bin | 512 KB | 375ca330 | 4d662ac18bc2bd8f5fdeb45124b48a62e0ac5489 | waves, bank 3 low bytes |
 | hd44780_a00.bin | 4 KB | e459877c | 65cf075a988cdcbb316b9afdd0529b374a1a65ec | the LCD module's character ROM (MAME's `hd44780` device, A00) |
 | Proteus1XRPresets.syx | 67840 bytes | f5be56e7 | c3143b3ac2fac4d82e2bba332957cba75d22cb10 | E-mu's factory user presets 000-255, as SysEx preset dumps (optional) |
+| ip705.bin | 512 KB | 9291ac91 | 35c2ee0fafa9bf99643a34a610a8ab0b32a0f42d | expansion waves, bank 0 high bytes (optional) |
+| ip505.bin | 512 KB | 26c3cbc5 | e7c587010713bd911b9805c8616e1e920c4307e1 | expansion waves, bank 0 low bytes (optional) |
+| ip706.bin | 512 KB | e23d5890 | f02a46f2bbfa928356a0c4521b021f9fa38049b1 | expansion waves, bank 1 high bytes (optional) |
+| ip506.bin | 512 KB | a316d1c7 | 4eb67d722c064d66ab1604ffb9ffe02b039dfcd9 | expansion waves, bank 1 low bytes (optional) |
+| ip707.bin | 512 KB | 94b926ed | 1d10905cad823d340cfa5ceec1b3ade323f2bc31 | expansion waves, bank 2 high bytes (optional) |
+| ip507.bin | 512 KB | e0fc7a84 | 316df7f76b48f17b49b4397268a9c7021c84ed12 | expansion waves, bank 2 low bytes (optional) |
+| ip708.bin | 512 KB | 6235247e | 18fc57153bf69e854efa0c48f4fcec0b62c73654 | expansion waves, bank 3 high bytes (optional) |
+| ip508.bin | 512 KB | 5d48b113 | 54571ee9b4c1992172a94557cf8e9c4b74fef0d4 | expansion waves, bank 3 low bytes (optional) |
 
+`Proteus1XRPresets.syx` is optional. It's E-mu's factory user presets as SysEx, and with it a new
+instance starts with them, as units left the factory (064 FM Style Piano, 080 Vibrant Piano, 110
+Hall 2 Strings and the rest). Without it, presets 064-255 are as the firmware's own Initialize
+leaves them. A saved session keeps its own presets either way.
 
-The last file is optional. It's E-mu's factory user presets as SysEx, and with it a new instance
-starts with them, as units left the factory (064 FM Style Piano, 080 Vibrant Piano, 110 Hall 2
-Strings and the rest). Without it, presets 064-255 are as the firmware's own Initialize leaves
-them. A saved session keeps its own presets either way.
+The eight expansion ROMs are optional too, and they only work as a full set. They hold the sounds of
+the ProtoLogic expansion, which v2.30 was made for, and most of presets 384 to 511 make no sound
+without them. MAME's `proteusxrpl` set has them. DATA is the way to those presets, because the
+firmware's own bank select stops at 383.
 
 ## Artwork
 

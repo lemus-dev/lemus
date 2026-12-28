@@ -61,10 +61,12 @@ void Tg::updateRates()
 		m_sweepPerFrame[r] = float(512.0 / std::max(ms * kRate / 1000.0, 1e-3));
 	}
 	m_dampPerFrame = float(std::exp(-1000.0 / (fit.dampMs * kRate)));
+	m_heldPerFrame = float(std::pow(10.0, -fit.heldDbPerSec / 20.0 / kRate));
 	const int hold = std::max(0, int(fit.liftFrames)), fall = std::max(1, int(fit.liftFallFrames));
 	m_lift.assign(size_t(std::min(hold + fall, 0xfffe)), 1.0f);
 	for (size_t i = 0; i < m_lift.size(); ++i)
 		m_lift[i] = float(std::pow(10.0, fit.liftDb / 20.0 * (int(i) < hold ? 1.0 : 1.0 - double(int(i) - hold) / fall)));
+	m_heldEnd = uint16_t(std::clamp(double(m_lift.size()) + (fit.heldFrames - double(m_lift.size())) / kHeldStep, double(m_lift.size()), 65534.0));
 }
 
 void Tg::reset()
@@ -73,6 +75,7 @@ void Tg::reset()
 	m_select = 0;
 	m_stereoEnable = 0xffff;
 	m_readMode = 0;
+	m_heldTick = 0;
 	m_keyOns = 0;
 	for (auto &c : m_ch)
 		c = Channel{};
@@ -218,6 +221,7 @@ void Tg::frame(float out[kOutputs])
 		updateRates();
 	const Float13Table &g13 = float13();
 	float l = 0, r = 0, i1 = 0, i2 = 0;
+	m_heldTick = (m_heldTick + 1) % kHeldStep;
 	for (int ch = 0; ch < kChannels; ++ch) {
 		Channel &c = m_ch[ch];
 		if (c.egPhase == 0)
@@ -232,7 +236,10 @@ void Tg::frame(float out[kOutputs])
 			}
 			break;
 		case 2:
-			c.env *= m_decayPerFrame[c.eg[3] & 0x3f];
+			if ((c.eg[3] & 0x3f) != 0)
+				c.env *= m_decayPerFrame[c.eg[3] & 0x3f];
+			else if (c.sinceOn >= m_heldEnd)
+				c.env *= m_heldPerFrame;
 			if (c.env < 1.5e-5f) { // -96 dB
 				c.env = 0;
 				c.egPhase = 0;
@@ -264,11 +271,10 @@ void Tg::frame(float out[kOutputs])
 				c.pos += acc >> 12;
 				if (c.pos > c.loopEnd) {
 					if (len) {
-						while (c.pos > c.loopEnd)
-							c.pos -= len;
+						c.pos = c.loopStart + 1 + (c.pos - c.loopStart - 1) % len;
 						if (!c.parked && len <= 64) {
 							bool zero = true;
-							for (uint32_t a = c.loopStart; a <= c.loopEnd && zero; ++a)
+							for (uint32_t a = c.loopStart + 1; a <= c.loopEnd && zero; ++a)
 								zero = sample(a) == 0.0f;
 							c.parked = zero;
 						}
@@ -355,7 +361,8 @@ void Tg::frame(float out[kOutputs])
 			if ((c.eg[0] & 0x7f) >= 0x40)
 				lift = m_lift[c.sinceOn];
 			++c.sinceOn;
-		}
+		} else if (m_heldTick == 0 && c.sinceOn < m_heldEnd)
+			++c.sinceOn;
 		if (soloWave && (uint32_t(c.start) << 8) != soloWave)
 			continue;
 		const float v = s * c.env * lift * m_db2lin[c.level];
@@ -388,6 +395,7 @@ void Tg::save(State &s) const
 	s.select = m_select;
 	s.stereoEnable = m_stereoEnable;
 	s.readMode = m_readMode;
+	s.heldTick = m_heldTick;
 	s.keyOns = m_keyOns;
 	for (int i = 0; i < kChannels; ++i)
 		s.ch[i] = m_ch[i];
@@ -399,11 +407,27 @@ void Tg::load(const State &s, bool ages)
 	m_select = s.select;
 	m_stereoEnable = s.stereoEnable;
 	m_readMode = s.readMode;
+	m_heldTick = s.heldTick % kHeldStep; // (0 in a state saved before it was kept)
 	m_keyOns = s.keyOns;
 	for (int i = 0; i < kChannels; ++i) {
-		m_ch[i] = s.ch[i];
+		Channel &c = m_ch[i];
+		c = s.ch[i];
 		if (!ages)
-			m_ch[i].sinceOn = 0xffff; // not kept then: those bytes were padding
+			c.sinceOn = 0xffff; // not kept then: those bytes were padding
+		// a damaged state: every value one a voice can have, or the sound may never be a number again
+		for (bool *b : {&c.playing, &c.reverse, &c.parked}) {
+			uint8_t v = 0;
+			std::memcpy(&v, b, 1);
+			*b = v != 0;
+		}
+		const auto within = [](float &v, float lo, float hi) { v = std::isfinite(v) ? std::clamp(v, lo, hi) : 0.0f; };
+		within(c.env, 0.0f, 1.0f);
+		within(c.cutCode, 0.0f, float(0x1fff));
+		for (float &z : c.z)
+			within(z, -1e6f, 1e6f);
+		if (c.egPhase < 0 || c.egPhase > 3)
+			c.egPhase = 0;
+		c.frac &= 0xfff;
 	}
 }
 

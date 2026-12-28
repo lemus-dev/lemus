@@ -223,6 +223,7 @@ public:
 		return {m_vc, m_ic, m_v, m_u};
 	}
 	void setState(const State &s);
+	void discharge(); // every capacitor at 0 V, the inputs as they are (POWER on); takes no memory
 
 	// Statistics since the last reset of them: Newton iterations and steps, the worst residual,
 	// steps that needed smaller steps, and steps that failed even then.
@@ -286,6 +287,17 @@ private:
 
 	void build();
 	void buildLevel(Level &L, bool allBackwardEuler);
+	// buildLevel's working matrices, kept so that a control moving, or a substep level's first use, takes
+	// no memory on the audio thread; a copy of the circuit makes its own.
+	struct Scratch {
+		std::vector<double> S, siNx, siNu, siNn;
+		std::vector<int> piv;
+		Scratch() = default;
+		Scratch(const Scratch &) {}
+		Scratch &operator=(const Scratch &) { return *this; }
+	} m_scratch;
+	void linearRoom(); // the memory linear mode will need, so its first use takes none on the audio thread
+	static void takeRoom(Level &to, const Level &from); // the memory a level will need, once one is built
 	// A step size's system, built the first time it is needed (the substep levels rarely are).
 	Level &level(int lv)
 	{

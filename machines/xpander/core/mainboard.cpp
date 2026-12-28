@@ -14,6 +14,7 @@ constexpr double kAdcFullScale = 2.0 * 2.667; // VR/2 trimmed to 2.667 V (SM p35
 
 MainBoard::MainBoard(const uint8_t* rom, VoiceBoard& voice) : m_rom(rom), m_voice(voice), m_cpu(*this)
 {
+    m_txOut.reserve(1024); // a block's: the audio thread doesn't grow it
     m_switches.fill(0xff);
     m_cvIn.fill(std::numeric_limits<double>::quiet_NaN());
     m_cpu.setRom(0xa000, m_rom + 0x2000); // ROM1-3 (ROM0 at $8000 can be the voice board's RAM)

@@ -159,9 +159,11 @@ juce::MemoryBlock block(const juce::String &s)
 juce::MemoryBlock pngOf(int w, int h, juce::Rectangle<int> fill)
 {
 	juce::Image image(fill.isEmpty() ? juce::Image::RGB : juce::Image::ARGB, w, h, true);
-	juce::Graphics g(image);
-	g.setColour(juce::Colours::red);
-	g.fillRect(fill.isEmpty() ? image.getBounds() : fill);
+	{ // drawn once the Graphics goes: on Windows not before
+		juce::Graphics g(image);
+		g.setColour(juce::Colours::red);
+		g.fillRect(fill.isEmpty() ? image.getBounds() : fill);
+	}
 	juce::MemoryOutputStream out;
 	juce::PNGImageFormat().writeImageToStream(image, out);
 	return out.getMemoryBlock();
@@ -266,7 +268,7 @@ void testArtworkPack()
 	check(roland != nullptr && roland->outline.getBounds().getTopLeft() == juce::Point<float>(10, 5) && name != nullptr &&
 	          name->outline.getBounds() == juce::Rectangle<float>(270, 167, 100, 12),
 	      "in its own units (mm), with its transforms, curves and shapes");
-	check(hand.artworkNote() == "Artwork: my artwork/TR808.svg.", "and the About box says which file it is");
+	check(artworkNote(hand) == "Artwork: my artwork/TR808.svg.", "and the About box says which file it is");
 	{
 		const auto panel = panelOf(hand);
 		const auto c = colourAt(panel, 320.0f, 173.0f);
@@ -333,7 +335,7 @@ void testArtworkPlaces()
 	p.selectMachine("tr808");
 	check(pictureOf(p, "roland") == 1 && pictureOf(p, "rhythm_composer") == 2 && artworkOf(p).marks().size() == 2,
 	      "each place takes its own file from artwork/tr808/ in the ROM folder (SVG or PNG, any case of name)");
-	check(p.artworkNote() == "Artwork: 2 of 4 places from artwork/tr808/.", "and the About box says so");
+	check(artworkNote(p) == "Artwork: 2 of 4 places from artwork/tr808/.", "and the About box says so");
 	{
 		// maker: 100 x 14 into 80.4 x 12.2, full width, its white dot near the right end (407.2).
 		// name: 4 to 1 into 104.9 x 13.4, full height, centred (288 to 341.7).
@@ -357,7 +359,7 @@ void testArtworkPlaces()
 	packed.selectMachine("tr808");
 	const auto *model = artworkOf(packed).find("tr808");
 	check(model != nullptr && model->picture == nullptr && !model->outline.isEmpty() &&
-	          packed.artworkNote() == "Artwork: 2 of 4 places from artwork/tr808/, the others from my artwork/tr808.svg.",
+	          artworkNote(packed) == "Artwork: 2 of 4 places from artwork/tr808/, the others from my artwork/tr808.svg.",
 	      "and places without a file of their own take the pack's outline");
 	folder.dir.getChildFile("my artwork").deleteRecursively();
 	folder.dir.getChildFile("artwork/tr808/Name.PNG").deleteFile();

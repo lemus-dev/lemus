@@ -32,7 +32,7 @@ void check(bool ok, const char *what)
 
 constexpr double kRate = 48000.0;
 constexpr int kBlock = 480;
-juce::MemoryBlock g_low, g_high, g_font, g_waves[8];
+juce::MemoryBlock g_low, g_high, g_font, g_waves[8], g_expansion[8];
 
 lemus::Artwork privateArtwork()
 {
@@ -48,12 +48,14 @@ lemus::Artwork privateArtwork()
 	return lemus::Artwork::load(files, spec);
 }
 
-std::unique_ptr<ProteusProcessor> make(lemus::Artwork artwork = {}, const juce::MemoryBlock *userBank = nullptr)
+std::unique_ptr<ProteusProcessor> make(lemus::Artwork artwork = {}, const juce::MemoryBlock *userBank = nullptr, bool expansion = false)
 {
-	const juce::MemoryBlock *w[8];
-	for (int i = 0; i < 8; i++)
+	const juce::MemoryBlock *w[8], *x[8];
+	for (int i = 0; i < 8; i++) {
 		w[i] = &g_waves[i];
-	auto p = std::make_unique<ProteusProcessor>(&g_low, &g_high, w, &g_font, std::move(artwork), userBank);
+		x[i] = &g_expansion[i];
+	}
+	auto p = std::make_unique<ProteusProcessor>(&g_low, &g_high, w, &g_font, std::move(artwork), userBank, expansion ? x : nullptr);
 	p->setPlayConfigDetails(0, 2, kRate, kBlock);
 	p->prepareToPlay(kRate, kBlock);
 	return p;
@@ -112,6 +114,33 @@ std::vector<std::pair<int, juce::MidiMessage>> chord(double at, double len)
 			ev.push_back(e);
 	std::sort(ev.begin(), ev.end(), [](const auto &x, const auto &y) { return x.first < y.first; });
 	return ev;
+}
+
+// Presets 384-511 (board #217), three notes held a second on each: how many make no sound; -1, the
+// knob didn't get there. By the DATA knob, as on the unit: the firmware's bank select stops at 2.
+int silentOf384(ProteusProcessor &p)
+{
+	int silent = 0;
+	for (int k = 0; k < 383; ++k)
+	{
+		p.turnKnob(1);
+		run(p, 0.03);
+	}
+	for (int k = 0; k < 128; ++k)
+	{
+		p.turnKnob(1);
+		run(p, 0.2);
+		if (p.lcdLine(1).getIntValue() != 384 + k)
+			return -1;
+		std::vector<std::pair<int, juce::MidiMessage>> ev;
+		for (int key : {48, 60, 72})
+			ev.push_back({int(0.05 * kRate), juce::MidiMessage::noteOn(1, key, juce::uint8(100))});
+		const auto out = run(p, 1.05, ev);
+		silent += peakDb(out, 0, out.getNumSamples()) < -60.0f;
+		run(p, 0.1, {{0, juce::MidiMessage::allNotesOff(1)}, {1, juce::MidiMessage::noteOff(1, 48)}, {2, juce::MidiMessage::noteOff(1, 60)}, {3, juce::MidiMessage::noteOff(1, 72)}});
+		run(p, 1.0);
+	}
+	return silent;
 }
 
 void press(ProteusProcessor &p, proteus::Board::Key k)
@@ -185,19 +214,20 @@ void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, 
 	want = {most, {0x90, 0x3c, 0x64}, {0x80, 0x3c, 0x00}, {0x80, 0x3e, 0x00}};
 	got = feedMidiOut(feed, bytes, 997);
 	std::printf("  %zu events, the first %zu bytes\n", got.size(), got.empty() ? size_t(0) : got[0].size());
-	check(got == want, "one of 65,529 bytes goes out whole; one a byte longer is dropped up to its F7, and none of it is read as notes");
+	check(got == want, "one of 65,535 bytes goes out whole; one a byte longer is dropped up to its F7, and none of it is read as notes");
 
 	if (realTime == RealTimeOut::NotChecked)
 		return;
-	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0x3c, 0x64};
+	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0xf8, 0x3c, 0x64};
 	want = {{0xf0, 0x43, 0x00, 0x7e, 0x01, 0x02, 0xf7}, {0x90, 0x3c, 0x64}};
 	if (realTime == RealTimeOut::Sent) {
+		want.insert(want.begin() + 1, std::vector<uint8_t>{0xf8});
 		want.insert(want.begin(), std::vector<uint8_t>{0xfe});
 		want.insert(want.begin(), std::vector<uint8_t>{0xf8});
 	}
 	got = feedMidiOut(feed, bytes, 5);
-	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx go out on their own, ahead of it, and the SysEx without them"
-	                                                 : "a clock and active sensing inside a SysEx are left out of it, as all real time is");
+	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx or a note go out on their own, ahead of it, and both come whole"
+	                                                 : "a clock and active sensing inside a SysEx or a note are left out of it, as all real time is");
 }
 
 } // namespace
@@ -224,6 +254,11 @@ int main(int argc, char **argv)
 		std::printf("no Proteus ROMs in %s: skipped\n", dir.getFullPathName().toRawUTF8());
 		return 0;
 	}
+
+	bool haveExpansion = true;
+	const char *more[8] = {"ip705.bin", "ip505.bin", "ip706.bin", "ip506.bin", "ip707.bin", "ip507.bin", "ip708.bin", "ip508.bin"};
+	for (int i = 0; i < 8; i++)
+		haveExpansion = dir.getChildFile(more[i]).loadFileAsData(g_expansion[i]) && haveExpansion;
 
 	if (argc > 3 && juce::String(argv[1]) == "--save-state")
 	{
@@ -292,6 +327,28 @@ int main(int argc, char **argv)
 		juce::PNGImageFormat().writeImageToStream(img, os);
 		std::printf("    panel drawn to %s\n", argv[2]);
 	}
+
+	if (haveExpansion)
+	{
+		std::printf("\nThe expansion\n");
+		auto stock = make(), full = make({}, nullptr, true);
+		juce::MemoryBlock was;
+		stock->getStateInformation(was);
+		const int without = silentOf384(*stock), with = silentOf384(*full);
+		std::printf("    presets 384-511 with no sound: %d without its wave ROMs, %d with\n", without, with);
+		check(without > 64 && with == 0, "all of presets 384-511 play with the expansion's wave ROMs");
+		// the stock presets don't read them
+		auto a = make(), b = make({}, nullptr, true);
+		b->setStateInformation(was.getData(), int(was.getSize()));
+		a->setStateInformation(was.getData(), int(was.getSize()));
+		const auto x = run(*a, 2.0, chord(0.1, 1.0)), y = run(*b, 2.0, chord(0.1, 1.0));
+		bool same = peakDb(x, 0, x.getNumSamples()) > -40.0f;
+		for (int ch = 0; ch < 2; ++ch)
+			same = same && std::equal(x.getReadPointer(ch), x.getReadPointer(ch) + x.getNumSamples(), y.getReadPointer(ch));
+		check(same, "a session saved without them opens with them, and preset 000 is the same bit for bit");
+	}
+	else
+		std::printf("\nThe expansion: no wave ROMs in the private folder, skipped\n");
 
 	std::printf("\nPlaying\n");
 	{

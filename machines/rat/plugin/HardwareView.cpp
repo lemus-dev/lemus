@@ -5,6 +5,7 @@
 #include <RatFonts.h>
 
 #include <cmath>
+#include <tuple>
 
 namespace rat {
 
@@ -367,10 +368,13 @@ void HardwareView::mouseMove(const juce::MouseEvent &e)
 {
 	const bool onPanel = e.position.y < float(kPanelHeight);
 	const auto mm = toMm(e.position);
+	const auto hover = [this] { return std::make_tuple(m_hoverKnob, m_hoverFoot, m_hoverBar); };
+	const auto before = hover();
 	m_hoverKnob = onPanel ? knobAt(mm) : -1;
 	m_hoverFoot = onPanel && m_hoverKnob < 0 && onFootswitch(mm);
 	m_hoverBar = onPanel ? -1 : m_bar.hit(e.position);
-	repaint();
+	if (hover() != before) // a move within one control changes nothing (GitHub #9)
+		repaint();
 }
 
 void HardwareView::mouseExit(const juce::MouseEvent &)

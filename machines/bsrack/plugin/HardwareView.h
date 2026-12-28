@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "host/PanelFrame.h"
+#include "host/Rack.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -19,9 +20,9 @@ namespace bsrack {
 class HardwareView : public juce::Component, private juce::Timer {
 public:
 	// 2.6 px/mm, as the QuadraVerb GT's 19" panel: 1255 px wide at scale 1 (4 px/mm made 1931)
-	static constexpr float kPxPerMm = 2.6f;
-	static constexpr int kWidth = 1255;       // the 482.6 mm plate
-	static constexpr int kPanelHeight = 114;  // 44.0 mm
+	static constexpr float kPxPerMm = lemus::rack::kPxPerMm;
+	static constexpr int kWidth = lemus::rack::kWidth;
+	static constexpr int kPanelHeight = lemus::rack::panelHeight(44.0f);
 	static constexpr int kBarHeight = 40;
 	static constexpr int kHeight = kPanelHeight + kBarHeight;
 

@@ -70,6 +70,10 @@ tb303::Calibration g_cal; // --cal NAME=VALUE overrides
 bool render(const juce::var &spec, const juce::File &outDir, double rate)
 {
 	const juce::String name = spec["name"].toString();
+	if (name.isEmpty()) { // its file would be ".wav"
+		std::fprintf(stderr, "a spec without a name\n");
+		return false;
+	}
 	const double bpm = spec.getProperty("bpm", 120.0);
 	const double lpb = spec.getProperty("lpb", 4.0);
 	const double lineSec = 60.0 / bpm / lpb;
@@ -216,7 +220,10 @@ int main(int argc, char **argv)
 			g_phase = juce::String(argv[++i]).getDoubleValue();
 		else if (a == "--fullcutoff")
 			printTop = true;
-		else
+		else if (a.startsWith("-")) {
+			std::fprintf(stderr, "unknown option %s\n", argv[i]);
+			return 2;
+		} else
 			specs.add(a);
 	}
 	if (model <= 0)

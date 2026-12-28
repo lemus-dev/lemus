@@ -69,10 +69,15 @@ public:
 	Phase phase() const { return {m_pos, m_count, m_write}; }
 	void setPhase(const Phase &p)
 	{
+		// (damaged: an output that would never come due. One long due is good: at a host rate above the input's the
+		// count runs ahead of the position for as long as it plays.)
+		if (!(p.pos - double(p.count) < 65536 && p.pos > -4e12 && p.count >= 0 && p.count <= int64_t(1) << 40)) {
+			reset();
+			return;
+		}
 		std::fill(m_hist.begin(), m_hist.end(), 0.0f);
 		m_pos = p.pos;
-		m_count = p.count;
-		m_write = ((p.write % m_len) + m_len) % m_len;
+		setCount(p.count);
 	}
 
 	// The delay it adds, in output samples.
@@ -128,6 +133,16 @@ public:
 	}
 
 private:
+	// The count of a state loaded, and from it the place in the ring it writes next. Saved at another rate it can be
+	// ahead of the next output here: dropped, or it had those inputs to make up, an output for each, and played far too
+	// slowly meanwhile. At a host rate above the input's it runs ahead for as long as it plays, and stays so in the ring.
+	void setCount(int64_t count)
+	{
+		const int64_t i = int64_t(std::floor(m_pos)), due = i + m_half;
+		m_count = count <= due ? std::max(count, i) : m_step < 1 ? due + (count - due) % m_len : due;
+		m_write = int((m_count % m_len + m_len) % m_len);
+	}
+
 	static constexpr int kPhases = 256;
 	int m_channels = 1;
 	double m_step = 1, m_pos = 0;

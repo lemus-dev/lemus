@@ -8,6 +8,7 @@
 #include <cmath>
 
 #include <cstring>
+#include <tuple>
 
 namespace virusc {
 
@@ -890,11 +891,14 @@ int HardwareView::keyAt(juce::Point<float> mm) const
 void HardwareView::mouseMove(const juce::MouseEvent &e)
 {
 	const auto mm = toMm(e.position);
+	const auto hover = [this] { return std::make_tuple(m_hoverKnob, m_hoverKey, m_hoverBar, m_hoverSwitch); };
+	const auto before = hover();
 	m_hoverKnob = knobAt(mm);
 	m_hoverKey = m_hoverKnob < 0 ? keyAt(mm) : -1;
 	m_hoverBar = e.position.y >= float(kPanelHeight) ? m_bar.hit(e.position) : -1;
 	m_hoverSwitch = m_rear && e.position.y < float(kPanelHeight) && rearSwitch().expanded(2.0f).contains(toMm(e.position));
-	repaint();
+	if (hover() != before) // a move within one control changes nothing (GitHub #9)
+		repaint();
 }
 
 void HardwareView::mouseExit(const juce::MouseEvent &)

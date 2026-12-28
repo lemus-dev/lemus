@@ -110,7 +110,7 @@ bool setTrim(Trims &t, const std::string &name, double v)
 
 int main(int argc, char **argv)
 {
-	if (argc < 2) {
+	if (argc < 2 || argv[1][0] == '-') {
 		std::fprintf(stderr, "usage: minimoogrender OUT.wav [--rate HZ] [--seconds S] [--note KEY,ON,OFF]... [--set N=V]... [--trim N=V]... [--pitch W] [--mod W] [--probe NAME] [--filter-cv V] [--loudness-cv V] [--loudness-square V,HZ] [--strig] [--osc-cv V] [--ext-sine V,HZ] [--phones] [--power-on]\n");
 		return 2;
 	}

@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <tuple>
 
 namespace ry30 {
 
@@ -270,7 +271,7 @@ HardwareView::HardwareView(RY30Processor &p) : m_proc(p), m_bar(kWidth, kPanelHe
 			m_proc.setKey(k.key, down);
 	});
 	if (!RY30Processor::standaloneApp()) // the app has no transport to follow: the unit takes MIDI clock from the MIDI input there
-		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the RY30's own clock. HOST: MIDI sync, run from the DAW's transport (set UTILITY's SYNC CLOCK to MIDI)");
+		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the RY30's own clock. HOST: MIDI sync, run from the DAW's transport");
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear, "The rear panel: the jacks, POWER and a footswitch");
 	setSize(kWidth, kPanelHeight + kBarHeight);
 	setWantsKeyboardFocus(true);
@@ -453,13 +454,26 @@ void HardwareView::paintFront(juce::Graphics &g)
 			drawText(g, b.toString(), {k.box.getCentreX() * kPx, (k.box.getBottom() + num(pr["below_gap"])) * kPx}, labelCap, print, true);
 	}
 
-	// the wheel's housing, the sliders' names and scales
+	// the wheel: the case dips above and below it, in a cut-out as wide as the wheel, and rises to a
+	// rounded cheek either side, as tall as its middle
 	{
-		const auto h = toView(boxOf(geo["wheel_housing"]));
-		g.setColour(colour("housing"));
-		g.fillRoundedRectangle(h, 1.0f * kPx);
+		const auto face = colour("face");
+		const auto r = toView(boxOf(geo["wheel_recess"]));
+		g.setGradientFill(juce::ColourGradient(face.brighter(0.18f), 0, r.getY(), face.darker(0.35f), 0, r.getY() + r.getHeight() * 0.18f, false));
+		g.fillRect(r.withHeight(r.getHeight() / 2));
+		g.setGradientFill(juce::ColourGradient(face.darker(0.35f), 0, r.getBottom() - r.getHeight() * 0.18f, face.brighter(0.08f), 0, r.getBottom(), false));
+		g.fillRect(r.withTrimmedTop(r.getHeight() / 2));
 		g.setColour(juce::Colours::black.withAlpha(0.5f));
-		g.drawRoundedRectangle(h, 1.0f * kPx, 1.0f);
+		g.drawRect(r, 1.0f);
+		for (const auto &h : *geo["wheel_humps"].getArray()) {
+			const auto b = toView(boxOf(h));
+			juce::ColourGradient round(face.darker(0.5f), 0, b.getY(), face.darker(0.3f), 0, b.getBottom(), false);
+			round.addColour(0.5, face.brighter(0.16f));
+			g.setGradientFill(round);
+			g.fillRoundedRectangle(b, 1.0f * kPx);
+			g.setColour(juce::Colours::black.withAlpha(0.6f));
+			g.drawRoundedRectangle(b, 1.0f * kPx, 1.0f);
+		}
 	}
 	for (size_t i = 0; i < m_sliders.size(); ++i)
 		drawSlider(g, m_sliders[i], int(i) == m_hoverSlider || int(i) == m_dragSlider);
@@ -508,7 +522,9 @@ void HardwareView::drawLcd(juce::Graphics &g)
 	const int w = area ? int(std::ceil(pitch * (kCols - 1) * k + 5 * fx)) : (kCols - 1) * ax + 5 * px;
 	const int h = area ? int(std::ceil(rowPitch * k + 8 * fy)) : ay + 8 * py;
 	constexpr int kMargin = 2;
-	juce::Image img(juce::Image::ARGB, w + 2 * kMargin, h + 2 * kMargin, true);
+	// A software image: on Windows a native one is drawn on the graphics card, and JUCE copies each back
+	// to memory once drawn, the host's UI thread waiting, at every redraw.
+	juce::Image img(juce::Image::ARGB, w + 2 * kMargin, h + 2 * kMargin, true, juce::SoftwareImageType());
 	juce::RectangleList<float> dots, blanks;
 	for (int line = 0; line < 2; ++line)
 		for (int i = 0; i < kCols; ++i) {
@@ -1136,12 +1152,15 @@ void HardwareView::setHover(juce::Point<float> at)
 {
 	const auto mm = toMm(at);
 	const bool onPanel = at.y < float(kPanelHeight);
+	const auto hover = [this] { return std::make_tuple(m_hoverSlider, m_hoverSelector, m_hoverKey, m_hoverJack, m_hoverBar); };
+	const auto before = hover();
 	m_hoverSlider = onPanel && !m_rear ? sliderAt(mm) : -1;
 	m_hoverSelector = onPanel && !m_rear && m_hoverSlider < 0 && selectorAt(mm);
 	m_hoverKey = onPanel && !m_rear && m_hoverSlider < 0 && !m_hoverSelector ? keyAt(mm) : -1;
 	m_hoverJack = onPanel && m_rear ? jackAt(at) : -1;
 	m_hoverBar = onPanel ? -1 : m_bar.hit(at);
-	repaint();
+	if (hover() != before) // a move within one control changes nothing (GitHub #9)
+		repaint();
 }
 
 void HardwareView::mouseMove(const juce::MouseEvent &e) { setHover(e.position); }

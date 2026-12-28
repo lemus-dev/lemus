@@ -113,6 +113,24 @@ the filter's scale is in question.
 
 ## Done
 
+- 2026-12-25, sessions (found in a review; bugs): two loaded at once from two threads could each start a
+  thread for the first start, which ends the DAW; they load one at a time now. And one loaded while the
+  DAW was at 96 or 192 kHz was still booting at its first notes, which didn't sound: the unit boots at
+  48 kHz, as in a new instance, and is then set to the DAW's rate. Plugintest: "opened over another at
+  96000 Hz" and "from two threads at once".
+- 2026-12-25, a session with no memory in it, or one from before the calibration, loaded over another in
+  the same instance (a DAW's undo, a preset; a bug): the unit kept the other's memory, and the session
+  was then saved with its patches. It becomes a new unit now, as in a new instance, on the calibration
+  kept in Lemus's folder or, with none there, through a first start of its own; one still in its first
+  start goes on with it. Plugintest: a stored patch of the session before it was saved again, now it isn't.
+- 2026-12-25, POWER pressed just as the first start's calibration ends (a bug): POWER on built its
+  unit on the memory from before it, and that unit replaced the calibrated one. It is built again if
+  the calibration came in meanwhile. Plugintest: 7 of 7 lost the calibration, now none.
+- 2026-12-25, a session saved while the first start still calibrates (a bug, in every version up to
+  0.1.3): it kept the memory from before the calibration, and opened all but silent for good. That
+  memory stays out of the session now, which opens as a new unit. A session that already has it does
+  too: no voice has a calibration in it (docs/firmware.md) and no patch is stored. Plugintest: C4 on
+  patch 235 peaked at 0.007 after opening, now 0.181 as before saving.
 - 2026-12-15, the universal Device Inquiry reaches the firmware (editors look for the unit with it,
   and timed out). The filter that keeps a DAW's tuning dumps out dropped it too. OS 1.11 answers it
   itself, on any channel: F0 7E 00 06 02 10 06 00 02 00 20 31 31 31 F7 (OS 1.03 doesn't answer).

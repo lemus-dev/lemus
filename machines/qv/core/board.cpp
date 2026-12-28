@@ -95,6 +95,7 @@ bool Board::prepareRom(std::vector<uint8_t> &rom)
 
 Board::Board(std::vector<uint8_t> descrambledRom) : m_rom(std::move(descrambledRom))
 {
+	m_midiOut.reserve(4096); // over a second of MIDI at 31,250 baud: the audio thread doesn't grow it
 	m_rom.resize(kRomSize, 0xff);
 	m_cpu.setBus(this);
 	m_cpu.setCode(m_rom.data());

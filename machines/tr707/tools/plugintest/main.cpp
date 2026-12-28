@@ -10,6 +10,7 @@
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
 #include "tr707/tools/romdir.h"
+#include "tests/damaged.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -18,6 +19,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <random>
 
 namespace {
@@ -178,6 +180,33 @@ void testVoiceMode()
 	check(peak(soft) < peak(hard) * 0.95f, "velocity sets the accent (soft " + juce::String(juce::Decibels::gainToDecibels(peak(soft) / peak(hard)), 1) + " dB)");
 	check(peak(run(*p, 0.5, {{100, juce::MidiMessage::noteOn(1, 36, juce::uint8(127))}})) > 0.002f, "on any channel, as a new instance");
 	check(lcd(*p) == "[   ]", "the LCD stays blank");
+	// without the program nothing runs to the tempo clock's next tick, and it falls behind: after a second a load took
+	// that for damage and switched the unit off and on
+	const auto unit = [](double rate) {
+		const std::shared_ptr<TR707Processor> a(make(false));
+		a->prepareToPlay(rate, kBlock);
+		return std::shared_ptr<tr707::Machine>(a, &a->machineForTests());
+	};
+	const auto hit = [](tr707::Machine &m) {
+		for (const int n : {36, 38, 46, 49, 51, 45, 56})
+			for (const int b : {0x99, n, 120})
+				m.midiIn(uint8_t(b));
+	};
+	const auto next = [](tr707::Machine &m, int n) {
+		std::vector<float> l(size_t(n), 0.0f);
+		float *out[tr707::kOutputs]{l.data()};
+		m.render(out, n);
+		return l;
+	};
+	const auto lost = lemus::test::goodStatesLost(5.0, false, unit, hit, next, [](tr707::Machine &m) { return m.saveState(); });
+	check(lost.isEmpty(), "saved asleep at 44.1 to 192 kHz, it plays on from there" + (lost.isEmpty() ? juce::String() : " (not at " + lost + ")"));
+	const auto a = unit(kRate), b = unit(kRate);
+	next(*a, int(2 * kRate));
+	hit(*a);
+	next(*a, int(0.05 * kRate));
+	b->loadState(a->saveState());
+	const float was = peak(next(*a, int(0.2 * kRate))), now = peak(next(*b, int(0.2 * kRate)));
+	check(std::abs(now / was - 1) < 0.05f, "and saved while it sounds, its voices go on (" + juce::String(now / was, 2) + " of the level)");
 }
 
 void testPanel()
@@ -243,7 +272,7 @@ void testOuts()
 	auto p = make();
 	auto l = p->getBusesLayout();
 	l.outputBuses.getReference(1) = juce::AudioChannelSet::stereo();
-	check(!p->setBusesLayout(l), "a stereo BD out is refused (Lemus AB and lemus-render ask for stereo: the mix stays whole)");
+	check(!p->setBusesLayout(l), "a stereo BD out is refused: the shell asks again in mono (LemusProcessor::configure)");
 	l = p->getBusesLayout();
 	l.outputBuses.getReference(1) = juce::AudioChannelSet::mono();
 	check(p->setBusesLayout(l), "a mono BD out is taken");
@@ -365,6 +394,28 @@ void testTrims()
 	      "X2 at +0.5 %: " + res->getCurrentValueAsText() + ", the machine prepared again and still sounding");
 	res->setValueNotifyingHost(res->getDefaultValue());
 	check(res->getCurrentValueAsText() == "1600.00 kHz", "X2 printed: " + res->getCurrentValueAsText());
+	// swept while a bass drum rings: a smooth sound, so a click stands out against the same drum
+	// with the knob still
+	const auto steepest = [&](bool sweep) { // the largest jump between two samples, after the attack
+		std::vector<float> out;
+		for (int i = 0; i < int(0.2 * kRate) / kBlock; ++i) {
+			if (sweep)
+				res->setValueNotifyingHost(float(i % 7) / 6.0f);
+			std::vector<std::pair<int, juce::MidiMessage>> midi;
+			if (i == 0)
+				midi.push_back({100, note(36)});
+			const auto part = run(*p, double(kBlock) / kRate, midi);
+			out.insert(out.end(), part.begin(), part.end());
+		}
+		run(*p, 0.5);
+		float most = 0;
+		for (size_t i = size_t(0.03 * kRate); i < out.size(); ++i)
+			most = std::max(most, std::fabs(out[i] - out[i - 1]));
+		return most;
+	};
+	const float still = steepest(false), swept = steepest(true);
+	check(still > 0 && swept < 1.5f * still, "X2 swept under a bass drum: no click (largest jump " + juce::String(swept, 5) + ", with the knob still " + juce::String(still, 5) + ")");
+	res->setValueNotifyingHost(res->getDefaultValue());
 	tapKey(*p, tr707::kPattern);
 	check(peak(run(*p, 0.5, {{100, note(38)}})) == 0.0f, "in PATTERN PLAY the firmware takes no MIDI notes, as the unit (manual p.43)");
 }
@@ -773,8 +824,8 @@ void testSysExAtPlay()
 	      "a 420-byte tuning SysEx just before a note doesn't delay it (" + juce::String(plain * 1000.0 / kRate, 1) + " ms, after the SysEx " +
 	          juce::String(after * 1000.0 / kRate, 1) + " ms)");
 	// A long SysEx of Roland's (a .syx file, say) comes in one block: the queue before MIDI IN holds
-	// it all, and a note after it sounds once the cable has carried every byte (common_gotchas.md,
-	// "A long SysEx cut off at MIDI IN"). The biggest dump is a whole file: 15 DAT blocks of 519
+	// it all, and a note after it sounds once the cable has carried every byte (tests/plugin.cpp,
+	// testMidiCable). The biggest dump is a whole file: 15 DAT blocks of 519
 	// bytes, 7,785 bytes, with its few 4-byte handshake messages under 8,000 (the MIDI
 	// implementation, owner's manual p.55).
 	auto p = make();
@@ -916,14 +967,86 @@ void testStandalone()
 		check(p->display().syncSource == 0x00, "a DAW's session with SYNC on: the unit in S-M");
 		p->getStateInformation(synced);
 	}
-	auto load = [&] {
+	auto loadState = [&](const juce::MemoryBlock &state) {
 		auto p = make();
 		p->setPlayHead(&head);
 		p->prepareToPlay(kRate, kBlock);
 		run(*p, 0.3, {}, -1, nullptr, &head);
-		p->setStateInformation(synced.getData(), int(synced.getSize()));
+		p->setStateInformation(state.getData(), int(state.getSize()));
 		return p;
 	};
+	auto load = [&] { return loadState(synced); };
+	juce::MemoryBlock ownPlaying, syncPlaying; // saved while it plays: on its own tempo, SYNC on and waiting for its stop; and with the DAW
+	{
+		auto p = make();
+		p->setPlayHead(&head);
+		p->prepareToPlay(kRate, kBlock);
+		run(*p, 0.3, {}, -1, nullptr, &head);
+		tapKey(*p, tr707::kStart);
+		p->setSync(true);
+		run(*p, 0.5, {}, -1, nullptr, &head);
+		const bool was = p->display().running && p->display().syncSource == 0x10;
+		p->getStateInformation(ownPlaying);
+		auto q = load();
+		run(*q, 2.0, {}, -1, nullptr, &head);
+		head.playing = true;
+		run(*q, 1.0, {}, -1, nullptr, &head);
+		check(was && q->display().running && q->display().syncSource == 0x00, "saved while it plays, on its own tempo and with the DAW");
+		q->getStateInformation(syncPlaying);
+		head.playing = false;
+		head.ppq = 0;
+	}
+	{
+		auto d = loadState(ownPlaying);
+		run(*d, 4.0, {}, -1, nullptr, &head);
+		const bool stopped = !d->display().running && d->display().syncSource == 0x00;
+		head.playing = true;
+		run(*d, 1.0, {}, -1, nullptr, &head);
+		const bool plays = d->display().running;
+		head.playing = false;
+		head.ppq = 0;
+		run(*d, 0.5, {}, -1, nullptr, &head);
+		check(stopped && plays && !d->display().running, "a session saved playing on its own tempo with SYNC on stops as it loads, then plays and stops with the host");
+	}
+	{ // turned off by the DAW's automation while the unit's STOP is held down for it
+		auto d = loadState(ownPlaying);
+		run(*d, 0.03, {}, -1, nullptr, &head);
+		const bool held = d->machineForTests().board().key(tr707::kStopCont);
+		d->params().getParameter(TR707Processor::kSyncId)->setValueNotifyingHost(0.0f);
+		run(*d, 0.5, {}, -1, nullptr, &head);
+		check(held && !d->machineForTests().board().key(tr707::kStopCont), "SYNC turned off while it is being stopped: its STOP comes up again");
+	}
+	{ // saved at any moment while SYNC presses its keys: none of them stays down where it is opened; a key held by hand does
+		auto p = make(), q = make();
+		p->setPlayHead(&head);
+		p->prepareToPlay(kRate, kBlock);
+		run(*p, 0.3, {}, -1, nullptr, &head);
+		p->setSync(true);
+		const auto down = [&](int key) { return q->machineForTests().board().key(key); };
+		juce::MemoryBlock s;
+		int pressed = 0, stuck = 0;
+		for (int k = 0; k < 160; ++k) {
+			run(*p, 0.01, {}, -1, nullptr, &head);
+			p->getStateInformation(s);
+			q->setStateInformation(s.getData(), int(s.getSize()));
+			for (const int key : {int(tr707::kStopCont), int(tr707::kTrack), int(tr707::kShift), int(tr707::kTempo), int(tr707::kPattern)}) {
+				pressed += p->machineForTests().board().key(key) ? 1 : 0;
+				stuck += down(key) ? 1 : 0;
+			}
+		}
+		p->machineForTests().board().setKey(tr707::kShift, true);
+		run(*p, 0.05, {}, -1, nullptr, &head);
+		p->getStateInformation(s);
+		q->setStateInformation(s.getData(), int(s.getSize()));
+		check(pressed > 10 && stuck == 0 && down(tr707::kShift),
+		      "saved while SYNC presses its keys (" + juce::String(pressed) + " times one was down): " + juce::String(stuck) + " still down when opened; one held by hand stays down");
+	}
+	{
+		auto d = load();
+		d->setSync(false); // before the first block
+		run(*d, 3.0, {}, -1, nullptr, &head);
+		check(d->display().syncSource == 0x10, "a session with SYNC on, turned off before the first block: back on its own tempo");
+	}
 	{
 		auto d = load();
 		run(*d, 2.0, {}, -1, nullptr, &head);
@@ -939,6 +1062,11 @@ void testStandalone()
 	check(p->standalone() && !p->synced(), "standalone: the session's SYNC goes off as it loads");
 	run(*p, 3.0, {}, -1, nullptr, &head);
 	check(p->display().syncSource == 0x10 && !p->display().syncing, "standalone: and the unit goes back on its own tempo, with its keys");
+	{
+		auto q = loadState(syncPlaying);
+		run(*q, 4.0, {}, -1, nullptr, &head);
+		check(q->display().syncSource == 0x10 && !q->display().running, "standalone: one saved while the DAW played too, stopped first");
+	}
 	// its own S-M: SHIFT + TEMPO in TRACK PLAY, stopped, steps S-d, S-t, S-M
 	tapKey(*p, tr707::kTrack);
 	for (int i = 0; i < 3; ++i) {
@@ -1024,6 +1152,25 @@ void testStress()
 	}
 	check(finite, "30 s of random notes, controls and keys: the output stays finite");
 	std::printf("    peak %.1f dBFS\n", double(juce::Decibels::gainToDecibels(pk)));
+	for (const bool asleep : {false, true}) { // a damaged session: loaded or refused, and only numbers come out (tests/damaged.h)
+		const auto q = make();
+		q->prepareToPlay(kRate, kBlock);
+		auto &unit = q->machineForTests();
+		std::vector<std::pair<int, juce::MidiMessage>> hits;
+		for (int n = 36; n < 44; ++n)
+			hits.push_back({0, juce::MidiMessage::noteOn(10, n, juce::uint8(120))});
+		run(*q, asleep ? 8.0 : 0.1, hits);
+		const auto good = unit.saveState();
+		const bool as = unit.asleep() == asleep;
+		const int bad = lemus::test::damagedStates(
+		    good, 400, [&](const std::vector<uint8_t> &state) { unit.loadState(state); },
+		    [&] {
+			    const auto out = run(*q, 0.03);
+			    return std::all_of(out.begin(), out.end(), [](float x) { return std::isfinite(x); });
+		    },
+		    asleep ? 64 : 2048);
+		check(as && bad == 0, juce::String("400 damaged states, saved ") + (asleep ? "asleep" : "while it sounds") + ": every block comes back, its sound finite");
+	}
 }
 
 // MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"): the events a host gets from these
@@ -1093,15 +1240,16 @@ void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, 
 
 	if (realTime == RealTimeOut::NotChecked)
 		return;
-	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0x3c, 0x64};
+	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0xf8, 0x3c, 0x64};
 	want = {{0xf0, 0x43, 0x00, 0x7e, 0x01, 0x02, 0xf7}, {0x90, 0x3c, 0x64}};
 	if (realTime == RealTimeOut::Sent) {
+		want.insert(want.begin() + 1, std::vector<uint8_t>{0xf8});
 		want.insert(want.begin(), std::vector<uint8_t>{0xfe});
 		want.insert(want.begin(), std::vector<uint8_t>{0xf8});
 	}
 	got = feedMidiOut(feed, bytes, 5);
-	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx go out on their own, ahead of it, and the SysEx without them"
-	                                                 : "a clock and active sensing inside a SysEx are left out of it, as all real time is");
+	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx or a note go out on their own, ahead of it, and both come whole"
+	                                                 : "a clock and active sensing inside a SysEx or a note are left out of it, as all real time is");
 }
 
 } // namespace

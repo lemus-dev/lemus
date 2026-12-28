@@ -4,7 +4,6 @@
 
 #include <array>
 #include <cstdint>
-#include <deque>
 #include <functional>
 #include <vector>
 
@@ -92,7 +91,7 @@ public:
 	// the firmware can take longer than a byte's 320 us to read one (run()), and the next would
 	// overrun it. midiOverruns: the bytes handed over all the same, after kRxWaitMax.
 	void midiIn(const uint8_t *data, size_t n);
-	bool midiInPending() const { return !m_rxQueue.empty(); }
+	bool midiInPending() const { return m_rxRead < m_rxQueue.size(); }
 	uint64_t midiOverruns() const { return m_rxOverruns; }
 	struct MidiOutByte {
 		uint64_t state;
@@ -100,6 +99,12 @@ public:
 	};
 	std::vector<uint8_t> takeMidiOut();
 	std::vector<MidiOutByte> takeMidiOutTimed();
+	template <typename F> void takeMidiOutTimed(F &&f) // each byte to f, the room kept (the audio thread)
+	{
+		for (const auto &b : m_midiOut)
+			f(b);
+		m_midiOut.clear();
+	}
 
 	// Runs the board for `states` CPU states. Voice-board writes made during it are in
 	// writes() with their time from the start of the call.
@@ -183,7 +188,8 @@ private:
 
 	// MIDI
 	struct RxByte { uint64_t start; uint8_t data; };
-	std::deque<RxByte> m_rxQueue;
+	std::vector<RxByte> m_rxQueue; // from m_rxRead on; the room is kept (the audio thread fills it)
+	size_t m_rxRead = 0;
 	uint64_t m_rxFree = 0; // first state the line is free for the next byte
 	uint64_t m_rxNext = 0; // first state the next byte can reach the receiver (a byte after the last)
 	uint64_t m_rxOverruns = 0;

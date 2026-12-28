@@ -8,6 +8,7 @@
 #include "tb303/core/voice.h"
 
 #include "host/Artwork.h"
+#include "host/DinClock.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
@@ -175,24 +176,14 @@ private:
 	tb303::Controls m_lastControls;
 	bool m_internalRun = false;
 	bool m_powered = true; // POWER SW, on VOLUME
-	bool m_hostWasPlaying = false;
-	// SYNC: the host as the DIN sync master, and a careful one. RUN rises when the host starts; the
-	// first clock is that of the 16th the song is in, and never sooner than kSyncGap of the CPU's
-	// interrupt periods after RUN, ~2.1 ms (a 303 can miss a clock that comes with RUN and start on the
-	// one after, a clock late for the whole run: docs/sequencer.md 7.3; real masters wait ~9 ms). Until
-	// then the clock line is low, as a stopped master's. Each of the song's clocks then goes out once,
-	// at its own time, or as soon after as the firmware can take it (high and low for kSyncGap periods
-	// each): a host that starts past a 16th, as one that compensates latency does by running the track
-	// ahead of its timeline, gets that 16th's step at once and the clocks it has missed in a burst,
-	// the next step on the grid. In a 16th's last clock (kSyncLate) there is no time for that: the
-	// pattern starts on the next 16th. Before RUN rises again it has been low for kSyncStop periods,
-	// so the firmware has seen the stop.
+	// SYNC: the host as the DIN sync master, and a careful one. The first clock never comes sooner than kSyncGap of the
+	// CPU's interrupt periods after RUN, ~2.1 ms (a 303 can miss a clock that comes with RUN and start on the one after, a
+	// clock late for the whole run: docs/sequencer.md 7.3; real masters wait ~9 ms), and the clocks stay high and low for
+	// as long at least. Before RUN rises again it has been low for kSyncStop periods, so the firmware has seen the stop.
+	lemus::Follow m_follow;
+	lemus::DinClock m_din;
 	static constexpr double kSyncGap = 1.15, kSyncStop = 3;
-	static constexpr int kSyncLate = 5; // clocks of a 16th begun when a start still starts on it
-	bool m_syncRun = false, m_syncClock = false, m_syncLine = false;
-	int m_syncSinceRun = 0, m_syncStopLeft = 0, m_runLowSamples = 1 << 20, m_syncLineFor = 1 << 20;
-	int64_t m_syncNext = 0;    // the song's clock (24ths of a quarter) the line sends next
-	double m_syncExpected = 0; // where the host's position should be at the next block
+	int m_runLowSamples = 1 << 20;
 	bool m_midiActive = false;
 	bool m_linesStale = false; // a session loaded the board: its lines go to the voice
 	// The host's MIDI, held back by the latency (kLatencySeconds) until it is due.

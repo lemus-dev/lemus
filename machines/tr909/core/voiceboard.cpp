@@ -205,6 +205,10 @@ struct Block {
 		controls.clear();
 		for (size_t k = 0; k < net.controls.size(); ++k)
 			controls[net.controls[k]] = int(k);
+		ref.reserve(size_t(c.stateCount())); // here, not in the first quiet window (the audio thread)
+		yRef.reserve(outs.size());
+		partRef.reserve(partIns.size());
+		uLast.reserve(ins.size());
 		floor = 1e-5;
 		awake = true;
 		quiet = 0;
@@ -577,6 +581,11 @@ struct Unit {
 			b.sleeps = b.ownSleep && !noOwnSleep;
 			b.floor = b.ownSleep ? std::max(floorV, kOwnFloor) : floorV;
 		}
+		size_t states = 0;
+		for (const auto &b : blocks)
+			states += size_t(b.c.stateCount());
+		jRef.reserve(jacks.size()); // (as Block::load's)
+		cRef.reserve(states);
 		on = true;
 		quiet = 0;
 		steps = 0;
@@ -588,12 +597,8 @@ struct Unit {
 	// the unit runs.
 	void cold()
 	{
-		for (auto &b : blocks) {
-			auto s = b.c.state();
-			std::fill(s.vc.begin(), s.vc.end(), 0.0);
-			std::fill(s.ic.begin(), s.ic.end(), 0.0);
-			b.c.setState(s);
-		}
+		for (auto &b : blocks)
+			b.c.emptyCaps();
 		wake();
 	}
 	void settle(double *sig, long warm = 0)

@@ -73,6 +73,8 @@ hit (first comparison, 2026-11-27).
   `docs/firmware.md`, `tr606plugintest`'s track checks). In TRACK WRITE, PATTERN GROUP pressed before
   FUNCTION switches the track's pattern group (the firmware acts on its press); FUNCTION first shows
   the D.S. bar.
+- SYNC (found in a review, 2026-12-25, old): about 1 jump of the playhead in 100 leaves the steps a clock (21 ms at 120
+  BPM) early. Cause not looked for; the clock gap isn't it (none lost in 3000 bursts).
 
 ### UX
 
@@ -167,6 +169,13 @@ at known ACCENT settings.
 
 ## Done
 
+- 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`, `host/DinClock.h`), as
+  every machine with it; its own version is gone. Each block it takes the DAW's place
+  as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since
+  at once. No latency comes with it. Round a loop it goes with the DAW, also with one that does so inside a block (Bitwig and GarageBand do; Live and
+  Reaper end a block there); a render plays straight through it, as theirs do. What those four told a plugin, recorded (`tests/daws`), is played to the unit.
+  Fixed with it: with SYNC on and the host stopped the unit's own clock reached the CPU, which took it for the host's first at
+  about one Play in 300, the whole run then 21 ms early. `tests/follow.cpp`, `lemustest_tr606`.
 - 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel draws nothing
   at rest** but a lit LED's small moves. Its timer repainted the whole editor 30 times a second:
   CPU on the message thread in every open window. It now repaints an LED (past 1/32 of full, or

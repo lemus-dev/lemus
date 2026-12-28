@@ -6,6 +6,7 @@
 #include "tr606/core/voiceboard.h"
 
 #include "host/Artwork.h"
+#include "host/DinClock.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -159,24 +160,15 @@ private:
 	tr606::Controls m_lastControls;
 	bool m_runFF = false; // the RUN/STOP flip-flop
 	bool m_tapDown = false;
-	bool m_hostWasPlaying = false;
-	// SYNC: the host as the DIN sync master, and a careful one (as ro-mono-303's). RUN rises when the
-	// host starts; the first clock is that of the 16th the song is in, and never sooner than kSyncGap
-	// of the CPU's interrupt periods after RUN, ~2.1 ms: a clock that comes with RUN can be missed,
-	// the pattern then starting on the one after, a clock late for the whole run (about every other
-	// start did). Until then the clock line is low, as a stopped master's. Each of the song's clocks
-	// then goes out once, at its own time, or as soon after as the firmware can take it (high and low
-	// for kSyncGap periods each): a host that starts past a 16th, as one that compensates latency
-	// does by running the track ahead of its timeline, gets that 16th's step at once and the clocks
-	// it has missed in a burst, the next step on the grid. In a 16th's last clock (kSyncLate) there
-	// is no time for that: the pattern starts on the next 16th. Before RUN rises again it has been
-	// low for kSyncStop periods, so the firmware has seen the stop.
+	// SYNC: the host as the DIN sync master, and a careful one (as ro-mono-303's). The first clock never comes sooner than
+	// kSyncGap of the CPU's interrupt periods after RUN, ~2.1 ms: a clock that comes with RUN can be missed, the pattern
+	// then starting on the one after, a clock late for the whole run (about every other start did). The clocks stay high
+	// and low for as long at least. Before RUN rises again it has been low for kSyncStop periods, so the firmware has
+	// seen the stop.
+	lemus::Follow m_follow;
+	lemus::DinClock m_din;
 	static constexpr double kSyncGap = 1.15, kSyncStop = 3;
-	static constexpr int kSyncLate = 5; // clocks of a 16th begun when a start still starts on it
-	bool m_syncRun = false, m_syncClock = false, m_syncLine = false;
-	int m_syncSinceRun = 0, m_syncStopLeft = 0, m_runLowSamples = 1 << 20, m_syncLineFor = 1 << 20;
-	int64_t m_syncNext = 0;    // the song's clock (24ths of a quarter) the line sends next
-	double m_syncExpected = 0; // where the host's position should be at the next block
+	int m_runLowSamples = 1 << 20;
 	std::atomic<bool> m_power{true};
 	bool m_wasPowered = true;
 	float m_outGain = 1.0f;

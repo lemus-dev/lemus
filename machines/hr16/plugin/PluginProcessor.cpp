@@ -6,6 +6,7 @@
 #include <cstring>
 #include <map>
 #include <mutex>
+#include <utility>
 
 namespace {
 
@@ -75,7 +76,6 @@ Hr16Processor::Hr16Processor(hr16::Model model, const juce::MemoryBlock *program
 	m_machine = std::make_unique<hr16::Machine>(prog, sound);
 	if (!prog.empty())
 		m_machine->loadState(factoryFor(prog, sound));
-	m_midiOut.reserve(kMaxSysex + 8192); // the longest SysEx and a block's bytes after it
 	m_queue.reserve(256);
 	applyControls();
 }
@@ -106,13 +106,17 @@ void Hr16Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	m_machine->prepare(sampleRate);
 	for (auto &b : m_bufs)
 		b.assign(size_t(juce::jmax(1, samplesPerBlock)), 0.0f);
-	m_lastTick = kNoTick;
-	m_wasPlaying = false;
 	{
 		const juce::SpinLock::ScopedLockType lock(m_stateLock);
 		m_stateCopy.reserve(hr16::Board::stateSize() + 256);
+		if (!m_haveState)
+			m_machine->saveState(m_stateCopy); // for a save before the first block is over: the machine is that block's
 	}
+	lemus::MidiClock::Times times;
+	times.gap = 0.005;
+	times.clockGap = 0.002;
 	setLatencySamples(juce::roundToInt(m_machine->latencySamples()));
+	m_clock.prepare(sampleRate, times);
 }
 
 void Hr16Processor::setKey(int key, bool down, float velocity)
@@ -139,13 +143,13 @@ bool Hr16Processor::out2On() const
 
 // The host's MIDI into MIDI IN, as the bytes go on the line. A host's own SysEx (Logic's tuning
 // messages at each Play, say) would hold the line for a while: only Alesis's (F0 00 00 0E) goes in.
-void Hr16Processor::midiIn(const juce::MidiMessage &m)
+void Hr16Processor::midiIn(const juce::MidiMessageMetadata &m)
 {
-	if (!m_machine->powered() || m.isMetaEvent())
+	const auto *d = m.data; // (not getMessage(): one of a SysEx takes memory)
+	const int n = m.numBytes;
+	if (!m_machine->powered() || n <= 0 || d[0] == 0xff)
 		return;
-	const auto *d = m.getRawData();
-	const int n = m.getRawDataSize();
-	if (m.isSysEx() && !(n > 4 && d[1] == 0x00 && d[2] == 0x00 && d[3] == 0x0e))
+	if (d[0] == 0xf0 && !(n > 4 && d[1] == 0x00 && d[2] == 0x00 && d[3] == 0x0e))
 		return;
 	for (int i = 0; i < n; ++i)
 		m_machine->board().midiIn(d[i]);
@@ -162,13 +166,20 @@ void Hr16Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 			m_machine->powerOn();
 		else
 			m_machine->powerOff();
+		m_midiOut.reset(); // a message half sent went with the power
 	}
 	if (m_haveState) {
 		const juce::SpinLock::ScopedTryLockType lock(m_stateLock);
 		if (lock.isLocked()) {
-			if (!m_machine->loadState(m_pendingState) && m_pendingState.size() >= hr16::kRamSize)
-				m_machine->loadRam({m_pendingState.begin(), m_pendingState.begin() + std::ptrdiff_t(hr16::kRamSize)});
+			// the whole unit, or (a state of another build, or a damaged one) its memory alone, powered on
+			if (!m_machine->loadState(m_pendingState)) {
+				m_machine->loadRam(m_pendingRam);
+				m_machine->saveState(m_stateCopy); // for a save before this block is over: the machine is the block's
+			}
 			m_haveState = false;
+			// Saved playing with SYNC on: stopped below, as if the DAW had played it from elsewhere. On its own clock it
+			// takes no Start and would play on through the DAW's; on the DAW's it would wait for a clock that doesn't come.
+			m_clock.restart(m_pendingSync && !(board.leds() & (1 << hr16::kLedPlay)));
 		}
 	}
 	{
@@ -191,21 +202,6 @@ void Hr16Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 	const bool two = out2On();
 	float *outs[hr16::Dm3ag::kOutputs] = {m_bufs[0].data(), m_bufs[1].data(), two ? m_bufs[2].data() : nullptr, two ? m_bufs[3].data() : nullptr};
 
-	// SYNC: the host's transport as MIDI clock (a clock each 24th of a quarter note), Start or Song
-	// Position + Continue when it starts, Stop when it stops
-	bool playing = false;
-	double ppq = 0, bpm = 120;
-	if (synced())
-		if (auto *ph = getPlayHead())
-			if (const auto pos = ph->getPosition()) {
-				playing = pos->getIsPlaying();
-				if (const auto p = pos->getPpqPosition())
-					ppq = *p;
-				if (const auto b = pos->getBpm())
-					bpm = *b;
-			}
-	const double ppqPerSample = bpm / 60.0 / juce::jmax(1.0, m_rate);
-
 	auto render = [&](int from, int to) {
 		if (to <= from)
 			return;
@@ -219,55 +215,41 @@ void Hr16Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 		m_machine->wake();
 	};
 
-	// events in time order: the host's MIDI and the sync messages, rendering up to each
 	int pos = 0;
 	auto it = midi.cbegin();
 	auto runTo = [&](int at) {
 		render(pos, at);
 		pos = juce::jmax(pos, at);
 	};
-	if (playing && !m_wasPlaying) {
-		// the start: Song Position (in 16ths) and Continue, or Start from the top
-		const double sixteenths = std::max(0.0, ppq * 4.0);
-		const int spp = int(std::floor(sixteenths + 1e-9));
-		if (spp == 0)
-			sendByte(0xfa);
-		else {
-			sendByte(0xf2);
-			sendByte(uint8_t(spp & 0x7f));
-			sendByte(uint8_t((spp >> 7) & 0x7f));
-			sendByte(0xfb);
-		}
-		m_lastTick = int64_t(std::floor(ppq * 24.0 + 1e-9)) - 1;
-	} else if (!playing && m_wasPlaying)
-		sendByte(0xfc);
-	for (int i = 0; i < n || it != midi.cend();) {
-		int nextClock = n;
-		if (playing) {
-			const int64_t tick = m_lastTick + 1;
-			const double at = (double(tick) / 24.0 - ppq) / ppqPerSample;
-			nextClock = juce::jlimit(0, n, int(std::ceil(at - 1e-9)));
-			if (at >= n)
-				nextClock = n;
-		}
-		const int nextMidi = it != midi.cend() ? juce::jlimit(0, n, (*it).samplePosition) : n;
-		if (it == midi.cend() && nextClock >= n)
-			break;
-		if (it != midi.cend() && nextMidi <= nextClock) {
-			runTo(nextMidi);
-			midiIn((*it).getMessage());
+	// SYNC: the host's transport as MIDI clock, Start and Stop (host/MidiClock.h). In pattern mode the unit takes no
+	// Song Position: always Start, the pattern from its step 1, on the host's bar line. In song mode, away from the
+	// top, Song Position (in 16ths) and Continue.
+	using Sync = lemus::MidiClock::Event;
+	m_clock.block(getPlayHead(), n, synced(), isNonRealtime());
+	// in time order: the host's MIDI and the sync messages, rendering up to each
+	for (;;) {
+		const bool song = (board.leds() & 1) == 0;
+		const auto e = m_clock.next(pos, song);
+		const int nextClock = e ? e.at : n;
+		if (it != midi.cend() && juce::jlimit(0, n, (*it).samplePosition) <= nextClock) {
+			runTo(juce::jlimit(0, n, (*it).samplePosition));
+			midiIn(*it);
 			++it;
-		} else {
-			runTo(nextClock);
-			sendByte(0xf8);
-			++m_lastTick;
+			continue;
 		}
-		i = pos;
+		if (!e)
+			break;
+		runTo(nextClock);
+		if (e.what == Sync::Start && song && e.sixteenth > 0) {
+			sendByte(0xf2);
+			sendByte(uint8_t(e.sixteenth & 0x7f));
+			sendByte(uint8_t((e.sixteenth >> 7) & 0x7f));
+			sendByte(0xfb);
+		} else
+			sendByte(e.what == Sync::Stop ? 0xfc : e.what == Sync::Start ? 0xfa : 0xf8);
+		m_clock.sent(e, pos);
 	}
 	runTo(n);
-	if (!playing)
-		m_lastTick = kNoTick;
-	m_wasPlaying = playing;
 
 	// OUT 1 on the main output (a mono main: the one-jack mix, as the unit's jacks make it), OUT 2 on
 	// the second where the host has it on
@@ -324,8 +306,7 @@ void Hr16Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 // the next one (with the last status, for running status)
 void Hr16Processor::takeMidiOut(juce::MidiBuffer &midi)
 {
-	const auto sent = m_machine->board().takeMidiOut();
-	midiOutBytes(sent.data(), sent.size(), midi);
+	m_machine->board().takeMidiOut([&](const uint8_t *bytes, size_t count) { midiOutBytes(bytes, count, midi); });
 }
 
 // A SysEx goes out whole, up to kMaxSysex bytes, and a real-time byte inside it on its own, ahead
@@ -333,63 +314,7 @@ void Hr16Processor::takeMidiOut(juce::MidiBuffer &midi)
 // running status.
 void Hr16Processor::midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi)
 {
-	m_midiOut.insert(m_midiOut.end(), bytes, bytes + count);
-	size_t at = 0;
-	if (m_midiSkip) { // the rest of a SysEx too long to send
-		const auto f7 = std::find(m_midiOut.begin(), m_midiOut.end(), uint8_t(0xf7));
-		m_midiSkip = f7 == m_midiOut.end();
-		at = size_t(f7 - m_midiOut.begin()) + (m_midiSkip ? 0 : 1);
-	}
-	while (at < m_midiOut.size()) {
-		const uint8_t first = m_midiOut[at];
-		if (first == 0xf0) {
-			const auto start = m_midiOut.begin() + std::ptrdiff_t(at);
-			const auto end = std::find(start, m_midiOut.end(), uint8_t(0xf7));
-			if (end == m_midiOut.end()) { // still coming
-				if (m_midiOut.size() - at > kMaxSysex) { // too long: dropped up to its F7
-					m_midiSkip = true;
-					at = m_midiOut.size();
-				}
-				break;
-			}
-			const size_t len = size_t(end - start) + 1;
-			if (len <= kMaxSysex) {
-				for (auto b = start; b != end; ++b) // a real-time byte in it goes out on its own, ahead of it
-					if (*b >= 0xf8)
-						midi.addEvent(&*b, 1, 0);
-				const auto kept = std::remove_if(start, end, [](uint8_t b) { return b >= 0xf8; });
-				*kept = 0xf7;
-				midi.addEvent(m_midiOut.data() + at, int(kept - start) + 1, 0);
-			}
-			at += len;
-			continue;
-		}
-		if (first >= 0xf8) { // real time, anywhere
-			midi.addEvent(m_midiOut.data() + at, 1, 0);
-			++at;
-			continue;
-		}
-		uint8_t msg[3] = {first, 0, 0};
-		size_t from = at + 1;
-		if (first < 0x80) { // running status
-			if (m_midiStatus < 0x80) {
-				++at;
-				continue;
-			}
-			msg[0] = m_midiStatus;
-			from = at;
-		}
-		const int len = juce::MidiMessage::getMessageLengthFromFirstByte(msg[0]);
-		if (from + size_t(len - 1) > m_midiOut.size())
-			break; // still coming
-		for (int k = 1; k < len; ++k)
-			msg[k] = m_midiOut[from + size_t(k - 1)];
-		if (msg[0] < 0xf0)
-			m_midiStatus = msg[0];
-		midi.addEvent(msg, len, 0);
-		at = from + size_t(len - 1);
-	}
-	m_midiOut.erase(m_midiOut.begin(), m_midiOut.begin() + std::ptrdiff_t(at));
+	m_midiOut.add(bytes, count, midi);
 }
 
 Hr16Processor::Display Hr16Processor::display() const
@@ -405,16 +330,21 @@ void Hr16Processor::getStateInformation(juce::MemoryBlock &destData)
 	auto state = m_params.copyState();
 	state.setProperty("model", modelVersion(), nullptr);
 	state.setProperty("powered", m_powered.load(), nullptr);
-	std::vector<uint8_t> unit;
+	std::vector<uint8_t> unit, ram;
 	{
 		const juce::SpinLock::ScopedLockType lock(m_stateLock);
 		unit = m_haveState ? m_pendingState : m_stateCopy;
+		if (m_haveState)
+			ram = m_pendingRam;
 	}
-	if (unit.empty())
+	if (unit.empty() && ram.empty())
 		unit = m_machine->saveState(); // no audio has run yet: the machine is ours
 	state.setProperty("unit", juce::var(juce::MemoryBlock(unit.data(), unit.size())), nullptr);
-	// the SRAM alone too: what a build whose state differs keeps (patterns, songs, settings)
-	state.setProperty("ram", juce::var(juce::MemoryBlock(m_machine->board().ram().data(), hr16::kRamSize)), nullptr);
+	// the SRAM alone too, out of the same: what a build whose state differs keeps (patterns, songs, settings)
+	if (const uint8_t *own = hr16::Board::ramIn(unit); own != nullptr && ram.size() != hr16::kRamSize)
+		ram.assign(own, own + hr16::kRamSize);
+	if (!ram.empty())
+		state.setProperty("ram", juce::var(juce::MemoryBlock(ram.data(), ram.size())), nullptr);
 	if (auto xml = state.createXml())
 		copyXmlToBinary(*xml, destData);
 }
@@ -439,14 +369,16 @@ void Hr16Processor::setStateInformation(const void *data, int sizeInBytes)
 	for (const char *k : {"unit", "ram", "powered", "model"})
 		state.removeProperty(k, nullptr);
 	m_params.replaceState(state);
+	const bool savedSync = synced();
 	if (standaloneApp()) // the app has no transport for SYNC to follow: a state from a DAW loads with it off
 		if (auto *sync = m_params.getParameter(kSyncId))
 			sync->setValueNotifyingHost(0.0f);
 	if (romLoaded() && (!unit.empty() || ram.size() == hr16::kRamSize)) {
 		// a state this build can't take falls back to the SRAM alone (processBlock)
-		const bool whole = unit.size() == hr16::Board::stateSize() + 4 + 2 + sizeof(hr16::Resampler::Phase);
 		const juce::SpinLock::ScopedLockType lock(m_stateLock);
-		m_pendingState = whole ? unit : ram;
+		m_pendingState = std::move(unit);
+		m_pendingRam = std::move(ram);
+		m_pendingSync = savedSync;
 		m_stateCopy = m_pendingState;
 		m_haveState = true;
 	}

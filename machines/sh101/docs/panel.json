@@ -685,238 +685,238 @@
    "type": "text",
    "label": "MODULATION  GRIP",
    "bbox": [
-    16.22,
-    21.32,
-    50.48,
-    24.58
+    16.38,
+    21.48,
+    50.21,
+    24.23
    ],
-   "cap_h": 3.26,
+   "cap_h": 2.75,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.058499999999999996,
-   "ny": 0.07400000000000001
+   "nx": 0.0584,
+   "ny": 0.0737
   },
   {
    "id": "t_dc_in",
    "type": "text",
    "label": "DC IN",
    "bbox": [
-    373.12,
-    19.42,
-    383.88,
-    22.78
+    373.32,
+    19.62,
+    383.61,
+    22.5
    ],
-   "cap_h": 3.36,
+   "cap_h": 2.88,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.664,
-   "ny": 0.0681
+   "ny": 0.0679
   },
   {
    "id": "t_dc_volts",
    "type": "text",
    "label": "9V~12V",
    "bbox": [
-    371.22,
-    26.92,
-    385.48,
-    30.18
+    371.38,
+    27.12,
+    385.21,
+    29.83
    ],
-   "cap_h": 3.26,
+   "cap_h": 2.71,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.6638,
-   "ny": 0.09210000000000002
+   "nx": 0.6637,
+   "ny": 0.0919
   },
   {
    "id": "t_ext_clk",
    "type": "text",
    "label": "EXT CLK",
    "bbox": [
-    394.62,
-    21.92,
-    410.38,
-    25.18
+    394.82,
+    22.12,
+    410.11,
+    24.95
    ],
-   "cap_h": 3.26,
+   "cap_h": 2.83,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.7061,
-   "ny": 0.076
+   "ny": 0.0759
   },
   {
    "id": "t_ext_clk_in",
    "type": "text",
    "label": "IN",
    "bbox": [
-    400.72,
-    25.72,
-    404.48,
-    28.78
+    400.84,
+    25.92,
+    404.21,
+    28.5
    ],
-   "cap_h": 3.06,
+   "cap_h": 2.58,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.7062999999999999,
-   "ny": 0.08789999999999999
+   "nx": 0.7062,
+   "ny": 0.0878
   },
   {
    "id": "t_hold",
    "type": "text",
    "label": "HOLD",
    "bbox": [
-    418.82,
-    22.02,
-    428.78,
-    25.28
+    418.94,
+    22.18,
+    428.44,
+    25.05
    ],
-   "cap_h": 3.26,
+   "cap_h": 2.88,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.7434999999999999,
-   "ny": 0.07629999999999999
+   "nx": 0.7433,
+   "ny": 0.0762
   },
   {
    "id": "t_cv_in",
    "type": "text",
    "label": "CV",
    "bbox": [
-    445.12,
-    22.12,
-    450.38,
-    25.48
+    445.32,
+    22.28,
+    450.07,
+    25.15
    ],
-   "cap_h": 3.36,
+   "cap_h": 2.88,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.7855,
-   "ny": 0.0768
+   "nx": 0.7854,
+   "ny": 0.0765
   },
   {
    "id": "t_gate_in",
    "type": "text",
    "label": "GATE",
    "bbox": [
-    461.72,
-    22.12,
-    471.68,
-    25.48
+    461.92,
+    22.36,
+    471.42,
+    25.2
    ],
-   "cap_h": 3.36,
+   "cap_h": 2.83,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.8188,
-   "ny": 0.0768
+   "nx": 0.8187,
+   "ny": 0.0767
   },
   {
    "id": "t_in",
    "type": "text",
    "label": "IN",
    "bbox": [
-    455.52,
-    25.82,
-    459.38,
-    28.98
+    455.64,
+    26.02,
+    459.05,
+    28.64
    ],
-   "cap_h": 3.16,
+   "cap_h": 2.62,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.8025,
-   "ny": 0.08839999999999999
+   "nx": 0.8024,
+   "ny": 0.0882
   },
   {
    "id": "t_cv_out",
    "type": "text",
    "label": "CV",
    "bbox": [
-    485.22,
-    22.32,
-    490.38,
-    25.58
+    485.42,
+    22.44,
+    490.09,
+    25.27
    ],
-   "cap_h": 3.26,
+   "cap_h": 2.83,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.8558,
-   "ny": 0.07730000000000001
+   "nx": 0.8557,
+   "ny": 0.077
   },
   {
    "id": "t_gate_out",
    "type": "text",
    "label": "GATE",
    "bbox": [
-    502.12,
-    22.32,
-    511.88,
-    25.58
+    502.28,
+    22.56,
+    511.61,
+    25.35
    ],
-   "cap_h": 3.26,
+   "cap_h": 2.79,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.8895000000000001,
-   "ny": 0.07730000000000001
+   "nx": 0.8894,
+   "ny": 0.0773
   },
   {
    "id": "t_out",
    "type": "text",
    "label": "OUT",
    "bbox": [
-    493.32,
-    25.92,
-    501.28,
-    29.28
+    493.44,
+    26.12,
+    500.98,
+    29.0
    ],
-   "cap_h": 3.36,
+   "cap_h": 2.88,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.8725,
-   "ny": 0.08900000000000001
+   "nx": 0.8723,
+   "ny": 0.0889
   },
   {
    "id": "t_phones",
    "type": "text",
    "label": "PHONES",
    "bbox": [
-    523.22,
-    22.52,
-    535.98,
-    25.88
+    523.42,
+    22.76,
+    538.34,
+    25.59
    ],
-   "cap_h": 3.36,
+   "cap_h": 2.83,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.9290999999999999,
-   "ny": 0.0781
+   "nx": 0.9314,
+   "ny": 0.078
   },
   {
    "id": "t_output",
    "type": "text",
    "label": "OUTPUT",
    "bbox": [
-    544.32,
-    22.72,
-    558.88,
-    26.08
+    544.44,
+    23.0,
+    558.65,
+    25.75
    ],
-   "cap_h": 3.36,
+   "cap_h": 2.75,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.9677,
-   "ny": 0.0787
+   "nx": 0.9676,
+   "ny": 0.0786
   },
   {
    "id": "l_dc_left",
@@ -1100,50 +1100,50 @@
    "type": "text",
    "label": "MODULATOR",
    "bbox": [
-    65.02,
-    34.52,
-    109.38,
-    40.58
+    65.18,
+    34.8,
+    109.05,
+    40.22
    ],
-   "cap_h": 6.06,
+   "cap_h": 5.42,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.153,
-   "ny": 0.1211
+   "nx": 0.1528,
+   "ny": 0.121
   },
   {
    "id": "t_vco",
    "type": "text",
    "label": "VCO",
    "bbox": [
-    163.02,
-    34.92,
-    178.08,
-    40.88
+    163.26,
+    35.04,
+    177.8,
+    40.54
    ],
-   "cap_h": 5.96,
+   "cap_h": 5.5,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.2992,
-   "ny": 0.1223
+   "ny": 0.1219
   },
   {
    "id": "t_source_mixer",
    "type": "text",
    "label": "SOURCE MIXER",
    "bbox": [
-    249.62,
-    35.02,
-    303.48,
-    40.98
+    249.78,
+    35.3,
+    303.19,
+    40.72
    ],
-   "cap_h": 5.96,
+   "cap_h": 5.42,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.4852,
+   "nx": 0.4851,
    "ny": 0.1226
   },
   {
@@ -1151,357 +1151,357 @@
    "type": "text",
    "label": "VCF",
    "bbox": [
-    370.12,
-    34.82,
-    383.88,
-    40.88
+    370.32,
+    35.06,
+    383.65,
+    40.56
    ],
-   "cap_h": 6.06,
+   "cap_h": 5.5,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.6614,
-   "ny": 0.12210000000000001
+   "ny": 0.122
   },
   {
    "id": "t_vca",
    "type": "text",
    "label": "VCA",
    "bbox": [
-    432.22,
-    34.82,
-    446.58,
-    40.88
+    432.42,
+    35.1,
+    446.34,
+    40.52
    ],
-   "cap_h": 6.06,
+   "cap_h": 5.42,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.7709,
-   "ny": 0.12210000000000001
+   "nx": 0.7708,
+   "ny": 0.122
   },
   {
    "id": "t_env",
    "type": "text",
    "label": "ENV",
    "bbox": [
-    495.92,
-    35.02,
-    510.48,
-    40.68
+    496.04,
+    35.22,
+    510.16,
+    40.47
    ],
-   "cap_h": 5.66,
+   "cap_h": 5.25,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.8828,
-   "ny": 0.12210000000000001
+   "nx": 0.8826,
+   "ny": 0.1221
   },
   {
    "id": "t_tune",
    "type": "text",
    "label": "TUNE",
    "bbox": [
-    30.22,
-    53.52,
-    42.28,
-    57.28
+    30.42,
+    53.72,
+    42.0,
+    56.97
    ],
-   "cap_h": 3.76,
+   "cap_h": 3.25,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.0636,
-   "ny": 0.1787
+   "nx": 0.0635,
+   "ny": 0.1785
   },
   {
    "id": "t_lfo_clk",
    "type": "text",
    "label": "LFO/CLK",
    "bbox": [
-    58.62,
-    48.62,
-    79.08,
-    53.28
+    58.82,
+    49.28,
+    78.78,
+    52.65
    ],
-   "cap_h": 4.66,
+   "cap_h": 3.38,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.1208,
-   "ny": 0.16440000000000002
+   "nx": 0.1207,
+   "ny": 0.1644
   },
   {
    "id": "t_rate",
    "type": "text",
    "label": "RATE",
    "bbox": [
-    63.22,
-    53.62,
-    74.38,
-    57.38
+    63.42,
+    53.78,
+    74.05,
+    57.03
    ],
-   "cap_h": 3.76,
+   "cap_h": 3.25,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.1207,
-   "ny": 0.179
+   "nx": 0.1206,
+   "ny": 0.1787
   },
   {
    "id": "t_wave_form",
    "type": "text",
    "label": "WAVE FORM",
    "bbox": [
-    84.92,
-    53.72,
-    110.68,
-    57.48
+    85.12,
+    53.92,
+    110.37,
+    57.17
    ],
-   "cap_h": 3.76,
+   "cap_h": 3.25,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.1716,
-   "ny": 0.1794
+   "nx": 0.1715,
+   "ny": 0.1792
   },
   {
    "id": "t_mod",
    "type": "text",
    "label": "MOD",
    "bbox": [
-    124.72,
-    53.82,
-    134.78,
-    57.58
+    124.88,
+    53.98,
+    134.46,
+    57.31
    ],
-   "cap_h": 3.76,
+   "cap_h": 3.33,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.22760000000000002,
-   "ny": 0.1797
+   "nx": 0.2275,
+   "ny": 0.1795
   },
   {
    "id": "t_range",
    "type": "text",
    "label": "RANGE",
    "bbox": [
-    151.92,
-    53.92,
-    166.58,
-    57.68
+    152.04,
+    54.16,
+    166.33,
+    57.37
    ],
-   "cap_h": 3.76,
+   "cap_h": 3.21,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.27940000000000004,
-   "ny": 0.18
+   "nx": 0.2793,
+   "ny": 0.1799
   },
   {
    "id": "t_pulse_width",
    "type": "text",
    "label": "PULSE WIDTH",
    "bbox": [
-    176.32,
-    54.02,
-    204.48,
-    57.88
+    176.52,
+    54.26,
+    204.23,
+    57.55
    ],
-   "cap_h": 3.86,
+   "cap_h": 3.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.33399999999999996,
-   "ny": 0.1805
+   "nx": 0.334,
+   "ny": 0.1803
   },
   {
    "id": "t_sub_osc",
    "type": "text",
    "label": "SUB OSC",
    "bbox": [
-    267.62,
-    53.92,
-    283.58,
-    57.78
+    267.82,
+    54.12,
+    286.57,
+    57.54
    ],
-   "cap_h": 3.86,
+   "cap_h": 3.42,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.48350000000000004,
-   "ny": 0.1802
+   "nx": 0.4863,
+   "ny": 0.1801
   },
   {
    "id": "t_noise",
    "type": "text",
    "label": "NOISE",
    "bbox": [
-    307.72,
-    53.82,
-    320.98,
-    57.68
+    307.92,
+    54.06,
+    320.67,
+    57.4
    ],
-   "cap_h": 3.86,
+   "cap_h": 3.33,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.5515,
-   "ny": 0.17980000000000002
+   "nx": 0.5514,
+   "ny": 0.1798
   },
   {
    "id": "t_freq",
    "type": "text",
    "label": "FREQ",
    "bbox": [
-    335.32,
-    53.82,
-    346.88,
-    57.58
+    335.48,
+    54.02,
+    346.64,
+    57.31
    ],
-   "cap_h": 3.76,
+   "cap_h": 3.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.5984,
-   "ny": 0.1797
+   "ny": 0.1796
   },
   {
    "id": "t_res",
    "type": "text",
    "label": "RES",
    "bbox": [
-    352.32,
-    53.92,
-    361.08,
-    57.88
+    352.52,
+    54.12,
+    360.77,
+    57.5
    ],
-   "cap_h": 3.96,
+   "cap_h": 3.38,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.6258,
-   "ny": 0.18030000000000002
+   "nx": 0.6257,
+   "ny": 0.18
   },
   {
    "id": "t_vcf_env",
    "type": "text",
    "label": "ENV",
    "bbox": [
-    374.72,
-    53.82,
-    383.58,
-    57.58
+    374.88,
+    53.98,
+    383.25,
+    57.27
    ],
-   "cap_h": 3.76,
+   "cap_h": 3.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.6652,
-   "ny": 0.1797
+   "nx": 0.665,
+   "ny": 0.1794
   },
   {
    "id": "t_vcf_mod",
    "type": "text",
    "label": "MOD",
    "bbox": [
-    389.82,
-    53.72,
-    399.88,
-    57.48
+    390.02,
+    53.92,
+    399.64,
+    57.21
    ],
-   "cap_h": 3.76,
+   "cap_h": 3.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.6927,
-   "ny": 0.1794
+   "ny": 0.1792
   },
   {
    "id": "t_kybd",
    "type": "text",
    "label": "KYBD",
    "bbox": [
-    404.62,
-    53.72,
-    416.78,
-    57.48
+    404.82,
+    53.92,
+    416.49,
+    57.21
    ],
-   "cap_h": 3.76,
+   "cap_h": 3.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.7204999999999999,
-   "ny": 0.1794
+   "nx": 0.7204,
+   "ny": 0.1792
   },
   {
    "id": "t_a",
    "type": "text",
    "label": "A",
    "bbox": [
-    487.52,
-    53.72,
-    490.88,
-    57.38
+    487.72,
+    53.88,
+    490.59,
+    57.13
    ],
-   "cap_h": 3.66,
+   "cap_h": 3.25,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.8582,
-   "ny": 0.17920000000000003
+   "ny": 0.179
   },
   {
    "id": "t_d",
    "type": "text",
    "label": "D",
    "bbox": [
-    503.42,
-    53.72,
-    506.68,
-    57.48
+    503.58,
+    53.88,
+    506.41,
+    57.17
    ],
-   "cap_h": 3.76,
+   "cap_h": 3.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.8861,
-   "ny": 0.1794
+   "nx": 0.886,
+   "ny": 0.1791
   },
   {
    "id": "t_s",
    "type": "text",
    "label": "S",
    "bbox": [
-    519.02,
-    53.72,
-    522.28,
-    57.58
+    519.22,
+    53.92,
+    522.01,
+    57.3
    ],
-   "cap_h": 3.86,
+   "cap_h": 3.38,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.9134,
-   "ny": 0.1795
+   "ny": 0.1794
   },
   {
    "id": "t_r",
    "type": "text",
    "label": "R",
    "bbox": [
-    534.92,
-    53.82,
-    537.98,
-    57.48
+    535.12,
+    53.98,
+    537.66,
+    57.19
    ],
-   "cap_h": 3.66,
+   "cap_h": 3.21,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.9411,
-   "ny": 0.1795
+   "nx": 0.941,
+   "ny": 0.1793
   },
   {
    "id": "scale_0",
@@ -1917,16 +1917,16 @@
    "label": "10",
    "bbox": [
     56.99,
-    68.35,
+    68.55,
     60.29,
-    70.75
+    70.55
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.10289999999999999,
-   "ny": 0.22440000000000002
+   "nx": 0.1029,
+   "ny": 0.2244
   },
   {
    "id": "num_0_5",
@@ -1934,15 +1934,15 @@
    "label": "5",
    "bbox": [
     57.89,
-    84.1,
+    84.3,
     59.99,
-    86.5
+    86.3
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.10339999999999999,
+   "nx": 0.1034,
    "ny": 0.2752
   },
   {
@@ -1951,11 +1951,11 @@
    "label": "0",
    "bbox": [
     57.89,
-    99.85,
+    100.05,
     60.09,
-    102.25
+    102.05
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -1968,16 +1968,16 @@
    "label": "10",
    "bbox": [
     76.59,
-    68.35,
+    68.55,
     79.89,
-    70.75
+    70.55
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.1373,
-   "ny": 0.22440000000000002
+   "ny": 0.2244
   },
   {
    "id": "num_1_5",
@@ -1985,11 +1985,11 @@
    "label": "5",
    "bbox": [
     77.79,
-    84.1,
+    84.3,
     79.89,
-    86.5
+    86.3
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2002,11 +2002,11 @@
    "label": "0",
    "bbox": [
     77.69,
-    99.85,
+    100.05,
     79.89,
-    102.25
+    102.05
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2019,16 +2019,16 @@
    "label": "10",
    "bbox": [
     118.88,
-    68.35,
+    68.55,
     122.18,
-    70.75
+    70.55
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.2115,
-   "ny": 0.22440000000000002
+   "ny": 0.2244
   },
   {
    "id": "num_2_5",
@@ -2036,11 +2036,11 @@
    "label": "5",
    "bbox": [
     119.78,
-    84.1,
+    84.3,
     121.88,
-    86.5
+    86.3
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2053,11 +2053,11 @@
    "label": "0",
    "bbox": [
     119.78,
-    99.85,
+    100.05,
     121.98,
-    102.25
+    102.05
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2070,16 +2070,16 @@
    "label": "10",
    "bbox": [
     138.3,
-    68.35,
+    68.55,
     141.6,
-    70.75
+    70.55
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.2455,
-   "ny": 0.22440000000000002
+   "ny": 0.2244
   },
   {
    "id": "num_3_5",
@@ -2087,11 +2087,11 @@
    "label": "5",
    "bbox": [
     139.5,
-    84.1,
+    84.3,
     141.6,
-    86.5
+    86.3
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2104,11 +2104,11 @@
    "label": "0",
    "bbox": [
     139.4,
-    99.85,
+    100.05,
     141.6,
-    102.25
+    102.05
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2121,16 +2121,16 @@
    "label": "10",
    "bbox": [
     176.79,
-    68.35,
+    68.55,
     180.09,
-    70.75
+    70.55
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.3131,
-   "ny": 0.22440000000000002
+   "ny": 0.2244
   },
   {
    "id": "num_4_5",
@@ -2138,11 +2138,11 @@
    "label": "5",
    "bbox": [
     177.69,
-    84.1,
+    84.3,
     179.79,
-    86.5
+    86.3
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2155,15 +2155,15 @@
    "label": "0",
    "bbox": [
     177.69,
-    99.85,
+    100.05,
     179.89,
-    102.25
+    102.05
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.31370000000000003,
+   "nx": 0.3137,
    "ny": 0.326
   },
   {
@@ -2172,16 +2172,16 @@
    "label": "10",
    "bbox": [
     195.73,
-    68.35,
+    68.55,
     199.03,
-    70.75
+    70.55
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.34630000000000005,
-   "ny": 0.22440000000000002
+   "nx": 0.3463,
+   "ny": 0.2244
   },
   {
    "id": "num_5_5",
@@ -2189,15 +2189,15 @@
    "label": "5",
    "bbox": [
     196.93,
-    84.1,
+    84.3,
     199.03,
-    86.5
+    86.3
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.34729999999999994,
+   "nx": 0.3473,
    "ny": 0.2752
   },
   {
@@ -2206,11 +2206,11 @@
    "label": "0",
    "bbox": [
     196.83,
-    99.85,
+    100.05,
     199.03,
-    102.25
+    102.05
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2223,16 +2223,16 @@
    "label": "10",
    "bbox": [
     225.36,
-    68.35,
+    68.55,
     228.66,
-    70.75
+    70.55
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.3983,
-   "ny": 0.22440000000000002
+   "ny": 0.2244
   },
   {
    "id": "num_6_5",
@@ -2240,15 +2240,15 @@
    "label": "5",
    "bbox": [
     226.26,
-    84.1,
+    84.3,
     228.36,
-    86.5
+    86.3
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.39880000000000004,
+   "nx": 0.3988,
    "ny": 0.2752
   },
   {
@@ -2257,15 +2257,15 @@
    "label": "0",
    "bbox": [
     226.26,
-    99.85,
+    100.05,
     228.46,
-    102.25
+    102.05
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.39890000000000003,
+   "nx": 0.3989,
    "ny": 0.326
   },
   {
@@ -2274,16 +2274,16 @@
    "label": "10",
    "bbox": [
     275.51,
-    68.35,
+    68.55,
     278.81,
-    70.75
+    70.55
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.48619999999999997,
-   "ny": 0.22440000000000002
+   "nx": 0.4862,
+   "ny": 0.2244
   },
   {
    "id": "num_9_5",
@@ -2291,15 +2291,15 @@
    "label": "5",
    "bbox": [
     276.71,
-    84.1,
+    84.3,
     278.81,
-    86.5
+    86.3
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.48729999999999996,
+   "nx": 0.4873,
    "ny": 0.2752
   },
   {
@@ -2308,15 +2308,15 @@
    "label": "0",
    "bbox": [
     276.61,
-    99.85,
+    100.05,
     278.81,
-    102.25
+    102.05
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.48719999999999997,
+   "nx": 0.4872,
    "ny": 0.326
   },
   {
@@ -2325,16 +2325,16 @@
    "label": "10",
    "bbox": [
     303.52,
-    68.35,
+    68.55,
     306.82,
-    70.75
+    70.55
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.5354,
-   "ny": 0.22440000000000002
+   "ny": 0.2244
   },
   {
    "id": "num_10_5",
@@ -2342,11 +2342,11 @@
    "label": "5",
    "bbox": [
     304.42,
-    84.1,
+    84.3,
     306.52,
-    86.5
+    86.3
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2359,11 +2359,11 @@
    "label": "0",
    "bbox": [
     304.42,
-    99.85,
+    100.05,
     306.62,
-    102.25
+    102.05
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2376,16 +2376,16 @@
    "label": "10",
    "bbox": [
     322.43,
-    68.35,
+    68.55,
     325.73,
-    70.75
+    70.55
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.5686,
-   "ny": 0.22440000000000002
+   "ny": 0.2244
   },
   {
    "id": "num_11_5",
@@ -2393,11 +2393,11 @@
    "label": "5",
    "bbox": [
     323.63,
-    84.1,
+    84.3,
     325.73,
-    86.5
+    86.3
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2410,11 +2410,11 @@
    "label": "0",
    "bbox": [
     323.53,
-    99.85,
+    100.05,
     325.73,
-    102.25
+    102.05
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2427,16 +2427,16 @@
    "label": "10",
    "bbox": [
     329.99,
-    68.35,
+    68.55,
     333.29,
-    70.75
+    70.55
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.5818,
-   "ny": 0.22440000000000002
+   "ny": 0.2244
   },
   {
    "id": "num_12_5",
@@ -2444,11 +2444,11 @@
    "label": "5",
    "bbox": [
     330.89,
-    84.1,
+    84.3,
     332.99,
-    86.5
+    86.3
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2461,11 +2461,11 @@
    "label": "0",
    "bbox": [
     330.89,
-    99.85,
+    100.05,
     333.09,
-    102.25
+    102.05
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2478,16 +2478,16 @@
    "label": "10",
    "bbox": [
     364.12,
-    68.35,
+    68.55,
     367.42,
-    70.75
+    70.55
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.6417,
-   "ny": 0.22440000000000002
+   "ny": 0.2244
   },
   {
    "id": "num_14_5",
@@ -2495,11 +2495,11 @@
    "label": "5",
    "bbox": [
     365.32,
-    84.1,
+    84.3,
     367.42,
-    86.5
+    86.3
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2512,15 +2512,15 @@
    "label": "0",
    "bbox": [
     365.22,
-    99.85,
+    100.05,
     367.42,
-    102.25
+    102.05
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.6426999999999999,
+   "nx": 0.6427,
    "ny": 0.326
   },
   {
@@ -2529,16 +2529,16 @@
    "label": "10",
    "bbox": [
     368.6,
-    68.35,
+    68.55,
     371.9,
-    70.75
+    70.55
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.6496,
-   "ny": 0.22440000000000002
+   "ny": 0.2244
   },
   {
    "id": "num_15_5",
@@ -2546,11 +2546,11 @@
    "label": "5",
    "bbox": [
     369.5,
-    84.1,
+    84.3,
     371.6,
-    86.5
+    86.3
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2563,11 +2563,11 @@
    "label": "0",
    "bbox": [
     369.5,
-    99.85,
+    100.05,
     371.7,
-    102.25
+    102.05
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2580,16 +2580,16 @@
    "label": "10",
    "bbox": [
     418.62,
-    68.35,
+    68.55,
     421.92,
-    70.75
+    70.55
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.7373000000000001,
-   "ny": 0.22440000000000002
+   "nx": 0.7373,
+   "ny": 0.2244
   },
   {
    "id": "num_18_5",
@@ -2597,15 +2597,15 @@
    "label": "5",
    "bbox": [
     419.82,
-    84.1,
+    84.3,
     421.92,
-    86.5
+    86.3
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.7384000000000001,
+   "nx": 0.7384,
    "ny": 0.2752
   },
   {
@@ -2614,11 +2614,11 @@
    "label": "0",
    "bbox": [
     419.72,
-    99.85,
+    100.05,
     421.92,
-    102.25
+    102.05
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2631,16 +2631,16 @@
    "label": "10",
    "bbox": [
     477.88,
-    68.35,
+    68.55,
     481.18,
-    70.75
+    70.55
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.8412999999999999,
-   "ny": 0.22440000000000002
+   "nx": 0.8413,
+   "ny": 0.2244
   },
   {
    "id": "num_19_5",
@@ -2648,15 +2648,15 @@
    "label": "5",
    "bbox": [
     478.78,
-    84.1,
+    84.3,
     480.88,
-    86.5
+    86.3
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.8418000000000001,
+   "nx": 0.8418,
    "ny": 0.2752
   },
   {
@@ -2665,11 +2665,11 @@
    "label": "0",
    "bbox": [
     478.78,
-    99.85,
+    100.05,
     480.98,
-    102.25
+    102.05
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2682,16 +2682,16 @@
    "label": "10",
    "bbox": [
     544.29,
-    68.35,
+    68.55,
     547.59,
-    70.75
+    70.55
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.9578,
-   "ny": 0.22440000000000002
+   "ny": 0.2244
   },
   {
    "id": "num_23_5",
@@ -2699,11 +2699,11 @@
    "label": "5",
    "bbox": [
     545.49,
-    84.1,
+    84.3,
     547.59,
-    86.5
+    86.3
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -2716,11 +2716,11 @@
    "label": "0",
    "bbox": [
     545.39,
-    99.85,
+    100.05,
     547.59,
-    102.25
+    102.05
    ],
-   "cap_h": 2.4,
+   "cap_h": 2.0,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
@@ -3295,50 +3295,50 @@
    "type": "text",
    "label": "LFO",
    "bbox": [
-    216.12,
-    76.52,
-    222.08,
-    79.28
+    216.28,
+    76.64,
+    221.82,
+    78.93
    ],
-   "cap_h": 2.76,
+   "cap_h": 2.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.38439999999999996,
-   "ny": 0.25129999999999997
+   "nx": 0.3843,
+   "ny": 0.2509
   },
   {
    "id": "t_pwm_man",
    "type": "text",
    "label": "MAN",
    "bbox": [
-    216.12,
-    85.92,
-    223.18,
-    88.68
+    216.32,
+    86.2,
+    222.78,
+    88.33
    ],
-   "cap_h": 2.76,
+   "cap_h": 2.12,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.38539999999999996,
-   "ny": 0.2816
+   "nx": 0.3852,
+   "ny": 0.2815
   },
   {
    "id": "t_pwm_env",
    "type": "text",
    "label": "ENV",
    "bbox": [
-    216.22,
-    94.32,
-    222.28,
-    96.98
+    216.34,
+    94.52,
+    222.0,
+    96.73
    ],
-   "cap_h": 2.66,
+   "cap_h": 2.21,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.3846,
+   "nx": 0.3845,
    "ny": 0.3085
   },
   {
@@ -3346,50 +3346,50 @@
    "type": "text",
    "label": "1OCT",
    "bbox": [
-    294.32,
-    71.32,
-    302.08,
-    73.98
+    294.56,
+    71.48,
+    301.73,
+    73.73
    ],
-   "cap_h": 2.66,
+   "cap_h": 2.25,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.5232,
-   "ny": 0.23440000000000003
+   "nx": 0.5231,
+   "ny": 0.2342
   },
   {
    "id": "t_sub1_down",
    "type": "text",
    "label": "DOWN",
    "bbox": [
-    294.02,
-    74.02,
-    303.28,
-    76.78
+    294.26,
+    74.26,
+    303.01,
+    76.43
    ],
-   "cap_h": 2.76,
+   "cap_h": 2.17,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.5239,
-   "ny": 0.2432
+   "ny": 0.243
   },
   {
    "id": "t_sub2_oct",
    "type": "text",
    "label": "2OCT",
    "bbox": [
-    294.22,
-    81.12,
-    302.48,
-    83.88
+    294.42,
+    81.36,
+    302.21,
+    83.61
    ],
-   "cap_h": 2.76,
+   "cap_h": 2.25,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.5234000000000001,
+   "nx": 0.5234,
    "ny": 0.2661
   },
   {
@@ -3397,50 +3397,50 @@
    "type": "text",
    "label": "DOWN",
    "bbox": [
-    294.12,
-    84.02,
-    303.38,
-    86.58
+    294.32,
+    84.18,
+    303.15,
+    86.3
    ],
-   "cap_h": 2.56,
+   "cap_h": 2.12,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.5241,
-   "ny": 0.2752
+   "ny": 0.275
   },
   {
    "id": "t_sub3_oct",
    "type": "text",
    "label": "2OCT",
    "bbox": [
-    294.32,
-    91.82,
-    302.58,
-    94.48
+    294.48,
+    92.06,
+    302.31,
+    94.19
    ],
-   "cap_h": 2.66,
+   "cap_h": 2.12,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.5236,
-   "ny": 0.3005
+   "nx": 0.5235,
+   "ny": 0.3004
   },
   {
    "id": "t_sub3_down",
    "type": "text",
    "label": "DOWN",
    "bbox": [
-    294.22,
-    94.42,
-    303.48,
-    97.18
+    294.42,
+    94.7,
+    303.17,
+    96.87
    ],
-   "cap_h": 2.76,
+   "cap_h": 2.17,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.5243,
+   "nx": 0.5242,
    "ny": 0.309
   },
   {
@@ -3448,51 +3448,51 @@
    "type": "text",
    "label": "ENV",
    "bbox": [
-    428.92,
-    80.32,
-    435.18,
-    83.08
+    429.12,
+    80.48,
+    434.91,
+    82.77
    ],
-   "cap_h": 2.76,
+   "cap_h": 2.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.758,
-   "ny": 0.2635
+   "nx": 0.7579,
+   "ny": 0.2633
   },
   {
    "id": "t_vca_gate",
    "type": "text",
    "label": "GATE",
    "bbox": [
-    428.82,
-    88.02,
-    437.08,
-    90.88
+    428.98,
+    88.26,
+    436.73,
+    90.59
    ],
-   "cap_h": 2.86,
+   "cap_h": 2.33,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.7595999999999999,
-   "ny": 0.28850000000000003
+   "nx": 0.7594,
+   "ny": 0.2885
   },
   {
    "id": "t_trig_gate",
    "type": "text",
    "label": "GATE",
    "bbox": [
-    453.92,
-    73.82,
-    461.88,
-    76.68
+    454.12,
+    74.06,
+    461.62,
+    76.35
    ],
-   "cap_h": 2.86,
+   "cap_h": 2.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.8033,
-   "ny": 0.2427
+   "ny": 0.2426
   },
   {
    "id": "t_trig_plus",
@@ -3516,51 +3516,51 @@
    "type": "text",
    "label": "TRIG",
    "bbox": [
-    454.32,
-    78.52,
-    461.58,
-    81.28
+    454.56,
+    78.72,
+    461.31,
+    80.93
    ],
-   "cap_h": 2.76,
+   "cap_h": 2.21,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.8034,
-   "ny": 0.2577
+   "ny": 0.2575
   },
   {
    "id": "t_trig_gate2",
    "type": "text",
    "label": "GATE",
    "bbox": [
-    454.02,
-    85.52,
-    462.08,
-    88.38
+    454.22,
+    85.76,
+    461.76,
+    88.05
    ],
-   "cap_h": 2.86,
+   "cap_h": 2.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.8036,
-   "ny": 0.2805
+   "nx": 0.8035,
+   "ny": 0.2803
   },
   {
    "id": "t_trig_lfo",
    "type": "text",
    "label": "LFO",
    "bbox": [
-    456.02,
-    95.32,
-    462.08,
-    97.98
+    456.22,
+    95.44,
+    461.76,
+    97.73
    ],
-   "cap_h": 2.66,
+   "cap_h": 2.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.8054000000000001,
-   "ny": 0.3118
+   "nx": 0.8052,
+   "ny": 0.3116
   },
   {
    "id": "c_pwm_lfo",
@@ -4262,34 +4262,34 @@
    "type": "text",
    "label": "b",
    "bbox": [
-    26.32,
-    98.42,
-    28.48,
-    102.48
+    26.44,
+    98.58,
+    28.19,
+    102.16
    ],
-   "cap_h": 4.06,
+   "cap_h": 3.58,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.0481,
-   "ny": 0.324
+   "nx": 0.0479,
+   "ny": 0.3238
   },
   {
    "id": "t_tune_sharp",
    "type": "text",
    "label": "#",
    "bbox": [
-    44.02,
-    98.52,
-    46.48,
-    102.58
+    44.18,
+    98.76,
+    46.18,
+    102.18
    ],
-   "cap_h": 4.06,
+   "cap_h": 3.42,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.0794,
-   "ny": 0.32439999999999997
+   "nx": 0.0793,
+   "ny": 0.3241
   },
   {
    "id": "rs_wave",
@@ -4323,34 +4323,34 @@
    "type": "text",
    "label": "RANDOM",
    "bbox": [
-    100.52,
-    70.52,
-    114.08,
-    73.38
+    100.68,
+    70.72,
+    113.93,
+    73.14
    ],
-   "cap_h": 2.86,
+   "cap_h": 2.42,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.1882,
-   "ny": 0.2321
+   "nx": 0.1883,
+   "ny": 0.232
   },
   {
    "id": "t_wave_noise",
    "type": "text",
    "label": "NOISE",
    "bbox": [
-    106.62,
-    74.02,
-    116.28,
-    76.88
+    106.86,
+    74.14,
+    116.03,
+    76.64
    ],
-   "cap_h": 2.86,
+   "cap_h": 2.5,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.1955,
-   "ny": 0.2434
+   "ny": 0.2432
   },
   {
    "id": "rs_range",
@@ -4384,16 +4384,16 @@
    "type": "text",
    "label": "16'",
    "bbox": [
-    146.72,
-    74.02,
-    150.88,
-    76.88
+    146.92,
+    74.26,
+    150.63,
+    76.64
    ],
-   "cap_h": 2.86,
+   "cap_h": 2.38,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.2611,
+   "nx": 0.261,
    "ny": 0.2434
   },
   {
@@ -4401,51 +4401,51 @@
    "type": "text",
    "label": "8'",
    "bbox": [
-    153.92,
-    70.42,
-    156.88,
-    73.48
+    154.08,
+    70.62,
+    156.62,
+    73.16
    ],
-   "cap_h": 3.06,
+   "cap_h": 2.54,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.2726,
-   "ny": 0.2321
+   "nx": 0.2725,
+   "ny": 0.2319
   },
   {
    "id": "t_range_4",
    "type": "text",
    "label": "4'",
    "bbox": [
-    162.62,
-    70.62,
-    164.68,
-    72.98
+    162.07,
+    70.7,
+    164.53,
+    72.78
    ],
-   "cap_h": 2.36,
+   "cap_h": 2.08,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.2871,
-   "ny": 0.2316
+   "nx": 0.2865,
+   "ny": 0.2314
   },
   {
    "id": "t_range_2",
    "type": "text",
    "label": "2'",
    "bbox": [
-    168.72,
-    74.12,
-    171.08,
-    76.58
+    168.75,
+    74.2,
+    170.92,
+    76.57
    ],
-   "cap_h": 2.46,
+   "cap_h": 2.38,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.2981,
-   "ny": 0.24309999999999998
+   "nx": 0.298,
+   "ny": 0.2432
   },
   {
    "id": "led_rate",
@@ -4493,16 +4493,16 @@
    "type": "text",
    "label": "POWER",
    "bbox": [
-    28.22,
-    150.12,
-    43.88,
-    153.88
+    28.38,
+    150.36,
+    43.59,
+    153.61
    ],
-   "cap_h": 3.76,
+   "cap_h": 3.25,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.0632,
+   "nx": 0.0631,
    "ny": 0.4903
   },
   {
@@ -4748,169 +4748,169 @@
    "type": "text",
    "label": "LOAD",
    "bbox": [
-    99.42,
-    143.12,
-    107.58,
-    145.88
+    99.62,
+    143.32,
+    107.25,
+    145.61
    ],
-   "cap_h": 2.76,
+   "cap_h": 2.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.1816,
-   "ny": 0.4661
+   "nx": 0.1815,
+   "ny": 0.466
   },
   {
    "id": "t_play",
    "type": "text",
    "label": "PLAY",
    "bbox": [
-    116.52,
-    143.12,
-    123.88,
-    145.88
+    116.72,
+    143.36,
+    123.59,
+    145.57
    ],
-   "cap_h": 2.76,
+   "cap_h": 2.21,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.2109,
-   "ny": 0.4661
+   "nx": 0.2108,
+   "ny": 0.466
   },
   {
    "id": "t_down",
    "type": "text",
    "label": "DOWN",
    "bbox": [
-    138.52,
-    143.12,
-    148.08,
-    145.88
+    138.68,
+    143.32,
+    147.76,
+    145.57
    ],
-   "cap_h": 2.76,
+   "cap_h": 2.25,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.2514,
-   "ny": 0.4661
+   "nx": 0.2513,
+   "ny": 0.466
   },
   {
    "id": "t_ud",
    "type": "text",
    "label": "U & D",
    "bbox": [
-    155.72,
-    143.12,
-    164.08,
-    145.88
+    155.88,
+    143.28,
+    163.84,
+    145.57
    ],
-   "cap_h": 2.76,
+   "cap_h": 2.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.2805,
-   "ny": 0.4661
+   "ny": 0.4659
   },
   {
    "id": "t_up",
    "type": "text",
    "label": "UP",
    "bbox": [
-    174.42,
-    143.12,
-    178.78,
-    145.88
+    174.62,
+    143.32,
+    178.45,
+    145.57
    ],
-   "cap_h": 2.76,
+   "cap_h": 2.25,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.3098,
-   "ny": 0.4661
+   "nx": 0.3097,
+   "ny": 0.466
   },
   {
    "id": "t_hold",
    "type": "text",
    "label": "HOLD",
    "bbox": [
-    195.52,
-    143.02,
-    203.78,
-    145.88
+    195.68,
+    143.26,
+    203.55,
+    145.59
    ],
-   "cap_h": 2.86,
+   "cap_h": 2.33,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.3503,
-   "ny": 0.466
+   "nx": 0.3502,
+   "ny": 0.4659
   },
   {
    "id": "t_key",
    "type": "text",
    "label": "KEY",
    "bbox": [
-    219.62,
-    143.12,
-    225.78,
-    145.78
+    219.78,
+    143.28,
+    225.44,
+    145.57
    ],
-   "cap_h": 2.66,
+   "cap_h": 2.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.3907,
-   "ny": 0.466
+   "nx": 0.3905,
+   "ny": 0.4659
   },
   {
    "id": "t_transpose",
    "type": "text",
    "label": "TRANSPOSE",
    "bbox": [
-    213.42,
-    145.92,
-    231.68,
-    148.68
+    213.66,
+    146.08,
+    231.37,
+    148.41
    ],
-   "cap_h": 2.76,
+   "cap_h": 2.33,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.39039999999999997,
-   "ny": 0.4752
+   "nx": 0.3904,
+   "ny": 0.475
   },
   {
    "id": "t_sequencer",
    "type": "text",
    "label": "SEQUENCER",
    "bbox": [
-    101.22,
-    150.42,
-    122.98,
-    153.68
+    101.34,
+    150.58,
+    122.67,
+    153.41
    ],
-   "cap_h": 3.26,
+   "cap_h": 2.83,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.1967,
-   "ny": 0.4905
+   "nx": 0.1965,
+   "ny": 0.4903
   },
   {
    "id": "t_arpeggio",
    "type": "text",
    "label": "ARPEGGIO",
    "bbox": [
-    150.42,
-    150.32,
-    169.18,
-    153.68
+    150.58,
+    150.6,
+    168.83,
+    153.39
    ],
-   "cap_h": 3.36,
+   "cap_h": 2.79,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.2804,
+   "nx": 0.2802,
    "ny": 0.4903
   },
   {
@@ -4918,34 +4918,34 @@
    "type": "text",
    "label": "LEGATO",
    "bbox": [
-    193.92,
-    150.82,
-    205.58,
-    153.68
+    194.12,
+    151.02,
+    205.33,
+    153.35
    ],
-   "cap_h": 2.86,
+   "cap_h": 2.33,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.3504,
-   "ny": 0.4911
+   "ny": 0.4909
   },
   {
    "id": "t_rest",
    "type": "text",
    "label": "REST",
    "bbox": [
-    218.62,
-    150.82,
-    226.48,
-    153.68
+    218.78,
+    151.02,
+    226.19,
+    153.39
    ],
-   "cap_h": 2.86,
+   "cap_h": 2.38,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.39039999999999997,
-   "ny": 0.4911
+   "nx": 0.3903,
+   "ny": 0.491
   },
   {
    "id": "b_buttons",
@@ -5024,34 +5024,34 @@
    "type": "text",
    "label": "VOLUME",
    "bbox": [
-    13.12,
-    175.82,
-    30.98,
-    179.58
+    13.28,
+    176.06,
+    30.65,
+    179.27
    ],
-   "cap_h": 3.76,
+   "cap_h": 3.21,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.0387,
-   "ny": 0.5732
+   "nx": 0.0385,
+   "ny": 0.5731
   },
   {
    "id": "t_portamento",
    "type": "text",
    "label": "PORTAMENTO",
    "bbox": [
-    55.32,
-    175.82,
-    83.88,
-    179.58
+    55.48,
+    176.02,
+    83.52,
+    179.19
    ],
-   "cap_h": 3.76,
+   "cap_h": 3.17,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.12210000000000001,
-   "ny": 0.5732
+   "nx": 0.1219,
+   "ny": 0.5729
   },
   {
    "id": "kn_volume",
@@ -5106,102 +5106,102 @@
    "type": "text",
    "label": "5",
    "bbox": [
-    20.87,
-    180.52,
-    22.63,
-    182.98
+    20.94,
+    180.55,
+    22.56,
+    182.8
    ],
-   "cap_h": 2.46,
+   "cap_h": 2.25,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.0382,
-   "ny": 0.5863
+   "ny": 0.586
   },
   {
    "id": "t_vol_0",
    "type": "text",
    "label": "0",
    "bbox": [
-    13.62,
-    207.02,
-    16.18,
-    209.68
+    13.74,
+    207.22,
+    15.94,
+    209.47
    ],
-   "cap_h": 2.66,
+   "cap_h": 2.25,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.026099999999999998,
-   "ny": 0.6720999999999999
+   "nx": 0.026,
+   "ny": 0.6721
   },
   {
    "id": "t_vol_10",
    "type": "text",
    "label": "10",
    "bbox": [
-    27.02,
-    207.12,
-    30.68,
-    209.78
+    27.09,
+    207.28,
+    30.43,
+    209.49
    ],
-   "cap_h": 2.66,
+   "cap_h": 2.21,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.0506,
-   "ny": 0.6724
+   "nx": 0.0505,
+   "ny": 0.6722
   },
   {
    "id": "t_por_5",
    "type": "text",
    "label": "5",
    "bbox": [
-    68.62,
-    180.52,
-    70.38,
-    182.98
+    68.65,
+    180.55,
+    70.28,
+    182.8
    ],
-   "cap_h": 2.46,
+   "cap_h": 2.25,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.1219,
-   "ny": 0.5863
+   "ny": 0.586
   },
   {
    "id": "t_por_0",
    "type": "text",
    "label": "0",
    "bbox": [
-    61.22,
-    206.92,
-    63.68,
-    209.58
+    61.42,
+    207.08,
+    63.42,
+    209.33
    ],
-   "cap_h": 2.66,
+   "cap_h": 2.25,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.1096,
-   "ny": 0.6718000000000001
+   "nx": 0.1095,
+   "ny": 0.6716
   },
   {
    "id": "t_por_10",
    "type": "text",
    "label": "10",
    "bbox": [
-    74.62,
-    206.82,
-    78.38,
-    209.58
+    74.82,
+    207.02,
+    78.07,
+    209.31
    ],
-   "cap_h": 2.76,
+   "cap_h": 2.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.13419999999999999,
-   "ny": 0.6716
+   "nx": 0.1341,
+   "ny": 0.6715
   },
   {
    "id": "b_porta",
@@ -5248,136 +5248,136 @@
    "type": "text",
    "label": "AUTO",
    "bbox": [
-    57.72,
-    223.12,
-    66.08,
-    225.88
+    57.92,
+    223.24,
+    65.75,
+    225.53
    ],
-   "cap_h": 2.76,
+   "cap_h": 2.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.10859999999999999,
-   "ny": 0.7242000000000001
+   "nx": 0.1085,
+   "ny": 0.7238
   },
   {
    "id": "t_off",
    "type": "text",
    "label": "OFF",
    "bbox": [
-    66.32,
-    223.12,
-    72.38,
-    225.78
+    66.44,
+    223.24,
+    72.06,
+    225.49
    ],
-   "cap_h": 2.66,
+   "cap_h": 2.25,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.1217,
-   "ny": 0.7240000000000001
+   "nx": 0.1215,
+   "ny": 0.7238
   },
   {
    "id": "t_on",
    "type": "text",
    "label": "ON",
    "bbox": [
-    74.02,
-    223.12,
-    78.98,
-    225.78
+    74.26,
+    223.24,
+    78.55,
+    225.49
    ],
-   "cap_h": 2.66,
+   "cap_h": 2.25,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.13419999999999999,
-   "ny": 0.7240000000000001
+   "nx": 0.134,
+   "ny": 0.7238
   },
   {
    "id": "t_portamento_sw",
    "type": "text",
    "label": "PORTAMENTO",
    "bbox": [
-    57.52,
-    235.22,
-    81.48,
-    238.58
+    57.64,
+    235.5,
+    81.18,
+    238.17
    ],
-   "cap_h": 3.36,
+   "cap_h": 2.67,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.1219,
-   "ny": 0.7642
+   "nx": 0.1218,
+   "ny": 0.764
   },
   {
    "id": "t_l",
    "type": "text",
    "label": "L",
    "bbox": [
-    61.22,
-    247.62,
-    63.68,
-    250.38
+    61.5,
+    247.82,
+    63.21,
+    250.03
    ],
-   "cap_h": 2.76,
+   "cap_h": 2.21,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.1096,
-   "ny": 0.8031999999999999
+   "nx": 0.1094,
+   "ny": 0.803
   },
   {
    "id": "t_m",
    "type": "text",
    "label": "M",
    "bbox": [
-    67.82,
-    247.62,
-    70.78,
-    250.08
+    68.02,
+    247.69,
+    70.48,
+    249.78
    ],
-   "cap_h": 2.46,
+   "cap_h": 2.08,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.1216,
-   "ny": 0.8027
+   "nx": 0.1215,
+   "ny": 0.8024
   },
   {
    "id": "t_h",
    "type": "text",
    "label": "H",
    "bbox": [
-    75.22,
-    247.62,
-    78.18,
-    250.28
+    75.42,
+    247.74,
+    77.5,
+    249.9
    ],
-   "cap_h": 2.66,
+   "cap_h": 2.17,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.1346,
-   "ny": 0.8031
+   "nx": 0.1341,
+   "ny": 0.8026
   },
   {
    "id": "t_transpose_sw",
    "type": "text",
    "label": "TRANSPOSE",
    "bbox": [
-    58.42,
-    259.62,
-    80.18,
-    262.78
+    58.66,
+    259.78,
+    79.91,
+    262.49
    ],
-   "cap_h": 3.16,
+   "cap_h": 2.71,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.1216,
-   "ny": 0.8426
+   "ny": 0.8424
   },
   {
    "id": "hs_porta",
@@ -5434,102 +5434,102 @@
    "type": "text",
    "label": "LFO",
    "bbox": [
-    37.12,
-    211.22,
-    45.68,
-    214.78
+    37.24,
+    211.38,
+    45.45,
+    214.59
    ],
-   "cap_h": 3.56,
+   "cap_h": 3.21,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.0726,
-   "ny": 0.6870999999999999
+   "nx": 0.0725,
+   "ny": 0.687
   },
   {
    "id": "t_lfo_mod",
    "type": "text",
    "label": "MOD",
    "bbox": [
-    40.32,
-    216.02,
-    48.78,
-    219.18
+    40.52,
+    216.14,
+    48.48,
+    218.8
    ],
-   "cap_h": 3.16,
+   "cap_h": 2.67,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.0782,
-   "ny": 0.7019
+   "nx": 0.0781,
+   "ny": 0.7015
   },
   {
    "id": "t_bend_vco",
    "type": "text",
    "label": "VCO",
    "bbox": [
-    10.42,
-    215.92,
-    18.48,
-    219.18
+    10.54,
+    216.12,
+    18.24,
+    218.91
    ],
-   "cap_h": 3.26,
+   "cap_h": 2.79,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.0254,
-   "ny": 0.7018000000000001
+   "nx": 0.0252,
+   "ny": 0.7017
   },
   {
    "id": "t_bend_vcf",
    "type": "text",
    "label": "VCF",
    "bbox": [
-    26.02,
-    215.92,
-    33.38,
-    219.08
+    26.14,
+    216.12,
+    33.05,
+    218.83
    ],
-   "cap_h": 3.16,
+   "cap_h": 2.71,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.0521,
-   "ny": 0.7016
+   "nx": 0.0519,
+   "ny": 0.7015
   },
   {
    "id": "t_bender",
    "type": "text",
    "label": "BENDER",
    "bbox": [
-    13.32,
-    269.92,
-    30.48,
-    273.68
+    13.44,
+    270.12,
+    30.27,
+    273.41
    ],
-   "cap_h": 3.76,
+   "cap_h": 3.29,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.0384,
-   "ny": 0.8768
+   "nx": 0.0383,
+   "ny": 0.8767
   },
   {
    "id": "t_bender_lever",
    "type": "text",
    "label": "BENDER",
    "bbox": [
-    36.12,
-    301.12,
-    53.28,
-    304.88
+    36.15,
+    301.28,
+    53.11,
+    304.69
    ],
-   "cap_h": 3.76,
+   "cap_h": 3.42,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.0784,
-   "ny": 0.9773999999999999
+   "nx": 0.0783,
+   "ny": 0.9774
   },
   {
    "id": "g_lfo_sine",
@@ -5641,16 +5641,16 @@
    "label": "10",
    "bbox": [
     2.7,
-    231.72,
+    231.82,
     5.7,
-    234.02
+    233.92
    ],
-   "cap_h": 2.3,
+   "cap_h": 2.1,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.0074,
-   "ny": 0.7512000000000001
+   "ny": 0.7512
   },
   {
    "id": "bnum_r_10",
@@ -5658,16 +5658,16 @@
    "label": "10",
    "bbox": [
     53.4,
-    231.72,
+    231.82,
     56.4,
-    234.02
+    233.92
    ],
-   "cap_h": 2.3,
+   "cap_h": 2.1,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.09630000000000001,
-   "ny": 0.7512000000000001
+   "nx": 0.0963,
+   "ny": 0.7512
   },
   {
    "id": "bnum_l_5",
@@ -5675,16 +5675,16 @@
    "label": "5",
    "bbox": [
     3.8,
-    241.82,
+    241.92,
     5.7,
-    244.12
+    244.02
    ],
-   "cap_h": 2.3,
+   "cap_h": 2.1,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
    "nx": 0.0083,
-   "ny": 0.7837999999999999
+   "ny": 0.7838
   },
   {
    "id": "bnum_r_5",
@@ -5692,16 +5692,16 @@
    "label": "5",
    "bbox": [
     53.4,
-    241.82,
+    241.92,
     55.3,
-    244.12
+    244.02
    ],
-   "cap_h": 2.3,
+   "cap_h": 2.1,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.09539999999999998,
-   "ny": 0.7837999999999999
+   "nx": 0.0954,
+   "ny": 0.7838
   },
   {
    "id": "bnum_l_0",
@@ -5709,15 +5709,15 @@
    "label": "0",
    "bbox": [
     3.7,
-    251.92,
+    252.02,
     5.7,
-    254.22
+    254.12
    ],
-   "cap_h": 2.3,
+   "cap_h": 2.1,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.008199999999999999,
+   "nx": 0.0082,
    "ny": 0.8164
   },
   {
@@ -5726,15 +5726,15 @@
    "label": "0",
    "bbox": [
     53.4,
-    251.92,
+    252.02,
     55.4,
-    254.22
+    254.12
    ],
-   "cap_h": 2.3,
+   "cap_h": 2.1,
    "font": "HelvBold",
    "colour": "print_white",
    "align": "centre",
-   "nx": 0.09539999999999998,
+   "nx": 0.0954,
    "ny": 0.8164
   },
   {

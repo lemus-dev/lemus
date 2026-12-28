@@ -131,6 +131,13 @@ D047 store). What each bit drives is from the schematic (SM p5, `docs/circuit.md
 
 CONT OUT (J8-5) comes from U25, not this latch.
 
+### SYNC
+
+The SYNC command's setting is zero-page `$B8`: bit 7 EXT (0 INT), bits 0-3 what EXT follows, one bit
+each: MIDI, TAPE, DIN, CLOCK. It comes as `01`, INT with MIDI chosen. Setting the byte while the
+sequencer is stopped does what the command's page does: the next start follows the MIDI clock (50 sounds
+in 8 s on INT at any tempo; 38 at 90 BPM and 75 at 180 on EXT).
+
 ### LCD
 
 Data from the latch at `4200h`; RS on P0 bit 3, E on P0 bit 4, written on E's falling edge. The

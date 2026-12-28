@@ -14,6 +14,7 @@
 #include "virusc/core/resampler.h"
 
 #include "host/Artwork.h"
+#include "host/MidiOut.h"
 #include "host/StandaloneInput.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -69,7 +70,7 @@ public:
 	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi);
 	// The longest SysEx sent: JUCE's MidiBuffer keeps an event's size, and its size with a 6-byte
 	// header, in 16 bits.
-	static constexpr size_t kMaxSysex = 65529;
+	static constexpr size_t kMaxSysex = lemus::MidiOut::kMaxSysex;
 	// Blocks until the worker has finished booting (tests, tools). Not POWER's boot, which runs as the
 	// audio is played: returns at once while it runs (render blocks until booted()).
 	void waitForBoot();
@@ -176,10 +177,7 @@ private:
 	double m_heldDebt = 0;
 	uint64_t m_heldAccesses = 0;
 
-	// MIDI out as the board sends it: bytes not yet whole messages. m_midiSkip: dropping a SysEx too
-	// long to send, up to its F7.
-	std::vector<uint8_t> m_midiOut;
-	bool m_midiSkip = false;
+	lemus::MidiOut m_midiOut; // the bytes at MIDI OUT made into messages (audio thread)
 
 	std::vector<Key> m_keys;
 	juce::SpinLock m_keysLock;

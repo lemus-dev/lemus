@@ -9,6 +9,8 @@
 #include "r100/core/machine.h"
 
 #include "host/Artwork.h"
+#include "host/MidiClock.h"
+#include "host/MidiOut.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -116,7 +118,7 @@ public:
 	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi);
 	// The longest SysEx sent: JUCE's MidiBuffer keeps an event's size, and its size with a 6-byte
 	// header, in 16 bits.
-	static constexpr size_t kMaxSysex = 65529;
+	static constexpr size_t kMaxSysex = lemus::MidiOut::kMaxSysex;
 
 	// The most panel pixels a millimetre the editor draws (its largest window on a Retina screen).
 	static constexpr float kSharpPxPerMm = 8.0f;
@@ -127,7 +129,7 @@ private:
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
 	void applyControls();
 	void applyKit();
-	void midiIn(const juce::MidiMessage &m);
+	void midiIn(const juce::MidiMessageMetadata &m);
 	void takeMidiOut(juce::MidiBuffer &midi);
 
 	lemus::Artwork m_artwork;
@@ -144,15 +146,14 @@ private:
 	std::array<std::vector<float>, r100::Machine::kOutputs> m_bufs;
 
 	// SYNC: the host's transport as MIDI clock (24 ppqn), Start/Stop and Song Position
-	static constexpr int64_t kNoTick = -(int64_t(1) << 40);
-	int64_t m_lastTick = kNoTick;
-	bool m_wasPlaying = false;
+	lemus::MidiClock m_clock;
+	// The unit's own SYNC (its SYNC command): bit 7 EXT, bits 0-3 what EXT follows, one of MIDI, TAPE,
+	// DIN and CLOCK.
+	static constexpr size_t kSyncAddr = 0x00b8;
+	static constexpr uint8_t kExt = 0x80, kExtMidi = 0x81;
+	bool m_syncWas = false, m_ownClock = false; // SYNC in the last block; turned off, the unit still to go back to INT
 
-	// MIDI out as the UART sends it: bytes not yet whole messages, and the last status.
-	// m_midiSkip: dropping a SysEx too long to send, up to its F7.
-	std::vector<uint8_t> m_midiOut, m_sent;
-	uint8_t m_midiStatus = 0;
-	bool m_midiSkip = false;
+	lemus::MidiOut m_midiOut; // the bytes at MIDI OUT made into messages (audio thread)
 
 	struct KeyEvent {
 		int key;
@@ -162,6 +163,7 @@ private:
 	juce::SpinLock m_queueLock;
 	std::vector<KeyEvent> m_queue;
 	std::vector<uint8_t> m_pendingState, m_pendingRam;
+	bool m_pendingSync = false; // SYNC as that session has it: turned off since (automation, the app), the unit still goes back
 	std::atomic<bool> m_haveState{false};
 	juce::SpinLock m_stateLock;
 	std::vector<uint8_t> m_stateCopy;

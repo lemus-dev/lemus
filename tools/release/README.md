@@ -16,7 +16,7 @@ published at https://github.com/lemus-dev/lemus (AGPLv3), tagged `<plugin>-v<ver
 | Windows 10+, x64 | VST3, standalone app | `.github/workflows/release.yml` (GitHub Actions; the TR-909, TR-808, Virus C, QuadraVerb GT, SH-101, RAT, Xpander, Bass Station Rack, MS-20, QuadraVerb, Drumulator, M1, HR-16, HR-16:B, TR-606, Minimoog, Pro-One, SP-12, QuadraVerb 2, Proteus/1 XR, Matrix-1000, Vortex, BBE 362, 3630, LA-2A, TR-707, H3000, RY30 and R-100 with clang-cl) | `<plugin>-<version>-windows.zip` per plugin, the run's artifact |
 | Linux x64: Ubuntu 22.04, Debian 12, Fedora 36 or newer (glibc 2.35) | VST3, LV2, standalone app | `.github/workflows/release.yml` (its linux job: Ubuntu 22.04, clang) | `<plugin>-<version>-linux.tar.gz` per plugin (`tools/release/linux.sh`), the run's artifact `linux-<plugin>` |
 
-All three include `LICENSE.txt` (the AGPLv3, which must go with every copy) and `NOTICES.txt` (JUCE, MAME's uCOM-4, uPD7810, MCS-48, MCS-51, ADSP-21xx, 6809, TMS32010, MN1880, 6800/6801, HD61602, Z80, Z80 CTC, Z80 SIO, NEC V30, HD44780 and Proteus sound chip, Moira, the dsp56300 emulator with the GPLv3's text, asmjit, JetBrains Mono, IBM Plex Mono, Michroma, Liberation Sans, URW's Nimbus Sans and P052). The Mac installer puts the
+All three include `LICENSE.txt` (the AGPLv3, which must go with every copy) and `NOTICES.txt` (JUCE and the libraries in it, MAME's uCOM-4, uPD7810, MCS-48, MCS-51, ADSP-21xx, 6809, TMS32010, MN1880, 6800/6801, HD61602, Z80, Z80 CTC, Z80 SIO, NEC V30, HD44780 and Proteus sound chip, Moira, the dsp56300 emulator with the GPLv3's text, asmjit, JetBrains Mono, IBM Plex Mono, Michroma, Liberation Sans, URW's Nimbus Sans and P052). The Mac installer puts the
 AU and VST3 in `/Library/Audio/Plug-Ins` and the app in `/Applications`; the Windows zip has a
 readme (`windows-readme.txt`) that says where the VST3 goes, and the Linux archive one
 (`linux-readme.txt`) that says where the VST3 and LV2 go.
@@ -26,13 +26,13 @@ readme (`windows-readme.txt`) that says where the VST3 goes, and the Linux archi
 1. Set each released plugin's version in its `machines/<id>/machine.cmake` (`lemus_plugin(...
    VERSION x.y.z)`). Sessions record it (`savedBy`), and the update check compares it with the
    website's for that plugin.
-2. Run the checks: each released plugin's (`lemustest_tb303`, `lemustest_tr909`),
-   `lemustest_instrument` and each released machine's own (`tb303plugintest`, `tr909plugintest`),
-   with the private folder in place, and `auval -v aumu R303 Lmus` / `auval -v aumu R909 Lmus` on
-   the installed AUs (each plugin's code is in its `machine.cmake`). Each released plugin passes
-   every check in `common_gotchas.md`, and its open entries in the private folder's `bugs.md` go
-   to the maintainer: it doesn't ship with one unless they say so. There are no manual DAW checks
-   before a release.
+2. Run the checks: each released plugin's (`lemustest_tb303`, `lemustest_tr909`; with
+   `--no-skips` a check left out for want of a ROM fails), `lemustest_instrument` and each released
+   machine's own (`tb303plugintest`, `tr909plugintest`), with the private folder in place, and
+   `auval -v aumu R303 Lmus` / `auval -v aumu R909 Lmus` on the installed AUs (each
+   plugin's code is in its `machine.cmake`). Each released plugin passes every check in `common_gotchas.md`, and its open cards in the Bugs column of the private roadmap
+   board go to the maintainer: it doesn't ship with one unless they say so. There are no manual DAW
+   checks before a release.
 3. macOS: `tools/release/mac.sh` with `LEMUS_MACHINES` set to the released machines
    (`LEMUS_MACHINES="tb303;tr808"`) and `LEMUS_SIGN_APP`, `LEMUS_SIGN_INSTALLER` and
    `LEMUS_NOTARY_PROFILE` set (see the script). Without the signing settings it builds an unsigned

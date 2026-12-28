@@ -182,6 +182,7 @@ void SH101Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	m_heldFirst = m_heldCount = 0;
 	m_samples = 0;
 	setLatencySamples(juce::roundToInt(m_voice.latencySamples() + kLatencySeconds * sampleRate));
+	m_follow.prepare(sampleRate);
 }
 
 void SH101Processor::setKey(int key, bool down)
@@ -317,30 +318,9 @@ void SH101Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	// clock: the host's transport is the clock (a square at the division), and while the host is
 	// stopped there is none, so the arpeggio and sequencer wait. With SYNC off the MODULATOR
 	// clocks them, as with nothing plugged in.
-	bool hostPlaying = false;
-	double ppq = 0, bpm = 120;
-	if (auto *ph = getPlayHead()) {
-		if (auto pos = ph->getPosition()) {
-			hostPlaying = pos->getIsPlaying();
-			if (auto p = pos->getPpqPosition())
-				ppq = *p;
-			if (auto b = pos->getBpm())
-				bpm = *b;
-		}
-	}
 	const bool syncOn = m_params.getRawParameterValue(Id::sync)->load() > 0.5f;
-	const bool synced = syncOn && hostPlaying;
+	m_follow.block(getPlayHead(), n, syncOn, isNonRealtime());
 	const double cpb = clocksPerBeat(choice(Id::clockDiv));
-	// The first clock edge is on the grid line the transport starts in, if it starts in that step's
-	// first half with 5 ms of it left (the square is high then, so the CPU steps at once: a host that
-	// compensates latency runs the track ahead of its timeline, and a start from a bar comes a few ms
-	// past it; waiting for the next line played every step a step late). Otherwise on the next line.
-	if (synced && !m_hostWasPlaying) {
-		const double steps = ppq * cpb, line = std::floor(steps + 1e-6), into = steps - line;
-		const bool inIt = into < 0.5 && (0.5 - into) / cpb * 60.0 / bpm >= 0.005;
-		m_syncStartPpq = (inIt ? line : std::ceil(steps - 1e-6)) / cpb;
-	}
-	m_hostWasPlaying = synced;
 
 	auto performance = [this] {
 		sh101::Performance p;
@@ -367,9 +347,12 @@ void SH101Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	const int hold = juce::roundToInt((m_romOk ? kLatencySeconds - kFirmwareNoteSeconds : kLatencySeconds) * m_rate);
 	for (int i = 0; i < n; ++i) {
 		while (midiIt != midi.cend() && (*midiIt).samplePosition <= i) {
-			const auto m = (*midiIt).getMessage();
+			const auto event = *midiIt;
 			++midiIt;
-			if (m.getRawDataSize() <= 3 && m_heldCount < int(m_held.size())) {
+			if (event.numBytes > 3) // a SysEx is none of its own, and a MidiMessage of one takes memory
+				continue;
+			const auto m = event.getMessage();
+			if (m_heldCount < int(m_held.size())) {
 				auto &h = m_held[size_t((m_heldFirst + m_heldCount++) % int(m_held.size()))];
 				h.due = m_samples + i + hold;
 				h.size = uint8_t(m.getRawDataSize());
@@ -399,15 +382,31 @@ void SH101Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		const auto lfo = m_lfo.tick();
 		m_mod[size_t(i)] = {lfo.tri, lfo.square};
 		bool clock = lfo.square;
+		while (m_follow.turns(i)) {
+			// The first clock edge is on the grid line the transport starts in (or jumps to), if it starts in
+			// that step's first half with 5 ms of it left (the square is high then, so the CPU steps at once: a
+			// host that compensates latency runs the track ahead of its timeline, and a start from a bar comes a
+			// few ms past it; waiting for the next line played every step a step late). Otherwise on the next
+			// line.
+			const auto &s = m_follow.now();
+			if (s.came == lemus::Follow::Came::On)
+				continue;
+			const double steps = s.in / 24.0 * cpb, line = std::floor(steps + 1e-6), into = steps - line;
+			const bool inIt = into < 0.5 && (0.5 - into) / cpb >= 0.005 * m_rate * s.per;
+			m_syncLine = ((inIt ? line : std::ceil(steps - 1e-6)) - 0.5) / cpb;
+			m_syncHigh = false;
+		}
 		if (syncOn) {
-			clock = false;
-			if (synced) {
-				const double beat = ppq + i * bpm / 60.0 / m_rate;
-				if (beat < m_syncStartPpq - 1.0 / cpb) // the host jumped back: start again
-					m_syncStartPpq = std::ceil(beat * cpb - 1e-6) / cpb;
-				const double phase = beat * cpb;
-				clock = beat >= m_syncStartPpq - 1e-9 && (phase - std::floor(phase)) < 0.5;
-			}
+			// up on each line once (a DAW whose tempo changed can step back a little), down half a step later
+			const double steps = m_follow.clock(m_follow.now(), i) / 24.0 * cpb, line = std::floor(steps + 1e-9);
+			if (!m_follow.now().playing)
+				m_syncHigh = false;
+			else if (steps - line < 0.5 && line / cpb > m_syncLine + 1e-9) {
+				m_syncLine = line / cpb;
+				m_syncHigh = true;
+			} else if (const double since = steps - m_syncLine * cpb; since >= 0.5 || (since >= 0 && steps - line >= 0.5)) // (the latter: at another division since)
+				m_syncHigh = false;
+			clock = m_syncHigh;
 		}
 		m_machine.setClock(clock);
 		if (m_romOk ? m_machine.tick(m_rate) : m_voiceKeys.tick(rangeSwitch, controls.trigger, panelTranspose)) {
@@ -444,8 +443,8 @@ void SH101Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	s.probe = m_voice.probe();
 	s.lfo = m_lfo.current().tri;
 	s.clock = m_lfo.current().square;
-	s.synced = synced;
-	s.bpm = bpm;
+	s.synced = m_follow.playing();
+	s.bpm = m_follow.bpm(120);
 	s.bend = perf.bend;
 	s.modPush = perf.modPush;
 	s.peak = m_peak;
@@ -465,7 +464,7 @@ void SH101Processor::switchOn()
 	m_lfo.prepare(m_rate);
 	m_voiceKeys.reset();
 	m_voiceLines = {};
-	m_hostWasPlaying = false;
+	m_follow.restart();
 	wake();
 }
 
@@ -475,7 +474,7 @@ void SH101Processor::switchOff()
 	// power-off mute and the thump through C2 play out over the next half second.
 	m_voice.powerOff();
 	wake();
-	m_keyboard = {};
+	m_keyboard = m_keyboardAtRest;
 	m_voiceKeys.reset();
 	for (int k = 0; k < sh101::Machine::kKeys; ++k)
 		m_machine.setKey(k, false);
@@ -490,7 +489,7 @@ void SH101Processor::processSwitchedOff(juce::AudioBuffer<float> &buffer, const 
 		m_queue.clear();
 	}
 	for (const auto m : midi) // the sliders still move, from their CCs too
-		if (m.getMessage().isController() && !m.getMessage().isControllerOfType(64))
+		if (m.numBytes <= 3 && m.getMessage().isController() && !m.getMessage().isControllerOfType(64))
 			handleMidi(m.getMessage());
 	buffer.clear();
 	m_peak = 0;

@@ -138,6 +138,7 @@ private:
 		size_t head = 0;
 		void assign(size_t n)
 		{
+			buf.reserve(16384); // more than pop() leaves in it
 			buf.assign(n, 0.0f);
 			head = 0;
 		}

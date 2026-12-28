@@ -6,6 +6,8 @@
 
 #pragma once
 
+#include <array>
+#include <cmath>
 #include <cstdint>
 #include <cstring>
 #include <type_traits>
@@ -38,10 +40,33 @@ public:
 		else
 			m_ok = false;
 	}
+	void skip(size_t n) // (loading)
+	{
+		m_ok = m_ok && n <= m_size - m_pos;
+		m_pos += m_ok ? n : 0;
+	}
+	// A damaged state: a number that isn't one, or is past all sense, fails it; a flag is true or false.
 	template <class T> void io(T &v)
 	{
 		static_assert(std::is_trivially_copyable<T>::value, "plain data only");
-		bytes(&v, sizeof(T));
+		using Each = std::remove_all_extents_t<T>;
+		if constexpr (std::is_same_v<T, bool>)
+		{
+			uint8_t b = v ? 1 : 0;
+			bytes(&b, 1);
+			if (!saving())
+				v = b != 0;
+		}
+		else
+			bytes(&v, sizeof(T));
+		if constexpr (std::is_floating_point_v<Each>)
+			for (const Each *x = reinterpret_cast<const Each *>(&v), *end = x + sizeof(T) / sizeof(Each); x != end; ++x)
+				m_ok = m_ok && std::fabs(*x) < Each(1e15);
+	}
+	template <class T, size_t N> void io(std::array<T, N> &a)
+	{
+		for (auto &x : a)
+			io(x);
 	}
 	template <class... T> void all(T &...v) { (io(v), ...); }
 	void vec(std::vector<uint8_t> &v)

@@ -305,8 +305,9 @@ int Board::takeMidiOut(uint8_t *dst, int max)
 
 void Board::runFrame(float out[Tg::kOutputs])
 {
-	// MIDI IN: the next byte goes on the line once the last is on it and read
-	if (m_midiCount > 0 && m_cpu.serialRxPending() == 0 && !m_cpu.serialRxFull()) {
+	// MIDI IN: as on a cable, the next byte follows the one on the line with no gap (waiting for that one to
+	// be read left an idle bit now and then, 330 us a byte instead of 320)
+	if (m_midiCount > 0 && m_cpu.serialRxPending() <= 1 && !m_cpu.serialRxFull()) {
 		m_cpu.pushSerialRx(m_midiQ[size_t(m_midiHead)]);
 		m_midiHead = (m_midiHead + 1) % kMidiInQueue;
 		--m_midiCount;

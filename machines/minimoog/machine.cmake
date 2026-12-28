@@ -80,11 +80,17 @@ juce_add_console_app(minimoogplugintest PRODUCT_NAME "minimoogplugintest")
 target_sources(minimoogplugintest PRIVATE ${MINIMOOG_DIR}/tools/plugintest/main.cpp ${MINIMOOG_PLUGIN_SOURCES} ${LEMUS_ROOT_DIR}/host/Roms.cpp)
 target_include_directories(minimoogplugintest PRIVATE ${MINIMOOG_PLUGIN_INCLUDES})
 target_compile_definitions(minimoogplugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+# Its own copy of the solver, with the standard library's checks on: a vector read past its end stops the test
+# (the VCO's circuit has no capacitors, and an empty matrix for them). Windows' linker takes no second copy.
+if(NOT WIN32)
+  target_sources(minimoogplugintest PRIVATE ${MINIMOOG_DIR}/core/circuit.cpp ${MINIMOOG_DIR}/core/vco.cpp)
+  target_compile_definitions(minimoogplugintest PRIVATE _LIBCPP_HARDENING_MODE=_LIBCPP_HARDENING_MODE_FAST _GLIBCXX_ASSERTIONS)
+endif()
 target_link_libraries(minimoogplugintest PRIVATE lemus_minimoogcore lemus_minimoog_fonts lemus_minimoog_panel
   juce::juce_audio_utils juce::juce_audio_processors juce::juce_recommended_config_flags)
 
 lemus_machine(minimoog instrument)
-lemus_plugin(minimoog NAME "mo-mono-mmd" CODE Mmmd VERSION 0.1.3 STAGE beta STANDALONE
+lemus_plugin(minimoog NAME "mo-mono-mmd" CODE Mmmd VERSION 0.1.4 STAGE beta STANDALONE SEQUENCER none
   DESCRIPTION "Emulation of the Moog Minimoog Model D. Not affiliated with Moog Music.")
 function(lemus_add_minimoog target)
   target_sources(${target} PRIVATE ${MINIMOOG_DIR}/minimoog.cpp ${MINIMOOG_PLUGIN_SOURCES})

@@ -7,6 +7,7 @@
 #include "proteus/core/machine.h"
 
 #include "host/Artwork.h"
+#include "host/MidiOut.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -21,9 +22,12 @@ public:
 	// each, in MAME's order); font: the LCD's character ROM (4 KB). All needed: without any of them
 	// the plugin is silent and the panel says which. userBank (optional): E-mu's factory user
 	// presets as preset dumps; a new instance then starts with them, as units left the factory
-	// (without it, as the firmware's Initialize leaves the RAM).
+	// (without it, as the firmware's Initialize leaves the RAM). expansion (optional): the ProtoLogic
+	// expansion's eight wave ROMs (512 KB each, in proteus::Machine's order), which most of presets
+	// 384-511 play; used only when all eight are there.
 	ProteusProcessor(const juce::MemoryBlock *low, const juce::MemoryBlock *high, const juce::MemoryBlock *const waves[8],
-	                 const juce::MemoryBlock *font, lemus::Artwork artwork = {}, const juce::MemoryBlock *userBank = nullptr);
+	                 const juce::MemoryBlock *font, lemus::Artwork artwork = {}, const juce::MemoryBlock *userBank = nullptr,
+	                 const juce::MemoryBlock *const expansion[8] = nullptr);
 	~ProteusProcessor() override = default;
 
 	void prepareToPlay(double sampleRate, int samplesPerBlock) override;
@@ -94,12 +98,10 @@ public:
 	// MIDI OUT bytes made into the host's messages, as each block does with the serial port's. For
 	// tests.
 	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi);
-	// The longest SysEx sent: JUCE's MidiBuffer keeps an event's size, and its size with a 6-byte
-	// header, in 16 bits.
-	static constexpr size_t kMaxSysex = 65529;
+	// The longest SysEx sent: a juce::MidiBuffer keeps an event's size in 16 bits.
+	static constexpr size_t kMaxSysex = lemus::MidiOut::kMaxSysex;
 
 private:
-	void midiOutByte(uint8_t b, int t, juce::MidiBuffer &midi);
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
 	// warm: booted past the banner (a plugin load, a session); cold: just powered on (POWER)
 	std::unique_ptr<proteus::Machine> newMachine(const std::vector<uint8_t> *ram, bool warm = true) const;
@@ -114,6 +116,9 @@ private:
 	// a new instance's battery RAM with the factory user bank loaded, made once per process
 	std::vector<uint8_t> factoryRam() const;
 	std::array<std::vector<uint8_t>, 8> m_waves;
+	std::array<std::vector<uint8_t>, 8> m_expansion; // empty: not all eight there
+	// a machine with these ROMs, not yet booted
+	std::unique_ptr<proteus::Machine> bareMachine() const;
 	std::unique_ptr<proteus::Machine> m_machine;
 	mutable juce::SpinLock m_machineLock;
 	int m_modelVersion = kModelVersion;
@@ -124,9 +129,7 @@ private:
 	std::atomic<uint8_t> m_ledsLit{0};
 	std::atomic<uint8_t> m_keys{0};
 	std::atomic<int> m_knob{0};
-	uint8_t m_outStatus = 0;
-	bool m_outSkip = false; // dropping a SysEx too long to send, up to its F7
-	std::vector<uint8_t> m_outData, m_outSysex;
+	lemus::MidiOut m_midiOut; // the bytes at MIDI OUT made into messages (under m_machineLock)
 	std::vector<std::pair<int, uint8_t>> m_sent;   // MIDI OUT's bytes this block, sized ahead
 	std::vector<float> m_scratch[2];
 

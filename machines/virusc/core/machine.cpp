@@ -128,6 +128,7 @@ struct Machine::Dsp {
 
 Machine::Machine() : m_ram(5 * 0x8000), m_dsp(std::make_unique<Dsp>())
 {
+	m_midiOut.reserve(4096); // over a second of MIDI at 31,250 baud: the audio thread doesn't grow it
 	m_idleSkip = std::getenv("VIRUSC_NO_IDLE_SKIP") == nullptr; // for comparing with the loop run in full
 	m_mcu.setBus(this);
 	m_rows.fill(0xff);

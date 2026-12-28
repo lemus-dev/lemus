@@ -32,6 +32,7 @@ public:
 
 	// What the unit keeps while powered (the session saves it; power-off clears it).
 	std::vector<uint8_t> saveRam() const;
+	void saveRam(std::vector<uint8_t> &r) const; // into r, which takes no memory once it has held one
 	bool loadRam(const std::vector<uint8_t> &ram);
 
 	// For tests and the panel.
@@ -54,7 +55,16 @@ private:
 	void keyUp(Board &b, int k);
 	void keysLogic(Board &b);    // NORMAL and RETRIG playing
 	void record(Board &b, uint8_t note);
-	std::vector<int> arpNotes() const;
+	// The keys an arpeggio plays, lowest first (nothing here takes memory: the audio thread).
+	struct Notes {
+		std::array<int, Board::kKeys> key{};
+		int count = 0;
+		bool empty() const { return count == 0; }
+		int size() const { return count; }
+		int front() const { return key[0]; }
+		int operator[](size_t i) const { return key[i]; }
+	};
+	Notes arpNotes() const;
 	std::vector<uint8_t> &bank(int i) { return i == 0 ? m_seq1 : m_seq2; }
 
 	// time

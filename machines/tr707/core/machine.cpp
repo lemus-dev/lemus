@@ -23,7 +23,8 @@ void Machine::prepare(double hostRate)
 {
 	m_rate = hostRate;
 	m_voices.prepare(slotRate());
-	m_resampler.prepare(slotRate(), hostRate, kOutputs);
+	m_resampler.prepare(kSlotRate, hostRate, kOutputs);
+	m_resampler.setInRate(slotRate(), hostRate);
 	m_slotsPerSample = slotRate() / hostRate;
 	m_slotAcc = 0;
 }
@@ -35,7 +36,10 @@ void Machine::setMacClockRatio(double ratio)
 		return;
 	m_macRatio = ratio;
 	m_board->setMacClockRatio(ratio);
-	prepare(m_rate);
+	// not prepare(): it would empty the resampler, a click, and take half a block
+	m_voices.prepare(slotRate());
+	m_resampler.setInRate(slotRate(), m_rate);
+	m_slotsPerSample = slotRate() / m_rate;
 }
 
 void Machine::powerOn()
@@ -252,6 +256,8 @@ bool Machine::loadState(const std::vector<uint8_t> &state)
 	m_voices.setState(vs);
 	const uint8_t flags = state[at + 8 + sizeof(vs)];
 	std::memcpy(&m_slotAcc, state.data() + at + 9 + sizeof(vs), sizeof(double));
+	if (!(m_slotAcc >= 0 && m_slotAcc < 256)) // damaged: asleep, the board would run its slots for ever
+		m_slotAcc = 0;
 	m_asleep = (flags & 1) != 0;
 	m_powered = (flags & 2) != 0;
 	m_resampler.reset();

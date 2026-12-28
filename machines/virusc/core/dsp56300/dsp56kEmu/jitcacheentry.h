@@ -42,26 +42,28 @@ namespace dsp56k
 
 		bool containsSingleOp(const uint64_t _key) const
 		{
-			return singleOpCache != nullptr && singleOpCache->find(_key) != singleOpCache->end();
+			return isValid(findSingleOp(_key));
 		}
 
+		// Lemus (machines/virusc): the entry stays, without its block, for the same opcode's next time. Erased and
+		// inserted again, it took memory on the audio thread thousands of times a second.
 		void removeSingleOp(const SingleOpMapIt& _it)
 		{
 			if(!singleOpCache)
 				return;
-			singleOpCache->erase(_it);
+			_it->second = nullptr;
 		}
 
 		void addSingleOp(const uint64_t _key, JitBlockRuntimeData* _block)
 		{
 			if(!singleOpCache)
 				singleOpCache = new SingleOpMap();
-			singleOpCache->insert(std::make_pair(_key, _block));
+			(*singleOpCache)[_key] = _block;
 		}
 
 		bool isValid(const SingleOpMapIt& _it) const
 		{
-			return singleOpCache != nullptr && _it != singleOpCache->end();
+			return singleOpCache != nullptr && _it != singleOpCache->end() && _it->second != nullptr;
 		}
 
 		JitBlockRuntimeData* block = nullptr;

@@ -42,6 +42,9 @@ public:
 	// Runs at least `machineCycles` machine cycles (12 clocks each); returns how many ran.
 	int run(int machineCycles);
 
+	// After a saved copy was put in: the counts of a damaged one, which would run it for hours, made sane.
+	void loaded();
+
 	uint64_t cycles() const { return m_cycles; }
 	u16 pc() const { return m_pc; }
 	u8 sp() const { return m_sp; }

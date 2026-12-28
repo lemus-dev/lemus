@@ -118,6 +118,9 @@ double pitchHz(const std::vector<float> &x, double rate, int from, int to)
 	return lag > 0 ? rate / lag : 0;
 }
 
+// The process's CPU time (on Windows the time that passed).
+double processSeconds() { return double(std::clock()) / CLOCKS_PER_SEC; }
+
 double rms(const std::vector<float> &x, int from, int to)
 {
 	double s = 0;
@@ -639,6 +642,17 @@ int main(int argc, char **argv)
 		check(rms(out, 24000, 40000) > 1e-3, "a held note sounds");
 		check(rms(out, 70000, 72000) < rms(out, 24000, 40000) * 0.01, "the release falls 40 dB within 0.5 s (DECAY off)");
 	}
+	{
+		// 12.4 hours in at 48 kHz: the board's samples pass 2^31, where the count ended on Windows (a long) and no key
+		// sounded for the 12 hours after. A held note runs it past, then another.
+		MinimoogProcessor p;
+		p.setPlayConfigDetails(0, 2, rate, 256);
+		p.prepareToPlay(rate, 256);
+		p.board().setSampleCount((int64_t(1) << 31) - 4800);
+		const auto out = render(p, rate, 1.5, {{100, juce::MidiMessage::noteOn(1, 60, 1.0f)}, {9600, juce::MidiMessage::noteOff(1, 60)},
+		                                       {36000, juce::MidiMessage::noteOn(1, 69, 1.0f)}});
+		check(rms(out, 34000, 36000) < 1e-3 && rms(out, 48000, 70000) > 1e-3, "a note stops and the next sounds with the board 2^31 samples in");
+	}
 
 	std::printf("\nSleep\n");
 	{
@@ -889,12 +903,9 @@ int main(int argc, char **argv)
 		p.params().getParameter(MinimoogProcessor::Id::vol2)->setValueNotifyingHost(0.8f);
 		p.params().getParameter(MinimoogProcessor::Id::emphasis)->setValueNotifyingHost(0.6f);
 		warmUp(p, r);
-		// the process's CPU time
-		timespec c0{}, c1{};
-		clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &c0);
+		const double c0 = processSeconds();
 		render(p, r, 2.0, {{100, juce::MidiMessage::noteOn(1, 48, 1.0f)}});
-		clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &c1);
-		const double took = double(c1.tv_sec - c0.tv_sec) + 1e-9 * double(c1.tv_nsec - c0.tv_nsec);
+		const double took = processSeconds() - c0;
 		std::printf("    %.0f Hz: a held note, two oscillators: %.0f %% of a core\n", r, 100 * took / 2.0);
 	}
 	{
@@ -910,11 +921,9 @@ int main(int argc, char **argv)
 		p.params().getParameter(MinimoogProcessor::Id::volExt)->setValueNotifyingHost(0.3f);
 		auto sine = [&](int i) { return float(0.25 * std::sin(6.283185307179586 * 110.0 * i / r)); };
 		renderIn(p, r, 0.5, {}, sine);
-		timespec c0{}, c1{};
-		clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &c0);
+		const double c0 = processSeconds();
 		renderIn(p, r, 2.0, {{100, juce::MidiMessage::noteOn(1, 48, 1.0f)}}, sine);
-		clock_gettime(CLOCK_PROCESS_CPUTIME_ID, &c1);
-		const double took = double(c1.tv_sec - c0.tv_sec) + 1e-9 * double(c1.tv_nsec - c0.tv_nsec);
+		const double took = processSeconds() - c0;
 		std::printf("    %.0f Hz: the same, the host's audio in EXT: %.0f %% of a core\n", r, 100 * took / 2.0);
 	}
 

@@ -8,6 +8,9 @@ namespace tr909 {
 Machine::Machine()
 {
 	m_cpu.set_bus(this);
+	m_midiOut.reserve(1024); // more than MIDI's line carries in a block: the audio thread doesn't grow it
+	m_writes.reserve(1024);
+	m_rxQueue.reserve(1 << 17); // 42 s of MIDI's line; a bank's dump is 8,368 bytes (SN p.16)
 	m_cpu.rxd_func() = [this] { return rxd(); };
 	m_cpu.txd_func() = [this](int level) { txd(level); };
 	for (int i = 0; i < 8; i++)
@@ -38,6 +41,7 @@ void Machine::powerOn()
 {
 	m_cpu.reset();
 	m_rxQueue.clear();
+	m_rxRead = 0;
 	m_rxFree = m_rxNext = m_states;
 	m_txBit = -1;
 	m_dac.fill(0);
@@ -130,6 +134,12 @@ void Machine::midiIn(const uint8_t *data, size_t n)
 {
 	const uint64_t t = m_states; // called between run()s
 	uint64_t start = std::max(m_rxFree, t);
+	if (m_rxRead > 0 && m_rxQueue.size() + n > m_rxQueue.capacity()) { // the bytes read make room
+		m_rxQueue.erase(m_rxQueue.begin(), m_rxQueue.begin() + std::ptrdiff_t(m_rxRead));
+		m_rxRead = 0;
+	}
+	if (m_rxQueue.size() + n > m_rxQueue.capacity()) // no room: lost
+		return;
 	for (size_t i = 0; i < n; i++) {
 		m_rxQueue.push_back({start, data[i]});
 		start += kStatesPerMidiByte;
@@ -190,14 +200,17 @@ void Machine::run(int states)
 	int done = 0;
 	while (done < states) {
 		int slice = states - done;
-		if (!m_rxQueue.empty()) {
-			const uint64_t due = std::max(m_rxQueue.front().start + kStatesToRxByte, m_rxNext);
+		if (m_rxRead < m_rxQueue.size()) {
+			const uint64_t due = std::max(m_rxQueue[m_rxRead].start + kStatesToRxByte, m_rxNext);
 			const uint64_t at = m_states + uint64_t(done);
 			if (due <= at && (!m_cpu.rx_unread() || at >= due + kRxWaitMax)) {
 				if (m_cpu.rx_unread())
 					++m_rxOverruns;
-				m_cpu.sio_rx_byte(m_rxQueue.front().data);
-				m_rxQueue.pop_front();
+				m_cpu.sio_rx_byte(m_rxQueue[m_rxRead].data);
+				if (++m_rxRead == m_rxQueue.size()) {
+					m_rxQueue.clear();
+					m_rxRead = 0;
+				}
 				m_rxNext = at + kStatesPerMidiByte;
 				continue;
 			}
@@ -343,6 +356,7 @@ bool Machine::loadState(const std::vector<uint8_t> &v)
 	m_bcd = bcd;
 	// the serial lines idle: no byte on its way in or out
 	m_rxQueue.clear();
+	m_rxRead = 0;
 	m_rxFree = m_rxNext = m_states;
 	m_txBit = -1;
 	m_midiOut.clear();

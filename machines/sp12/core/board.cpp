@@ -2,6 +2,7 @@
 
 #include <cstddef>
 #include <algorithm>
+#include <cmath>
 #include <cstring>
 #include <new>
 
@@ -94,6 +95,7 @@ std::string Lcd::text(int n) const
 Board::Board(std::vector<uint8_t> program, std::array<std::vector<uint8_t>, 6> soundRoms, std::vector<uint8_t> logProm)
 	: m_program(std::move(program)), m_soundRom(std::move(soundRoms)), m_logProm(std::move(logProm))
 {
+	m_midiOut.reserve(4096); // over a second of MIDI at 31,250 baud: the audio thread doesn't grow it
 	m_cpuRuns = m_program.size() == kProgramSize;
 	m_program.resize(kProgramSize, 0xff);
 	for (auto &r : m_soundRom)
@@ -124,6 +126,7 @@ Board::Board(const Board &other)
 	  m_rxBusy(other.m_rxBusy), m_midiOut(other.m_midiOut), m_waitClocks(other.m_waitClocks), m_sar(other.m_sar),
 	  m_nibbleLatch(other.m_nibbleLatch)
 {
+	m_midiOut.reserve(4096); // over a second of MIDI at 31,250 baud: the audio thread doesn't grow it
 	bind();
 }
 
@@ -365,6 +368,10 @@ bool Board::loadState(const std::vector<uint8_t> &bytes)
 		ch.intState = int(r.u(4));
 		ch.running = r.u(1) != 0;
 		ch.extclk = r.u(1) != 0;
+		// (here and below: a damaged state keeps within every table and counts on)
+		ch.tconst = std::clamp(ch.tconst, 1, 256);
+		ch.down = std::clamp(ch.down, ch.running ? 1 : 0, 256);
+		ch.presc = std::clamp(ch.presc, 0, 255);
 	}
 	ctc.vector() = uint8_t(r.u(1));
 	Sio sio = m_sio;
@@ -375,12 +382,14 @@ bool Board::loadState(const std::vector<uint8_t> &bytes)
 		ch.rr1 = uint8_t(r.u(1));
 		r.raw(ch.rxFifo, 3);
 		r.raw(ch.rxErr, 3);
-		ch.rxDepth = int(r.u(4));
+		ch.rxDepth = std::clamp(int(r.u(4)), 0, 3);
 		ch.rxFirst = r.u(1) != 0;
 		ch.txData = uint8_t(r.u(1));
 		ch.txFull = r.u(1) != 0;
 		ch.txShifting = r.u(1) != 0;
 		ch.txLeft = r.d();
+		if (!std::isfinite(ch.txLeft))
+			ch.txLeft = 0;
 		ch.dcd = r.u(1) != 0;
 		ch.cts = r.u(1) != 0;
 		ch.sync = r.u(1) != 0;
@@ -404,12 +413,12 @@ bool Board::loadState(const std::vector<uint8_t> &bytes)
 	for (uint32_t &v : uc.words)
 		v = uint32_t(r.u(4));
 	r.raw(uc.levelBank.data(), 8);
-	uc.address = uint8_t(r.u(1));
+	uc.address = uint8_t(r.u(1) & 0x3f);
 	uc.lo = uint8_t(r.u(1));
 	uc.hi = uint8_t(r.u(1));
 	uc.request = r.u(1) != 0;
 	uc.cpuAddress = uint32_t(r.u(4));
-	const int clock = int(r.u(4)), owed = int(r.u(4));
+	const int clock = int(r.u(4) % kClocksPerFrame), owed = std::clamp(int(r.u(4)), 0, 8 * kClocksPerFrame);
 	const uint64_t frames = r.u(8);
 	const uint8_t l88 = uint8_t(r.u(1)), l8c = uint8_t(r.u(1)), l90 = uint8_t(r.u(1)), adc = uint8_t(r.u(1));
 	const int adcIn = int(r.u(4));
@@ -714,14 +723,16 @@ void Board::runCpu(int clocks)
 				m_sio.receive(0, m_rxByte);
 				m_irqDirty = true;
 			}
+		} else {
+			m_rxLeft = 0;
 		}
 		if (!m_rxBusy && !m_midiIn.empty()) {
 			m_rxByte = m_midiIn.front();
 			m_midiIn.pop_front();
 			m_rxBusy = true;
-			m_rxLeft = m_sio.charClocks(0);
-			if (m_rxLeft <= 0)
-				m_rxLeft = 10.0 / 31250.0 * kCpuClock;
+			// As on a cable: 10 bits a byte, the next right after the last (what that one ran over taken off).
+			// The OS sets two stop bits, but those are the ones it sends: with them a byte took 352 us in.
+			m_rxLeft += 10.0 / 31250.0 * kCpuClock;
 		}
 		if (m_irqDirty) {
 			m_irqDirty = false;

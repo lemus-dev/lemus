@@ -137,10 +137,11 @@ double SampleInput::filterDcGain() const
 	return n / d;
 }
 
-void SampleInput::prepare(double hostRate)
+void SampleInput::prepare(double hostRate, double lead)
 {
 	m_rate = hostRate;
 	m_step = hostRate / kAnalogRate;
+	m_lead = int(std::ceil(lead + kSlots * m_step)) + 1; // and the frame that crosses the block's end
 	// the interpolator's kernel: a Kaiser-windowed sinc cut at 0.95 of the host's Nyquist
 	constexpr double kBeta = 8.0;
 	auto i0 = [](double x) {
@@ -169,12 +170,13 @@ void SampleInput::prepare(double hostRate)
 		for (int j = 0; j < 2 * m_half; ++j)
 			m_table[size_t(p * 2 * m_half + j)] = float(row[size_t(j)] / sum);
 	}
+	m_hist.reserve(size_t(2 * m_half + m_lead) + (1 << 14)); // room for a block (push, on the audio thread)
 	reset();
 }
 
 void SampleInput::reset()
 {
-	m_hist.assign(size_t(2 * m_half), 0.0f);
+	m_hist.assign(size_t(2 * m_half + m_lead), 0.0f);
 	m_off = 0;
 	m_pos = double(m_half);
 	m_rest = false;

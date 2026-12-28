@@ -8,6 +8,7 @@
 // of timed events (machine.h runs the counters at their own cycles).
 #pragma once
 
+#include "byte_fifo.h"
 #include "m6809/m6809.h"
 #include "pit8254.h"
 
@@ -18,45 +19,6 @@
 #include <vector>
 
 namespace matrix1000 {
-
-// First in first out over one buffer that only grows (as machines/xpander's ByteFifo): nothing is
-// allocated on the audio thread once it holds the most ever waiting (a deque allocates and frees a
-// block for every 4 KB that pass through).
-template <typename T>
-class Fifo
-{
-public:
-    explicit Fifo(size_t reserve) : m_reserve(reserve) { m_buf.reserve(reserve); }
-    bool empty() const { return m_head == m_buf.size(); }
-    size_t size() const { return m_buf.size() - m_head; }
-    const T& front() const { return m_buf[m_head]; }
-    void push_back(const T& v)
-    {
-        if (m_head >= m_reserve && 2 * m_head >= m_buf.size())
-        {
-            m_buf.erase(m_buf.begin(), m_buf.begin() + std::ptrdiff_t(m_head)); // never drained: the read part goes
-            m_head = 0;
-        }
-        m_buf.push_back(v);
-    }
-    template <typename... A>
-    void emplace_back(A&&... a) { push_back(T(std::forward<A>(a)...)); }
-    void pop_front()
-    {
-        if (++m_head == m_buf.size())
-            clear();
-    }
-    void clear()
-    {
-        m_buf.clear();
-        m_head = 0;
-    }
-
-private:
-    std::vector<T> m_buf;
-    size_t m_head = 0;
-    size_t m_reserve;
-};
 
 struct BoardEvent
 {
@@ -149,7 +111,7 @@ private:
     Pit8254 m_u808;
     uint64_t m_u808Time = 0;
     bool m_tune = false;
-    Fifo<std::pair<uint64_t, bool>> m_tuneEdges {1024};
+    lemus::Fifo<std::pair<uint64_t, bool>, 1024> m_tuneEdges;
     bool m_irq = false;
     uint64_t m_irqCount = 0;
     std::vector<std::pair<uint16_t, uint8_t>> m_u808Writes;
@@ -160,7 +122,7 @@ private:
     uint8_t m_rxData = 0;
     uint64_t m_rxRead = 0;
     uint64_t m_rxBusyUntil = 0;
-    Fifo<uint8_t> m_rxQueue {4096};
+    lemus::ByteFifo m_rxQueue;
     uint64_t m_txDoneAt = 0;
     bool m_txBusy = false;
     uint8_t m_txData = 0;

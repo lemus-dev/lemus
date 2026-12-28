@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstring>
 
 namespace vortex {
 
@@ -214,10 +215,18 @@ void Unit::HissTail::fit()
 {
 	const size_t n = ring[0].size();
 	for (int ch = 0; ch < 2; ++ch) {
-		double r[kOrder + 1]{};
-		for (int k = 0; k <= kOrder; ++k)
-			for (size_t i = size_t(k); i < n; ++i)
-				r[k] += double(ring[ch][(pos + i) % n]) * ring[ch][(pos + i - size_t(k)) % n];
+		// Every lag's sum in one pass over the ring, oldest first, 256 at a time laid newest first:
+		// each lag adds up in the order it always did.
+		double r[kOrder + 1]{}, w[256 + kOrder]{};
+		for (size_t i = 0; i < n;) {
+			const size_t m = std::min<size_t>(256, n - i);
+			std::memmove(w + m, w, kOrder * sizeof(double));
+			for (size_t j = m; j-- > 0; ++i)
+				w[j] = ring[ch][pos + i < n ? pos + i : pos + i - n];
+			for (size_t j = m; j-- > 0;)
+				for (int k = 0; k <= kOrder; ++k)
+					r[k] += w[j] * w[j + size_t(k)];
+		}
 		for (auto &v : a[ch])
 			v = 0;
 		a[ch][0] = 1;

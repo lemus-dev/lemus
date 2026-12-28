@@ -61,6 +61,9 @@ heard in the recordings listed under Reference data; no unit is known by serial.
   boots with every key up.
 - **The standard (non-Turbo) unit** is not offered: the model is the Turbo (40K CPU RAM, banks 6 and
   7, the Turbo IC62).
+- In blocks of more than 4096 samples the first one takes memory on the audio thread, once (found 2026-12-25).
+- SYNC (found in a review, 2026-12-25): a loop shorter than a 16th with none in it, in a DAW whose bars are off the
+  clock's grid, stays silent.
 
 ### UX
 
@@ -144,6 +147,49 @@ beats with overlapping sounds and user tunings, tom correlations 0.5-0.75).
 
 ## Done
 
+- 2026-12-28, fix (the board's #248; unreleased): **on Windows the VST3 crashed the DAW as it was added, where the DAW had an older
+  copy of Microsoft's C++ library** (MSVCP140.dll). Reported with REAPER 7.19 and FL Studio on Windows 10. Seen here in REAPER
+  with a 2021 copy of the DLL in its folder; with the system's own it never happened. The library is in the plugin now, for
+  every machine (`CMakeLists.txt`). Whether the user's PC has such a copy isn't known.
+- 2026-12-28, fix (the board's #247; unreleased): **the metronome was silent unless a drum was sounding.** With the eight
+  channels at rest the frame was taken as silence, and the click, which has no channel, went with them. A frame with the
+  click high counts as sound now, in MIX OUT and at METR OUT. So a segment played back clicks all through, as the owner's
+  manual says (page 21): METRONOME VOLUME down, or the metronome set to Off, for the drums alone. The tests that time the
+  drum's hits turn METRONOME VOLUME down.
+- 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`,
+  `host/MidiClock.h`), as every machine that waits for a bar line; its own version is gone. Each block it takes the DAW's place
+  as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since
+  at once. No latency comes with it. Round a loop it goes with the DAW, also with one that does so inside a block (Bitwig and GarageBand do; Live and
+  Reaper end a block there); a render plays straight through it, as theirs do. What those four told a plugin, recorded (`tests/daws`), is played to the unit.
+  Fixed with it: a DAW's blocks of more than 4096 samples took memory on the audio thread, the first one after the boot too. The rules are played
+  against a DAW at random in `tests/follow.cpp`, and on the unit in `lemustest_sp12`.
+- 2026-12-25, fix (found in a review; unreleased): **SYNC turned off by the DAW between a session's settings
+  and its unit still left the unit on MIDI clock** (the fix below covered the other half of that moment).
+  The session's own setting is looked at too now. (No test: the moment is too short to hit.)
+- 2026-12-25, fix (found in a review; unreleased): **SYNC turned off by the DAW in the very moment a
+  session loaded could leave the unit on MIDI clock**, waiting for one that doesn't come: the setting was
+  read three times. It is read once now. (No test: the moment is a few ns long. Forced, with SYNC turned
+  off between the readings, it stayed on MIDI before and goes back now.)
+- 2026-12-25, fix (found in a review; unreleased): **with the DAW's bars off the clock's grid, a loop
+  could stay silent for good**: its only bar line rounded to a clock past the loop's end, and the
+  start waited for it every time round. The rounded one is looked at now (`host/BarLine.h`).
+  `lemustest_sp12`, "a loop whose one bar line is just before its end".
+- 2026-12-25, fix (found in a review; unreleased): **POWER off and on in voice mode saved an empty memory.** Without
+  the program ROMs nothing clears the board's, and POWER off kept it as it was. With the ROMs added later the session
+  then started with it uncleared, every pad on the same wrong sound. A new instance saves none now, as before POWER
+  (`sp12plugintest`).
+- 2026-12-25, fix (found in a review; unreleased): **SYNC turned off by the DAW before the unit was
+  ready, then on again, left it on its own clock** for good; it now follows the setting however it
+  changed. And the keys SYNC presses are held for their 150 ms whatever the blocks: counted with the
+  wrong block, a short one before a long one made the OS miss them. `sp12plugintest`, "SYNC turned
+  off before a session's first block" and "SYNC's keys reach the OS".
+- 2026-12-25, fix (found in a review; unreleased): **the first block of 4096 samples took memory on
+  the audio thread**, its output queues being just too short for one. They are twice as long now.
+  `lemustest_sp12`, "memory on the audio thread meanwhile".
+- 2026-12-25, fix (found in a review; unreleased): **POWER pressed in the first moment of a new instance left the
+  memory uncleared**, and every pad played the same wrong sound. The first start clears it through the firmware; POWER
+  off stopped that start, and the next one didn't clear it. A start with no memory to load always clears it now
+  (`sp12plugintest`).
 - 2026-12-16, the LCD's dots even (ux). Each dot's edges were rounded to whole pixels on their own,
   so strokes came out one pixel wide here and two there from 1x to 2x, and in a 120 % window on a
   2x screen the dots were 2 pixels with a pixel between them, pale (common_gotchas.md, "Uneven LCD

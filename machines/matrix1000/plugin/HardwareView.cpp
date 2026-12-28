@@ -96,7 +96,8 @@ std::array<juce::Path, 7> segments(juce::Rectangle<float> box)
 {
 	const float t = box.getWidth() * 0.16f, gap = t * 0.15f;
 	const float slant = std::tan(juce::degreesToRadians(10.0f));
-	const float x0 = box.getX(), x1 = box.getRight();
+	const float lean = box.getHeight() * slant / 2; // the box is the slanted digit's own, as measured
+	const float x0 = box.getX() + lean, x1 = box.getRight() - lean;
 	const float ya = box.getY() + t / 2, yg = box.getCentreY(), yd = box.getBottom() - t / 2;
 	auto sk = [&](juce::Point<float> p) { return view(juce::Point<float>(p.x + (box.getBottom() - p.y) * slant - box.getHeight() * slant / 2, p.y)); };
 	auto horizontal = [&](float yc) {
@@ -121,7 +122,7 @@ std::array<juce::Path, 7> segments(juce::Rectangle<float> box)
 	return {horizontal(ya), vertical(xr, ya, yg), vertical(xr, yg, yd), horizontal(yd), vertical(xl, yg, yd), vertical(xl, ya, yg), horizontal(yg)};
 }
 
-juce::Point<float> decimalPoint(juce::Rectangle<float> box) { return {box.getRight() + 0.9f, box.getBottom() - 0.6f}; }
+juce::Point<float> decimalPoint(juce::Rectangle<float> box) { return {box.getRight() - 0.3f, box.getBottom() - 0.6f}; }
 
 } // namespace
 

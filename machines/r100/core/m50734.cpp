@@ -492,6 +492,10 @@ void M50734::io(StateIo &s)
 		if (m_state < 0 || m_state > STATE_RESET || (m_state != STATE_RESET && (m_state & 0xff) != m_IR) ||
 		    (m_inst_state_base != 0 && m_inst_state_base != 0x100) || m_halt > HALT_JAM)
 			s.fail();
+		// or that would make it work off an age of timer events
+		schedule(EV_COUNT, NEVER);
+		if ((m_cycles >> 62) != 0 || (m_nextEvent < m_cycles && m_cycles - m_nextEvent > 1 << 20))
+			s.fail();
 	}
 }
 

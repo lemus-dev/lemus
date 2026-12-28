@@ -119,20 +119,27 @@ void HiHat::reset()
 	m_out.run = m_level[6];
 }
 
+// By time, those at one time as they came (std::stable_sort takes memory on Linux, on the audio thread).
+void HiHat::queue(const Pending &p)
+{
+	int at = m_pending++;
+	for (; at > 0 && p.t < m_queue[at - 1].t; --at)
+		m_queue[at] = m_queue[at - 1];
+	m_queue[at] = p;
+}
+
 void HiHat::start(bool closed, double delay)
 {
 	if (m_pending == int(std::size(m_queue)))
 		return;
-	m_queue[m_pending++] = {std::max(0.0, delay), true, closed};
-	std::stable_sort(m_queue, m_queue + m_pending, [](const Pending &a, const Pending &b) { return a.t < b.t; });
+	queue({std::max(0.0, delay), true, closed});
 }
 
 void HiHat::setClosed(bool closed, double delay)
 {
 	if (m_pending == int(std::size(m_queue)))
 		return;
-	m_queue[m_pending++] = {std::max(0.0, delay), false, closed};
-	std::stable_sort(m_queue, m_queue + m_pending, [](const Pending &a, const Pending &b) { return a.t < b.t; });
+	queue({std::max(0.0, delay), false, closed});
 }
 
 unsigned HiHat::address() const

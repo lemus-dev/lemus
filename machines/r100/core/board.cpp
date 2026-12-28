@@ -174,6 +174,16 @@ void Board::txByte(uint8_t data)
 		m_cpu.rxByte(data);
 }
 
+// The SRAM and what follows it are always as long; the CPU's part before it holds the MIDI still to come in.
+const uint8_t *Board::ramIn(const uint8_t *data, size_t size)
+{
+	constexpr size_t kAfter = sizeof m_rows + sizeof m_velocity + sizeof m_ports + sizeof m_lcdData + sizeof m_latch4300 + sizeof m_frames +
+	                          sizeof m_cycleDebt + sizeof(Pcm::State) + sizeof(Hd44780::State);
+	if (size < 4 + kRamSize + kAfter || std::memcmp(data, "R1B\x01", 4) != 0)
+		return nullptr;
+	return data + size - kAfter - kRamSize;
+}
+
 void Board::io(StateIo &s)
 {
 	static constexpr uint8_t kTag[4] = {'R', '1', 'B', 1};
@@ -191,6 +201,8 @@ void Board::io(StateIo &s)
 	Hd44780::State lcd{};
 	m_lcd.save(lcd);
 	s.io(lcd);
+	if (!s.saving() && (m_cycleDebt < -1000 || m_cycleDebt > 1000 || (m_frames >> 48) != 0))
+		s.fail(); // (a damaged count: one frame would run for minutes)
 	if (!s.saving() && s.ok()) {
 		m_pcm.setState(pcm);
 		m_lcd.load(lcd);
@@ -214,6 +226,7 @@ bool Board::loadState(const uint8_t *data, size_t size)
 	io(s);
 	if (s.ok())
 		return true;
+	m_frames = 0; // (a damaged one, saved again, would be refused again)
 	powerOn();
 	return false;
 }

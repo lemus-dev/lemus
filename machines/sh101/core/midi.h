@@ -34,6 +34,12 @@ public:
 	static constexpr int kLowestNote = 53;
 	static constexpr int64_t kHoldLoops = 2;
 
+	KeyboardDriver() // every MIDI note once: a note takes no memory (the audio thread)
+	{
+		m_held.reserve(128);
+		m_fresh.reserve(128);
+	}
+
 	void noteOn(int note)
 	{
 		m_settled = false;

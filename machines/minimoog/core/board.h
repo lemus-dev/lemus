@@ -153,6 +153,8 @@ public:
 	// True until the oscillators' -5 V reference has settled after powerOn() (about 2 s): the host
 	// shouldn't sleep the board before that, or the power-on would resume later.
 	bool poweringOn() const;
+	// For tests: the host samples run so far, so one can start hours in.
+	void setSampleCount(int64_t samples);
 	// The contours' outputs (volts), as signal("fout") and signal("lout") without the lookup.
 	double filterContour() const;
 	double loudnessContour() const;

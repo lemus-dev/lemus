@@ -78,19 +78,22 @@ void Unit::clearAllMemory()
 	runHeadless(3.0);
 }
 
-void Unit::prepare(double hostRate)
+void Unit::prepare(double hostRate, int mostSamples)
 {
 	m_rate = hostRate;
 	m_dMix = Decimator(kAnalogRate, hostRate);
 	m_dMet = Decimator(kAnalogRate, hostRate);
 	for (auto &d : m_dCh)
 		d = Decimator(kAnalogRate, hostRate);
+	size_t room = 8192; // a host's block and what a frame adds: the audio thread doesn't grow it
+	while (room < 2 * size_t(std::max(0, mostSamples)))
+		room *= 2;
 	for (auto &q : m_q)
-		q.assign(4096, 0.0f);
+		q.assign(room, 0.0f);
 	m_qHead = 0;
 	m_have = 0;
 	m_zeroIn = 0;
-	m_input.prepare(hostRate);
+	m_input.prepare(hostRate, m_dMix.latencyOut());
 	m_hiss.prepare(hostRate);
 }
 
@@ -132,8 +135,8 @@ void Unit::frame()
 	for (int c = 0; c < 8; ++c)
 		if (f.level[size_t(c)] != 0 && f.sample[size_t(c)] != 0x800)
 			sound = true;
-	if (m_board.latch88() & 0x80)
-		sound = true; // a metronome click
+	const bool click = (m_board.latch88() & 0x80) != 0; // the metronome's, which has no channel
+	sound = sound || click;
 	if (sound || m_wakeFrames > 0) {
 		m_asleep = false;
 		m_zeroIn = 0;
@@ -150,7 +153,7 @@ void Unit::frame()
 		m_analog.idleFrame(m_board.latch88());
 	else {
 		m_analog.runFrame(f, m_board.latch88(), mix, chp, met);
-		if (m_analog.settled()) {
+		if (!click && m_analog.settled()) {
 			std::fill(std::begin(mix), std::end(mix), 0.0f);
 			std::fill(std::begin(met), std::end(met), 0.0f);
 			for (auto &c : ch)

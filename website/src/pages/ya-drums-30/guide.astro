@@ -168,7 +168,7 @@ const toc: Entry[] = [
 <li><span class="k">From a preset pattern</span> - press PATTERN <Num n="4" />, then 1, 0 and 0 for preset 100, and START.</li>
 <li><span class="k">From MIDI</span> - notes on channel 1 play the voices (<a href="#midi-notes">MIDI notes</a>).</li>
 </ul>
-<p>With SYNC: HOST, and the RY30's own SYNC CLOCK set to MIDI, your DAW's transport runs it (<a href="#sync">Sync and latency</a>).</p>
+<p>With SYNC: HOST your DAW's transport runs it (<a href="#sync">Sync and latency</a>).</p>
 </section>
 
 <!-- ===================================================================== -->
@@ -281,9 +281,9 @@ const toc: Entry[] = [
 <h3 id="sync">Sync and latency</h3>
 <ul>
 <li><span class="k">SYNC: OFF</span> (the default) - the RY30 runs on its own clock, which runs a little fast like the real units we measured, so 120 on the LCD plays at 120.85 BPM and drifts away from your DAW's 120.</li>
-<li><span class="k">SYNC: HOST</span> - the plugin sends your DAW's transport into the RY30's MIDI IN as MIDI clock, Start, Stop, Continue and Song Position. The RY30 follows it once you set its own SYNC CLOCK to MIDI (UTILITY, page 4, JOB 01), as on the unit, and then the LCD shows the tempo as Ext.</li>
+<li><span class="k">SYNC: HOST</span> - the plugin sends your DAW's transport into the RY30's MIDI IN as MIDI clock, Start, Stop, Continue and Song Position. The plugin also sets the RY30's own SYNC CLOCK (UTILITY, page 4, JOB 01) to MIDI for you once the sequencer has stopped, so the LCD shows the tempo as Ext. Turning SYNC off sets it back to INTERNAL.</li>
 <li><span class="k">The demo songs</span> - songs 20 and 21 play on their own clock, whatever SYNC CLOCK says.</li>
-<li><span class="k">Starts</span> - a start in the middle of a song finds its place in song mode, and in pattern mode the pattern carries on from where it stopped, as on the unit. A jump or a loop going round is a stop and a fresh start at the new place.</li>
+<li><span class="k">Starts</span> - in song mode a start in the middle of a song finds its place. In pattern mode the pattern always starts from step 1, on the DAW's next bar line, so if you press Play in the middle of a bar you'll hear nothing until the next one. If the DAW starts just past a bar line, within the bar's first 16th, the pattern starts at once. A jump or a loop going round is a stop and a fresh start at the new place. If the DAW loops a part with no bar line in it, the pattern starts on the next 16th instead.</li>
 <li><span class="k">Latency</span> - the firmware plays a step 3 ms after its clock, and a MIDI note about as long after it arrives. ya-drums-30 reports that as latency, so your DAW lines both up with its grid.</li>
 <li>The standalone app has no SYNC, because there's no DAW for it to follow. With SYNC CLOCK set to MIDI, the RY30 follows the clock from your MIDI input instead.</li>
 </ul>

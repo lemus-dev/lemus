@@ -335,6 +335,13 @@ Waits on data:
 
 ## Done
 
+- 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`), as
+  every machine with it; its own version is gone. Each block it takes the DAW's place
+  as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since
+  at once. No latency comes with it. Round a loop it goes with the DAW, also with one that does so inside a block (Bitwig and GarageBand do; Live and
+  Reaper end a block there); a render plays straight through it, as theirs do. What those four told a plugin, recorded (`tests/daws`), is played to the unit.
+  Each line of the DAW's grid clocks
+  the unit once, also where its tempo changes at a loop's wrap. `tests/follow.cpp`, `lemustest_sh101`.
 - 2026-12-16, 0.1.9 (ro-mono-101): **the output at the level standard** (RULES.md), Chris's go.
   The plugin adds 10.75 dB after the machine (`kLevelDb`), on every output: the default sound's C4 at velocity 100 is now -18.0 dBFS RMS over its first second (it was
   -28.8).

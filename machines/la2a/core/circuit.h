@@ -141,7 +141,26 @@ struct Netlist {
 
 	std::vector<std::string> nodes{"0"}; // node 0 is ground
 	std::vector<Element> elements;
-	std::map<std::string, Model> models;
+	// Copying a circuit onto one of the same netlist (a channel taking the other's state, on the audio
+	// thread) keeps the entries: Windows' std::map would take memory for each of them again.
+	struct Models : std::map<std::string, Model> {
+		Models() = default;
+		Models(const Models &) = default;
+		Models &operator=(const Models &o)
+		{
+			if (this == &o)
+				return *this;
+			const auto sameName = [](const value_type &a, const value_type &b) { return a.first == b.first; };
+			if (size() != o.size() || !std::equal(begin(), end(), o.begin(), sameName)) {
+				std::map<std::string, Model>::operator=(o);
+				return *this;
+			}
+			auto from = o.begin();
+			for (auto &entry : *this)
+				entry.second = (from++)->second;
+			return *this;
+		}
+	} models;
 	std::vector<std::string> inputs;
 	std::vector<std::string> controls;
 	std::vector<double> controlDefaults;

@@ -38,7 +38,7 @@ public:
 	// Runs the board headless for `seconds` of its time.
 	void runHeadless(double seconds);
 
-	void prepare(double hostRate);
+	void prepare(double hostRate, int mostSamples = 4096); // (a block's)
 	double rate() const { return m_rate; }
 	int latency() const;
 

@@ -47,7 +47,7 @@ The machine builds into Lemus from the repo root (see the top-level README). Its
 
 - `ry30plugintest` runs the processor headless: boot, MIDI on every voice, the pads and keys, the
   INDIV OUTs, sleep (exact zeros, and a note after it as before), POWER, the LCD, state, a host's
-  SysEx at Play, SYNC (SYNC CLOCK set to MIDI from the panel, a pattern following the host, a song
+  SysEx at Play, SYNC (SYNC CLOCK set by it, a pattern following the host, a song
   started at measure 40 and a loop's wrap) and random settings. `--panel OUT.png` renders the
   editor, and `--make-state FILE KEYS...` writes a session state after pressing keys (the A/B
   scenes use it).
@@ -81,10 +81,12 @@ instance) note N plays voice 100 + N, notes 0-95 (Yamaha's C-2 to B5, C3 = note 
 0-14, the snares and rims 15-33, the toms 34-49, the hi-hats 50-58, the cymbals 59-64, the
 percussion 65-84 and the effects 85-95. It isn't the General MIDI drum map. UTILITY page 3, jobs
 05-08, edits the unit's four note tables. With SYNC on, the host's
-transport sends MIDI clock, Start, Stop and Song Position, and the RY30 follows once its own SYNC
-CLOCK is set to MIDI (UTILITY, page 4, JOB 01), as on the unit. A start mid-song locates as the
-unit does, in song mode only. In pattern mode the pattern goes on from where it stopped. The
-firmware plays a step 3 ms after its clock, and the plugin reports that as latency.
+transport sends MIDI clock, Start, Stop and Song Position. The plugin sets the RY30's own SYNC CLOCK
+(UTILITY, page 4, JOB 01) to MIDI for it once the sequencer is stopped, and back to INTERNAL when SYNC
+goes off. A start mid-song locates as the
+unit does, in song mode only. In pattern mode a start waits for the host's next bar line and plays
+the pattern from its step 1 (`host/BarLine.h`): the unit's Continue would go on from where it
+stopped, off the host's bars. The firmware plays a step 3 ms after its clock, and the plugin reports that as latency.
 
 ## Layout
 

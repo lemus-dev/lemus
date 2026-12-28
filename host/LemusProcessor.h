@@ -10,6 +10,7 @@
 #include <bitset>
 #include <cstdint>
 #include <memory>
+#include <utility>
 #include <vector>
 
 // The host plugin. Each machine's own plugin (ro-mono-303) is this class built with that machine
@@ -54,6 +55,9 @@ public:
 	void editorClosed();
 	// For tests: true while the machine runs here rather than in the host's calls.
 	bool idling() const { return m_idling.load(std::memory_order_relaxed); }
+
+	// The first `channels` of what the host gives, made numbers a machine can take (processBlock; for tests).
+	static void checkInput(juce::AudioBuffer<float> &buffer, int channels);
 
 	int getNumPrograms() override { return 1; }
 	int getCurrentProgram() override { return 0; }
@@ -118,7 +122,9 @@ private:
 	static juce::String artworkNote(const lemus::ArtworkSpec &spec, const lemus::romfolder::ArtworkFound &art);
 	static juce::String fingerprint(const lemus::romfolder::ArtworkFound &art);
 	void install(const lemus::MachineInfo &info, std::unique_ptr<juce::AudioProcessor> machine, bool announceValues);
-	void configure(juce::AudioProcessor &machine);
+	// Lays the machine out as the host has it and prepares it: true if m_monoOuts is to go with it.
+	bool configure(juce::AudioProcessor &machine);
+	void runMachine(juce::AudioProcessor &machine, juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi);
 
 	void audioProcessorParameterChanged(juce::AudioProcessor *, int index, float newValue) override;
 	void audioProcessorChanged(juce::AudioProcessor *, const juce::AudioProcessorListener::ChangeDetails &) override;
@@ -143,6 +149,7 @@ private:
 	double m_rate = 44100.0;
 	int m_block = 512;
 	bool m_prepared = false;
+	bool m_monoOuts = false;   // the host has the other outputs in stereo, the machine takes them in mono only
 	bool m_configured = false; // the loaded machine was prepared: it can run, after a release too (a
 	                           // release does nothing in a machine; some hosts release a stopped plugin)
 
@@ -151,6 +158,8 @@ private:
 	class PlayHead final : public juce::AudioPlayHead {
 	public:
 		juce::AudioPlayHead *host = nullptr; // null: without the host
+		void nextBlock(int samples, double rate); // before each of the host's blocks, the bypassed ones too
+		void restart() { m_counting = false; }    // the host's next block isn't the one after its last
 		juce::Optional<PositionInfo> getPosition() const override;
 		bool canControlTransport() override { return host != nullptr && host->canControlTransport(); }
 		void transportPlay(bool shouldStartPlaying) override;
@@ -160,7 +169,14 @@ private:
 		bool hasPosition() const { return m_last.hasValue(); }
 
 	private:
-		mutable juce::Optional<PositionInfo> m_last;
+		static juce::Optional<PositionInfo> checked(juce::Optional<PositionInfo> p);
+		juce::Optional<PositionInfo> m_now;          // this block's
+		mutable juce::Optional<PositionInfo> m_last; // the last a machine asked for
+		bool m_counting = false;                     // it played in the block before this one
+		double m_next = 0;                           // the place counted for the next one, in quarter notes
+		bool m_wrapped = false;                      // round the loop: its sample position goes back too, no jump
+		juce::Optional<double> m_at;                 // the last block's sample position, and its length
+		int64_t m_length = 0;
 	};
 	class IdleRunner;
 	// One short block without the host, under the callback lock: the time it ran, in ms, or 0 if the
@@ -179,6 +195,8 @@ private:
 	// runs again after a bypass every held note gets a note-off, and every held pedal a CC 64 of 0,
 	// ahead of that block's own MIDI.
 	void trackMidi(const juce::MidiBuffer &midi);
+	juce::AudioBuffer<float> &copyInputs(juce::AudioBuffer<float> &buffer, juce::AudioBuffer<float> &view);
+	juce::AudioBuffer<float> m_inputs; // copyInputs' copy
 	void releaseHeld(juce::MidiBuffer &midi);
 	std::array<std::bitset<128>, 16> m_heldNotes{};
 	uint16_t m_sustained = 0; // a bit per channel

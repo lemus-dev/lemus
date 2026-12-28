@@ -2,6 +2,7 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
 #include <cstring>
 
 namespace tb303 {
@@ -429,7 +430,19 @@ bool Machine::loadState(const std::vector<uint8_t> &v)
 	get(v, pos, m_portI);
 	get(v, pos, m_portE);
 	get(v, pos, m_dac);
-	get(v, pos, m_lines);
+	std::array<uint8_t, sizeof(CpuLines)> raw{};
+	if (get(v, pos, raw)) {
+		std::memcpy(&m_lines.note, raw.data() + offsetof(CpuLines, note), sizeof m_lines.note);
+		m_lines.gate = raw[offsetof(CpuLines, gate)] != 0;
+		m_lines.accent = raw[offsetof(CpuLines, accent)] != 0;
+		m_lines.slide = raw[offsetof(CpuLines, slide)] != 0;
+	}
+	// a damaged state: 4-bit ports, an address in the RAM, a note the D/A can give
+	for (uint8_t &a : m_addr)
+		a &= 0xf;
+	m_ramAddress = uint16_t(m_ramAddress % kRamNibbles);
+	m_dac &= 63;
+	m_lines.note = std::clamp(m_lines.note, 0, 127);
 	m_ramWe = (m_portI & 1) != 0;
 	const int sel = (m_addr[2] >> 2) & 3;
 	m_ramCe = sel != 0;

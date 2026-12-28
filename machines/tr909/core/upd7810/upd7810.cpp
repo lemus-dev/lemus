@@ -87,6 +87,13 @@ bool upd7810_device::load_state(const u8 *data, size_t n)
 	data += sizeof m_iram;
 	m_ram_view.on = *data++ != 0;
 	std::memcpy(&m_icount, data, sizeof m_icount);
+	// Lemus: a damaged state's A/D selections would read past the inputs, its counts run for minutes
+	m_adin &= 7;
+	m_adrange &= 4;
+	m_adout &= 3;
+	for (int32_t *count : {&m_ovc0, &m_ovc1, &m_ovce, &m_ovcf, &m_ovcs})
+		*count = std::clamp(*count, -100000, 100000);
+	m_icount = std::clamp(m_icount, -1000, 1000);
 	m_rxb_unread = false;
 	return true;
 }

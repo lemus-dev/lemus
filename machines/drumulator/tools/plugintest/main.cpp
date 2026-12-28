@@ -6,6 +6,7 @@
 // The ROMs come from ../private/roms/drumulator (run from the repo root) or $DRUMULATOR_ROMS.
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
+#include "tests/damaged.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -13,6 +14,7 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <memory>
 #include <random>
 
 namespace {
@@ -236,6 +238,43 @@ void testState()
 		diff = std::max(diff, std::fabs(ya[i] - yb[i]));
 	check(diff == 0.0f, "a session restored plays the same, sample for sample");
 	check(std::abs(b->params().getParameter(DrumulatorProcessor::kSliderId)->getValue() - 0.8f) < 1e-6f, "the slider comes back");
+	// asleep, at a DAW's every sample rate (at 176.4 and 192 kHz the resampler counts more in than its position tells:
+	// after a few seconds a load took that for damage and the unit ran on from another moment)
+	const auto at = [](double rate) {
+		const std::shared_ptr<DrumulatorProcessor> p(make());
+		p->prepareToPlay(rate, kBlock);
+		p->machineForTests().setHiss(false);
+		return std::shared_ptr<drumulator::Machine>(p, &p->machineForTests());
+	};
+	const auto hit = [](drumulator::Machine &m) {
+		for (int s = 0; s < 12; ++s)
+			m.playSound(s, 15);
+	};
+	const auto next = [](drumulator::Machine &m, int n) {
+		std::vector<float> l(size_t(n), 0.0f);
+		m.render(l.data(), nullptr, n);
+		return l;
+	};
+	const auto save = [](drumulator::Machine &m) { return m.saveState(); };
+	check(lemus::test::goodStatesLost(8.0, false, at, hit, next, save).isEmpty(), "saved asleep at 44.1 to 192 kHz, it plays on from there");
+	const auto lost = lemus::test::otherRatesLost(8.0, at, hit, next, save);
+	check(lost.isEmpty(), ("and opened at 48 kHz it plays as one saved there" + (lost.isEmpty() ? juce::String() : " (not from " + lost + ")")).toRawUTF8());
+	const auto slow = lemus::test::otherPlacesLost<drumulator::Resampler>(drumulator::kSlotHz, [](const auto &a, auto &b) { b.setPhase(a.phase()); });
+	check(slow.isEmpty(), ("and at its speed from the first sample" + (slow.isEmpty() ? juce::String() : " (not from " + slow + ")")).toRawUTF8());
+	{ // saved before its first block is over, it is the unit as prepared, not one read while the audio runs
+		auto first = make();
+		first->prepareToPlay(kRate, kBlock);
+		juce::MemoryBlock as, during;
+		first->getStateInformation(as);
+		std::vector<float> l(kBlock);
+		first->machineForTests().render(l.data(), nullptr, kBlock);
+		first->getStateInformation(during);
+		check(during == as, "saved while its first block plays, it is as it was before that");
+	}
+	// a board cut short by a byte isn't read on into the machine's own part
+	auto cut = a->machineForTests().saveState();
+	cut.erase(cut.begin() + 1000);
+	check(!b->machineForTests().loadState(cut), "a state with a byte missing is refused");
 }
 
 void testText()
@@ -548,6 +587,22 @@ void testStress()
 	for (float v : y)
 		finite = finite && std::isfinite(v) && std::fabs(v) <= 1.6f;
 	check(finite, "400 random hits at random settings: finite and bounded");
+	for (const bool asleep : {false, true}) { // a damaged session: loaded or refused, and only numbers come out (tests/damaged.h)
+		const auto q = make();
+		q->prepareToPlay(kRate, kBlock);
+		auto &unit = q->machineForTests();
+		run(*q, asleep ? 8.0 : 0.05, {{0.0, on(36, 120)}, {0.0, on(38, 120)}, {0.0, on(46, 120)}, {0.0, on(49, 120)}});
+		const auto good = unit.saveState();
+		const bool as = unit.asleep() == asleep;
+		const int bad = lemus::test::damagedStates(
+		    good, asleep ? 400 : 3000, [&](const std::vector<uint8_t> &state) { unit.loadState(state); },
+		    [&] {
+			    const auto out = run(*q, 0.01);
+			    return std::all_of(out.begin(), out.end(), [](float x) { return std::isfinite(x); });
+		    },
+		    asleep ? 64 : 256);
+		check(as && bad == 0, asleep ? "400 damaged states, saved asleep: every block comes back, its sound finite" : "3000 damaged states, saved while it sounds: every block comes back, its sound finite");
+	}
 }
 
 } // namespace

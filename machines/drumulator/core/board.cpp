@@ -144,11 +144,15 @@ template <typename T> void put(std::vector<uint8_t> &v, const T &x)
 	const auto *p = reinterpret_cast<const uint8_t *>(&x);
 	v.insert(v.end(), p, p + sizeof(T));
 }
-template <typename T> bool get(const std::vector<uint8_t> &v, size_t &at, T &x)
+struct Blob {
+	const uint8_t *data;
+	size_t size;
+};
+template <typename T> bool get(const Blob &v, size_t &at, T &x)
 {
-	if (at + sizeof(T) > v.size())
+	if (at + sizeof(T) > v.size)
 		return false;
-	std::memcpy(&x, v.data() + at, sizeof(T));
+	std::memcpy(&x, v.data + at, sizeof(T));
 	at += sizeof(T);
 	return true;
 }
@@ -190,8 +194,9 @@ void Board::saveState(std::vector<uint8_t> &v) const
 	put(v, m_scratch);
 }
 
-bool Board::loadState(const std::vector<uint8_t> &v)
+bool Board::loadState(const uint8_t *data, size_t bytes)
 {
+	const Blob v{data, bytes};
 	size_t at = 0;
 	uint32_t magic = 0, size = 0;
 	Z80::State cpu{};
@@ -208,6 +213,9 @@ bool Board::loadState(const std::vector<uint8_t> &v)
 	m_reg = l.reg;
 	m_level = l.level;
 	m_hold = l.hold;
+	for (float &h : m_hold) // (here and below: a damaged state's numbers are numbers, and none waits or runs for ever)
+		if (!(std::fabs(h) < 100.0f))
+			h = 0;
 	m_input = l.input;
 	m_address = l.address & 15;
 	m_request = l.request != 0;
@@ -215,11 +223,11 @@ bool Board::loadState(const std::vector<uint8_t> &v)
 	m_pbl = l.pbl;
 	m_disp = l.disp;
 	m_syncOut = l.syncOut != 0;
-	m_clickLeft = l.clickLeft;
-	m_potLeft = l.potLeft;
-	m_clkPhase = l.clkPhase;
+	m_clickLeft = std::clamp(int(l.clickLeft), -100, kClickPhi);
+	m_potLeft = std::clamp(int(l.potLeft), 0, int(kPhiHz));
+	m_clkPhase = std::clamp(int(l.clkPhase), 0, 2);
 	m_trg2 = l.trg2 != 0;
-	m_cpuDebt = l.cpuDebt;
+	m_cpuDebt = std::clamp(int(l.cpuDebt), 0, 100);
 	m_midiLine = l.midiLine != 0;
 	m_nv = nv;
 	m_scratch = scratch;

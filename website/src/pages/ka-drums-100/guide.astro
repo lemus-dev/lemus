@@ -363,7 +363,8 @@ const toc: Entry[] = [
 <h3 id="sync">Sync</h3>
 <ul>
 <li><span class="k">SYNC: OFF</span> (the default) - the R-100 runs on its own clock.</li>
-<li><span class="k">SYNC: HOST</span> - the plugin sends your DAW's transport into the R-100's MIDI IN as MIDI sync, a clock 24 times a quarter note. Play from the very start sends Start, Play from anywhere else sends Song Position and Continue, and Stop sends Stop. Your DAW's Play starts the pattern, and its Stop stops it.</li>
+<li><span class="k">SYNC: HOST</span> - the plugin sends your DAW's transport into the R-100's MIDI IN as MIDI sync, a clock 24 times a quarter note. Your DAW's Play starts the R-100, and its Stop stops it. The plugin also sets the R-100's own SYNC to EXT for you once the sequencer has stopped, and turning SYNC off sets it back to INT.</li>
+<li><span class="k">Starts</span> - a song or a chain finds its place when you start in the middle of it. A pattern always starts from step 1, on the DAW's next bar line, so if you press Play in the middle of a bar you'll hear nothing until the next one. If the DAW starts just past a bar line, within the bar's first 16th, the pattern starts at once. If the DAW loops a part with no bar line in it, the pattern starts on the next 16th instead.</li>
 <li>The standalone app has no SYNC, because there's no DAW for it to follow. The R-100 follows the clock, Start and Stop from your MIDI input instead.</li>
 </ul>
 

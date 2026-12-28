@@ -197,6 +197,8 @@ bool Board::checkOs(const std::vector<uint8_t> &rom)
 
 Board::Board(Roms roms) : m_roms(std::move(roms)), m_cpu(*this), m_delay(0x10000)
 {
+	m_acia.out.reserve(4096); // over a second of MIDI at 31,250 baud: the audio thread doesn't grow it
+	m_dacEvents.reserve(2 * kCyclesPerSample * kClk1PerCycle); // a load a CLK1 tick in both channels, the most
 	m_nvram.fill(0xff); // as found erased; the OS formats what it needs
 	for (int i = 0; i < 3; ++i) {
 		m_pelBus[size_t(i)] = std::make_unique<PelBus>(*this);

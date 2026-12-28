@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <tuple>
 
 namespace h3000 {
 
@@ -567,6 +568,8 @@ bool HardwareView::onPower(juce::Point<float> mm) const
 
 void HardwareView::setHover(juce::Point<float> at)
 {
+	const auto hover = [this] { return std::make_tuple(m_hoverKey, m_hoverBar, m_hoverKnob, m_hoverPower); };
+	const auto before = hover();
 	m_hoverKey = -1;
 	m_hoverBar = -1;
 	m_hoverKnob = m_hoverPower = false;
@@ -578,7 +581,8 @@ void HardwareView::setHover(juce::Point<float> at)
 		m_hoverKnob = m_hoverKey < 0 && onKnob(mm);
 		m_hoverPower = m_hoverKey < 0 && onPower(mm);
 	}
-	repaint();
+	if (hover() != before) // a move within one control changes nothing (GitHub #9)
+		repaint();
 }
 
 void HardwareView::mouseMove(const juce::MouseEvent &e) { setHover(e.position); }

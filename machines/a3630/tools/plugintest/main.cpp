@@ -80,7 +80,7 @@ bool finiteAndBounded(const juce::AudioBuffer<float> &b, float limit)
 
 std::function<float(int, int)> tone(double hz, double amp, double rate)
 {
-	return [=](int i, int) { return float(amp * std::sin(2 * M_PI * hz * i / rate)); };
+	return [=](int i, int) { return float(amp * std::sin(2 * juce::MathConstants<double>::pi * hz * i / rate)); };
 }
 
 void save(const juce::File &dir, const char *name, const juce::AudioBuffer<float> &b, double rate)
@@ -109,6 +109,10 @@ void snapshot(juce::Component &view, const juce::File &f)
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI gui;
+	if (argc > 1 && argv[1][0] == '-') { // not a folder's name
+		std::fprintf(stderr, "unknown option %s\n", argv[1]);
+		return 2;
+	}
 	const juce::File outDir = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]) : juce::File();
 	if (outDir != juce::File())
 		outDir.createDirectory();
@@ -138,7 +142,7 @@ int main(int argc, char **argv)
 		      "asleep, its hiss at the circuit's level (" + juce::String(db(hissSleep), 1) + " against " + juce::String(db(hissRun), 1) + " dBFS)");
 		auto signal = [](int i, int) {
 			const double t = i / kRate;
-			return float(t < 1 || t > 2.5 ? 0.3 * std::sin(2 * M_PI * 220 * t) : 0.0);
+			return float(t < 1 || t > 2.5 ? 0.3 * std::sin(2 * juce::MathConstants<double>::pi * 220 * t) : 0.0);
 		};
 		A3630Processor r, w;
 		for (auto *x : {&r, &w}) {
@@ -317,7 +321,7 @@ int main(int argc, char **argv)
 			p.prepareToPlay(kRate, 512);
 			return run(p, 6.0, kRate, 512, [](int i, int ch) {
 				const double t = i / kRate;
-				return ch == 0 ? float((std::fmod(t, 2.0) < 1.0 ? 0.8 : 0.02) * std::sin(2 * M_PI * 300 * t)) : float(0.02 * std::sin(2 * M_PI * 1000 * t));
+				return ch == 0 ? float((std::fmod(t, 2.0) < 1.0 ? 0.8 : 0.02) * std::sin(2 * juce::MathConstants<double>::pi * 300 * t)) : float(0.02 * std::sin(2 * juce::MathConstants<double>::pi * 1000 * t));
 			});
 		};
 		auto dip = [](const juce::AudioBuffer<float> &b) {
@@ -337,7 +341,7 @@ int main(int argc, char **argv)
 			p, 6.0, kRate, 256,
 			[](int i, int) {
 				const double t = i / kRate;
-				return float(0.8 * std::sin(2 * M_PI * 55 * t) * (std::fmod(t, 0.5) < 0.2 ? 1 : 0.05) + 0.1 * std::sin(2 * M_PI * 3000 * t));
+				return float(0.8 * std::sin(2 * juce::MathConstants<double>::pi * 55 * t) * (std::fmod(t, 0.5) < 0.2 ? 1 : 0.05) + 0.1 * std::sin(2 * juce::MathConstants<double>::pi * 3000 * t));
 			},
 			2, [&](int b) {
 				if (b % 7 == 0)
@@ -419,9 +423,9 @@ int main(int argc, char **argv)
 				for (int i = 0; i < n; ++i) {
 					const double t = (pos + i) / kRate;
 					for (int ch = 0; ch < c.main; ++ch)
-						buf.setSample(ch, i, float(mainAmp * std::sin(2 * M_PI * 1000 * t)));
+						buf.setSample(ch, i, float(mainAmp * std::sin(2 * juce::MathConstants<double>::pi * 1000 * t)));
 					if (c.bus > 0)
-						buf.setSample(scFirst, i, float(scAmp * std::sin(2 * M_PI * 100 * t)));
+						buf.setSample(scFirst, i, float(scAmp * std::sin(2 * juce::MathConstants<double>::pi * 100 * t)));
 				}
 				p.processBlock(buf, midi);
 				for (int ch = 0; ch < c.main; ++ch)
@@ -479,7 +483,7 @@ int main(int argc, char **argv)
 		p.prepareToPlay(kRate, 512);
 		const auto out = run(p, 30.0, kRate, 512, [](int i, int) {
 			const double t = i / kRate;
-			return float(0.3 * std::sin(2 * M_PI * (100 + 50 * std::sin(t)) * t) * (std::fmod(t, 3.0) < 2.0 ? 1.0 : 0.001));
+			return float(0.3 * std::sin(2 * juce::MathConstants<double>::pi * (100 + 50 * std::sin(t)) * t) * (std::fmod(t, 3.0) < 2.0 ? 1.0 : 0.001));
 		});
 		check(finiteAndBounded(out, 2.0f), "30 s under reduction and gating: finite and bounded");
 	}
@@ -583,7 +587,7 @@ int main(int argc, char **argv)
 		setParam(p, "a_gate", 0.4f);
 		setParam(p, "b_peak", 1);
 		p.prepareToPlay(kRate, 512);
-		run(p, 1.0, kRate, 512, [](int i, int ch) { return float((ch == 0 ? 0.4 : 0.15) * std::sin(2 * M_PI * 440 * i / kRate)); });
+		run(p, 1.0, kRate, 512, [](int i, int ch) { return float((ch == 0 ? 0.4 : 0.15) * std::sin(2 * juce::MathConstants<double>::pi * 440 * i / kRate)); });
 		a3630::HardwareView view(p);
 		view.setBounds(0, 0, a3630::HardwareView::kWidth, a3630::HardwareView::kHeight);
 		view.timerCallbackForTests();

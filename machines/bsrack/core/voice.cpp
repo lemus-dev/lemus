@@ -61,8 +61,10 @@ void Voice::prepare(double rate)
 	m_s2 = std::make_unique<circuit::Circuit>(circuit::Netlist::parse(models + netlists::vcf2, p2));
 	m_s1->setName("vcf1");
 	m_s2->setName("vcf2");
-	for (auto *c : {m_s1.get(), m_s2.get()})
+	for (auto *c : {m_s1.get(), m_s2.get()}) {
 		c->setRate(m_runRate);
+		c->prepare(); // here, off the audio thread
+	}
 	const auto &n1 = m_s1->netlist(), &n2 = m_s2->netlist();
 	m_s1Mix = n1.input("imix");
 	m_s1A1 = n1.input("iabc1");

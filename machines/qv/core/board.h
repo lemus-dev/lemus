@@ -12,12 +12,12 @@
 //     detector's and the key piezo's resets)
 #pragma once
 
+#include "byte_fifo.h"
 #include "dasp24.h"
 #include "i8031.h"
 
 #include <array>
 #include <cstdint>
-#include <deque>
 #include <string>
 #include <vector>
 
@@ -96,6 +96,14 @@ public:
 	// MIDI in, as bytes on the serial line at 31,250 baud; out, as the UART sends them.
 	void midiIn(uint8_t byte) { m_midiIn.push_back(byte); }
 	std::vector<uint8_t> takeMidiOut();
+	// The same, for the audio thread: f(bytes, count), and the room is kept, so nothing allocates.
+	template <typename F> void takeMidiOut(F &&f)
+	{
+		if (m_midiOut.empty())
+			return;
+		f(m_midiOut.data(), m_midiOut.size());
+		m_midiOut.clear();
+	}
 
 	// The input level detector (gates, triggers, sheet 1; service manual 4.4): C56 charges through
 	// R51 510K from +12 V and is discharged by latch 0600h bit 6 (Q2); U22 drives P3.2 high while it is above the
@@ -126,7 +134,7 @@ private:
 	uint8_t m_p3In = 0xff;
 
 	// the serial line: the bytes waiting, and the one on the wire (start, 8 data, stop: 32 cycles a bit)
-	std::deque<uint8_t> m_midiIn;
+	lemus::ByteFifo m_midiIn;
 	int m_rxBits = 0;    // bit times left of the byte on the wire
 	uint64_t m_rxStart = 0;
 	uint8_t m_rxByte = 0;

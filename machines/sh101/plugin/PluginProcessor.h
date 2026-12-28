@@ -7,6 +7,7 @@
 #include "sh101/core/voice_keys.h"
 
 #include "host/Artwork.h"
+#include "host/Follow.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
@@ -170,6 +171,7 @@ private:
 	sh101::Voice m_voice;
 	sh101::Lfo m_lfo;
 	sh101::KeyboardDriver m_keyboard;
+	const sh101::KeyboardDriver m_keyboardAtRest; // copied into it at POWER: the lists keep their room
 	sh101::VoiceKeys m_voiceKeys; // voice mode
 	bool m_romOk = false;
 	std::atomic<int> m_modelVersion{kModelVersion};
@@ -191,7 +193,7 @@ private:
 	sh101::Controls m_lastControls;
 	sh101::Performance m_lastPerf;
 
-	bool m_hostWasPlaying = false; // synced to a playing host in the last block
+	lemus::Follow m_follow; // SYNC: where the host is
 	// The host's MIDI, held back until it is due (kLatencySeconds, kFirmwareNoteSeconds).
 	struct HeldMidi {
 		int64_t due; // in samples since prepareToPlay
@@ -201,7 +203,8 @@ private:
 	std::array<HeldMidi, 512> m_held{};
 	int m_heldFirst = 0, m_heldCount = 0;
 	int64_t m_samples = 0; // since prepareToPlay, at the block's start
-	double m_syncStartPpq = 0;     // where the host clock's first edge is
+	double m_syncLine = 0;         // the grid line the host's clock last went up on, in quarter notes
+	bool m_syncHigh = false;
 	double m_midiBend = 0, m_midiMod = 0;
 	std::atomic<double> m_uiBend{0}, m_uiMod{0};
 	std::atomic<bool> m_uiBendActive{false};

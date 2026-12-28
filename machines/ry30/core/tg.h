@@ -90,8 +90,8 @@ public:
 		float z[4]{};       // filter stage states
 		// in a short loop of zero samples (a one-shot's end): silent once its filter has settled
 		bool parked = false;
-		// frames since key-on, to the end of the attack-64 lift (then left there; 0xffff: unknown,
-		// as in a state saved before it was kept)
+		// frames since key-on to the end of the attack-64 lift, then every kHeldStep-th one until a
+		// voice with decay 0 starts to fade (0xffff: unknown, as in a state saved before it was kept)
 		uint16_t sinceOn = 0xffff;
 	};
 	static_assert(sizeof(Channel) == 92, "the saved state's layout: sinceOn sits in Channel's tail padding");
@@ -117,6 +117,8 @@ public:
 		double liftFrames = 984;          // ... for this long after key-on ...
 		double liftFallFrames = 126;      // ... then back to its level over this long, straight in dB
 		                                  // (the recordings on our solo renders, 760 hits: 0.17 dB rms)
+		double heldFrames = 262144;       // decay 0: the voice holds its level this long (2^18 frames) ...
+		double heldDbPerSec = 4.5;        // ... then fades (demo song 2's last sound, two units, 0.3 dB rms)
 		double mixGain = 0.2574;          // the mix bus into the DAC
 		double levelOctavesPerStep = 1.0 / 16; // F8-FB: a step below FF (0.375 dB)
 		bool interpolate = true;          // between wave words (false: each word held)
@@ -129,7 +131,7 @@ public:
 		uint8_t reg[64];
 		uint16_t select;
 		uint16_t stereoEnable;
-		uint8_t readMode, pad[3];
+		uint8_t readMode, heldTick, pad[2];
 		uint32_t keyOns;
 		Channel ch[kChannels];
 	};
@@ -145,7 +147,7 @@ private:
 	const std::vector<uint8_t> *m_wave;
 	uint8_t m_reg[64]{};
 	uint16_t m_select = 0, m_stereoEnable = 0xffff;
-	uint8_t m_readMode = 0;
+	uint8_t m_readMode = 0, m_heldTick = 0;
 	uint32_t m_keyOns = 0;
 	std::array<Channel, kChannels> m_ch;
 	// derived tables
@@ -155,6 +157,9 @@ private:
 	float m_sweepPerFrame[64];      // cutoff code a frame
 	float m_dampPerFrame = 0;
 	std::vector<float> m_lift;      // the attack-64 lift a frame after key-on, to its end
+	static constexpr int kHeldStep = 8;
+	uint16_t m_heldEnd = 0xfffe;    // Channel::sinceOn once a voice has sounded for Fit::heldFrames
+	float m_heldPerFrame = 0;       // Fit::heldDbPerSec a frame
 	Fit m_fitUsed{};
 };
 

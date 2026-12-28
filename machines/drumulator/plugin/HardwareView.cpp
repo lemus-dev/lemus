@@ -4,6 +4,7 @@
 #include "DrumulatorPanel.h"
 
 #include <cmath>
+#include <tuple>
 
 namespace drumulator {
 
@@ -861,6 +862,8 @@ void HardwareView::mouseMove(const juce::MouseEvent &e)
 	const int bar = m_bar.hit(e.position);
 	const auto mm = toMm(e.position);
 	const bool onPanel = e.position.y < float(kPanelHeight) && !m_help;
+	const auto hover = [this] { return std::make_tuple(m_hoverBar, m_hoverService, m_hoverChip, m_hoverKey, m_hoverKnob, m_hoverSlider, m_hoverJack, m_hoverPower); };
+	const auto before = hover();
 	m_hoverBar = bar;
 	m_hoverService = m_service && onPanel ? serviceAt(e.position) : -1;
 	m_hoverChip = m_service && onPanel && m_hoverService < 0 ? boardChipAt(e.position) : -1;
@@ -870,7 +873,8 @@ void HardwareView::mouseMove(const juce::MouseEvent &e)
 	m_hoverSlider = onPanel && top && m_hoverKey < 0 && m_hoverKnob < 0 && sliderAt(mm);
 	m_hoverJack = onPanel && m_rear ? outJackAt(e.position) : -1;
 	m_hoverPower = onPanel && m_rear && m_powerRear.expanded(2).contains(toRearMm(e.position));
-	repaint();
+	if (hover() != before) // a move within one control changes nothing (GitHub #9)
+		repaint();
 }
 
 void HardwareView::mouseExit(const juce::MouseEvent &)

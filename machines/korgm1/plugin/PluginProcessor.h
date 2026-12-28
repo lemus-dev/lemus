@@ -7,11 +7,13 @@
 #include "korgm1/core/machine.h"
 
 #include "host/Artwork.h"
+#include "host/MidiOut.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <array>
 #include <atomic>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -39,7 +41,9 @@ public:
 	bool producesMidi() const override { return true; }   // MIDI OUT (machine.cmake MIDI_OUT)
 	bool isMidiEffect() const override { return false; }
 	// the longest release plus the hall's 9.9 s
-	double getTailLengthSeconds() const override { return 12.0; }
+	// its sequencer plays with no notes coming in: a host that stops calling a plugin once its tail has
+	// passed (Bitwig, Cubase) would stop it
+	double getTailLengthSeconds() const override { return std::numeric_limits<double>::infinity(); }
 
 	int getNumPrograms() override { return 1; }
 	int getCurrentProgram() override { return 0; }
@@ -105,10 +109,9 @@ public:
 	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi);
 	// The longest SysEx sent: JUCE's MidiBuffer keeps an event's size, and its size with a 6-byte
 	// header, in 16 bits.
-	static constexpr size_t kMaxSysex = 65529;
+	static constexpr size_t kMaxSysex = lemus::MidiOut::kMaxSysex;
 
 private:
-	void midiOutByte(uint8_t b, int t, juce::MidiBuffer &midi);
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
 	// A unit with this battery RAM (none: a new unit, with Korg's factory data in it if the user has
 	// the dump, else blank, which the OS fills with its own programs). Warm (a plugin load, a session: not a power-on): the OS's start-up (2.6 s)
@@ -136,9 +139,7 @@ private:
 	std::array<std::atomic<int>, 8> m_adcSet;   // -1: as the board has it
 	juce::SpinLock m_uiMidiLock;
 	std::vector<uint8_t> m_uiMidi;
-	uint8_t m_outStatus = 0;
-	bool m_outSkip = false; // dropping a SysEx too long to send, up to its F7
-	std::vector<uint8_t> m_outData, m_outSysex;
+	lemus::MidiOut m_midiOut; // the bytes at MIDI OUT made into messages (under m_machineLock)
 	// the audio thread's own buffers, sized ahead so a block allocates nothing: MIDI OUT's bytes in
 	// this block, the right side when the host gives a mono output
 	std::vector<std::pair<int, uint8_t>> m_sent;

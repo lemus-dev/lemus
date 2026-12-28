@@ -9,6 +9,7 @@
 // clocks, one frame = 8 slots = 128 Z-80 clocks = 38.4 µs: 26 041.67 Hz per channel.
 #pragma once
 
+#include "byte_fifo.h"
 #include "sp12/core/ctc.h"
 #include "sp12/core/sio.h"
 #include "sp12/core/z80/z80.h"
@@ -17,7 +18,6 @@
 #include <array>
 #include <memory>
 #include <cstdint>
-#include <deque>
 #include <string>
 #include <vector>
 
@@ -104,6 +104,14 @@ public:
 	// MIDI in, by the byte; MIDI out as the SIO sends it.
 	void midiIn(uint8_t b) { m_midiIn.push_back(b); }
 	std::vector<uint8_t> takeMidiOut();
+	// The same, for the audio thread: f(bytes, count), and the room is kept, so nothing allocates.
+	template <typename F> void takeMidiOut(F &&f)
+	{
+		if (m_midiOut.empty())
+			return;
+		f(m_midiOut.data(), m_midiOut.size());
+		m_midiOut.clear();
+	}
 	bool midiInIdle() const { return m_midiIn.empty() && m_rxLeft <= 0; }
 
 	// The running machine apart from the RAMs (the CPU's registers, the CTC, SIO, LCD, the µC's
@@ -186,7 +194,7 @@ private:
 	uint8_t m_adcResult = 0;
 	int m_adcInput = 0;
 
-	std::deque<uint8_t> m_midiIn;
+	lemus::ByteFifo m_midiIn;
 	double m_rxLeft = 0; // CPU clocks until the MIDI byte on the wire has arrived
 	uint8_t m_rxByte = 0;
 	bool m_rxBusy = false;

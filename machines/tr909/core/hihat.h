@@ -128,6 +128,7 @@ private:
 	};
 	Pending m_queue[8];
 	int m_pending = 0;
+	void queue(const Pending &p);
 
 	// The lines: their levels (logic, 0 or kVdd), and the smoothing's pending contributions, per
 	// line, for this step and the next ones (a ring of kRing).

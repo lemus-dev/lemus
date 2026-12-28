@@ -207,6 +207,7 @@ double VcoShape::tri(double x) const
 void Vco::prepare(double rate)
 {
 	m_dt = 1.0 / rate;
+	BlepTable::get(); // made at its first use: here, off the audio thread
 	reset();
 }
 

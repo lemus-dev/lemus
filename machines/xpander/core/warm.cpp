@@ -1,5 +1,7 @@
 #include "warm.h"
 
+#include <algorithm>
+
 namespace xpander {
 
 namespace {
@@ -136,6 +138,12 @@ WarmUp warmUp(Machine& m, const uint8_t* mainRom, const std::function<bool()>& c
     tap(3, 6);
     idle(0.5);
     return r;
+}
+
+bool neverStarted(const std::vector<uint8_t>& ram)
+{
+    return ram.size() == size_t(MainBoard::kRamSize) && ram[0x41aa] != 0x5a
+           && std::all_of(ram.begin(), ram.begin() + 0x4000, [](uint8_t b) { return b == 0; });
 }
 
 } // namespace xpander

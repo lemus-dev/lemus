@@ -380,7 +380,8 @@ void Ms20Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 			m_machine.render(out + pos, at - pos, in != nullptr ? in + pos : nullptr);
 			pos = at;
 		}
-		handleMidi(event.getMessage());
+		if (event.numBytes <= 3) // (a SysEx is none of its own, and a MidiMessage of one takes memory)
+			handleMidi(event.getMessage());
 	}
 	if (pos < n)
 		m_machine.render(out + pos, n - pos, in != nullptr ? in + pos : nullptr);

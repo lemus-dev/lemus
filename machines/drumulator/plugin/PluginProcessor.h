@@ -10,6 +10,7 @@
 #include "drumulator/core/machine.h"
 
 #include "host/Artwork.h"
+#include "host/Follow.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -154,15 +155,16 @@ private:
 	// out once, at its own time. A start begins with the 16th the song is in: a host that compensates
 	// latency runs the track ahead of its timeline, so a start from a bar comes a few ms past it, and
 	// the 24ths of that 16th it has missed go out at once, a pulse and 2 ms low each (skipping the
-	// first left every step a clock late). In a 16th's last clock (kSyncLate) the first pulse is the
-	// next 16th's.
+	// first left every step a clock late). In a 16th's last clock the first pulse is the next 16th's.
+	// The unit has no start and no place to go to: a loop's wrap, a click on the timeline and a stop keep
+	// its 16ths on the host's by the clocks it is short of.
+	lemus::Follow m_follow;
 	static constexpr int64_t kNoTick = -(int64_t(1) << 40);
-	static constexpr int kSyncLate = 5; // 24ths of a 16th begun when a start still starts on it
 	int64_t m_lastTick = kNoTick;
+	int64_t m_syncSent = 0; // clocks sent since RUN/STOP: the unit's place in the 16th
 	int m_syncHigh = 0; // samples left of the pulse
 	int m_syncLow = 0;  // samples the line stays low after it, before the next pulse
 	int m_syncOwed = 0; // pulses still to send
-	bool m_wasPlaying = false;
 
 	// The host's MIDI, held back by kLatencySeconds until due.
 	struct HeldMidi {

@@ -12,12 +12,14 @@
 #include "xpander/core/machine.h"
 
 #include "host/Artwork.h"
+#include "host/MidiOut.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <array>
 #include <atomic>
 #include <memory>
+#include <mutex>
 #include <thread>
 #include <vector>
 
@@ -98,6 +100,8 @@ public:
 	// The voices' solvers since the machine was last prepared, as the last block left them
 	// (core/solver_stats.h; tools/corners).
 	xpander::Solvers solverStats() const;
+	// MIDI OUT bytes made into the host's messages, as each block does with the UART's. For tests.
+	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi, int sample = 0);
 
 private:
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
@@ -106,8 +110,9 @@ private:
 	// runs the start in real time, as the unit does.
 	std::unique_ptr<xpander::Machine> newMachine(const std::vector<uint8_t> *ram, bool live = false) const;
 	void startWarmUp();
-	void feedMidi(xpander::Machine &m, const juce::MidiMessage &msg);
-	void collectMidiOut(xpander::Machine &m, juce::MidiBuffer &out, int sample);
+	std::vector<uint8_t> keptRam() const; // the first start's result in Lemus's folder, or empty
+	void startNew();                      // a new unit in place of this one, as a new instance is
+	void feedMidi(xpander::Machine &m, const juce::MidiMessageMetadata &event);
 
 	struct PanelEvent {
 		enum Kind : uint8_t { Switch, Encoder } kind;
@@ -121,18 +126,21 @@ private:
 	std::vector<uint8_t> m_mainRom, m_voiceRom, m_patches;
 	bool m_romOk = false;
 	std::atomic<int> m_modelVersion{kModelVersion};
-	double m_rate = 48000;
+	std::atomic<double> m_rate{48000}; // (a first start's thread reads it)
 
 	std::unique_ptr<xpander::Machine> m_machine;
 	std::unique_ptr<xpander::Machine> m_pending; // a machine built off the audio thread, swapped in
+	std::unique_ptr<xpander::Machine> m_retired; // the one a swap replaced, freed off the audio thread
+	int m_warmed = 0; // the first start's tuning handed over (under m_swapLock)
 	juce::SpinLock m_swapLock;
 	std::thread m_warmThread;
+	std::mutex m_loadLock; // one session at a time
 	std::atomic<bool> m_warming{false}, m_cancelWarm{false}, m_protect{false}, m_powered{true}, m_asleep{false};
 
 	juce::SpinLock m_queueLock;
 	std::vector<PanelEvent> m_queue;
 	std::array<uint8_t, 8> m_held{};
-	std::vector<uint8_t> m_midiOutBytes;
+	lemus::MidiOut m_midiOut; // the bytes at MIDI OUT made into messages (audio thread)
 	std::vector<float> m_scratch;
 
 	mutable juce::SpinLock m_displayLock;

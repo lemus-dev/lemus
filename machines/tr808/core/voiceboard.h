@@ -87,7 +87,7 @@ class VoiceBoard {
 public:
 	VoiceBoard();
 	~VoiceBoard();
-	void prepare(double hostRate);
+	void prepare(double hostRate, int mostSamples = 4096); // (a block's)
 	void reset(); // every circuit at its operating point, warmed up (a new instance: an 808 that is on)
 	// POWER switched on: every capacitor discharged, the master muted by Q13 for the power-on
 	// detector's 1.5 s while the board charges (docs/model.md, "Sleep and power-on").

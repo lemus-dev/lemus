@@ -31,6 +31,14 @@ MAME's `proteusxr` set, firmware v2.30 (BIOS `v230`) and the Proteus/1 wave set 
 | ip405_b3msb.bin | 512 KB | 66361832d6f9a160f49068e0730a80ae65b85fe3 | waves, bank 3 high bytes |
 | ip385_b3lsb.bin | 512 KB | 4d662ac18bc2bd8f5fdeb45124b48a62e0ac5489 | waves, bank 3 low bytes |
 | hd44780_a00.bin | 4 KB | 65cf075a988cdcbb316b9afdd0529b374a1a65ec | the LCD module's HD44780 character ROM (MAME) |
+| ip705.bin | 512 KB | 35c2ee0fafa9bf99643a34a610a8ab0b32a0f42d | expansion waves, bank 0 high bytes (MAME's `proteusxrpl`) |
+| ip505.bin | 512 KB | e7c587010713bd911b9805c8616e1e920c4307e1 | expansion waves, bank 0 low bytes (MAME's `proteusxrpl`) |
+| ip706.bin | 512 KB | f02a46f2bbfa928356a0c4521b021f9fa38049b1 | expansion waves, bank 1 high bytes (MAME's `proteusxrpl`) |
+| ip506.bin | 512 KB | 4eb67d722c064d66ab1604ffb9ffe02b039dfcd9 | expansion waves, bank 1 low bytes (MAME's `proteusxrpl`) |
+| ip707.bin | 512 KB | 1d10905cad823d340cfa5ceec1b3ade323f2bc31 | expansion waves, bank 2 high bytes (MAME's `proteusxrpl`) |
+| ip507.bin | 512 KB | 316df7f76b48f17b49b4397268a9c7021c84ed12 | expansion waves, bank 2 low bytes (MAME's `proteusxrpl`) |
+| ip708.bin | 512 KB | 18fc57153bf69e854efa0c48f4fcec0b62c73654 | expansion waves, bank 3 high bytes (MAME's `proteusxrpl`) |
+| ip508.bin | 512 KB | 54571ee9b4c1992172a94557cf8e9c4b74fef0d4 | expansion waves, bank 3 low bytes (MAME's `proteusxrpl`) |
 
 ## Code
 

@@ -4,6 +4,10 @@
 
 #include <algorithm>
 
+#if defined(_MSC_VER) && defined(_DLL)
+#error "Build with Microsoft's C++ library in the plugin (CMAKE_MSVC_RUNTIME_LIBRARY in CMakeLists.txt): a DAW's older copy crashes it"
+#endif
+
 namespace {
 
 // Saved state: a ValueTree with the machine's ID and the machine's own state, as it saves it.
@@ -48,12 +52,67 @@ private:
 	LemusProcessor &m_proc;
 };
 
+constexpr double kFar = 1e7; // quarter notes: weeks at any tempo
+
+// A machine that follows the transport counts clocks from these: a place or a tempo that isn't a
+// number, or is out of all reason, had its loops never end. A bad one is left out, as a host that doesn't
+// tell it (tests/plugin.cpp, testBadNumbers).
+juce::Optional<juce::AudioPlayHead::PositionInfo> LemusProcessor::PlayHead::checked(juce::Optional<PositionInfo> p)
+{
+	if (!p.hasValue())
+		return p;
+	const auto within = [](juce::Optional<double> v, double lo, double hi) { return v.hasValue() && *v >= lo && *v <= hi; }; // (NaN isn't)
+	if (!within(p->getPpqPosition(), -kFar, kFar))
+		p->setPpqPosition({});
+	if (!within(p->getPpqPositionOfLastBarStart(), -kFar, kFar))
+		p->setPpqPositionOfLastBarStart({});
+	if (!within(p->getBpm(), 1.0, 2000.0))
+		p->setBpm({});
+	if (const auto loop = p->getLoopPoints(); loop.hasValue() && !(within(loop->ppqStart, -kFar, kFar) && within(loop->ppqEnd, -kFar, kFar))) {
+		p->setLoopPoints({});
+		p->setIsLooping(false);
+	}
+	return p;
+}
+
+// Where the host is, once for each of its blocks, whether or not the machine asks. One that plays without telling
+// its place in quarter notes gets one: its sample position's at Play and where that jumps, else (and from 0 without
+// one) counted on from the block before, and with it the tempo it is counted at.
+void LemusProcessor::PlayHead::nextBlock(int samples, double rate)
+{
+	m_now = host != nullptr ? checked(host->getPosition()) : juce::Optional<PositionInfo>();
+	if (!m_now.hasValue() || !m_now->getIsPlaying()) {
+		m_counting = false;
+		return;
+	}
+	const double bpm = m_now->getBpm().orFallback(120.0), perSample = bpm / 60.0 / rate;
+	juce::Optional<double> at;
+	if (const auto s = m_now->getTimeInSamples(); s.hasValue() && std::abs(double(*s) * perSample) <= kFar)
+		at = double(*s);
+	if (!m_now->getPpqPosition().hasValue()) {
+		double place = m_counting ? m_next : 0.0;
+		const bool jumped = !m_wrapped && m_at.hasValue() && at.hasValue() && *at != *m_at && std::abs(*at - *m_at - m_length) > 0.001 * rate; // (the same again tells nothing)
+		if (at.hasValue() && (!m_counting || jumped))
+			place = *at * perSample;
+		m_now->setPpqPosition(place);
+		m_now->setBpm(bpm);
+	}
+	const double place = *m_now->getPpqPosition();
+	m_next = place + samples * perSample;
+	const auto loop = m_now->getLoopPoints();
+	m_wrapped = m_now->getIsLooping() && loop.hasValue() && loop->ppqEnd > loop->ppqStart && place < loop->ppqEnd && m_next >= loop->ppqEnd;
+	if (m_wrapped)
+		m_next = loop->ppqStart + std::fmod(m_next - loop->ppqEnd, loop->ppqEnd - loop->ppqStart);
+	// (a block it splits up may tell the same position for each part)
+	m_length = m_counting && at.hasValue() && m_at.hasValue() && *at == *m_at ? m_length + samples : samples;
+	m_at = at;
+	m_counting = true;
+}
+
 juce::Optional<juce::AudioPlayHead::PositionInfo> LemusProcessor::PlayHead::getPosition() const
 {
-	if (host != nullptr) {
-		m_last = host->getPosition();
-		return m_last;
-	}
+	if (host != nullptr)
+		return m_last = m_now;
 	auto stopped = m_last;
 	if (stopped.hasValue()) {
 		stopped->setIsPlaying(false);
@@ -168,13 +227,51 @@ bool LemusProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const
 	return in == out;
 }
 
-void LemusProcessor::configure(juce::AudioProcessor &machine)
+bool LemusProcessor::configure(juce::AudioProcessor &machine)
 {
 	machine.setNonRealtime(isNonRealtime());
-	if (!machine.setBusesLayout(getBusesLayout()))
-		machine.setPlayConfigDetails(getTotalNumInputChannels(), getTotalNumOutputChannels(), m_rate, m_block);
+	auto layout = getBusesLayout();
+	bool monoOuts = false;
+	if (!machine.setBusesLayout(layout)) {
+		// a machine whose other outs are mono jacks, in a host that opens them in stereo: each goes to
+		// both sides (runMachine)
+		for (int b = 1; b < layout.outputBuses.size(); ++b)
+			if (auto &set = layout.outputBuses.getReference(b); set == juce::AudioChannelSet::stereo())
+				set = juce::AudioChannelSet::mono();
+		monoOuts = machine.setBusesLayout(layout);
+		if (!monoOuts)
+			machine.setPlayConfigDetails(getTotalNumInputChannels(), getTotalNumOutputChannels(), m_rate, m_block);
+	}
 	machine.setRateAndBufferSizeDetails(m_rate, m_block);
 	machine.prepareToPlay(m_rate, m_block);
+	return monoOuts;
+}
+
+// The machine on the host's buffer, which holds anything at all where nobody writes (JUCE doesn't clear
+// it): what the machine has no output for is silent.
+void LemusProcessor::runMachine(juce::AudioProcessor &machine, juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
+{
+	const int n = buffer.getNumSamples(), outs = juce::jmin(getTotalNumOutputChannels(), buffer.getNumChannels());
+	if (!m_monoOuts) {
+		machine.processBlock(buffer, midi);
+		for (int c = machine.getTotalNumOutputChannels(); c < outs; ++c)
+			buffer.clear(c, 0, n);
+		return;
+	}
+	// the main output's channels, then the left one of each other bus
+	std::array<float *, 64> channels;
+	int count = 0;
+	for (int b = 0; b < getBusCount(false); ++b) {
+		const int width = getBus(false, b)->getNumberOfChannels(), at = getChannelIndexInProcessBlockBuffer(false, b, 0);
+		for (int c = 0; c < (b == 0 ? width : juce::jmin(width, 1)); ++c)
+			if (count < int(channels.size()) && at + c < outs)
+				channels[size_t(count++)] = buffer.getWritePointer(at + c);
+	}
+	juce::AudioBuffer<float> mono(channels.data(), count, n);
+	machine.processBlock(mono, midi);
+	for (int b = 1; b < getBusCount(false); ++b)
+		if (const int at = getChannelIndexInProcessBlockBuffer(false, b, 0); getBus(false, b)->getNumberOfChannels() == 2 && at + 1 < outs)
+			buffer.copyFrom(at + 1, 0, buffer, at, 0, n);
 }
 
 void LemusProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
@@ -182,10 +279,12 @@ void LemusProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	const juce::ScopedLock sl(getCallbackLock()); // against the machine running without the host (runIdle)
 	m_hostCall.store(juce::Time::getMillisecondCounter(), std::memory_order_relaxed);
 	m_rate = sampleRate;
+	m_playHead.restart();
 	m_block = samplesPerBlock;
 	m_prepared = true;
+	m_inputs.setSize(juce::jmax(0, getTotalNumInputChannels() - getTotalNumOutputChannels()), juce::jmax(1, samplesPerBlock));
 	if (m_machine != nullptr) {
-		configure(*m_machine);
+		m_monoOuts = configure(*m_machine);
 		m_configured = true;
 	}
 }
@@ -212,21 +311,25 @@ void LemusProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	// here too, for a caller that doesn't.)
 	const juce::ScopedLock sl(getCallbackLock());
 	m_hostCall.store(juce::Time::getMillisecondCounter(), std::memory_order_relaxed);
+	m_playHead.host = getPlayHead();
+	m_playHead.nextBlock(buffer.getNumSamples(), m_rate);
 	if (auto *m = m_machine.get()) {
-		m_playHead.host = getPlayHead();
 		m->setPlayHead(m_playHead.host != nullptr ? &m_playHead : nullptr);
 		if (kInstrument) {
 			if (std::exchange(m_bypassed, false))
 				releaseHeld(midi);
 			trackMidi(midi);
 		}
-		m->processBlock(buffer, midi);
+		juce::AudioBuffer<float> view;
+		auto &b = copyInputs(buffer, view);
+		checkInput(b, juce::jmin(getTotalNumInputChannels(), b.getNumChannels()));
+		runMachine(*m, b, midi);
 		return;
 	}
 	// Empty instance: an effect passes its main input through (a mono input to both sides), an
-	// instrument is silent; the rest (a side-chain's channels) is zeroed.
+	// instrument is silent; the other outputs are zeroed.
 	const int from = kInstrument ? 0 : getMainBusNumInputChannels(), outs = getMainBusNumOutputChannels();
-	for (int ch = from; ch < buffer.getNumChannels(); ++ch) {
+	for (int ch = from; ch < juce::jmin(getTotalNumOutputChannels(), buffer.getNumChannels()); ++ch) {
 		if (from == 1 && ch < outs)
 			buffer.copyFrom(ch, 0, buffer, 0, 0, buffer.getNumSamples());
 		else
@@ -234,9 +337,46 @@ void LemusProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	}
 }
 
+// The machine's buffer: the host's, but its channels that are only inputs (an effect's side-chain) a copy. In an
+// AU those are the host's own memory, which may be read-only, and checkInput and the machines write to every
+// channel they get.
+juce::AudioBuffer<float> &LemusProcessor::copyInputs(juce::AudioBuffer<float> &buffer, juce::AudioBuffer<float> &view)
+{
+	const int outs = getTotalNumOutputChannels(), all = buffer.getNumChannels(), n = buffer.getNumSamples();
+	std::array<float *, 64> channels;
+	if (all <= outs || all > int(channels.size()) || all - outs > m_inputs.getNumChannels() || n > m_inputs.getNumSamples())
+		return buffer;
+	for (int c = 0; c < all; ++c) {
+		if (c >= outs)
+			m_inputs.copyFrom(c - outs, 0, buffer, c, 0, n);
+		channels[size_t(c)] = c < outs ? buffer.getWritePointer(c) : m_inputs.getWritePointer(c - outs);
+	}
+	view.setDataToReferTo(channels.data(), all, n);
+	return view;
+}
+
+// What comes in goes into filters and delays that remember it: a sample that isn't a number, or is out of
+// all reason, silenced an effect or left it howling until it was loaded again (tests/plugin.cpp, testBadNumbers).
+void LemusProcessor::checkInput(juce::AudioBuffer<float> &buffer, int channels)
+{
+	constexpr float kMost = 64.0f; // 36 dB over full scale
+	const juce::ScopedNoDenormals noDenormals; // the level squares: a tail's last, tiny samples took their time here
+	const int n = buffer.getNumSamples();
+	for (int c = 0; c < channels; ++c) {
+		if (buffer.getMagnitude(c, 0, n) <= kMost && std::isfinite(buffer.getRMSLevel(c, 0, n)))
+			continue;
+		auto *d = buffer.getWritePointer(c);
+		for (int i = 0; i < n; ++i)
+			d[i] = std::isfinite(d[i]) ? juce::jlimit(-kMost, kMost, d[i]) : 0.0f;
+	}
+}
+
 void LemusProcessor::processBlockBypassed(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
 {
+	const juce::ScopedLock sl(getCallbackLock());
 	m_hostCall.store(juce::Time::getMillisecondCounter(), std::memory_order_relaxed);
+	m_playHead.host = getPlayHead();
+	m_playHead.nextBlock(buffer.getNumSamples(), m_rate);
 	m_bypassed = true;
 	AudioProcessor::processBlockBypassed(buffer, midi);
 }
@@ -274,10 +414,11 @@ double LemusProcessor::runIdle(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
 	buffer.clear();
 	midi.clear();
 	m_playHead.host = nullptr;
+	m_playHead.restart();
 	m->setPlayHead(m_playHead.hasPosition() ? &m_playHead : nullptr);
 	if (kInstrument && std::exchange(m_bypassed, false))
 		releaseHeld(midi);
-	m->processBlock(buffer, midi);
+	runMachine(*m, buffer, midi);
 	return 1000.0 * buffer.getNumSamples() / m_rate;
 }
 
@@ -487,8 +628,7 @@ void LemusProcessor::install(const lemus::MachineInfo &info, std::unique_ptr<juc
 	jassert(params.size() <= kSlots); // the machine has more parameters than the host has slots
 
 	machine->addListener(this);
-	if (m_prepared)
-		configure(*machine);
+	const bool monoOuts = m_prepared && configure(*machine); // the one playing keeps its own until the swap
 
 	std::unique_ptr<juce::AudioProcessor> old;
 	{
@@ -496,6 +636,7 @@ void LemusProcessor::install(const lemus::MachineInfo &info, std::unique_ptr<juc
 		for (int i = 0; i < kSlots; ++i)
 			m_slots[size_t(i)]->setTarget(i < params.size() ? params[i] : nullptr);
 		old = std::exchange(m_machine, std::move(machine));
+		m_monoOuts = monoOuts;
 		m_configured = m_prepared;
 		m_info = &info;
 		m_heldNotes = {}; // the new machine holds no notes

@@ -21,8 +21,10 @@ says where the numbers come from and what JSON doesn't say well.
   The lower left panel (VOLUME to BENDER) sits about 3 mm below the main panel, so it has its own
   similarity map (residual 0.1 mm). Both maps are in panel.json (`source_map`).
 - **Measurements** on the Commons photo rectified to 10 px/mm:
-  - text boxes: the white print components inside a region read off a gridded zoom, plus 0.18 mm for
-    the anti-aliased edge;
+  - text boxes: the white print inside a region read off a gridded zoom, measured again on
+    2026-12-24 with each edge halfway between the paint and the print (`tools/panel/letters.py`). The
+    first boxes added 0.18 mm all round for the photo's blur: every legend was 0.4 mm too tall, and
+    KEY and TRANSPOSE, AUTO and OFF, and LFO/CLK and RATE touched;
   - scale ticks: detected per column (24 main, 4 bender) and fitted to a uniform grid: 11 ticks,
     3.12 mm pitch from y 71.45 (bender: 2.02 mm from y 232.87);
   - slider slots, channels and caps: dark-run detection; buttons and LEDs: blob detection; knobs:
@@ -71,11 +73,12 @@ button caps light grey; LEDs rectangular red (GL-9PR2); keys `#F4F3F0` / `#1C1B1
 
 ## 4. Typography
 
-- All legends are white Helvetica Bold caps. Cap heights, print edge included: section titles about
-  6 mm, control names 3.8 mm (VOLUME, TUNE, FREQ …), jack legends 3.3 mm, switch positions and button
-  names 2.8 mm, scale numerals 2.4 mm.
-- The view sizes each legend by its cap height (measured on the face's "H") and fits it to the
-  measured width.
+- All legends are white Helvetica Bold caps, about 0.91 of the font's own width. Cap heights: section
+  titles 5.4 mm, control names 3.3 mm (VOLUME, TUNE, FREQ …), jack legends 2.8 mm, switch positions
+  and button names 2.3 mm, scale numerals 2 mm.
+- The view sizes each legend by its cap height (measured on the face's "H"). Letters of one size share
+  one width, the median of its words, and a word of three letters or more keeps its own measured
+  width within 7 % of that.
 - Logotypes are traced, not typeset (§6).
 
 ## 5. Controls

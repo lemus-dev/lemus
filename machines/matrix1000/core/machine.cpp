@@ -252,7 +252,10 @@ void Machine::clockChip(int chip, uint64_t to, Voice* /*voices*/, double c0, dou
             }
         }
     }
-    std::stable_sort(evs, evs + n, [](const Ev& a, const Ev& b) { return a.cycle < b.cycle; });
+    // by cycle, those of one cycle as they came (std::stable_sort takes memory on Linux)
+    for (int i = 1; i < n; ++i)
+        for (int j = i; j > 0 && evs[j].cycle < evs[j - 1].cycle; --j)
+            std::swap(evs[j], evs[j - 1]);
 
     auto edge = [&](int c, uint64_t cycle, bool rising) {
         auto& v = m_voices[size_t(first + c)];

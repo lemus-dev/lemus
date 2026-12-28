@@ -119,6 +119,11 @@ apply: the unit has no sequencer.
 
 ## Done
 
+- **2026-12-25: the ProtoLogic expansion's eight wave ROMs, optional (board #217, #61).** v2.30 lists
+  the expansion's instruments and presets 384-511 whether or not its ROMs are fitted, so 80 of the 128
+  were silent. With them all 128 play; without them nothing changes. Check: proteusplugintest (by the
+  DATA knob: the firmware ignores bank select 3). Not compared with a real unit: we have no recording.
+
 - **2026-12-21, 0.1.4: a bank of preset dumps sent at once lost its last presets.** MIDI IN's
   queue held 65,536 bytes and the plugin hands a host's events over at once, so a .syx file bigger
   than that (E-mu's factory user bank is 67,840 bytes, 256 dumps) lost what didn't fit. The queue

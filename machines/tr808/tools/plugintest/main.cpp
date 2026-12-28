@@ -21,6 +21,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <map>
+#include <random>
 
 namespace {
 struct FakePlayHead : juce::AudioPlayHead {
@@ -941,6 +942,10 @@ int main(int argc, char **argv)
 		std::printf("%s\n", failures ? "FAILED" : "all passed");
 		return failures ? 1 : 0;
 	}
+	if (argc > 1 && argv[1][0] == '-') { // not a folder's name
+		std::fprintf(stderr, "unknown option %s\n", argv[1]);
+		return 2;
+	}
 	const juce::File dir = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]) : juce::File();
 	if (dir != juce::File())
 		dir.createDirectory();
@@ -1051,6 +1056,28 @@ int main(int argc, char **argv)
 			ok = ok && firstHi < 8.0 && nextLo > 1.0 && nextHi < 8.0;
 		}
 		check(ok, "a start past a bar (a host running the track ahead) plays the bar's step at once and the next steps on the grid");
+		run(p, ph, 1.0, rate);
+		// Jumps in steady play: the clocks that bring the unit to the new place in the 16th go out in a burst, and one no
+		// longer than the firmware's polling was missed now and then, every step a clock (21 ms) late from there.
+		std::mt19937 rng(5);
+		int off = 0;
+		constexpr int kJumps = 130;
+		ph.playing = true;
+		for (int k = 0; k < kJumps; ++k) {
+			const double from = ph.ppq = 8 + 8 * (rng() / 4294967296.0);
+			const auto t = onsets(run(p, ph, 0.41 + 0.0001 * (k % 17), rate), rate); // (the firmware's polling at another place each time)
+			int steps = 0, late = 0;
+			for (const double s : t)
+				if (s > 0.15) { // (past the burst)
+					const double beats = from + s * ph.bpm / 60, ms = (beats - std::round(beats * 4) / 4) * 60000 / ph.bpm; // (whichever 16th of the pattern it is)
+					++steps, late += ms < 1 || ms > 12 ? 1 : 0;
+				}
+			off += steps == 0 || late > 0 ? 1 : 0;
+		}
+		ph.playing = false;
+		char what[100];
+		std::snprintf(what, sizeof what, "%d jumps while it plays: %d left it off the host's 16ths", kJumps, off);
+		check(off == 0, what);
 		run(p, ph, 1.0, rate);
 	}
 	{

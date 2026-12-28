@@ -93,6 +93,9 @@ the model. It runs muted (L3 = 2Eh: MUTE, sloped waves off), listening through U
 3. Filter per voice (B6D8-B6EC): six points (DAC start bytes 6F..1F, targets 24268..15289 cycles over
    1..64 periods), the filter self-oscillating, trimmed within 30 cycles.
 Failures set bits in RAM $7225-$7227 ("BAD WAVE", "BAD RES", "BAD VCF" in the ROM's strings).
+The results are kept per voice, in 20 bytes at $62A8 and every $300 on. The re-initialization fills
+them with the ROM's defaults (DD4C-DD84) before the calibration trims them, and they are never blank
+again: all six blank is a memory that was never calibrated (`core/warm.*`, neverStarted).
 
 ## Panel
 

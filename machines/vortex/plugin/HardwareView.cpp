@@ -3,6 +3,7 @@
 #include "VortexPanel.h"
 
 #include <cmath>
+#include <tuple>
 
 namespace vortex {
 
@@ -567,14 +568,18 @@ int HardwareView::jackAt(juce::Point<float> mm) const
 
 void HardwareView::setHover(juce::Point<float> at)
 {
-	m_mouse = at;
+	const auto hover = [this] { return std::make_tuple(m_hoverBar, m_hoverKnob, m_hoverButton, m_hoverJack); };
+	const auto before = hover();
 	m_hoverBar = at.y >= kPanelHeight ? m_bar.hit(at) : -1;
 	const auto mm = toMm(at);
 	const bool panelArea = at.y < kPanelHeight;
 	m_hoverKnob = panelArea && !m_rear ? knobAt(mm) : -1;
 	m_hoverButton = panelArea && !m_rear ? buttonAt(mm) : -1;
 	m_hoverJack = panelArea && m_rear ? jackAt(mm) : -1;
-	repaint();
+	if (hover() != before) { // a move within one control changes nothing (GitHub #9)
+		m_mouse = at; // its tooltip stays where the mouse came in
+		repaint();
+	}
 }
 
 void HardwareView::mouseMove(const juce::MouseEvent &e) { setHover(e.position); }

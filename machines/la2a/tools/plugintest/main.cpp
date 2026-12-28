@@ -15,7 +15,7 @@
 #include <functional>
 #include <new>
 
-// Allocations counted while g_counting is on (common_gotchas.md: none in the audio thread)
+// Allocations counted while g_counting is on (none on the audio thread: tests/plugin.cpp, testAudioThreadMemory)
 static std::atomic<bool> g_counting{false};
 static std::atomic<long> g_allocs{0};
 
@@ -93,7 +93,7 @@ bool finiteAndBounded(const juce::AudioBuffer<float> &b, float limit)
 
 std::function<float(int)> tone(double hz, double amp, double rate)
 {
-	return [=](int i) { return float(amp * std::sin(2 * M_PI * hz * i / rate)); };
+	return [=](int i) { return float(amp * std::sin(2 * juce::MathConstants<double>::pi * hz * i / rate)); };
 }
 
 void save(const juce::File &dir, const char *name, const juce::AudioBuffer<float> &b, double rate)
@@ -114,6 +114,10 @@ void save(const juce::File &dir, const char *name, const juce::AudioBuffer<float
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI gui;
+	if (argc > 1 && argv[1][0] == '-') { // not a folder's name
+		std::fprintf(stderr, "unknown option %s\n", argv[1]);
+		return 2;
+	}
 	const juce::File outDir = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]) : juce::File();
 	if (outDir != juce::File())
 		outDir.createDirectory();
@@ -136,7 +140,7 @@ int main(int argc, char **argv)
 		// a tone, a gap, the tone again: the same with sleep as without, but for the hiss
 		auto signal = [](int i) {
 			const double t = i / kRate;
-			return float(t < 1 || t > 2.5 ? 0.1 * std::sin(2 * M_PI * 220 * t) : 0.0);
+			return float(t < 1 || t > 2.5 ? 0.1 * std::sin(2 * juce::MathConstants<double>::pi * 220 * t) : 0.0);
 		};
 		La2aProcessor r, w;
 		r.prepareToPlay(kRate, 512);
@@ -169,7 +173,7 @@ int main(int argc, char **argv)
 	std::printf("POWER from cold\n");
 	{
 		// a minute off, then on: silent while the cathodes warm, then up to the warm level
-		auto sine = [](int i) { return float(0.1 * std::sin(2 * M_PI * 1000 * i / kRate)); };
+		auto sine = [](int i) { return float(0.1 * std::sin(2 * juce::MathConstants<double>::pi * 1000 * i / kRate)); };
 		La2aProcessor warm, p;
 		warm.prepareToPlay(kRate, 512);
 		p.prepareToPlay(kRate, 512);
@@ -219,8 +223,8 @@ int main(int argc, char **argv)
 				buf.setSize(2, n, false, false, true);
 				for (int i = 0; i < n; ++i) {
 					const double t = (pos + i) / kRate;
-					buf.setSample(0, i, float((std::fmod(t, 2.0) < 1.0 ? 0.5 : 0.02) * std::sin(2 * M_PI * 300 * t)));
-					buf.setSample(1, i, float(0.05 * std::sin(2 * M_PI * 1000 * t)));
+					buf.setSample(0, i, float((std::fmod(t, 2.0) < 1.0 ? 0.5 : 0.02) * std::sin(2 * juce::MathConstants<double>::pi * 300 * t)));
+					buf.setSample(1, i, float(0.05 * std::sin(2 * juce::MathConstants<double>::pi * 1000 * t)));
 				}
 				p.processBlock(buf, midi);
 				for (int ch = 0; ch < 2; ++ch)
@@ -382,7 +386,7 @@ int main(int argc, char **argv)
 			long a = 0;
 			for (int b = 0; b < count; ++b, pos += 256) {
 				for (int i = 0; i < 256; ++i) {
-					const float v = silent ? 0.0f : float(0.2 * std::sin(2 * M_PI * 220 * (pos + i) / kRate));
+					const float v = silent ? 0.0f : float(0.2 * std::sin(2 * juce::MathConstants<double>::pi * 220 * (pos + i) / kRate));
 					buf.setSample(0, i, v);
 					buf.setSample(1, i, split ? 0.5f * v : v);
 				}
@@ -438,7 +442,7 @@ int main(int argc, char **argv)
 			p, 6.0, kRate, 256,
 			[](int i) {
 				const double t = i / kRate;
-				return float(0.8 * std::sin(2 * M_PI * 55 * t) * (std::fmod(t, 0.5) < 0.2 ? 1 : 0.05) + 0.1 * std::sin(2 * M_PI * 3000 * t));
+				return float(0.8 * std::sin(2 * juce::MathConstants<double>::pi * 55 * t) * (std::fmod(t, 0.5) < 0.2 ? 1 : 0.05) + 0.1 * std::sin(2 * juce::MathConstants<double>::pi * 3000 * t));
 			},
 			2, [&](int b) {
 				if (b % 7 == 0) {
@@ -482,7 +486,7 @@ int main(int argc, char **argv)
 		p.prepareToPlay(kRate, 512);
 		const auto out = run(p, 30.0, kRate, 512, [](int i) {
 			const double t = i / kRate;
-			return float(0.3 * std::sin(2 * M_PI * (100 + 50 * std::sin(t)) * t));
+			return float(0.3 * std::sin(2 * juce::MathConstants<double>::pi * (100 + 50 * std::sin(t)) * t));
 		});
 		check(finiteAndBounded(out, 4.0f), "30 s under reduction: finite and bounded");
 	}

@@ -328,15 +328,16 @@ void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, 
 
 	if (realTime == RealTimeOut::NotChecked)
 		return;
-	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0x3c, 0x64};
+	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0xf8, 0x3c, 0x64};
 	want = {{0xf0, 0x43, 0x00, 0x7e, 0x01, 0x02, 0xf7}, {0x90, 0x3c, 0x64}};
 	if (realTime == RealTimeOut::Sent) {
+		want.insert(want.begin() + 1, std::vector<uint8_t>{0xf8});
 		want.insert(want.begin(), std::vector<uint8_t>{0xfe});
 		want.insert(want.begin(), std::vector<uint8_t>{0xf8});
 	}
 	got = feedMidiOut(feed, bytes, 5);
-	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx go out on their own, ahead of it, and the SysEx without them"
-	                                                 : "a clock and active sensing inside a SysEx are left out of it, as all real time is");
+	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx or a note go out on their own, ahead of it, and both come whole"
+	                                                 : "a clock and active sensing inside a SysEx or a note are left out of it, as all real time is");
 }
 
 } // namespace

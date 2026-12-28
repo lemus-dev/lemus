@@ -66,7 +66,10 @@ namespace dsp56k
 			return;
 
 		for (const auto& it : *e.singleOpCache)
-			release(it.second);
+		{
+			if(it.second) // Lemus: null while the block is in use
+				release(it.second);
+		}
 
 		delete e.singleOpCache;
 		e.singleOpCache = nullptr;
@@ -282,15 +285,12 @@ namespace dsp56k
 				for(auto it = e.singleOpCache->begin(); it != e.singleOpCache->end();)
 				{
 					auto* b = it->second;
-					if (b->getChild() == _block->getPCFirst() || b->getNonBranchChild() == _block->getPCFirst())
+					if (b && (b->getChild() == _block->getPCFirst() || b->getNonBranchChild() == _block->getPCFirst())) // Lemus: null while in use
 					{
 						release(b);
-						e.singleOpCache->erase(it++);
+						it->second = nullptr;
 					}
-					else
-					{
-						++it;
-					}
+					++it;
 				}
 			}
 		}

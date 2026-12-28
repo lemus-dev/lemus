@@ -122,26 +122,22 @@ TR707Processor::TR707Processor(const Images &im, lemus::Artwork artwork)
 	// a new instance is a unit that has been on a while, with the factory's patterns and tracks
 	if (m_hasProgram)
 		m_machine->loadState(factoryFor(program, voices, crash, ride));
-	m_midiOut.reserve(kMaxSysex + 8192); // the longest SysEx and a block's bytes after it
 	m_queue.reserve(256);
 	m_heldMidi.reserve(1024);
 	m_midiOutBuffer.ensureSize(kMaxSysex + 8192);
 	m_machine->saveState(m_stateCopy);
-	m_stateCopy.reserve(m_stateCopy.size() + 4096);
+	m_stateCopy.reserve(m_stateCopy.size() + lemus::ByteFifo::kRoom + 4096); // MIDI IN's queue rides along
 	applyControls();
-	m_params.addParameterListener(kResonatorId, this);
 	publishDisplay(); // the panel as the unit is, before the host's first block
 }
-
-TR707Processor::~TR707Processor() { m_params.removeParameterListener(kResonatorId, this); }
 
 bool TR707Processor::isBusesLayoutSupported(const BusesLayout &layouts) const
 {
 	const auto out = layouts.getMainOutputChannelSet();
 	if (out != juce::AudioChannelSet::stereo() && out != juce::AudioChannelSet::mono())
 		return false;
-	// the individual outs are mono jacks: a host asking for stereo on every bus (Lemus AB,
-	// lemus-render) leaves them off
+	// the individual outs are mono jacks: in a host that opens them in stereo the shell puts each on
+	// both sides (LemusProcessor::configure)
 	for (int b = 1; b < layouts.outputBuses.size(); ++b) {
 		const auto &set = layouts.outputBuses.getReference(b);
 		if (!set.isDisabled() && set != juce::AudioChannelSet::mono())
@@ -154,23 +150,6 @@ bool TR707Processor::outputOn(int channel) const
 {
 	const auto *bus = getBus(false, 1 + channel);
 	return bus != nullptr && bus->isEnabled() && bus->getNumberOfChannels() > 0;
-}
-
-// The resonator moves the drums' rate: the machine is prepared again (its resampler's table), off
-// the audio thread, under the audio lock.
-void TR707Processor::parameterChanged(const juce::String &, float)
-{
-	if (juce::MessageManager::existsAndIsCurrentThread())
-		applyResonator();
-	else
-		m_resonatorDirty = true; // in processBlock
-}
-
-void TR707Processor::applyResonator()
-{
-	const juce::SpinLock::ScopedLockType audio(m_audioLock);
-	m_resonatorDirty = false;
-	m_machine->setMacClockRatio(m_resonator->load());
 }
 
 namespace {
@@ -204,15 +183,19 @@ void TR707Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	applyControls();
 	m_machine->setMacClockRatio(m_resonator->load());
 	m_machine->prepare(sampleRate);
-	m_resonatorDirty = false;
 	for (auto &b : m_bufs)
 		b.assign(size_t(juce::jmax(m_blockSize, 4096)), 0.0f);
-	m_hostPlaying = m_startSent = m_held = false;
-	m_lastClock = m_startClock = m_startAt = m_stopAt = kNone;
-	m_tailClocks = 0;
 	m_heldMidi.clear();
 	m_samples = 0;
+	lemus::MidiClock::Times times;
+	times.gap = kStopGapSeconds;
+	times.lead = times.leadLeast = kStartLeadSeconds;
+	times.ahead = true;
+	times.delay = kClockDelaySeconds;
+	times.clockGap = kClockGapSeconds;
+	times.tail = 2;
 	setLatencySamples(juce::roundToInt(m_machine->latencySamples() + kSyncLatencySeconds * sampleRate));
+	m_clock.prepare(sampleRate, times);
 }
 
 void TR707Processor::setKey(int key, bool down)
@@ -256,13 +239,13 @@ int TR707Processor::syncSource() { return m_hasProgram ? m_machine->board().cpu(
 
 // The host's MIDI into MIDI IN. A host's own SysEx (Logic's tuning messages at each Play) would hold
 // the line for a while: only Roland's (F0 41) goes in.
-void TR707Processor::midiIn(const juce::MidiMessage &m, int at)
+void TR707Processor::midiIn(const juce::MidiMessageMetadata &m, int at)
 {
-	if (!m_machine->powered() || m.isMetaEvent())
+	const auto *d = m.data; // (not getMessage(): one of a SysEx takes memory)
+	const int n = m.numBytes;
+	if (!m_machine->powered() || n <= 0 || d[0] == 0xff)
 		return;
-	const auto *d = m.getRawData();
-	const int n = m.getRawDataSize();
-	if (n <= 0 || (d[0] == 0xf0 && !(n > 2 && d[1] == 0x41)))
+	if (d[0] == 0xf0 && !(n > 2 && d[1] == 0x41))
 		return;
 	if (!m_hasProgram) {
 		// the voices alone: held back by the latency, as a step under SYNC
@@ -283,7 +266,7 @@ void TR707Processor::midiIn(const juce::MidiMessage &m, int at)
 void TR707Processor::runSyncMacro(int n)
 {
 	if (m_syncWant == 0 || !m_hasProgram || !m_machine->powered()) {
-		m_macroBusy = false;
+		m_macroBusy = m_stopFirst = false;
 		return;
 	}
 	m_macroBusy = true;
@@ -304,11 +287,20 @@ void TR707Processor::runSyncMacro(int n)
 	case 0: {
 		if (there) {
 			m_syncWant = 0;
-			m_macroBusy = false;
+			m_macroBusy = m_stopFirst = false;
 			return;
 		}
-		if (unitRunning())
-			return; // once it stops
+		if (unitRunning()) { // once it stops
+			// (a session saved playing: stopped here, or it would play on past the DAW's Stop, or wait for a clock
+			// that doesn't come)
+			if (m_stopFirst && source == 0)
+				m_machine->midiIn(0xfc);
+			else if (m_stopFirst)
+				press(tr707::kStopCont, true, 80, 8);
+			m_stopFirst = false;
+			return;
+		}
+		m_stopFirst = false;
 		const auto marks = lcdMarks(b.lcd());
 		m_macroFromPattern = marks.text[4] || marks.text[5] || marks.text[6];
 		m_macroPresses = 0;
@@ -337,6 +329,7 @@ void TR707Processor::runSyncMacro(int n)
 	case 4: press(kTempo, false, 50, 5); return;
 	case 5: press(kShift, false, 300, 2); return;
 	case 6: press(kPattern, false, 250, 7); return;
+	case 8: press(tr707::kStopCont, false, 250, 0); return;
 	default:
 		m_syncWant = 0;
 		m_macroStep = 0;
@@ -345,130 +338,15 @@ void TR707Processor::runSyncMacro(int n)
 	}
 }
 
-// A sync byte at absolute sample `due` (this block's events kept in time order).
-void TR707Processor::addSync(int64_t due, uint8_t byte, bool ifRunning, int n)
+// Its keys up, before other presses or another session: one it had down would stay down.
+void TR707Processor::dropSyncMacro()
 {
-	if (m_syncCount >= int(m_syncEvents.size()))
-		return;
-	const int at = int(juce::jlimit<int64_t>(m_syncFloor, n - 1, due - m_samples));
-	m_syncEvents[size_t(m_syncCount++)] = {at, byte, ifRunning};
-	m_syncFloor = at;
-}
-
-// The start for host clock count `clock` or later: the bar line there, or the next. A bar line up
-// to kStartPastClocks behind counts: a host that compensates latency runs the track ahead of its
-// timeline (Logic), so a start from a bar comes that far past it. The bar then starts at once and
-// the clocks it has missed follow at once, so its next 16th is on the grid.
-void TR707Processor::planStart(double clock, const Transport &t)
-{
-	const int64_t bar = juce::jmax<int64_t>(1, juce::roundToInt(t.barBeats * 24.0));
-	const double origin = t.barStart * 24.0;
-	const int64_t k = int64_t(std::ceil((clock - kStartPastClocks - origin) / double(bar) - 1e-9));
-	m_startClock = int64_t(std::llround(origin)) + k * bar;
-	m_lastClock = m_startClock - 1;
-	m_startAt = kNone;
-}
-
-// This block's MIDI clock, start and stop (m_syncEvents). A jump of the playhead (a loop's wrap, a
-// click on the timeline) is a stop and a start at the next bar line, as a sequencer sends them. A
-// loop's end, when the host tells its loop points, is stopped kStopGap ahead of the restart, and
-// the restart is in time; a jump not seen coming restarts late by the gap.
-void TR707Processor::planSync(const Transport &t, int n)
-{
-	m_syncCount = 0;
-	m_syncFloor = 0;
-	const int64_t t0 = m_samples, t1 = m_samples + n;
-	const int64_t gap = int64_t(std::ceil(kStopGapSeconds * m_rate));
-	const int64_t lead = int64_t(std::ceil(kStartLeadSeconds * m_rate));
-	const double delay = kClockDelaySeconds * m_rate;
-	auto stop = [&](int64_t due) {
-		if (!m_startSent)
-			return;
-		due = std::max(due, t0);
-		addSync(due, 0xfc, false, n);
-		m_stopAt = due;
-		m_startSent = false;
-		m_startAt = kNone;
-		m_tailClocks = 2;
-		m_tailAt = due + int64_t(std::ceil(m_samplesPerClock));
-	};
-	const bool ready = synced() && m_hasProgram && m_machine->powered() && m_syncWant == 0 && syncSource() == 0;
-	if (!ready || !t.playing) {
-		if (m_hostPlaying)
-			stop(t0);
-		m_hostPlaying = m_held = false;
-		m_startClock = kNone;
-		// clocks after the stop until the sequencer has stopped (RULES.md)
-		while (m_tailClocks > 0 && m_tailAt < t1) {
-			addSync(m_tailAt, 0xf8, true, n);
-			m_tailAt += int64_t(std::ceil(m_samplesPerClock));
-			--m_tailClocks;
-		}
-		return;
+	if (m_macroStep != 0) {
+		for (const int key : {int(tr707::kStopCont), int(kTrack), int(kShift), int(kTempo), int(kPattern)})
+			m_machine->board().setKey(key, false);
+		m_machine->wake();
 	}
-	m_tailClocks = 0;
-	const double perSample = t.bpm / 60.0 / m_rate * 24.0; // host clocks a sample
-	m_samplesPerClock = 1.0 / perSample;
-	double base = t.ppq * 24.0; // the host's clock count at this block's first sample
-	const double loopStart = t.loopStart * 24.0, loopEnd = t.loopEnd * 24.0;
-	const bool looping = t.looping && loopEnd > loopStart + 1.0;
-	if (!m_hostPlaying)
-		planStart(base, t);
-	else if (std::abs(base - m_nextClock) > 1.0) { // the playhead jumped
-		if (!m_held)
-			stop(t0);
-		m_held = false;
-		planStart(base, t);
-	} else if (m_held && !(looping && base < loopEnd)) { // stopped for a loop end that didn't come
-		m_held = false;
-		planStart(base, t);
-	}
-	m_hostPlaying = true;
-	// a clock's sample: its place on the host's grid, kClockDelay later
-	auto due = [&](double c) { return t0 + int64_t(std::ceil((c - base) / perSample + delay - 1e-9)); };
-	for (int wraps = 0;; ++wraps) {
-		const double end = base + perSample * n;
-		const bool wrap = looping && wraps < 16 && base < loopEnd && end > loopEnd + 1e-6;
-		const double until = wrap ? loopEnd : end;
-		for (int64_t c = m_lastClock + 1; double(c) < until - 1e-9; ++c) {
-			int64_t at = due(double(c));
-			if (c == m_startClock) {
-				if (m_startAt == kNone) {
-					const int64_t start = std::max(at - lead, m_stopAt + gap);
-					if (start >= t1)
-						break; // in the next block
-					addSync(start, 0xfa, false, n);
-					m_startAt = std::max(start, t0 + m_syncFloor);
-					m_startSent = true;
-				}
-				at = std::max(at, m_startAt + lead);
-				if (at >= t1)
-					break;
-				m_startClock = kNone;
-				m_startAt = kNone;
-			}
-			if (at >= t1)
-				break;
-			addSync(at, 0xf8, m_held, n); // stopped for the loop's end: only while it still runs
-			m_lastClock = c;
-		}
-		// the loop's end coming: the stop kStopGap ahead of the restart's start
-		if (looping && !m_held && m_startSent && m_startClock == kNone && base < loopEnd) {
-			const int64_t at = due(loopEnd) - lead - gap;
-			if (at < t1) {
-				stop(at);
-				m_held = true;
-			}
-		}
-		if (!wrap)
-			break;
-		if (!m_held)
-			stop(due(loopEnd) - lead - gap);
-		m_held = false;
-		base -= loopEnd - loopStart;
-		planStart(loopStart, t);
-	}
-	m_nextClock = base + perSample * n;
+	m_macroStep = m_macroWait = 0;
 }
 
 void TR707Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
@@ -476,19 +354,19 @@ void TR707Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	juce::ScopedNoDenormals noDenormals;
 	const int n = buffer.getNumSamples();
 	const juce::SpinLock::ScopedTryLockType audio(m_audioLock);
-	if (!audio.isLocked()) { // the message thread is preparing the machine again (the resonator)
+	if (!audio.isLocked()) { // the message thread is loading a state
 		buffer.clear();
 		midi.clear();
 		return;
 	}
-	if (m_resonatorDirty.exchange(false))
-		m_machine->setMacClockRatio(m_resonator->load());
+	m_machine->setMacClockRatio(m_resonator->load());
 	auto &board = m_machine->board();
 	if (m_powerChange.exchange(false)) {
 		if (m_powered)
 			m_machine->powerOn();
 		else
 			m_machine->powerOff();
+		m_midiOut.reset(); // a message half sent went with the power
 	}
 	{
 		const juce::SpinLock::ScopedTryLockType lock(m_queueLock);
@@ -523,28 +401,14 @@ void TR707Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	if (const bool sync = synced(); sync != m_syncSeen) {
 		m_syncSeen = sync;
 		m_syncWant = m_hasProgram ? (sync ? 1 : 2) : 0;
-		m_macroStep = 0;
-		m_macroWait = 0;
+		dropSyncMacro();
 	}
 	runSyncMacro(n);
 
-	Transport t;
-	if (synced())
-		if (auto *ph = getPlayHead())
-			if (const auto pos = ph->getPosition()) {
-				t.playing = pos->getIsPlaying();
-				t.ppq = pos->getPpqPosition().orFallback(0.0);
-				t.bpm = juce::jlimit(20.0, 400.0, pos->getBpm().orFallback(120.0));
-				t.barStart = pos->getPpqPositionOfLastBarStart().orFallback(0.0);
-				if (const auto ts = pos->getTimeSignature(); ts && ts->numerator > 0 && ts->denominator > 0)
-					t.barBeats = 4.0 * ts->numerator / ts->denominator;
-				if (const auto loop = pos->getLoopPoints(); loop && pos->getIsLooping()) {
-					t.looping = true;
-					t.loopStart = loop->ppqStart;
-					t.loopEnd = loop->ppqEnd;
-				}
-			}
-	planSync(t, n);
+	// the host's transport as MIDI clock, start and stop (host/MidiClock.h)
+	using Sync = lemus::MidiClock::Event;
+	m_clock.block(getPlayHead(), n, synced() && m_hasProgram && m_machine->powered() && m_syncWant == 0 && syncSource() == 0, isNonRealtime());
+	Sync sync = m_clock.next(0);
 
 	// in time order: the host's MIDI, the held MIDI, the sync bytes; rendering up to each
 	m_midiOutBuffer.clear();
@@ -562,16 +426,15 @@ void TR707Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	};
 	auto it = midi.cbegin();
 	size_t held = 0;
-	int sync = 0;
 	for (;;) {
 		const int midiAt = it != midi.cend() ? juce::jlimit(0, n - 1, (*it).samplePosition) : n;
 		const int heldAt = held < m_heldMidi.size() && m_heldMidi[held].due < m_samples + n ? int(juce::jmax<int64_t>(0, m_heldMidi[held].due - m_samples)) : n;
-		const int syncAt = sync < m_syncCount ? m_syncEvents[size_t(sync)].at : n;
+		const int syncAt = sync ? sync.at : n;
 		if (midiAt >= n && heldAt >= n && syncAt >= n)
 			break;
 		if (midiAt <= heldAt && midiAt <= syncAt) {
 			runTo(midiAt);
-			midiIn((*it).getMessage(), midiAt);
+			midiIn(*it, midiAt);
 			++it;
 		} else if (heldAt <= syncAt) {
 			runTo(heldAt);
@@ -581,9 +444,10 @@ void TR707Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			++held;
 		} else {
 			runTo(syncAt);
-			const auto &e = m_syncEvents[size_t(sync++)];
-			if (!e.ifRunning || unitRunning())
-				m_machine->midiIn(e.byte);
+			if (sync.what != Sync::Clock || m_clock.playing() || unitRunning()) // clocks after the stop: until the sequencer has stopped (RULES.md)
+				m_machine->midiIn(sync.what == Sync::Stop ? 0xfc : sync.what == Sync::Start ? 0xfa : 0xf8);
+			m_clock.sent(sync, syncAt);
+			sync = m_clock.next(syncAt);
 		}
 	}
 	runTo(n);
@@ -615,7 +479,7 @@ void TR707Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	{
 		const juce::SpinLock::ScopedTryLockType lock(m_stateLock);
 		if (lock.isLocked())
-			m_machine->saveState(m_stateCopy); // into the buffer it has: no allocation once grown
+			m_machine->saveState(m_stateCopy), m_copyPressed = m_macroStep != 0; // into the buffer it has: no allocation once grown
 	}
 	publishDisplay();
 }
@@ -648,70 +512,17 @@ void TR707Processor::publishDisplay()
 // the host keeps its own transport.
 void TR707Processor::takeMidiOut(int at)
 {
-	const auto sent = m_machine->board().takeMidiOut();
-	if (sent.empty() || !m_machine->powered())
-		return;
-	midiOutBytes(sent.data(), sent.size(), m_midiOutBuffer, at);
+	m_machine->board().takeMidiOut([&](const uint8_t *bytes, size_t count) {
+		if (m_machine->powered())
+			midiOutBytes(bytes, count, m_midiOutBuffer, at);
+	});
 }
 
 // A SysEx goes out whole, up to kMaxSysex bytes. A longer one is dropped, and so is the rest of it
 // up to its F7, so none of it is read as running status.
 void TR707Processor::midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi, int at)
 {
-	for (size_t i = 0; i < count; ++i)
-		if (bytes[i] < 0xf8 && m_midiOut.size() < m_midiOut.capacity())
-			m_midiOut.push_back(bytes[i]);
-	size_t pos = 0;
-	if (m_midiSkip) { // the rest of a SysEx too long to send
-		const auto f7 = std::find(m_midiOut.begin(), m_midiOut.end(), uint8_t(0xf7));
-		m_midiSkip = f7 == m_midiOut.end();
-		pos = size_t(f7 - m_midiOut.begin()) + (m_midiSkip ? 0 : 1);
-	}
-	while (pos < m_midiOut.size()) {
-		const uint8_t first = m_midiOut[pos];
-		if (first == 0xf0) {
-			const auto start = m_midiOut.begin() + std::ptrdiff_t(pos);
-			const auto end = std::find(start, m_midiOut.end(), uint8_t(0xf7));
-			if (end == m_midiOut.end()) { // still coming
-				if (m_midiOut.size() - pos > kMaxSysex) { // too long: dropped up to its F7
-					m_midiSkip = true;
-					pos = m_midiOut.size();
-					m_midiStatus = 0;
-				}
-				break;
-			}
-			const size_t len = size_t(end - start) + 1;
-			if (len <= kMaxSysex)
-				midi.addEvent(m_midiOut.data() + pos, int(len), at);
-			pos += len;
-			m_midiStatus = 0;
-			continue;
-		}
-		if (first > 0xf0) { // system common: not passed on
-			++pos;
-			m_midiStatus = 0;
-			continue;
-		}
-		uint8_t msg[3] = {first, 0, 0};
-		size_t from = pos + 1;
-		if (first < 0x80) { // running status
-			if (m_midiStatus < 0x80) {
-				++pos;
-				continue;
-			}
-			msg[0] = m_midiStatus;
-			from = pos;
-		}
-		const int len = juce::MidiMessage::getMessageLengthFromFirstByte(msg[0]);
-		if (from + size_t(len - 1) > m_midiOut.size())
-			break; // still coming
-		for (int k = 1; k < len; ++k)
-			msg[k] = m_midiOut[from + size_t(k - 1)];
-		m_midiStatus = msg[0];
-		midi.addEvent(msg, len, at);
-		pos = from + size_t(len - 1);
-	}
-	m_midiOut.erase(m_midiOut.begin(), m_midiOut.begin() + std::ptrdiff_t(pos));
+	m_midiOut.add(bytes, count, midi, at, lemus::MidiOut::Transport::LeaveOut);
 }
 
 TR707Processor::Display TR707Processor::display() const
@@ -728,11 +539,15 @@ void TR707Processor::getStateInformation(juce::MemoryBlock &destData)
 	state.setProperty("model", kModelVersion, nullptr);
 	state.setProperty("powered", m_powered.load(), nullptr);
 	std::vector<uint8_t> unit;
+	bool pressed = false;
 	{
 		const juce::SpinLock::ScopedLockType lock(m_stateLock);
 		unit = m_stateCopy;
+		pressed = m_copyPressed;
 	}
 	state.setProperty("unit", juce::var(juce::MemoryBlock(unit.data(), unit.size())), nullptr);
+	if (pressed) // SYNC's own keys, one maybe down in it
+		state.setProperty("syncKeys", true, nullptr);
 	juce::StringArray cables; // the individual outs with a cable in
 	for (int ch = 0; ch < kChannelCount; ++ch)
 		if (cable(ch))
@@ -750,6 +565,7 @@ void TR707Processor::setStateInformation(const void *data, int sizeInBytes)
 	auto state = juce::ValueTree::fromXml(*xml);
 	m_modelVersion = state.getProperty("model", kModelVersion);
 	const bool powered = state.getProperty("powered", true);
+	const bool pressed = state.getProperty("syncKeys", false);
 	std::vector<uint8_t> unit;
 	if (auto *block = state.getProperty("unit").getBinaryData(); block != nullptr) {
 		const auto *p = static_cast<const uint8_t *>(block->getData());
@@ -758,11 +574,11 @@ void TR707Processor::setStateInformation(const void *data, int sizeInBytes)
 	const auto cables = juce::StringArray::fromTokens(state.getProperty("cables").toString(), ",", "");
 	for (int ch = 0; ch < kChannelCount; ++ch)
 		setCable(ch, cables.contains(kJackNames[ch]));
-	for (const char *k : {"unit", "powered", "model", "cables"})
+	for (const char *k : {"unit", "powered", "model", "cables", "syncKeys"})
 		state.removeProperty(k, nullptr);
-	m_params.replaceState(state); // (the resonator's listener takes the audio lock itself)
-	const bool fromHost = standalone() && synced(); // the app: SYNC off, the unit back on its own tempo
-	if (fromHost)
+	m_params.replaceState(state);
+	const bool savedSync = synced();
+	if (standalone() && savedSync) // the app: SYNC off, the unit back on its own tempo
 		setSync(false);
 
 	// the whole unit as it was, warm (RULES.md); a state this build can't read leaves the unit as
@@ -771,19 +587,22 @@ void TR707Processor::setStateInformation(const void *data, int sizeInBytes)
 	if (!unit.empty() && m_machine->loadState(unit)) {
 		m_powered = m_machine->powered();
 		m_powerChange = false;
+		m_macroStep = pressed ? 1 : 0; // the keys down are that unit's now
 	} else if (powered != m_machine->powered()) {
 		m_powered = powered;
 		m_powerChange = true;
 	}
-	// SYNC on: the unit's mode (in its state) checked, set if it isn't S-M. Switched off in the app: as
-	// if seen on, so the next block sets the unit back on its own tempo.
-	m_syncSeen = fromHost;
-	m_syncWant = 0;
-	m_hostPlaying = m_startSent = m_held = false;
-	m_startClock = m_startAt = kNone;
+	// SYNC on: the unit's mode (in its state) checked, set if it isn't S-M. On in the session and off by the
+	// next block (the app, automation): the unit set back on its own tempo.
+	m_syncSeen = false;
+	m_syncWant = savedSync && m_hasProgram ? 2 : 0;
+	dropSyncMacro();
+	m_stopFirst = true;
+	m_clock.restart(false);
 	std::fill(m_tmSet, m_tmSet + 3, -1.0);
 	applyControls();
 	publishDisplay(); // (under the audio lock: the audio thread is out of the machine)
 	const juce::SpinLock::ScopedLockType lock(m_stateLock);
 	m_machine->saveState(m_stateCopy);
+	m_copyPressed = false;
 }

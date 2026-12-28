@@ -23,13 +23,13 @@
 //   8400h-FFFFh  the OS EPROM's low 32K (from 8000h; 8000h-83FFh is blank in the EPROM)
 #pragma once
 
+#include "byte_fifo.h"
 #include "m6809/m6809.h"
 #include "tms32010.h"
 
 #include <array>
 #include <climits>
 #include <cstdint>
-#include <deque>
 #include <memory>
 #include <string>
 #include <vector>
@@ -68,7 +68,7 @@ struct Lcd {
 struct Acia {
 	uint8_t control = 0, status = 0x02, rx = 0;
 	bool rxFull = false;
-	std::deque<uint8_t> in;
+	lemus::ByteFifo in;
 	std::vector<uint8_t> out;
 	int rxTimer = 0; // E cycles until the next byte may arrive (320 bit times of the clock)
 	void write(int rs, uint8_t v);
@@ -156,6 +156,14 @@ public:
 
 	void midiIn(uint8_t b) { m_acia.in.push_back(b); }
 	std::vector<uint8_t> takeMidiOut();
+	// The same, for the audio thread: f(bytes, count), and the room is kept, so nothing allocates.
+	template <typename F> void takeMidiOut(F &&f)
+	{
+		if (m_acia.out.empty())
+			return;
+		f(m_acia.out.data(), m_acia.out.size());
+		m_acia.out.clear();
+	}
 
 	// Bring-up: unknown I/O accesses are counted here (address -> count).
 	struct Unknown { uint16_t addr; bool write; uint64_t count; uint16_t pc; };

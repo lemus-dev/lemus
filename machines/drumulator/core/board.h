@@ -130,7 +130,7 @@ public:
 	// blob of another layout.
 	std::vector<uint8_t> saveState() const;
 	void saveState(std::vector<uint8_t> &into) const; // into a buffer it reuses
-	bool loadState(const std::vector<uint8_t> &blob);
+	bool loadState(const uint8_t *data, size_t size);
 
 	// The RAMs, for the session (the battery-backed one) and the tools.
 	std::vector<uint8_t> nvRam() const { return {m_nv.begin(), m_nv.end()}; }

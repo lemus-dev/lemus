@@ -11,14 +11,16 @@ enum class Vco1Wave { Triangle, Saw, Pulse, Noise };
 enum class Vco2Wave { Saw, Square, Narrow, Ring };
 
 struct Controls {
-	// VCO 1
+	// The four switches first, together: Machine::setControls compares the bytes, so there are no gaps
+	// between fields (a gap holds whatever was on the stack).
 	Vco1Wave vco1Wave = Vco1Wave::Saw;
-	double vco1Pw = 5;   // PW, 0-10
-	int vco1Scale = 2;   // SCALE: 32', 16', 8', 4' (0-3)
-	// VCO 2
+	int vco1Scale = 2; // SCALE: 32', 16', 8', 4' (0-3)
 	Vco2Wave vco2Wave = Vco2Wave::Saw;
+	int vco2Scale = 1; // SCALE: 16', 8', 4', 2' (0-3)
+	// VCO 1
+	double vco1Pw = 5; // PW, 0-10
+	// VCO 2
 	double vco2Pitch = 0; // PITCH, -10..+10 (about ±1 octave, service manual §1)
-	int vco2Scale = 1;    // SCALE: 16', 8', 4', 2' (0-3)
 	// VCO common
 	double portamento = 0; // 0-10
 	double masterTune = 0; // MASTER TUNE, -10..+10 (±100 cents, §1)
@@ -41,6 +43,7 @@ struct Controls {
 	// EXTERNAL SIGNAL PROCESSOR
 	double espLevel = 0, espLowCut = 0, espHighCut = 10, espCvAdj = 5, espThreshold = 5;
 };
+static_assert(sizeof(Controls) == 4 * sizeof(int) + 32 * sizeof(double), "a gap in Controls: setControls compares bytes");
 
 // The performance controls: the PROGRAMMABLE CONTROL WHEEL (centre click, −1..+1) and the MOMENTARY
 // SWITCH. They come out on their own jacks (a cable takes them anywhere).

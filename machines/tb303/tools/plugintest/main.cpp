@@ -8,8 +8,10 @@
 #include "tb303/core/patterns.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
+#include <algorithm>
 #include <cmath>
 #include <cstdio>
+#include <cstring>
 #include <set>
 
 namespace {
@@ -527,15 +529,19 @@ void syncChecks(const juce::MemoryBlock &rom)
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI init;
+	juce::MemoryBlock rom;
+	juce::File(TB303_ROM_PATH).loadFileAsData(rom);
+	if (argc > 1 && juce::String(argv[1]) == "--synclab")
+		return syncLab(rom);
+	if (argc > 1 && argv[1][0] == '-') { // not a folder's name
+		std::fprintf(stderr, "unknown option %s\n", argv[1]);
+		return 2;
+	}
 	const juce::File dir = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]) : juce::File();
 	if (dir != juce::File())
 		dir.createDirectory();
 	const double rate = 44100;
 
-	juce::MemoryBlock rom;
-	juce::File(TB303_ROM_PATH).loadFileAsData(rom);
-	if (argc > 1 && juce::String(argv[1]) == "--synclab")
-		return syncLab(rom);
 	TB303Processor p(&rom);
 	FakePlayHead ph;
 	p.setPlayHead(&ph);
@@ -1258,6 +1264,22 @@ int main(int argc, char **argv)
 			check(still && service && !v.service() && !syncOn(s), "standalone: no SYNC on the bar; SERVICE in its place, and it switches");
 		}
 		juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
+	}
+
+	{ // a damaged state: the RAM's address is in the RAM, the note one the D/A gives
+		tb303::Machine m;
+		m.setRom(static_cast<const uint8_t *>(rom.getData()), rom.getSize());
+		m.powerOn();
+		auto state = m.saveState();
+		// its end: the RAM's address (three ports, then the two bytes of it), its data, four ports, the D/A's code, the lines
+		constexpr size_t kEnd = 3 + 2 + 1 + 4 + sizeof(int) + sizeof(tb303::CpuLines);
+		std::fill(state.end() - long(kEnd), state.end(), uint8_t(0x7f));
+		const bool took = m.loadState(state);
+		const auto as = m.saveState();
+		uint16_t address = 0;
+		std::memcpy(&address, as.data() + as.size() - kEnd + 3, sizeof address);
+		check(took && address < tb303::Machine::kRamNibbles && m.lines().note >= 0 && m.lines().note < 128 && m.dacCode() < 64,
+		      "a damaged state: the RAM's address is in the RAM, the note one there is");
 	}
 
 	syncChecks(rom);

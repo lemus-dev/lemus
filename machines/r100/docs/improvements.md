@@ -33,6 +33,9 @@ found it, and what is planned. "Unit E" is the R-100 with the electronic kit in 
 
 ### Behaviour and features
 
+- **SYNC:** the unit misses a clock that follows a Start or another clock too soon: 4 ms after,
+  24 of 100 starts just past a bar line played a clock late; 5 ms after, none, nor of 200 at 6 ms.
+  A start's first clocks go out 6 ms apart.
 - **Not emulated:** the RAM cartridge (RC-16), the tape interface, the HH and START/STOP
   footswitches, and the SYNC IN/OUT, TAPE/CLK IN, TRIG.OUT and CLK OUT jacks.
 - **Kits:** SERVICE puts Kawai's electronic (KAB) or jazz/fusion (KAC) sound ROM in U24's socket, if
@@ -85,6 +88,42 @@ sound against the same sound panned, on one recording with known gain).
 
 ## Done
 
+- 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`,
+  `host/MidiClock.h`), as every machine that waits for a bar line; its own version is gone. Each block it takes the DAW's place
+  as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since
+  at once. No latency comes with it. Round a loop it goes with the DAW, also with one that does so inside a block (Bitwig and GarageBand do; Live and
+  Reaper end a block there); a render plays straight through it, as theirs do. What those four told a plugin, recorded (`tests/daws`), is played to the unit.
+  The firmware itself counts a clock too many at about one jump of the DAW's in 300 (the same bytes to the sample play right the other times): left. A loop is started at its wrap also inside a block, and makes
+  the same choice every time round; a stop always reaches the unit, also when the DAW changes its block size. The rules are played
+  against a DAW at random in `tests/follow.cpp`, and on the unit in `lemustest_r100`.
+- 2026-12-25, fix (found in a review; unreleased): **a session opened at another rate than it was
+  saved at began too slowly**: its first 55 samples or so, 96 kHz to 48. The resampler took its count
+  from the old rate's place in the ring; the place comes from the count now (`core/resampler.h`,
+  `setCount`). `r100plugintest`, "at its speed from the first sample".
+- 2026-12-25, fix (found in a review; unreleased): **with the DAW's bars off the clock's grid, a loop
+  could stay silent for good**: its only bar line rounded to a clock past the loop's end, and the
+  start waited for it every time round. The rounded one is looked at now (`host/BarLine.h`).
+  `lemustest_r100`, "a loop whose one bar line is just before its end".
+- 2026-12-25, fix (found in a review; unreleased): **a long block and then a short one still left a
+  one-bar loop silent some times round.** How late the start may be was taken from the short block,
+  not from the one the loop wrapped in, and was lost where the start came a block later. It is kept
+  from the jump to its start now. `lemustest_r100`, "a loop of a bar at 240 BPM".
+- 2026-12-25, fix (found in a review; unreleased): **a session saved at 176.4 or 192 kHz and opened
+  at a lower rate played far too slowly**, for longer the longer it had played. The resampler had
+  counted more in than its position told and made that up a sample at a time. A load drops it now
+  (`core/resampler.h`, `setCount`); at the same rate it plays on as before. `r100plugintest`,
+  "opened at 48 kHz".
+- 2026-12-25, fix (found in a review; unreleased): **a save in the very first block** of a session
+  that fell back to its copy of the memory read the running unit. It is saved as loaded now.
+  `r100plugintest`, "saved again at once, keeps its SRAM".
+- 2026-12-25, fix (found in a review; unreleased): **a loop that ends just past a bar line** (less
+  than half a clock) lost that bar's first step: the bar line was taken for the loop's end
+  (`host/BarLine.h`). `lemustest_r100`, "a loop's end just past a bar line".
+- 2026-12-25, fix (found in a review; unreleased): **in blocks of 4096 or more a loop of one bar was
+  silent some times round.** A DAW that doesn't cut its block at the loop's end gives the next one
+  well past its start, and the pattern waited for the next bar line, the loop's end. After a jump a
+  start up to a block late is still on its bar. `lemustest_r100`, "a loop of a bar at 240 BPM in
+  blocks of 1 to 4096 samples".
 - **2026-12-21, 0.1.2: a data dump from the host, and the factory memory.** MIDI IN's queue held
   1,024 bytes and the plugin hands a host's SysEx over at once, so a dump over about 1 KB lost the
   rest and the unit showed ERROR. The queue now holds 64 KB (a full memory is about 29 KB on the

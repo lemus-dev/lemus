@@ -704,6 +704,15 @@ Reverb listings, repair blogs and threads (`private/ms20/reference/youtube/SOURC
   self-oscillation's pitch moves 1.3 cents).
 ## Done
 
+- 2026-12-23, fix (found moving to JUCE 9): **it could stay awake after the last note.**
+  `Machine::setControls` compares the `Controls` struct byte by byte, and the struct had two gaps
+  (an int before a double) holding whatever was on the stack. When that changed from block to block,
+  every block counted as a knob moved: the quiet count started over and the machine never slept (CPU
+  only; SIGNAL OUT under -120 dB). On JUCE 8.0.15 ms20plugintest never showed it (0 of 27 runs); on
+  9.0.7 its sleep checks failed 12 runs in 27. The four switches now sit together at the front, no
+  gaps, with a `static_assert` on the size: 14 of 14 pass, a 5 s render bit-identical to before.
+  Lesson: `memcmp` on a struct only if it has no padding. The others that compare so were read: tr909
+  and xpander (doubles only), tr707 (bytes only), proone (fills a zeroed struct).
 - 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel draws nothing
   at rest** but the MG's LED, which blinks with the MG as on the unit (16 small repaints a second,
   1 % of the editor). Its timer repainted the whole editor 30 times a second: CPU on the message

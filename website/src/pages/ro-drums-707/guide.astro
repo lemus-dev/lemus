@@ -499,7 +499,7 @@ const toc: Entry[] = [
 <ul>
 <li><span class="k">SYNC: OFF</span> (the default) - START, STOP/CONT and TEMPO run the 707 on its own clock.</li>
 <li><span class="k">SYNC: HOST</span> - the plugin puts the 707 in its MIDI sync mode, S-M, by pressing the 707's own keys (SHIFT and SYNC MODE in TRACK PLAY), and the status line says so while it does. If the 707 is running, it waits until it stops. Your DAW's transport then runs the sequencer with MIDI clock, start and stop. SYNC: OFF puts the 707 back on its own tempo the same way.</li>
-<li><span class="k">Starts</span> - the 707 starts on the DAW's next bar line. If the DAW starts just past one, within the bar's first 16th, the 707 starts that bar at once. A jump or a loop going round is a stop and a fresh start.</li>
+<li><span class="k">Starts</span> - the 707 starts on the DAW's next bar line. If the DAW starts just past one, within the bar's first 16th, the 707 starts that bar at once. A jump or a loop going round is a stop and a fresh start. If the DAW loops a part with no bar line in it, the 707 starts on the next 16th instead.</li>
 <li><span class="k">Latency</span> - the plugin sends each clock 5 ms after its place on the DAW's grid, so a start can go out before it, and the 707 plays a step 2.85 ms after its clock. ro-drums-707 reports the 7.85 ms as latency, so your DAW lines the steps up with its grid.</li>
 <li><span class="k">The 707's other sync modes</span> - DIN (S-d) and tape (S-t) follow jacks the plugin doesn't connect, so use SYNC in the bar.</li>
 <li>The standalone app has no SYNC, because there's no DAW for it to follow.</li>

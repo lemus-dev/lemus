@@ -11,6 +11,8 @@
 #include "ry30/core/machine.h"
 
 #include "host/Artwork.h"
+#include "host/MidiClock.h"
+#include "host/MidiOut.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -114,7 +116,7 @@ public:
 	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi);
 	// The longest SysEx sent: JUCE's MidiBuffer keeps an event's size, and its size with a 6-byte
 	// header, in 16 bits.
-	static constexpr size_t kMaxSysex = 65529;
+	static constexpr size_t kMaxSysex = lemus::MidiOut::kMaxSysex;
 
 	// The most panel pixels a millimetre the editor draws (its largest window on a Retina screen).
 	static constexpr float kSharpPxPerMm = 10.0f;
@@ -126,9 +128,8 @@ public:
 private:
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
 	void applyControls();
-	void midiIn(const juce::MidiMessage &m);
+	void midiIn(const juce::MidiMessageMetadata &m);
 	void takeMidiOut(juce::MidiBuffer &midi);
-	void midiOutMessages(juce::MidiBuffer &midi);
 
 	lemus::Artwork m_artwork;
 	juce::AudioProcessorValueTreeState m_params;
@@ -143,34 +144,33 @@ private:
 	std::array<std::vector<float>, ry30::Machine::kOutputs> m_bufs;
 
 	// SYNC: the host's transport as MIDI clock (24 ppqn), Start/Stop and Song Position
-	static constexpr int64_t kNoTick = -(int64_t(1) << 40);
+	lemus::MidiClock m_clock;
 	// The firmware's lag, reported as latency on top of the resampler's so the host lines the sound
 	// up with its grid: a step's first voice keys on 3.0 ms after its MIDI clock on average (2.7-3.5
 	// ms over five presets at 120 BPM, 2.1-4.5 ms step by step; each further voice of a step about
 	// 2.3 ms later), and a MIDI note's 3.1 ms after its first byte (median; 2.5-3.6 ms). The two
 	// match, so the host's notes need no holding back to land with the steps.
 	static constexpr double kFirmwareLagSeconds = 0.0030;
-	int64_t m_lastTick = kNoTick;
-	bool m_wasPlaying = false;
-	double m_expectedPpq = 0; // where the playhead should be at the next block, playing
 	// A start mid-song: Song Position, then Continue once the firmware has found the place. It
 	// locates in its main loop with the message in RAM 07E0 (F2) until done, and a Continue before
 	// then is lost: nothing plays. The locate takes 5 ms near the top to 31 ms at measure 151 of a
 	// song of 1-measure parts, more for more parts (docs/firmware.md), so the Continue waits for
 	// 07E0 to clear, looked at every half millisecond, rather than for a time.
 	static constexpr uint16_t kSystemMessageAddr = 0x07e0;
+	static constexpr uint16_t kPatternModeAddr = 0x07de; // 1 in pattern mode, 0 in song mode (tried on the firmware, playing and stopped)
+	// The unit's own SYNC CLOCK (UTILITY, page 4, JOB 01), the byte its page writes: 0 INTERNAL, 1 MIDI.
+	static constexpr uint16_t kSyncClockAddr = 0x184b;
+	bool m_syncWas = false, m_ownClock = false; // SYNC in the last block; turned off, SYNC CLOCK still to go back
 	static constexpr double kLocatePoll = 0.0005, kLocateFloor = 0.003, kLocateGiveUp = 0.5;
-	static constexpr int kSyncLate = 5; // 24ths of a 16th begun when a start still starts on it
+	static constexpr double kLocateLongest = 0.031; // s (docs/firmware.md, "The locate"): a start in a song goes so long before its first clock
+	static constexpr double kStartTaken = 0.010; // s: the unit has taken a start by then, and can be stopped
+	int m_startedAt = -(1 << 20); // the sample the last start went at, from this block's first
+	int m_stopping = -1; // samples since a jump's stop, the start after it still to go; -1 none pending
 	int m_locating = -1; // samples since the Song Position, -1 none pending
+	int m_locatingFor = 0; // it
 	bool m_locateSeen = false; // 07E0 held the message since
 
-	// MIDI out as the SCI sends it: bytes not yet whole messages, and the last status. It holds the
-	// longest SysEx and a block's bytes after it. m_midiSkip: dropping a SysEx too long to send, up
-	// to its F7.
-	std::array<uint8_t, kMaxSysex + 8192> m_midiOut{};
-	int m_midiOutCount = 0;
-	uint8_t m_midiStatus = 0;
-	bool m_midiSkip = false;
+	lemus::MidiOut m_midiOut; // the bytes at MIDI OUT made into messages (audio thread)
 
 	struct KeyEvent {
 		int key;
@@ -179,7 +179,8 @@ private:
 	};
 	juce::SpinLock m_queueLock;
 	std::vector<KeyEvent> m_queue;
-	std::vector<uint8_t> m_pendingState;
+	std::vector<uint8_t> m_pendingState, m_pendingRam;
+	bool m_pendingSync = false; // SYNC as that session has it: turned off since (automation, the app), the unit still goes back
 	std::atomic<bool> m_haveState{false};
 	juce::SpinLock m_stateLock;
 	std::vector<uint8_t> m_stateCopy;

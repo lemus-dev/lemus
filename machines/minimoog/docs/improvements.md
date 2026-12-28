@@ -565,6 +565,10 @@ Waits on data:
 
 ## Done
 
+- 2026-12-25, fix (found in a review; unreleased): **no key sounded from 12.4 hours in on Windows.** The board
+  counted host samples in a `long`, 32 bits there: at 48 kHz it passed 2^31 and every trigger's time was behind it for
+  the next 12 hours. The count and the times taken from it are `int64_t`. `minimoogplugintest` starts a board just
+  under 2^31 samples (`Board::setSampleCount`) and plays over it.
 - 2026-12-07, ux (decided 2026-12-07 from mocks, canvas "Minimoog: the PHONES → EXT IN cable",
   row L): the rear back, a colour per cable. The DAW's cable, drawn over the front's right-hand
   cheek to a jack the front can't show, read as a cable hanging loose. Now REAR follows EXT IN on

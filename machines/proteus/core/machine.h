@@ -25,8 +25,12 @@ public:
 
 	// the program EPROMs (IC37 low, IC38 high, 64 KB each), the eight wave ROMs (512 KB each, in
 	// MAME's order: ip402, ip382, ip403, ip383, ip404, ip384, ip405, ip385) and the LCD's font ROM
-	Machine(const uint8_t *low, const uint8_t *high, const uint8_t *const waves[8], const uint8_t *font);
-	// the wave ROMs interleaved into the chip's word order (2 M words)
+	// expansion (optional): the ProtoLogic expansion's eight wave ROMs, likewise (ip705, ip505, ip706,
+	// ip506, ip707, ip507, ip708, ip508), at the 2 M words after the stock ones. The firmware has its
+	// instruments (126 to 195) either way; without them they read zeros
+	Machine(const uint8_t *low, const uint8_t *high, const uint8_t *const waves[8], const uint8_t *font,
+	        const uint8_t *const expansion[8] = nullptr);
+	// eight wave ROMs interleaved into the chip's word order (2 M words)
 	static std::vector<int16_t> interleaveWaves(const uint8_t *const waves[8]);
 
 	// power on; warm, also run the firmware until its preset screen is up (2.5 s), as a plugin load

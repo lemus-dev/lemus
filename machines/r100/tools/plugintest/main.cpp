@@ -8,6 +8,7 @@
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
 #include "r100/core/hd44780.h"
+#include "tests/damaged.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -17,6 +18,7 @@
 #include <cstdio>
 #include <cstdlib>
 #include <cstring>
+#include <memory>
 #include <random>
 
 namespace {
@@ -159,8 +161,7 @@ void testLcdWrap()
 	check(l.address() == 0x00 && top[0] == 'a' && bottom[0] == char('a' + 40 % 26), "80 writes from 00h fill line 1 and then line 2, and end back at 00h: [" + juce::String(top) + "] [" + juce::String(bottom) + "]");
 }
 
-// Each host parameter's text types back to the same value (common_gotchas.md, "Typed text lands
-// somewhere else").
+// Each host parameter's text types back to the same value (tests/plugin.cpp, testTypedValues).
 void testTypedText()
 {
 	std::printf("Typed values\n");
@@ -358,6 +359,40 @@ void testState()
 	run(*q, 0.1);
 	check(lcd(*q) == before && led(*q, 1, 4), "a session brings the unit back on the page it was on: " + lcd(*q));
 	check(std::abs(q->params().getParameter(R100Processor::kVolumeId)->getValue() - 0.37f) < 1e-6f, "and the controls");
+	{ // saved before its first block is over, it is the unit as prepared, not one read while the audio runs
+		auto first = make();
+		first->prepareToPlay(kRate, kBlock);
+		juce::MemoryBlock as, during;
+		first->getStateInformation(as);
+		std::vector<float> l(kBlock);
+		float *out[r100::Machine::kOutputs]{l.data()};
+		first->machineForTests().render(out, kBlock);
+		first->getStateInformation(during);
+		check(during == as, "saved while its first block plays, it is as it was before that");
+	}
+	{ // a damaged count of cycles isn't taken (the CPU would stand still for minutes), and a damaged count of frames
+		// doesn't stay in the unit (its next session would be refused as well)
+		auto &m = p->machineForTests();
+		std::vector<uint8_t> good, again;
+		m.saveState(good);
+		const auto after = size_t(r100::Machine::ramIn(good) - good.data()) + r100::kRamSize;
+		std::vector<float> l(256);
+		float *out[r100::Machine::kOutputs]{l.data()};
+		int still = 0, lost = 0;
+		for (size_t at = after; at < after + 64; ++at)
+			for (const auto &damage : {std::array<uint8_t, 4>{0, 0, 0, 0x80}, std::array<uint8_t, 4>{0xff, 0xff, 0xff, 0xff}}) {
+				auto bad = good;
+				std::copy(damage.begin(), damage.end(), bad.begin() + std::ptrdiff_t(at));
+				m.loadState(bad);
+				const auto cycles = m.board().cpu().cycles();
+				m.render(out, 256);
+				still += m.board().cpu().cycles() == cycles ? 1 : 0;
+				m.saveState(again);
+				lost += m.loadState(again) ? 0 : 1;
+			}
+		m.loadState(good);
+		check(still == 0 && lost == 0, "damaged counts: the CPU runs on, and its next state loads (" + juce::String(still) + " stand still, " + juce::String(lost) + " don't load)");
+	}
 	// a state another build wrote (its whole-unit part unreadable) keeps the SRAM, powered on
 	auto r = make();
 	{
@@ -373,6 +408,54 @@ void testState()
 	const bool booting = lcd(*r).contains("KAWAI");
 	run(*r, 4.0);
 	check(booting && lcd(*r).contains("CALL   PTN 00."), "a state from another build boots with its SRAM: " + lcd(*r));
+	for (const bool hasUnit : {false, true}) {
+		auto c = make();
+		const auto lost = lemus::test::memoryLost(*c, state, hasUnit, [&] { c->machineForTests().board().ram()[0x100] ^= 0xff; });
+		check(lost.isEmpty(), juce::String("a state ") + (hasUnit ? "from another build" : "of the SRAM alone") + ", saved again at once, keeps its SRAM" + (lost.isEmpty() ? "" : ": not " + lost));
+	}
+	// at a DAW's every sample rate (at 176.4 and 192 kHz the resampler counts more in than its position tells: a
+	// load took that for damage and cut the sound)
+	const auto at = [](double rate) {
+		const std::shared_ptr<R100Processor> a(make());
+		a->prepareToPlay(rate, kBlock);
+		return std::shared_ptr<r100::Machine>(a, &a->machineForTests());
+	};
+	const auto hit = [](r100::Machine &m) {
+		for (int n = 36; n < 44; ++n)
+			for (const int b : {0x99, n, 120})
+				m.board().midiIn(uint8_t(b));
+		m.wake();
+	};
+	const auto next = [](r100::Machine &m, int n) {
+		std::vector<float> l(size_t(n), 0.0f);
+		float *out[r100::Machine::kOutputs]{l.data()};
+		m.render(out, n);
+		return l;
+	};
+	const auto save = [](r100::Machine &m) {
+		std::vector<uint8_t> s;
+		m.saveState(s);
+		return s;
+	};
+	for (const bool sounding : {true, false}) {
+		const auto lost = lemus::test::goodStatesLost(3.0, sounding, at, hit, next, save);
+		check(lost.isEmpty(), juce::String("saved ") + (sounding ? "while it sounds" : "asleep") + " at 44.1 to 192 kHz, it plays on from there" + (lost.isEmpty() ? "" : " (not at " + lost + ")"));
+	}
+	const auto kick = [](r100::Machine &m) {
+		for (const int b : {0x99, 36, 120})
+			m.board().midiIn(uint8_t(b));
+		m.wake();
+	};
+	const auto lost = lemus::test::otherRatesLost(8.0, at, kick, next, save);
+	check(lost.isEmpty(), "and opened at 48 kHz it plays as one saved there" + (lost.isEmpty() ? juce::String() : " (not from " + lost + ")"));
+	const auto slow = lemus::test::otherPlacesLost<r100::Resampler>(r100::Machine::kNativeRate, [](auto &a, auto &b) {
+		std::vector<uint8_t> s;
+		r100::StateIo out(s);
+		a.io(out);
+		r100::StateIo in(s.data(), s.size());
+		b.io(in);
+	});
+	check(slow.isEmpty(), "and at its speed from the first sample" + (slow.isEmpty() ? juce::String() : " (not from " + slow + ")"));
 }
 
 void testPower()
@@ -552,8 +635,82 @@ void testKits()
 	check(u->kit() == P::kElectronic, "and without the ROM the session still has its kit, for when the ROM is there");
 }
 
+// SYNC sets the unit's own SYNC (its SYNC command's byte, B8: bit 7 EXT, bit 0 MIDI): on EXT and MIDI,
+// off INT.
+void testUnitSync()
+{
+	std::printf("SYNC and the unit's own SYNC\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	const auto unit = [&] { return int(p->machineForTests().board().ram()[0xb8]); };
+	const auto sync = [&](bool on) { p->params().getParameter(R100Processor::kSyncId)->setValueNotifyingHost(on ? 1.0f : 0.0f); };
+	run(*p, 0.3);
+	const int fresh = unit();
+	sync(true);
+	run(*p, 0.1);
+	const int on = unit();
+	sync(false);
+	run(*p, 0.1);
+	check(fresh == 0x01 && on == 0x81 && unit() == 0x01, "HOST puts it on EXT, OFF back on INT");
+	// playing on its own clock: SYNC waits for it to stop
+	tapKey(*p, r100::kStart);
+	sync(true);
+	run(*p, 0.3);
+	const bool waits = unit() == 0x01 && led(*p, 2, 2);
+	tapKey(*p, r100::kStop);
+	run(*p, 0.1);
+	check(waits && unit() == 0x81, "turned on while the sequencer plays, once it stops");
+	for (const int k : {r100::kGroup, r100::kGroup, r100::kGroup, r100::kCmd6Up})
+		tapKey(*p, k);
+	check(lcd(*p).contains("EXT "), "and its own SYNC page says so: " + lcd(*p));
+	// sessions: SYNC off keeps the unit's own setting; SYNC on puts it on MIDI, whatever was saved
+	const auto load = [&](bool withSync, int saved) {
+		p->machineForTests().board().ram()[0xb8] = uint8_t(saved);
+		run(*p, 0.1);
+		juce::MemoryBlock state;
+		p->getStateInformation(state);
+		auto tree = juce::ValueTree::fromXml(*juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize())));
+		tree.getChildWithProperty("id", R100Processor::kSyncId).setProperty("value", withSync ? 1.0f : 0.0f, nullptr);
+		juce::AudioProcessor::copyXmlToBinary(*tree.createXml(), state);
+		auto q = make();
+		q->prepareToPlay(kRate, kBlock);
+		q->setStateInformation(state.getData(), int(state.getSize()));
+		run(*q, 0.3);
+		return int(q->machineForTests().board().ram()[0xb8]);
+	};
+	sync(false);
+	run(*p, 0.1);
+	const int off = load(false, 0x81), onToo = load(true, 0x01);
+	check(off == 0x81 && onToo == 0x81, "a session with SYNC off keeps the unit's own setting; one with SYNC on puts it on MIDI");
+	{ // turned off (automation) between the load and the first block
+		sync(true);
+		run(*p, 0.1);
+		juce::MemoryBlock state;
+		p->getStateInformation(state);
+		auto q = make();
+		q->prepareToPlay(kRate, kBlock);
+		q->setStateInformation(state.getData(), int(state.getSize()));
+		q->params().getParameter(R100Processor::kSyncId)->setValueNotifyingHost(0.0f);
+		run(*q, 0.3);
+		const int now = int(q->machineForTests().board().ram()[0xb8]);
+		check(unit() == 0x81 && now == 0x01, "one with SYNC on, turned off before the first block: back on INT");
+	}
+	{ // the session's two copies of the SRAM are the same moment's, not one read while the audio runs
+		p->machineForTests().board().ram()[0x1000] ^= 0xff; // (since the last block)
+		juce::MemoryBlock state;
+		p->getStateInformation(state);
+		p->machineForTests().board().ram()[0x1000] ^= 0xff;
+		const auto tree = juce::ValueTree::fromXml(*juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize())));
+		const auto *ram = tree.getProperty("ram").getBinaryData();
+		const auto &live = p->machineForTests().board().ram();
+		check(ram != nullptr && ram->getSize() == live.size() && std::memcmp(ram->getData(), live.data(), live.size()) == 0,
+		      "a session's SRAM is its unit's, as the last block left it");
+	}
+}
+
 void testSync()
 {
+	testUnitSync();
 	std::printf("SYNC\n");
 	struct Head : juce::AudioPlayHead {
 		bool playing = false;
@@ -585,6 +742,81 @@ void testSync()
 	run(*p, 0.3);
 	const bool out = !led(*p, 2, 2);
 	check(lit && out, "the host's Start plays the pattern, its Stop stops it");
+	if (g_factory.isEmpty())
+		std::printf("  (no R100.syx in the ROM folder: no pattern to play at 500 BPM)\n");
+	else { // a clock comes every 5 ms there: the unit gets each of them (6 ms apart it fell further and further behind)
+		auto q = makeWithFactory();
+		q->setPlayHead(&head);
+		q->params().getParameter(R100Processor::kSyncId)->setValueNotifyingHost(1.0f);
+		q->prepareToPlay(kRate, kBlock);
+		run(*q, 0.3);
+		head.bpm = 500;
+		head.ppq = 0;
+		head.playing = true;
+		std::vector<double> level(9600, 0.0); // in ms: 20 bars
+		for (size_t at = 0; at < level.size() * 48; at += kBlock) {
+			buf.clear();
+			mb.clear();
+			q->processBlock(buf, mb);
+			head.ppq += head.bpm / 60.0 * kBlock / kRate;
+			for (size_t i = 0; i < kBlock; ++i)
+				level[(at + i) / 48] += std::fabs(buf.getSample(0, int(i)));
+		}
+		head.playing = false;
+		head.bpm = 120;
+		q->setPlayHead(nullptr);
+		mb.clear();
+		int bar = 0; // the pattern's length as it sounds: where it is most like itself, from 400 to 700 ms on
+		double most = 0;
+		for (int by = 400; by <= 700; ++by) {
+			double alike = 0, a = 0, b = 0;
+			for (size_t i = 2000; i + size_t(by) < level.size(); ++i) {
+				const double x = level[i], y = level[i + size_t(by)];
+				alike += x * y, a += x * x, b += y * y;
+			}
+			if (alike > most * std::sqrt(a * b))
+				most = alike / std::sqrt(a * b), bar = by;
+		}
+		check(std::abs(bar - 480) <= 3, "at 500 BPM it keeps up: a bar every " + juce::String(bar) + " ms");
+	}
+	{ // a session saved with SYNC on while the unit played on its own clock (SYNC was still waiting for its Stop)
+		auto own = make();
+		own->prepareToPlay(kRate, kBlock);
+		run(*own, 0.3);
+		tapKey(*own, r100::kStart);
+		own->params().getParameter(R100Processor::kSyncId)->setValueNotifyingHost(1.0f);
+		run(*own, 0.3);
+		const bool was = led(*own, 2, 2) && own->machineForTests().board().ram()[0xb8] == 0x01;
+		juce::MemoryBlock state;
+		own->getStateInformation(state);
+		auto q = make();
+		q->setPlayHead(&head);
+		q->prepareToPlay(kRate, kBlock);
+		q->setStateInformation(state.getData(), int(state.getSize()));
+		run(*q, 0.3);
+		const bool stopped = !led(*q, 2, 2) && q->machineForTests().board().ram()[0xb8] == 0x81;
+		head.playing = true;
+		head.ppq = 0;
+		for (int i = 0; i < 100; ++i) {
+			buf.clear();
+			q->processBlock(buf, mb);
+			head.ppq += head.bpm / 60.0 * kBlock / kRate;
+		}
+		const bool plays = led(*q, 2, 2);
+		juce::MemoryBlock synced;
+		q->getStateInformation(synced);
+		head.playing = false;
+		run(*q, 0.3);
+		check(was && stopped && plays && !led(*q, 2, 2), "a session saved playing on its own clock with SYNC on stops as it loads, then plays and stops with the host");
+		q->setPlayHead(nullptr);
+		juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
+		auto app = make();
+		app->prepareToPlay(kRate, kBlock);
+		app->setStateInformation(synced.getData(), int(synced.getSize()));
+		run(*app, 0.5);
+		juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
+		check(!led(*app, 2, 2) && app->machineForTests().board().ram()[0xb8] == 0x01, "standalone: one saved while the DAW played stops, back on its own clock");
+	}
 }
 
 // The standalone app: no SYNC pill (the app has no transport for it), a state from a DAW with SYNC
@@ -678,6 +910,26 @@ void testStress()
 	const float bound = float(r100::Analog::kRail / 2 * 1.1 / r100::Machine::kVoltsFullScale);
 	check(pk <= bound, "and within the mix stage's swing (peak " + juce::String(juce::Decibels::gainToDecibels(pk), 1) + " dBFS, bound " +
 	                       juce::String(juce::Decibels::gainToDecibels(bound), 1) + ")");
+	for (const bool asleep : {false, true}) { // a damaged session: loaded or refused, and only numbers come out (tests/damaged.h)
+		const auto q = make();
+		q->prepareToPlay(kRate, kBlock);
+		auto &unit = q->machineForTests();
+		std::vector<std::pair<int, juce::MidiMessage>> hits;
+		for (int n = 36; n < 44; ++n)
+			hits.push_back({0, juce::MidiMessage::noteOn(10, n, juce::uint8(120))});
+		run(*q, asleep ? 8.0 : 0.1, hits);
+		std::vector<uint8_t> good;
+		unit.saveState(good);
+		const bool as = unit.asleep() == asleep;
+		const int bad = lemus::test::damagedStates(
+		    good, 400, [&](const std::vector<uint8_t> &state) { unit.loadState(state); },
+		    [&] {
+			    const auto out = run(*q, 0.03);
+			    return std::all_of(out.begin(), out.end(), [](float x) { return std::isfinite(x); });
+		    },
+		    asleep ? 64 : 2048);
+		check(as && bad == 0, juce::String("400 damaged states, saved ") + (asleep ? "asleep" : "while it sounds") + ": every block comes back, its sound finite");
+	}
 }
 
 // MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"): the events a host gets from these
@@ -747,15 +999,16 @@ void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, 
 
 	if (realTime == RealTimeOut::NotChecked)
 		return;
-	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0x3c, 0x64};
+	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0xf8, 0x3c, 0x64};
 	want = {{0xf0, 0x43, 0x00, 0x7e, 0x01, 0x02, 0xf7}, {0x90, 0x3c, 0x64}};
 	if (realTime == RealTimeOut::Sent) {
+		want.insert(want.begin() + 1, std::vector<uint8_t>{0xf8});
 		want.insert(want.begin(), std::vector<uint8_t>{0xfe});
 		want.insert(want.begin(), std::vector<uint8_t>{0xf8});
 	}
 	got = feedMidiOut(feed, bytes, 5);
-	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx go out on their own, ahead of it, and the SysEx without them"
-	                                                 : "a clock and active sensing inside a SysEx are left out of it, as all real time is");
+	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx or a note go out on their own, ahead of it, and both come whole"
+	                                                 : "a clock and active sensing inside a SysEx or a note are left out of it, as all real time is");
 }
 
 // MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"). The unit's biggest message is its

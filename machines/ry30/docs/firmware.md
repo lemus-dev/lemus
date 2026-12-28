@@ -91,8 +91,10 @@ first 20.5 ms; no register write makes it). The damp time (key off) isn't measur
   00/FF hard right) then sum to a constant voltage.
 - **A note** keys two channels, one per wave of the voice (masks such as 2000 and 0020).
 - **Decay:** F3, 6 bits. The default kit writes 00-02 and its voices play their whole wave; the
-  model takes 63 as the fastest and 0 as no decay (the voice's DECAY 63, "the longest", writing
-  00: *inference* from the values the presets write).
+  model takes 63 as the fastest. 0 (the voice's DECAY 63, "the longest") holds the level for 2^18
+  frames, 5.46 s, then fades at 4.5 dB a second: fitted to the last sound of demo song 2 on
+  recordings of two units, 0.3-0.4 dB rms on each. Whether other slow rates change after 5.46 s too
+  isn't known.
 - **Filter:** the firmware shows each cutoff step's frequency from two string tables (LPF: 128
   steps, "0.00" to "22.4k", ending at file offset DBF2; HPF: 115 steps to "11.7k", ending at DE31),
   next to its code tables (LPF 3437, HPF 3537; resonance 3637, 100 steps, 99 = 1EFF). They fix
@@ -102,7 +104,8 @@ first 20.5 ms; no register write makes it). The damp time (key off) isn't measur
 
 ## MIDI sync
 
-- **SYNC CLOCK** (UTILITY, page 4 SYSTEM, JOB 01): INT or MIDI. With MIDI the sequencer runs from
+- **SYNC CLOCK** (UTILITY, page 4 SYSTEM, JOB 01): INT or MIDI, RAM `184B` (0 or 1), the only byte
+  its page writes and all the sequencer reads at a start. With MIDI the sequencer runs from
   MIDI clock, Start, Stop and Continue, and the tempo reads "Ext". The demo songs (20, 21) play on
   their own clock whatever it says.
 - **Lag:** a clock's step sounds 3.0 ms after it (2.7-3.5 ms over many steps); a MIDI note 3.1 ms.

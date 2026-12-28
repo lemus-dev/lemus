@@ -161,9 +161,11 @@ juce::MemoryBlock block(const juce::String &s)
 juce::MemoryBlock pngOf(int w, int h, juce::Rectangle<int> fill)
 {
 	juce::Image image(fill.isEmpty() ? juce::Image::RGB : juce::Image::ARGB, w, h, true);
-	juce::Graphics g(image);
-	g.setColour(juce::Colours::red);
-	g.fillRect(fill.isEmpty() ? image.getBounds() : fill);
+	{ // drawn once the Graphics goes: on Windows not before
+		juce::Graphics g(image);
+		g.setColour(juce::Colours::red);
+		g.fillRect(fill.isEmpty() ? image.getBounds() : fill);
+	}
 	juce::MemoryOutputStream out;
 	juce::PNGImageFormat().writeImageToStream(image, out);
 	return out.getMemoryBlock();

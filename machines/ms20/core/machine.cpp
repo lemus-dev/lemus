@@ -258,7 +258,7 @@ void Machine::start()
 	// the asleep MG's state buffers sized here, not on the audio thread
 	if (m_mgBlock >= 0) {
 		auto &f = m_mgFree;
-		for (auto *x : {&f.a0, &f.a1, &f.b0, &f.b1, &f.now, &f.wait})
+		for (auto *x : {&f.a0, &f.a1, &f.b0, &f.b1, &f.now, &f.wait, &f.rb0, &f.rb1})
 			m_board.stateOf(m_mgBlock, *x);
 		for (auto &r : f.ring)
 			m_board.stateOf(m_mgBlock, r);

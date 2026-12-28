@@ -293,6 +293,17 @@ private:
 
 	void build();
 	void buildLevel(Level &L, bool allBackwardEuler);
+	// buildLevel's working matrices, kept so that a control moving, or a substep level's first use, takes
+	// no memory on the audio thread; a copy of the circuit makes its own.
+	struct Scratch {
+		std::vector<double> S, siNx, siNu, siNn;
+		std::vector<int> piv;
+		Scratch() = default;
+		Scratch(const Scratch &) {}
+		Scratch &operator=(const Scratch &) { return *this; }
+	} m_scratch;
+	static void takeRoom(Level &to, const Level &from); // the memory a level will need, once one is built
+	void stepRoom(); // and the memory a step will need beyond them
 	// A step size's system, built the first time it is needed (the substep levels rarely are).
 	Level &level(int lv)
 	{

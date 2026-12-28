@@ -21,7 +21,6 @@
 
 #include <array>
 #include <cstdint>
-#include <deque>
 #include <memory>
 #include <vector>
 
@@ -168,8 +167,8 @@ private:
 	int m_latency = 0;
 	std::unique_ptr<Resampler> m_inL, m_inR, m_upL, m_upR;
 	std::vector<float> m_bufL, m_bufR, m_wetL, m_wetR;
-	std::deque<float> m_pendL, m_pendR; // analog-rate input points not yet run
-	std::deque<float> m_fifoL, m_fifoR; // host-rate output
+	lemus::SampleFifo m_pendL, m_pendR; // analog-rate input points not yet run
+	lemus::SampleFifo m_fifoL, m_fifoR; // host-rate output
 
 	Noise m_noise{0x51ed270bu};
 	double m_adcNoise = 0, m_dacNoise = 0, m_outNoise = 0; // rms: codes, volts, volts

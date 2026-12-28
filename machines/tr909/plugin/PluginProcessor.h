@@ -5,6 +5,8 @@
 #include "tr909/core/voiceboard.h"
 
 #include "host/Artwork.h"
+#include "host/MidiClock.h"
+#include "host/HeldMidi.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
@@ -105,6 +107,12 @@ public:
 	// switched on, and warm (warmStart()). Message thread.
 	void setPower(bool on);
 	bool powered() const { return m_powered; }
+	// MIDI OUT bytes made into the host's messages, as each block does with the CPU's. For tests.
+	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi)
+	{
+		for (size_t i = 0; i < count; ++i)
+			midiOutByte(bytes[i], 0, midi);
+	}
 	// The standalone app has no transport to follow, so no SYNC: a session's SYNC goes off as it loads
 	// there, and the firmware back from MIDI to INT. After that the firmware's own TEMPO MODE stays as
 	// the player sets it (MIDI: the clock from a MIDI input). The app's type, not the processor's own
@@ -168,18 +176,16 @@ private:
 	tr909::Controls currentControls() const;
 	void handleMidi(const juce::MidiMessage &m);
 	void voiceModeNote(int note, int velocity);
-	// The host's transport for a block: its loop only when the host tells the loop points.
-	struct Transport {
-		bool playing = false;
-		double ppq = 0, bpm = 120;
-		bool looping = false;
-		double loopStart = 0, loopEnd = 0;
-	};
-	void runSync(const Transport &t, int n, std::vector<std::pair<int, std::vector<uint8_t>>> &events);
-	void planStart(double clock);
+	void runSync(int n, juce::MidiBuffer &events);
+	bool trackPlay() const; // the firmware in track play (else pattern play)
 	// Track play: how long the firmware takes to find song position `s` (16ths) in the track,
-	// counting its measures from the battery RAM. 0 in pattern play (it ignores the song position).
-	double locateSeconds(int s) const;
+	// counting its measures from the battery RAM, and whether that is past the end of a track that
+	// doesn't CYCLE.
+	struct Locate {
+		double seconds;
+		bool pastEnd;
+	};
+	Locate locate(int s) const;
 	void renderBoard(float *l, float *r, int n, int offset);
 	void midiOutByte(uint8_t b, int at, juce::MidiBuffer &out);
 	void boot(); // switched on: the CPU from reset (the battery RAM as it is), the board's power-on
@@ -225,43 +231,38 @@ private:
 	std::array<int, tr909::kVoices> m_voiceTrig{}; // samples left of each voice-mode trigger
 	int m_trigSamples = 0;
 	// The host's MIDI, held back until it is due (kLatencySeconds, kFirmwareNoteSeconds).
-	struct HeldMidi {
-		int64_t due; // in samples since prepareToPlay
-		std::vector<uint8_t> bytes;
-	};
-	std::vector<HeldMidi> m_heldMidi; // in order of due
+	lemus::HeldMidi m_heldMidi;
+	juce::MidiBuffer m_events, m_ownEvents; // this block's MIDI IN: all of it, and SYNC's and the panel's alone
+	std::vector<float> m_monoRight;                    // the right output when the host has only one
 	int64_t m_samples = 0;        // since prepareToPlay, at the block's start
 	int m_latency = 0;
 	double m_stateAcc = 0; // the CPU's states owed to the samples run (a fraction)
 
 	// Host sync: the firmware's sync mode is stepped with SHIFT + TEMPO MODE (a key macro).
-	bool m_hostWasPlaying = false;
-	double m_lastClock = 0;   // the last 24 ppqn clock sent
-	double m_nextClock = 0;   // the host's clock count expected at the next block's start
-	double m_startClock = -1; // the clock that the start goes before (planStart), -1 once sent
-	std::vector<uint8_t> m_startMsg;
-	int64_t m_syncSamples = 0;               // samples run (runSync's own count)
-	int64_t m_transportAt = -(int64_t(1) << 40); // the sample of the last start or stop sent
-	int64_t m_stopDue = -1;                      // a stop waiting for kStopGap after the last start, at this sample
-	bool m_held = false;                         // stopped for the loop's end coming
-	static constexpr double kStopGap = 0.004;    // s between starts and stops: the firmware's scan, and margin
-	static constexpr double kStartLate = 5.0;    // clocks past a 16th that a start still starts on it, late (planStart)
+	lemus::MidiClock m_clock;
+	int64_t m_syncSamples = 0;                // samples run (runSync's own count)
+	int64_t m_stopAt = -(int64_t(1) << 40);   // the sample of the last stop sent
+	static constexpr double kStopGap = 0.004; // s between starts and stops: the firmware takes one at its next panel scan (2 ms), and margin; closer, they mix (a start right after a stop plays one step and stops)
 	int m_syncMacro = 0;    // samples to the macro's next step
+	int m_syncRan = 0;      // the last block's
 	int m_syncMacroStep = 0;
+	bool m_loaded = false; // a session just loaded, its sequencer running
 	bool m_toInt = false; // standalone: a session's MIDI sync still to step back to INT
-	bool m_startSent = false; // a start went out since the last stop (a stop goes out only then)
 	// The firmware finishes a stop on its next clock tick: with no clock after the stop (the host
 	// stopped) it stays running and ignores the next song position. So the clock runs on for
 	// kTailClocks clocks after a stop the host makes, on its grid.
-	int64_t m_lastF8At = -1;      // the sample of the last clock sent
-	double m_samplesPerClock = 0; // at the host's tempo when it last played
-	int m_tailClocks = 0;         // clocks still to send after the host's stop
-	int64_t m_tailNext = 0;       // the sample of the next of them
 	static constexpr int kTailClocks = 2;
+	// In track play a stop that comes sooner after a clock than 0.36 to 0.39 of one (at 60 to 260 BPM) isn't
+	// finished by those: the firmware ignores the next song position, and the track plays on from where it was.
+	int64_t m_lastClock = -(int64_t(1) << 40); // the sample of the last clock sent while it plays
+	static constexpr double kStopAfter = 0.5;  // clocks
+	int m_wrapClocks = 0;                        // clocks still to send between a stop and the start that follows it at once
+	static constexpr double kWrapClock = 0.0024; // s after that stop: its scan first
 	// A song position is taken by the firmware's main loop, a pass after it comes; a continue that
 	// comes before that pass is over starts the sequencer where it stopped and the position is lost.
-	// So the continue goes kSppGap after the song position (planStart).
+	// So the continue goes kSppGap after the song position.
 	int64_t m_sppAt = -1; // the sample the song position of the start under way went at, -1 none
+	int m_spp = 0;        // that song position
 	double m_sppGap = 0;  // that start's gap (s): kSppGap and kLocatePerMeasure for each measure before it
 	static constexpr double kSppGap = 0.006;            // the bytes, the main loop's pass, the locate's own start
 	static constexpr double kLocatePerMeasure = 0.0003; // the locate steps through the track a measure at a time (0.27 ms each)
@@ -272,7 +273,7 @@ private:
 	};
 	juce::SpinLock m_queueLock;
 	std::vector<KeyEvent> m_queue;
-	std::vector<uint8_t> m_uiMidi;
+	std::vector<uint8_t> m_uiMidi, m_uiMidiTaken;
 	std::unique_ptr<std::array<uint8_t, tr909::Machine::kRamSize>> m_factory; // the factory memory, made once
 	bool m_running = false; // the sequencer, as its MIDI out tells it (FA/FB start, FC stop)
 	juce::String m_loadedBoard; // the session's whole board as loaded (kept as is in voice mode)

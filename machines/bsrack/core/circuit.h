@@ -187,6 +187,8 @@ public:
 	// The sample rate the companions are built for. Rebuilds.
 	void setRate(double rate);
 	double rate() const { return m_rate; }
+	// The matrices built now, not at the next step, which would take their memory.
+	void prepare() { buildIfDirty(); }
 
 	// Controls (pots and switches), 0-1. A change rebuilds the matrices before the next step.
 	void setControl(int index, double position);
@@ -385,6 +387,28 @@ private:
 
 	void build();
 	void buildLevel(Level &L, bool allBackwardEuler);
+	// buildLevel's working matrices, kept so that a control moving, or a substep level's first use, takes
+	// no memory on the audio thread; a copy of the circuit makes its own.
+	struct Scratch {
+		std::vector<double> S, siNx, siNu, siNn, full, schur;
+		std::vector<int> piv, cs;
+		std::vector<char> gone;
+		Scratch() = default;
+		Scratch(const Scratch &) {}
+		Scratch &operator=(const Scratch &) { return *this; }
+	} m_scratch;
+	// solveDc's working vectors and its level, kept so that an operating point solved on the audio thread
+	// (a voice waking) takes no memory; a copy of the circuit makes its own.
+	struct DcScratch {
+		std::vector<double> S, siNu, siNn, col, E, v, i, p, z, vGood, vcrit;
+		std::vector<int> piv;
+		Level dc;
+		DcScratch() = default;
+		DcScratch(const DcScratch &) {}
+		DcScratch &operator=(const DcScratch &) { return *this; }
+	} m_dcScratch;
+	static void takeRoom(Level &to, const Level &from); // the memory a level will need, once one is built
+	void stepRoom(); // and the memory a step will need beyond them
 	void constShares(Level &L); // a built level's pConst, xConst, yConst and sConst from m_u (setConstantScale)
 	// A step size's system, built the first time it is needed (the substep levels rarely are).
 	Level &level(int lv)

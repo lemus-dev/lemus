@@ -139,6 +139,7 @@ ProOneProcessor::ProOneProcessor(lemus::Artwork artwork)
 	for (const char *id : pid::kNames)
 		m_raw.push_back(m_params.getRawParameterValue(id));
 	m_queue.reserve(256);
+	m_ramCopy.reserve(m_machine.saveRam().capacity()); // its most, so no block takes memory for it
 	m_machine.setControls(controls());
 	// each instance its own unit (fixedSeeds, PROONE_SEED=0: the fixed streams)
 	const char *e = std::getenv("PROONE_SEED");
@@ -374,7 +375,8 @@ void ProOneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 			m_machine.render(out + pos, at - pos, in != nullptr ? in + pos : nullptr);
 			pos = at;
 		}
-		handleMidi(event.getMessage());
+		if (event.numBytes <= 3) // (a SysEx is none of its own, and a MidiMessage of one takes memory)
+			handleMidi(event.getMessage());
 	}
 	if (pos < n)
 		m_machine.render(out + pos, n - pos, in != nullptr ? in + pos : nullptr);
@@ -386,7 +388,7 @@ void ProOneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 	{
 		const juce::SpinLock::ScopedTryLockType lock(m_ramLock);
 		if (lock.isLocked())
-			m_ramCopy = m_machine.saveRam();
+			m_machine.saveRam(m_ramCopy);
 	}
 	const juce::SpinLock::ScopedTryLockType lock(m_displayLock);
 	if (lock.isLocked()) {

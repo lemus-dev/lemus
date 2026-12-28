@@ -321,20 +321,21 @@ void BassStationProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::
 			m_machine.render(out + pos, at - pos, in != nullptr ? in + pos : nullptr);
 			pos = at;
 		}
-		const auto m = event.getMessage();
+		const auto *data = event.data; // (not getMessage(): one of a SysEx takes memory)
+		const int size = event.numBytes;
 		// System exclusive not Novation's (00 20 29, nor a universal identity request) stays out of
 		// the firmware: Logic and GarageBand send an instrument a master fine tuning and a MIDI tuning
 		// dump (about 420 bytes) at each Play, and at MIDI's 0.32 ms a byte through the UART it held
 		// the first notes back about 120 ms (RULES.md; tests/plugin.cpp). The firmware ignores them.
-		if (m.isSysEx()) {
-			const auto *s = m.getSysExData();
-			const int len = m.getSysExDataSize();
+		if (data[0] == 0xf0) {
+			const auto *s = data + 1;
+			const int len = size - 2;
 			const bool identity = len == 4 && s[0] == 0x7e && s[2] == 0x06 && s[3] == 0x01;
 			if (!identity && !(len >= 3 && s[0] == 0x00 && s[1] == 0x20 && s[2] == 0x29))
 				continue;
 		}
-		for (int i = 0; i < m.getRawDataSize(); ++i)
-			m_machine.midiIn(m.getRawData()[i]);
+		for (int i = 0; i < size; ++i)
+			m_machine.midiIn(data[i]);
 	}
 	if (pos < n)
 		m_machine.render(out + pos, n - pos, in != nullptr ? in + pos : nullptr);

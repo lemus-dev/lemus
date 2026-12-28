@@ -52,6 +52,8 @@ public:
 	// it exactly. false: not a state of this build (the unit is left as it was).
 	void saveState(std::vector<uint8_t> &into) const;
 	bool loadState(const std::vector<uint8_t> &state);
+	// The SRAM inside a saved state, or null.
+	static const uint8_t *ramIn(const std::vector<uint8_t> &state);
 	// The SRAM alone (patterns, songs, settings): what a state from another build keeps.
 	bool loadRam(const std::vector<uint8_t> &ram);
 	// A unit as it leaves the factory: memory initialised (POWER on with ERASE held, the firmware's

@@ -3,7 +3,8 @@
 
 {NAME}.vst3   the plugin. Copy the whole {NAME}.vst3 folder to
               C:\Program Files\Common Files\VST3
-              then rescan plugins in your DAW.
+              then rescan plugins in your DAW. If you're updating, close your
+              DAW first, because it keeps the old version loaded.
 {NAME}.exe    the same instrument as a standalone app.
 
 ROMs: Lemus ships no ROM data. A machine that runs better with its ROM says

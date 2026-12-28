@@ -43,10 +43,11 @@ void Machine::prepare(double hostRate)
 	m_rsR = std::make_unique<Resampler>(kDacRate, hostRate, 0.9, 48);
 	m_rs3 = std::make_unique<Resampler>(kDacRate, hostRate, 0.9, 48);
 	m_rs4 = std::make_unique<Resampler>(kDacRate, hostRate, 0.9, 48);
-	m_outL.clear();
-	m_outR.clear();
-	m_out3.clear();
-	m_out4.clear();
+	for (auto *out : {&m_outL, &m_outR, &m_out3, &m_out4})
+	{
+		out->clear();
+		out->reserve(kMostBlock);
+	}
 	m_extra = false;
 	for (auto &d : m_dac)
 		d.reset();
@@ -113,8 +114,8 @@ void Machine::process(float *left, float *right, int n, float *out3, float *out4
 	if (extra && !m_extra)
 	{
 		// outputs 3/4 from now on: their resamplers start from silence, level with outputs 1/2
-		m_rs3 = std::make_unique<Resampler>(kDacRate, m_hostRate, 0.9, 48);
-		m_rs4 = std::make_unique<Resampler>(kDacRate, m_hostRate, 0.9, 48);
+		m_rs3->reset();
+		m_rs4->reset();
 		m_out3.assign(m_outL.size(), 0.0f);
 		m_out4.assign(m_outL.size(), 0.0f);
 		m_dac[2].reset();

@@ -114,6 +114,22 @@ panel dimension.
 
 ## Done
 
+- 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`), as
+  every machine with it; its own version is gone. Each block it takes the DAW's place
+  as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since
+  at once. No latency comes with it. Round a loop it goes with the DAW, also with one that does so inside a block (Bitwig and GarageBand do; Live and
+  Reaper end a block there); a render plays straight through it, as theirs do. What those four told a plugin, recorded (`tests/daws`), is played to the unit.
+  A DAW whose tempo changes at a
+  loop's wrap, or that changes its block size while it plays, no longer leaves the steps off its 16ths. `tests/follow.cpp`, `lemustest_drumulator`.
+- 2026-12-25, fix (found in a review; unreleased): **a session opened at another rate than it was
+  saved at began too slowly**: its first 50 samples or so, 96 kHz to 48. The resampler took its count
+  from the old rate's place in the ring; the place comes from the count now (`core/resampler.h`,
+  `setCount`). `drumulatorplugintest`, "at its speed from the first sample".
+- 2026-12-25, fix (found in a review; unreleased): **a session saved at 176.4 or 192 kHz and opened
+  at a lower rate played far too slowly**, for longer the longer it had played. The resampler had
+  counted more in than its position told and made that up a sample at a time. A load drops it now
+  (`core/resampler.h`, `setCount`); at the same rate it plays on as before. `drumulatorplugintest`,
+  "opened at 48 kHz".
 - 2026-12-16, 0.1.4 (em-drums-d): **the output at the level standard** (RULES.md), Chris's go.
   The plugin adds 8.9 dB after the machine (`kLevelDb`), on every output: the kit's loudest sound now peaks at -6.0 dBFS (it was -14.9).
   This is model 2; a session saved with model 1 keeps its level exactly, and is saved again as model 1

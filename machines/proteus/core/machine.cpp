@@ -25,9 +25,14 @@ std::vector<int16_t> Machine::interleaveWaves(const uint8_t *const w[8])
 	return out;
 }
 
-Machine::Machine(const uint8_t *low, const uint8_t *high, const uint8_t *const waves[8], const uint8_t *font)
+Machine::Machine(const uint8_t *low, const uint8_t *high, const uint8_t *const waves[8], const uint8_t *font, const uint8_t *const expansion[8])
 {
-	m_board.setRoms(low, high, interleaveWaves(waves));
+	auto words = interleaveWaves(waves);
+	if (expansion != nullptr) {
+		const auto more = interleaveWaves(expansion);
+		words.insert(words.end(), more.begin(), more.end());
+	}
+	m_board.setRoms(low, high, std::move(words));
 	m_board.setFont(font);
 	m_midiOut.reserve(4096);
 	m_midiOutTaken.reserve(4096);

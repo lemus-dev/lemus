@@ -62,6 +62,22 @@ double potMidForTop(double hz, int model)
 }
 } // namespace
 
+// The rotation whose readout shows the number typed (a readout rises or falls all the way across).
+static float rotationFor(const std::function<juce::String(double)> &text, const juce::String &typed)
+{
+	const auto number = [](const juce::String &t) { return t.retainCharacters("-+.0123456789").getDoubleValue(); };
+	const double want = number(typed);
+	const bool rises = number(text(1)) > number(text(0));
+	double lo = 0, hi = 1;
+	for (int k = 0; k < 40; ++k) {
+		const double mid = (lo + hi) / 2, shown = number(text(mid));
+		if (shown == want)
+			return float(mid);
+		((shown < want) == rises ? lo : hi) = mid;
+	}
+	return float((lo + hi) / 2);
+}
+
 juce::AudioProcessorValueTreeState::ParameterLayout TB303Processor::createLayout()
 {
 	using namespace juce;
@@ -90,8 +106,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout TB303Processor::createLayout
 	p.push_back(std::make_unique<AudioParameterChoice>(ParameterID{"waveform", 1}, "Waveform", StringArray{"Saw", "Square"}, 0));
 	p.push_back(std::make_unique<AudioParameterFloat>(
 		ParameterID{"tempo", 1}, "Tempo", NormalisableRange<float>(0.0f, 1.0f, 0.0f), 0.42f,
-		AudioParameterFloatAttributes().withStringFromValueFunction(
-			[](float v, int) { return String(tempoBpm(v), 1) + " BPM"; })));
+		AudioParameterFloatAttributes()
+			.withStringFromValueFunction([](float v, int) { return String(tempoBpm(v), 1) + " BPM"; })
+			.withValueFromStringFunction([](const String &t) { return rotationFor([](double v) { return String(tempoBpm(v), 1); }, t); })));
 	p.push_back(std::make_unique<AudioParameterChoice>(
 		ParameterID{kModeId, 1}, "Mode", StringArray{"Track Write", "Track Play", "Pattern Play", "Pattern Write"}, 2));
 	p.push_back(std::make_unique<AudioParameterChoice>(
@@ -105,8 +122,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout TB303Processor::createLayout
 	auto trim = [](const char *id, const String &name, double def, std::function<String(double)> text) {
 		return std::make_unique<AudioParameterFloat>(
 			ParameterID{id, 1}, name, NormalisableRange<float>(0.0f, 1.0f, 0.0f), float(def),
-			AudioParameterFloatAttributes().withAutomatable(false).withStringFromValueFunction(
-				[text](float v, int) { return text(double(v)); }));
+			AudioParameterFloatAttributes()
+				.withAutomatable(false)
+				.withStringFromValueFunction([text](float v, int) { return text(double(v)); })
+				.withValueFromStringFunction([text](const String &t) { return rotationFor(text, t); }));
 	};
 	p.push_back(trim("tm1", "TM1 Tempo", nominal.tm1, [](double v) { return String(8.3333 * tr::tempoRScale(v), 2) + " ms"; }));
 	p.push_back(trim("tm2", "TM2 Int Clock", nominal.tm2, [](double v) { return String(1e3 * tr::irqSeconds(v), 2) + " ms"; }));
@@ -278,6 +297,7 @@ void TB303Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	m_samples = 0;
 	m_latency = juce::roundToInt(kLatencySeconds * sampleRate);
 	setLatencySamples(m_latency);
+	m_follow.prepare(sampleRate);
 }
 
 bool TB303Processor::calibrationChanged()
@@ -473,55 +493,13 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	m_machine.setMode(tb303::Machine::Mode(juce::jlimit(0, 3, int(m_mode->load()))));
 	m_machine.setTrack(juce::jlimit(0, 6, int(m_track->load())));
 
-	// Transport: with SYNC on and the host playing, the host is the DIN sync source.
-	bool hostPlaying = false;
+	// Transport: with SYNC on and the host playing, the host is the DIN sync source (host/DinClock.h).
+	const bool syncOn = m_sync->load() > 0.5f;
 	const double knobBpm = tempoBpm(m_tempo->load(), tb303::trims::tempoRScale(trims().tm1));
-	double ppq = 0, bpm = knobBpm;
-	if (auto *ph = getPlayHead()) {
-		if (auto pos = ph->getPosition()) {
-			hostPlaying = pos->getIsPlaying();
-			if (auto p = pos->getPpqPosition())
-				ppq = *p;
-			if (auto b = pos->getBpm(); b && m_sync->load() > 0.5f)
-				bpm = *b;
-		}
-	}
-	const bool synced = m_sync->load() > 0.5f && hostPlaying;
-	const double perSample = bpm / 60.0 / m_rate; // quarters
-
+	m_follow.block(getPlayHead(), n, syncOn, isNonRealtime());
 	const double irqSamples = tb303::trims::irqSeconds(trims().tm2) * m_rate; // TM2: the firmware's polling
 	const int syncGap = int(std::ceil(kSyncGap * irqSamples));
-	const auto syncRestart = [this, irqSamples] {
-		m_syncRun = m_syncClock = m_syncLine = false;
-		m_syncLineFor = 1 << 20;
-		m_syncStopLeft = std::max(0, int(kSyncStop * irqSamples) - m_runLowSamples);
-	};
-	if (synced && !m_hostWasPlaying) {
-		m_internalRun = false; // the host takes over; RUN/STOP resumes its own state afterwards
-		syncRestart();
-	} else if (synced) {
-		// The host moved (a jump, or it stopped calling for a while): if the song's 16ths no longer
-		// fall where the clock had them, start again, as a master does that sends stop, the new
-		// position and continue. A loop of whole 16ths goes on without a break, the clocks counted
-		// on from the new place.
-		const double moved = ppq - m_syncExpected, in16ths = moved * 4;
-		if (std::abs(moved) > 0.01) {
-			if (std::abs(in16ths - std::round(in16ths)) > 0.02) {
-				m_runLowSamples = 0;
-				syncRestart();
-			} else {
-				m_syncNext += 6 * std::llround(in16ths);
-			}
-		}
-	} else {
-		m_syncRun = m_syncClock = m_syncLine = false;
-		m_syncLineFor = 1 << 20;
-	}
-	m_syncExpected = ppq + n * perSample;
-	m_hostWasPlaying = synced;
-	const bool run = synced || m_internalRun;
-	// SYNC on with the host stopped: the plug is in the DIN jack and its master sends no clock.
-	const bool masterIdle = m_sync->load() > 0.5f && !hostPlaying && !m_internalRun;
+	const lemus::DinClock::Times syncTimes{int(kSyncStop * irqSamples), syncGap, syncGap, true};
 
 	auto *out = buffer.getWritePointer(0);
 	auto midiIt = midi.cbegin();
@@ -530,8 +508,13 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	for (int i = 0; i < n; ++i) {
 		// MIDI at this sample, held back by the latency (the CPU's steps are as late, kLatencySeconds)
 		while (midiIt != midi.cend() && (*midiIt).samplePosition <= i) {
+			if ((*midiIt).numBytes > 3) { // a SysEx is none of its own, and a MidiMessage of one takes memory
+				linesDirty = true;
+				++midiIt;
+				continue;
+			}
 			const auto m = (*midiIt).getMessage();
-			if (m.getRawDataSize() <= 3 && m_heldCount < int(m_held.size())) {
+			if (m_heldCount < int(m_held.size())) {
 				auto &h = m_held[size_t((m_heldFirst + m_heldCount++) % int(m_held.size()))];
 				h.due = m_samples + i + m_latency;
 				h.size = uint8_t(m.getRawDataSize());
@@ -551,45 +534,16 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		}
 		// 24 ppqn clock, high for the first half of each period: the host's as DIN sync, or the
 		// internal one, which runs while stopped too (the DIN jack only switches between them).
+		// (just switched on, RUN and the clocks wait for the CPU, so it starts on one of the song's 16ths)
+		const bool hadHost = m_follow.playing();
+		m_din.next(m_follow, i, syncTimes, m_runLowSamples, !m_machine.inReset());
+		const bool synced = m_follow.playing();
+		if (synced && !hadHost)
+			m_internalRun = false; // the host takes over; RUN/STOP resumes its own state afterwards
 		const bool internalClock = m_clock.advance(1.0 / m_rate, knobBpm, m_internalRun);
-		bool clock = internalClock && !masterIdle;
-		if (synced) {
-			const double at = ppq + i * perSample, phase = at * 24.0;
-			const auto songClock = int64_t(std::floor(phase)); // the song's clock now
-			const bool high = phase - std::floor(phase) < 0.5;
-			if (m_machine.inReset()) {
-				// just switched on: RUN and the clocks wait for the CPU, so it starts on one of the song's 16ths
-			} else if (m_syncStopLeft > 0) {
-				--m_syncStopLeft;
-			} else if (!m_syncRun) {
-				m_syncRun = true;
-				m_syncSinceRun = 0;
-			}
-			if (m_syncRun && !m_syncClock) {
-				// the first clock: that of the 16th the song is in, unless it is in its last clock
-				const int64_t first = int64_t(std::floor(at * 4)) * 6;
-				if (m_syncSinceRun >= syncGap && songClock - first >= 0 && songClock - first < kSyncLate) {
-					m_syncClock = true;
-					m_syncNext = first;
-				}
-				++m_syncSinceRun;
-			}
-			if (m_syncClock) {
-				// each of the song's clocks once: up at its own time, or once the line has been low long
-				// enough for the firmware to have seen it, and down with the song's, or sooner for the next
-				m_syncLineFor = std::min(m_syncLineFor + 1, 1 << 20);
-				if (!m_syncLine && m_syncNext <= songClock && m_syncLineFor >= syncGap) {
-					m_syncLine = true;
-					m_syncLineFor = 0;
-					++m_syncNext;
-				} else if (m_syncLine && m_syncLineFor >= syncGap && (!high || songClock != m_syncNext - 1)) {
-					m_syncLine = false;
-					m_syncLineFor = 0;
-				}
-			}
-			clock = m_syncClock && m_syncLine;
-		}
-		const bool runLine = synced ? m_syncRun : m_internalRun;
+		// SYNC on with the host stopped: the plug is in the DIN jack and its master sends no clock.
+		const bool clock = synced ? m_din.clock() : internalClock && (!syncOn || m_internalRun);
+		const bool runLine = synced ? m_din.run() : m_internalRun;
 		m_runLowSamples = runLine ? 0 : std::min(m_runLowSamples + 1, 1 << 20);
 		m_machine.setRun(runLine);
 		m_machine.setClock(clock);
@@ -632,10 +586,10 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	Snapshot s;
 	for (size_t l = 0; l < s.leds.size(); ++l)
 		s.leds[l] = m_machine.led(tb303::Machine::Led(l));
-	s.leds[size_t(tb303::Machine::Led::Run)] = run ? 1.0f : 0.0f;
-	s.running = run;
-	s.synced = synced;
-	s.bpm = bpm;
+	s.synced = m_follow.playing();
+	s.running = s.synced || m_internalRun;
+	s.leds[size_t(tb303::Machine::Led::Run)] = s.running ? 1.0f : 0.0f;
+	s.bpm = m_follow.bpm(knobBpm);
 	s.lines = m_midiActive ? m_midi.lines() : m_machine.lines();
 	s.probe = m_voice.probe();
 	s.cvRef = tb303::trims::cvRef(trims().tm6);
@@ -651,9 +605,10 @@ void TB303Processor::processPoweredOff(juce::AudioBuffer<float> &buffer, const j
 		m_queue.clear();
 	}
 	for (const auto m : midi) // the controls still turn, CC 11 (VOLUME) included
-		if (m.getMessage().isController())
+		if (m.numBytes <= 3 && m.getMessage().isController())
 			handleMidi(m.getMessage());
-	m_hostWasPlaying = false;
+	m_follow.restart();
+	m_din.stop();
 	// The voice runs on unheard until it has settled and sleeps, so it is at rest when switched on.
 	renderVoice(buffer.getWritePointer(0), buffer.getNumSamples());
 	buffer.clear();

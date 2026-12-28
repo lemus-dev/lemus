@@ -30,11 +30,15 @@ void testDriver()
 	std::printf("\nE-mu Proteus/1 XR driver\n");
 	const auto *m = findMachine("proteus");
 	check(m != nullptr && m->kind == Kind::Instrument, "it is an instrument");
-	bool all = m != nullptr && m->roms.size() == 12 && m->roms[11].name == "Proteus1XRPresets.syx" && m->roms[11].optional && m->roms[11].extra &&
+	bool all = m != nullptr && m->roms.size() == 20 && m->roms[11].name == "Proteus1XRPresets.syx" && m->roms[11].optional && m->roms[11].extra &&
 	           m->roms[11].size == 67840;
 	for (int i = 0; all && i < 11; i++)
 		all = m->roms[size_t(i)].name == kNames[i] && sha1Hex(g_roms[i].getData(), g_roms[i].getSize()) == m->roms[size_t(i)].sha1;
 	check(all, "the private ROMs match MAME's proteusxr set (v2.30) and the HD44780's A00 font; the factory user presets are an extra");
+	bool more = m != nullptr && m->roms.size() == 20;
+	for (size_t i = 12; more && i < 20; i++)
+		more = m->roms[i].optional && m->roms[i].extra && m->roms[i].size == 0x80000 && m->roms[i].without.isNotEmpty();
+	check(more, "so are the expansion's eight wave ROMs");
 }
 
 void testThroughHost()

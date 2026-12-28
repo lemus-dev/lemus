@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "host/PanelFrame.h"
+#include "host/Rack.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -18,10 +19,10 @@ namespace vortex {
 // the relay and audio jacks are drawn.
 class HardwareView : public juce::Component, private juce::Timer {
 public:
-	static constexpr float kPxPerMm = 2.6f;
-	static constexpr int kPanelHeight = 114; // the 43.66 mm (1U) plate
+	static constexpr float kPxPerMm = lemus::rack::kPxPerMm;
+	static constexpr int kPanelHeight = lemus::rack::panelHeight(43.66f);
 	static constexpr int kBarHeight = 40;
-	static constexpr int kWidth = 1255, kHeight = kPanelHeight + kBarHeight;
+	static constexpr int kWidth = lemus::rack::kWidth, kHeight = kPanelHeight + kBarHeight;
 
 	explicit HardwareView(VortexProcessor &);
 	~HardwareView() override;

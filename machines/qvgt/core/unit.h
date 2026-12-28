@@ -19,7 +19,6 @@
 
 #include <array>
 #include <cstdint>
-#include <deque>
 #include <memory>
 #include <vector>
 
@@ -121,7 +120,7 @@ private:
 	std::unique_ptr<Resampler> m_inL, m_inR, m_upL, m_upR;
 	Decimator m_decAdc, m_decDryL, m_decDryR;
 	std::vector<float> m_bufL, m_bufR, m_wetL, m_wetR;
-	std::deque<float> m_fifoL, m_fifoR;
+	lemus::SampleFifo m_fifoL, m_fifoR;
 
 	// first-order sections by the bilinear transform: y = b0 x + b1 x1 - a1 y1
 	struct FirstOrder {

@@ -148,6 +148,9 @@ struct Block {
 		controls.clear();
 		for (size_t k = 0; k < net.controls.size(); ++k)
 			controls[net.controls[k]] = int(k);
+		ref.reserve(size_t(c.stateCount())); // here, not in the first quiet window (the audio thread)
+		yRef.reserve(outs.size());
+		partRef.reserve(partIns.size());
 		awake = true;
 		quiet = 0;
 	}
@@ -314,8 +317,16 @@ struct Unit {
 				b.sleeps = b.ownSleep;
 				b.judge = -1;
 			}
+		cRef.reserve(stateCount()); // (as Block::load's)
 		on = true;
 		quiet = 0;
+	}
+	size_t stateCount() const
+	{
+		size_t n = 0;
+		for (const auto &b : blocks)
+			n += size_t(b.c.stateCount());
+		return n;
 	}
 	void settle(double *sig)
 	{
@@ -839,9 +850,7 @@ void VoiceBoard::coldStart()
 	auto &im = *m_impl;
 	im.sig.clear();
 	auto discharge = [](Block &b) {
-		const auto &c = b.c;
-		b.c.setState({std::vector<double>(size_t(c.stateCount()), 0.0), std::vector<double>(size_t(c.stateCount()), 0.0),
-		              std::vector<double>(size_t(c.portCount()), 0.0), {}});
+		b.c.discharge();
 		b.wake();
 	};
 	for (Block *b : {&im.trig, &im.noise, &im.metal, &im.mix})

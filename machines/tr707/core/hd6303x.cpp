@@ -1625,6 +1625,12 @@ void Cpu::load(const State &s)
 	m_tcsr2 = s.tcsr2; m_pending_tcsr2 = s.pendingTcsr2; m_t2cnt = s.t2cnt; m_tconr = s.tconr;
 	m_tcsr3 = s.tcsr3; m_tout3 = s.tout3 != 0; m_t2cnt_written = s.t2cntWritten != 0;
 	m_output_compare2 = s.outputCompare2; m_p6_ddr = s.p6Ddr; m_p6_data = s.p6Data;
+	if (m_sciTimerOn) { // (here and below: a damaged state's clocks tick, and catch up soon)
+		m_sciPeriod = std::clamp(m_sciPeriod, 1, 1 << 24);
+		m_sciLeft = std::clamp(m_sciLeft, -(1 << 16), 1 << 24);
+	}
+	m_sci_clocks = std::clamp(m_sci_clocks, 0, 255);
+	m_extClkAcc &= 0xffffffffu;
 	m_extPending = 0;
 	m_sciBusy = false;
 	m_abortSlice = false;

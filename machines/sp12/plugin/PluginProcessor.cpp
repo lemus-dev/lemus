@@ -23,7 +23,9 @@ std::vector<uint8_t> bytesOf(const juce::MemoryBlock *b)
 juce::AudioProcessorValueTreeState::ParameterLayout SP12Processor::layout()
 {
 	juce::AudioProcessorValueTreeState::ParameterLayout l;
-	const auto pct = juce::AudioParameterFloatAttributes().withStringFromValueFunction([](float v, int) { return juce::String(juce::roundToInt(v * 100)) + "%"; });
+	const auto pct = juce::AudioParameterFloatAttributes()
+	                         .withStringFromValueFunction([](float v, int) { return juce::String(juce::roundToInt(v * 100)) + "%"; })
+	                         .withValueFromStringFunction([](const juce::String &t) { return juce::jlimit(0.0f, 1.0f, t.getFloatValue() / 100.0f); });
 	// The sliders' travel 0-1, as the ADC reads it (bottom 0 V, top 5 V).
 	for (int n = 0; n < 8; ++n)
 		l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(sliderId(n), 1), "Slider " + juce::String(n + 1),
@@ -54,8 +56,8 @@ SP12Processor::SP12Processor(const Images &images, lemus::Artwork artwork)
 	m_metronome = m_params.getRawParameterValue("metronome");
 	m_sampleGain = m_params.getRawParameterValue("samplegain");
 	m_sync = m_params.getRawParameterValue(kSyncId);
-	m_events.reserve(512);
-	m_midiOut.reserve(kMaxSysex + 8192); // the longest SysEx and a block's bytes after it
+	m_events.ensureSize(1 << 17); // its most, kept: nothing in processBlock takes memory
+	m_macro.reserve(8);
 
 	// the program ROMs, both or neither: without them, voice mode (core/voicemode.h)
 	m_roms.program = bytesOf(images.programA);
@@ -109,15 +111,15 @@ void SP12Processor::startBoot(std::vector<uint8_t> ram, std::vector<uint8_t> mac
 	m_booting.store(true, std::memory_order_release);
 	m_boot = std::thread([this, fresh, warm, fromSwitch] {
 		auto &u = *m_unit;
-		if (fresh && !fromSwitch)
+		if (fresh) // (POWER too: one switched off before its memory was ever cleared)
 			u.clearAllMemory();
-		else if (!warm)
+		if (fromSwitch || !(fresh || warm))
 			u.powerOn(!fromSwitch); // POWER: the firmware starts as the host plays, taking its own time
 		if (m_cancelBoot) {
 			m_booting.store(false, std::memory_order_release);
 			return;
 		}
-		u.prepare(m_rate.load());
+		u.prepare(m_rate.load(), juce::jmax(8192, m_blockSize.load())); // (the DAW may ask for longer ones meanwhile)
 		applyControls();
 		publishDisplay();
 		m_ready.store(true, std::memory_order_release);
@@ -158,12 +160,14 @@ void SP12Processor::setPowered(bool on)
 	if (!on) {
 		stopBoot();
 		const juce::SpinLock::ScopedLockType lock(m_audioLock);
-		if (m_unit != nullptr && m_ready.load(std::memory_order_acquire))
+		// (in voice mode nothing uses the board's memory: the session's goes back as it came)
+		if (m_unit != nullptr && !voiceMode() && m_ready.load(std::memory_order_acquire))
 			m_offRam = ramImage();
 		else
 			m_offRam = m_bootRam;
 		m_ready = false;
 		m_powered = false;
+		m_midiOut.reset(); // a message half sent went with the power
 		return;
 	}
 	m_powered = true;
@@ -175,8 +179,8 @@ bool SP12Processor::isBusesLayoutSupported(const BusesLayout &layouts) const
 	const auto out = layouts.getMainOutputChannelSet();
 	if (out != juce::AudioChannelSet::stereo() && out != juce::AudioChannelSet::mono())
 		return false;
-	// the channel outputs and METR OUT are mono jacks: a host asking for stereo everywhere (Lemus
-	// AB, lemus-render) leaves them off
+	// the channel outputs and METR OUT are mono jacks: in a host that opens them in stereo the shell
+	// puts each on both sides (LemusProcessor::configure)
 	for (int b = 1; b < layouts.outputBuses.size(); ++b) {
 		const auto &set = layouts.outputBuses.getReference(b);
 		if (!set.isDisabled() && set != juce::AudioChannelSet::mono())
@@ -197,20 +201,24 @@ bool SP12Processor::outputOn(int jack) const
 void SP12Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
 	m_rate = sampleRate;
-	m_scratch.assign(size_t(juce::jmax(1, samplesPerBlock)) * 11, 0.0f);
+	m_blockSize = juce::jmax(1, samplesPerBlock);
+	m_scratch.assign(size_t(m_blockSize) * 11, 0.0f);
 	const juce::SpinLock::ScopedLockType lock(m_audioLock);
 	if (m_unit != nullptr && m_ready.load(std::memory_order_acquire))
-		m_unit->prepare(sampleRate);
+		m_unit->prepare(sampleRate, m_blockSize);
 	// the decimators' delay and the OS's lag of a step behind its clock (a MIDI note's own lag,
 	// 2.0-3.3 ms, is longer: notes aren't held back)
+	lemus::MidiClock::Times times;
+	times.lead = kStartLeadSeconds;
+	times.ahead = true;
 	setLatencySamples((m_unit != nullptr ? m_unit->latency() : 0) + juce::roundToInt(kStepLagSeconds * sampleRate));
+	m_clock.prepare(sampleRate, times);
 }
 
 void SP12Processor::setSync(bool on)
 {
 	if (auto *p = m_params.getParameter(kSyncId))
 		p->setValueNotifyingHost(on ? 1.0f : 0.0f);
-	m_syncWant.store(on ? 1 : 2, std::memory_order_release);
 }
 
 bool SP12Processor::osSyncMidi() const { return m_unit->board().ram()[size_t(kSyncModeAddr - 0x6000)] == 1; }
@@ -222,18 +230,36 @@ bool SP12Processor::sequencerRunning() const { return (m_unit->board().leds90() 
 void SP12Processor::runSyncMacro(int n)
 {
 	auto &u = *m_unit;
+	const int ran = std::exchange(m_macroRan, n); // with the last key as it is: this block hasn't yet
 	if (m_macro.empty()) {
-		const int want = m_syncWant.load(std::memory_order_acquire);
-		if (want == 0 || voiceMode() || sequencerRunning())
+		if (const bool sync = synced(); sync != m_syncSeen) { // the pill, or the DAW's automation
+			m_syncSeen = sync;
+			m_syncWant = sync ? 1 : 2;
+		}
+		const int want = m_syncWant;
+		const bool stopFirst = m_stopFirst.exchange(false);
+		if (want == 0 || voiceMode())
 			return;
-		m_syncWant.store(0, std::memory_order_release);
+		if (sequencerRunning()) {
+			// (a session saved playing on the other clock: it would play on past the DAW's Stop, or wait for a clock
+			// that doesn't come)
+			if (stopFirst && osSyncMidi() != (want == 1)) {
+				if (want == 2)
+					u.midi(0xfc);
+				else
+					m_macro = {{9, false}, {9, true}}; // RUN/STOP
+				m_macroWait = 0;
+			}
+			return;
+		}
+		m_syncWant = 0;
 		if (osSyncMidi() == (want == 1))
 			return;
 		const int digit = want == 1 ? 37 : 36; // 2, 1 (docs/panel.md)
 		m_macro = {{25, false}, {25, true}, {digit, false}, {digit, true}, {20, false}, {20, true}}; // backwards
 		m_macroWait = 0;
 	}
-	m_macroWait -= n;
+	m_macroWait -= ran;
 	if (m_macroWait > 0)
 		return;
 	const auto [key, down] = m_macro.back();
@@ -242,105 +268,17 @@ void SP12Processor::runSyncMacro(int n)
 	m_macroWait = juce::roundToInt((down ? 0.15 : 0.45) * m_rate);
 }
 
-// The host's transport as MIDI clock, start and stop (the header's SYNC note).
-void SP12Processor::runSync(int n, Events &events)
+// The host's transport as MIDI clock, start and stop (host/MidiClock.h; the header's SYNC note).
+void SP12Processor::runSync(int n, juce::MidiBuffer &events)
 {
-	bool playing = false, looping = false, haveBar = false;
-	double ppq = 0, bpm = 120, barStart = 0, barLen = 4, loopStart = 0, loopEnd = 0;
-	if (auto *ph = getPlayHead())
-		if (const auto pos = ph->getPosition()) {
-			playing = pos->getIsPlaying();
-			if (const auto p = pos->getPpqPosition())
-				ppq = *p;
-			else
-				playing = false;
-			if (const auto b = pos->getBpm())
-				bpm = *b;
-			if (const auto ts = pos->getTimeSignature())
-				barLen = 4.0 * ts->numerator / std::max(1, ts->denominator);
-			if (const auto lb = pos->getPpqPositionOfLastBarStart()) {
-				barStart = *lb;
-				haveBar = true;
-			}
-			looping = pos->getIsLooping();
-			if (const auto lp = pos->getLoopPoints()) {
-				loopStart = lp->ppqStart;
-				loopEnd = lp->ppqEnd;
-			}
-		}
-	if (!synced() || voiceMode() || !osSyncMidi() || !playing || bpm <= 0 || barLen <= 0) {
-		if (m_spRunning)
-			events.push_back({0, {0xfc}});
-		m_spRunning = m_hostWasPlaying = m_startSent = m_wrapPlanned = false;
-		m_startClock = -1;
-		return;
+	using Sync = lemus::MidiClock::Event;
+	m_clock.block(getPlayHead(), n, synced() && !voiceMode() && osSyncMidi(), isNonRealtime());
+	for (int at = 0; const auto e = m_clock.next(at);) {
+		at = e.at;
+		const uint8_t b = e.what == Sync::Stop ? 0xfc : e.what == Sync::Start ? 0xfa : 0xf8;
+		events.addEvent(&b, 1, at);
+		m_clock.sent(e, at);
 	}
-	const double perSample = bpm / 60.0 / m_rate * 24.0; // clocks a sample
-	const double lead = kStartLeadSeconds * bpm / 60.0 * 24.0;
-	const double loopA = loopStart * 24.0, loopB = loopEnd * 24.0;
-	looping = looping && loopB > loopA + 1.0;
-	double base = ppq * 24.0; // this block's first sample on the host's timeline (moved back at a wrap)
-	const auto sample = [&](double c) { return std::clamp(int(std::ceil((c - base) / perSample - 1e-9)), 0, n - 1); };
-	// the bar line at or after clock count c (up to `past` clocks past one counts as that one, late)
-	const double len = barLen * 24.0, ref = haveBar ? barStart * 24.0 : 0.0;
-	const auto barAt = [&](double c, double past = 1.0) { return ref + std::ceil((c - past - ref) / len - 1e-9) * len; };
-	const bool loopOnBar = looping && std::abs(barAt(loopA) - loopA) < 1e-6;
-	const double wrapAt = loopB - lead;
-	const auto startAt = [&](double clock) {
-		m_startClock = clock;
-		m_lastClock = std::ceil(clock - 1e-6) - 1; // no clock before the start
-	};
-
-	const bool jumped = m_hostWasPlaying && std::abs(base - m_nextClock) > 1.0;
-	if (!m_hostWasPlaying || jumped) {
-		if (jumped && m_wrapPlanned) { // a wrap at this block's start: its stop and start went ahead
-			startAt(loopA);
-		} else {
-			if (m_spRunning)
-				events.push_back({0, {0xfc}});
-			m_spRunning = m_startSent = false;
-			startAt(barAt(base, kStartPastClocks)); // the transport starting or jumping
-		}
-		m_wrapPlanned = false;
-	}
-	m_hostWasPlaying = true;
-	for (int wraps = 0;; ++wraps) {
-		const double end = base + perSample * n;
-		const bool wrap = looping && wraps < 8 && base < loopB && end > loopB + 1e-9; // a wrap inside the block
-		const double until = wrap ? loopB : end;
-		// the start, kStartLead ahead of its clock where it can be (with a stop, if the SP-12 runs)
-		if (!m_startSent && m_startClock - lead < until) {
-			const int at = sample(std::max(base, m_startClock - lead));
-			events.push_back({at, m_spRunning ? std::vector<uint8_t>{0xfc, 0xfa} : std::vector<uint8_t>{0xfa}});
-			m_spRunning = m_startSent = true;
-		}
-		// a loop starting on a bar line: its wrap is a stop and start together kStartLead before its
-		// end, the clocks between them held (the first after the start must be the loop's first)
-		if (loopOnBar && m_startSent && !m_wrapPlanned && base < loopB && wrapAt < until && wrapAt > m_startClock) {
-			events.push_back({sample(std::max(base, wrapAt)), {0xfc, 0xfa}});
-			m_wrapPlanned = true;
-		}
-		for (double c = m_lastClock + 1; c < until - 1e-9; c += 1) {
-			if (m_wrapPlanned && c >= wrapAt - 1e-9)
-				break;
-			events.push_back({sample(c), {0xf8}});
-			m_lastClock = c;
-		}
-		if (!wrap)
-			break;
-		const int at = sample(loopB);
-		base -= loopB - loopA;
-		if (m_wrapPlanned) {
-			startAt(loopA);
-		} else { // a loop not on a bar line: stopped at the wrap, started at its first bar line
-			if (m_spRunning)
-				events.push_back({at, {0xfc}});
-			m_spRunning = m_startSent = false;
-			startAt(barAt(loopA));
-		}
-		m_wrapPlanned = false;
-	}
-	m_nextClock = base + perSample * n;
 }
 
 void SP12Processor::applyControls()
@@ -414,18 +352,16 @@ void SP12Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 	m_events.clear();
 	const bool syncOn = synced();
 	for (const auto event : midi) {
-		const auto msg = event.getMessage();
-		const auto *data = msg.getRawData();
-		const int len = msg.getRawDataSize();
+		const auto *data = event.data;
+		const int len = event.numBytes;
 		if (len <= 0 || data[0] == 0xf0)
 			continue;
 		if (syncOn && (data[0] == 0xf8 || data[0] == 0xfa || data[0] == 0xfb || data[0] == 0xfc || data[0] == 0xf2))
 			continue;
-		m_events.push_back({juce::jlimit(0, n - 1, event.samplePosition), std::vector<uint8_t>(data, data + len)});
+		lemus::appendMidi(m_events, data, len, juce::jlimit(0, n - 1, event.samplePosition));
 	}
 	runSyncMacro(n);
 	runSync(n, m_events);
-	std::stable_sort(m_events.begin(), m_events.end(), [](const auto &x, const auto &y) { return x.first < y.first; });
 	applyControls();
 	for (int j = 0; j < 8; ++j)
 		u.analog().plugged[size_t(j)] = cable(j);
@@ -454,8 +390,10 @@ void SP12Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 	} else
 		m_inputHeard.store(false, std::memory_order_relaxed);
 	// the block in pieces, each event fed on its sample
-	for (int pos = 0, e = 0;;) {
-		const int next = e < int(m_events.size()) ? std::max(pos, m_events[size_t(e)].first) : n;
+	auto e = m_events.cbegin();
+	const auto end = m_events.cend();
+	for (int pos = 0;;) {
+		const int next = e != end ? std::max(pos, (*e).samplePosition) : n;
 		if (next > pos) {
 			float *part[kJacks];
 			for (int j = 0; j < kJacks; ++j)
@@ -463,11 +401,11 @@ void SP12Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 			u.process(sampleIn != nullptr ? sampleIn + pos : nullptr, mix + pos, part, part[8], next - pos);
 			pos = next;
 		}
-		if (e >= int(m_events.size()))
+		if (e == end)
 			break;
-		for (; e < int(m_events.size()) && m_events[size_t(e)].first <= pos; ++e)
-			for (const auto b : m_events[size_t(e)].second)
-				u.midi(b);
+		for (; e != end && (*e).samplePosition <= pos; ++e)
+			for (int b = 0; b < (*e).numBytes; ++b)
+				u.midi((*e).data[b]);
 	}
 	// MIX OUT is mono: both sides of the main output; the outputs without a cable silent
 	for (int c = 0; c < buffer.getNumChannels(); ++c)
@@ -488,8 +426,7 @@ void SP12Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 	// MIDI out as the SIO sends it: whole messages this block, a message still being sent kept
 	// for the next one (with the last status, for running status)
 	midi.clear();
-	const auto sent = board.takeMidiOut();
-	midiOutBytes(sent.data(), sent.size(), midi, syncOn);
+	board.takeMidiOut([&](const uint8_t *bytes, size_t count) { midiOutBytes(bytes, count, midi, syncOn); });
 	publishDisplay();
 }
 
@@ -498,65 +435,7 @@ void SP12Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 // none of it is read as running status.
 void SP12Processor::midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi, bool syncOn)
 {
-	m_midiOut.insert(m_midiOut.end(), bytes, bytes + count);
-	size_t at = 0;
-	if (m_midiSkip) { // the rest of a SysEx too long to send
-		const auto f7 = std::find(m_midiOut.begin(), m_midiOut.end(), uint8_t(0xf7));
-		m_midiSkip = f7 == m_midiOut.end();
-		at = size_t(f7 - m_midiOut.begin()) + (m_midiSkip ? 0 : 1);
-	}
-	while (at < m_midiOut.size()) {
-		const uint8_t first = m_midiOut[at];
-		if (first == 0xf0) {
-			const auto start = m_midiOut.begin() + std::ptrdiff_t(at);
-			const auto end = std::find(start, m_midiOut.end(), uint8_t(0xf7));
-			if (end == m_midiOut.end()) { // still coming
-				if (m_midiOut.size() - at > kMaxSysex) { // too long: dropped up to its F7
-					m_midiSkip = true;
-					at = m_midiOut.size();
-				}
-				break;
-			}
-			const size_t len = size_t(end - start) + 1;
-			if (len <= kMaxSysex) {
-				for (auto b = start; b != end; ++b) // a real-time byte in it goes out on its own, ahead of it
-					if (*b >= 0xf8 && !syncOn)
-						midi.addEvent(&*b, 1, 0);
-				const auto kept = std::remove_if(start, end, [](uint8_t b) { return b >= 0xf8; });
-				*kept = 0xf7;
-				midi.addEvent(m_midiOut.data() + at, int(kept - start) + 1, 0);
-			}
-			at += len;
-			continue;
-		}
-		if (first >= 0xf8) {
-			if (!syncOn) // with SYNC, the OS echoes the host's clock back (MIDI OUT echoes IN): not sent on
-				midi.addEvent(m_midiOut.data() + at, 1, 0);
-			++at;
-			continue;
-		}
-		uint8_t msg[3] = {first, 0, 0};
-		size_t from = at + 1;
-		if (first < 0x80) {
-			if (m_midiStatus < 0x80) {
-				++at;
-				continue;
-			}
-			msg[0] = m_midiStatus;
-			from = at;
-		}
-		const int len = juce::MidiMessage::getMessageLengthFromFirstByte(msg[0]);
-		if (from + size_t(len - 1) > m_midiOut.size())
-			break;
-		for (int k = 1; k < len; ++k)
-			msg[k] = m_midiOut[from + size_t(k - 1)];
-		if (msg[0] < 0xf0)
-			m_midiStatus = msg[0];
-		if (!(syncOn && msg[0] == 0xf2))
-			midi.addEvent(msg, len, 0);
-		at = from + size_t(len - 1);
-	}
-	m_midiOut.erase(m_midiOut.begin(), m_midiOut.begin() + std::ptrdiff_t(at));
+	m_midiOut.add(bytes, count, midi, 0, syncOn ? lemus::MidiOut::Transport::LeaveOut : lemus::MidiOut::Transport::Send);
 }
 
 void SP12Processor::publishDisplay()
@@ -595,7 +474,7 @@ void SP12Processor::getStateInformation(juce::MemoryBlock &destData)
 		machine = m_bootMachine;
 	} else if (m_ready.load(std::memory_order_acquire)) {
 		m_ramAsk.store(1, std::memory_order_release);
-		for (int i = 0; i < 400 && m_ramAsk.load(std::memory_order_acquire) != 2; ++i)
+		for (const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(400); m_ramAsk.load(std::memory_order_acquire) != 2 && std::chrono::steady_clock::now() < end;)
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		if (m_ramAsk.load(std::memory_order_acquire) == 2) {
 			ram = m_ramCopy;
@@ -661,7 +540,24 @@ void SP12Processor::setStateInformation(const void *data, int sizeInBytes)
 		setCable(j, cables.contains(kJackNames[j]));
 	for (const auto *name : {"ram", "powered", "machine", "cables"})
 		state.removeProperty(name, nullptr);
+	const bool saved = double(state.getChildWithProperty("id", kSyncId).getProperty("value", 0.0)) > 0.5;
 	m_params.replaceState(state);
+	// SYNC on: the OS set to its MIDI sync if it was saved on another (SYNC waits for the sequencer to stop). The
+	// app has no transport for SYNC to follow: a state from a DAW loads with it off, the OS back on its own clock.
+	const bool app = juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone;
+	stopBoot();
+	{
+		const juce::SpinLock::ScopedLockType lock(m_audioLock); // for the unit about to load, not the one still playing
+		m_ready = false;
+		const bool sync = synced(); // once: the DAW can change it at any moment
+		// (saved on and off by now: the DAW changed it during the load, and the OS goes back to its own clock)
+		m_syncWant.store(sync && !app ? 1 : sync || saved ? 2 : 0, std::memory_order_release);
+		m_stopFirst = sync || saved;
+		m_syncSeen = sync && !app;
+		m_macro.clear();
+	}
+	if (auto *sync = m_params.getParameter(kSyncId); app && sync != nullptr)
+		sync->setValueNotifyingHost(0.0f);
 	if (powered) {
 		m_powered = true;
 		startBoot(ram, machine);

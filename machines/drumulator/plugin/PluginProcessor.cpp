@@ -153,8 +153,6 @@ void DrumulatorProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	m_mixBuf.assign(size_t(juce::jmax(1, samplesPerBlock)), 0.0f);
 	for (auto &b : m_jackBufs)
 		b.assign(size_t(juce::jmax(1, samplesPerBlock)), 0.0f);
-	m_lastTick = kNoTick;
-	m_syncHigh = m_syncLow = m_syncOwed = 0;
 	m_hold = juce::roundToInt(kLatencySeconds * sampleRate);
 	m_samples = 0;
 	m_heldMidi.clear();
@@ -162,8 +160,11 @@ void DrumulatorProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	{
 		const juce::SpinLock::ScopedLockType lock(m_stateLock);
 		m_stateCopy.reserve(8192); // the whole unit's state, about 5.4 KB
+		if (!m_haveState)
+			m_machine.saveState(m_stateCopy); // for a save before the first block is over: the machine is that block's
 	}
 	setLatencySamples(juce::roundToInt(m_machine.latencySamples()) + m_hold);
+	m_follow.prepare(sampleRate);
 }
 
 void DrumulatorProcessor::setKey(int key, bool down)
@@ -235,8 +236,11 @@ void DrumulatorProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
 	{
 		const juce::SpinLock::ScopedTryLockType lock(m_queueLock);
 		if (lock.isLocked()) {
-			for (const auto &e : m_queue)
+			for (const auto &e : m_queue) {
 				m_machine.setKey(e.key, e.down);
+				if (e.key == drumulator::kRunStop && e.down)
+					m_syncSent = m_syncOwed = 0; // the sequencer starts at its next clock
+			}
 			m_queue.clear();
 			for (const auto &[note, vel] : m_uiNotes)
 				handleMidi(juce::MidiMessage::noteOn(1, note, juce::uint8(vel)));
@@ -265,39 +269,33 @@ void DrumulatorProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
 	}
 
 	// SYNC: the host's transport as CLK/CASS IN's 24 ppqn
-	bool playing = false;
-	double ppq = 0, bpm = 120;
-	if (synced())
-		if (auto *ph = getPlayHead())
-			if (const auto pos = ph->getPosition()) {
-				playing = pos->getIsPlaying();
-				if (const auto p = pos->getPpqPosition())
-					ppq = *p;
-				if (const auto b = pos->getBpm())
-					bpm = *b;
-			}
-	if (!playing) {
-		m_lastTick = kNoTick;
-		m_syncOwed = 0;
-	}
-	const double ppqPerSample = bpm / 60.0 / juce::jmax(1.0, m_rate);
+	m_follow.block(getPlayHead(), n, synced(), isNonRealtime());
 	const int pulseLen = juce::jmax(1, juce::roundToInt(1e-3 * m_rate));
 
 	auto render = [&](int from, int to) {
 		for (int i = from; i < to;) {
 			int len = to - i;
-			if (playing) {
+			if (m_follow.playing() || m_follow.next() != nullptr || m_syncOwed > 0 || m_syncHigh > 0 || m_syncLow > 0) {
+				const bool played = m_follow.now().playing;
+				bool jumps = false;
+				while (m_follow.turns(i))
+					jumps = jumps || m_follow.now().came != lemus::Follow::Came::On;
+				const bool playing = m_follow.now().playing;
+				if (played && !playing) { // the rest of the 16th's clocks go out at once: the unit stands at the start of its next step
+					const int rest = int((6 - m_syncSent % 6) % 6);
+					m_syncOwed += rest;
+					m_syncSent += rest;
+					m_lastTick = kNoTick;
+				}
 				// sample by sample: a 1 ms pulse for each 24th of a quarter note, at its own time or,
-				// for those a start has missed of the 16th it falls in, as soon as the line is free
-				const int64_t tick = int64_t(std::floor((ppq + i * ppqPerSample) * 24.0 + 1e-9));
-				if (tick != m_lastTick) {
-					if (m_lastTick != kNoTick) {
-						++m_syncOwed;
-						m_lastTick = tick;
-					} else if (const int64_t begun = ((tick % 6) + 6) % 6; begun < kSyncLate) {
-						m_syncOwed = int(begun) + 1;
-						m_lastTick = tick;
-					}
+				// for those a start or a jump has missed of the 16th it falls in, as soon as the line is free
+				const int64_t tick = playing ? int64_t(std::floor(m_follow.clock(m_follow.now(), i) + 1e-9)) : m_lastTick;
+				if (jumps ? tick != m_lastTick : tick > m_lastTick) { // (a DAW whose tempo changed can step back a little: it had those)
+					// as many clocks as bring the unit's count to the host's place in the 16th: one a 24th
+					const int owed = int((((tick + 1 - m_syncSent) % 6) + 6) % 6);
+					m_syncOwed += owed;
+					m_syncSent += owed;
+					m_lastTick = tick;
 				}
 				if (m_syncOwed > 0 && m_syncHigh == 0 && m_syncLow == 0) {
 					m_syncHigh = pulseLen;
@@ -310,9 +308,6 @@ void DrumulatorProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
 				else if (m_syncLow > 0)
 					--m_syncLow;
 				len = 1;
-			} else if (m_wasPlaying || m_syncHigh > 0) {
-				m_syncHigh = 0;
-				m_machine.board().setSyncIn(false);
 			}
 			float *jp[drumulator::kJacks];
 			for (int j = 0; j < drumulator::kJacks; ++j)
@@ -324,7 +319,7 @@ void DrumulatorProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
 
 	// the host's MIDI joins the held queue, due kLatencySeconds after it arrives
 	for (const auto event : midi)
-		if (m_heldMidi.size() < m_heldMidi.capacity()) // never allocating here
+		if (event.numBytes <= 3 && m_heldMidi.size() < m_heldMidi.capacity()) // never allocating here (a MidiMessage of a SysEx, none of its own, would)
 			m_heldMidi.push_back({m_samples + juce::jlimit(0, n, event.samplePosition) + m_hold, event.getMessage()});
 	midi.clear();
 	int pos = 0;
@@ -342,7 +337,6 @@ void DrumulatorProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
 	if (pos < n)
 		render(pos, n);
 	m_samples += n;
-	m_wasPlaying = playing;
 
 	// MIX OUT on the main output's channels; the jacks on theirs; all at the level standard
 	const float gain = outputGain();

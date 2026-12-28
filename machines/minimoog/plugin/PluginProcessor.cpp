@@ -549,7 +549,8 @@ void MinimoogProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Mid
 		const int at = juce::jlimit(0, n, meta.samplePosition);
 		render(done, at);
 		done = std::max(done, at);
-		handleMidi(meta.getMessage());
+		if (meta.numBytes <= 3) // (a SysEx is none of its own, and a MidiMessage of one takes memory)
+			handleMidi(meta.getMessage());
 		wheels();
 	}
 	render(done, n);

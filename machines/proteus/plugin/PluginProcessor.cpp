@@ -32,7 +32,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout ProteusProcessor::layout()
 }
 
 ProteusProcessor::ProteusProcessor(const juce::MemoryBlock *low, const juce::MemoryBlock *high, const juce::MemoryBlock *const waves[8],
-                                   const juce::MemoryBlock *font, lemus::Artwork artwork, const juce::MemoryBlock *userBank)
+                                   const juce::MemoryBlock *font, lemus::Artwork artwork, const juce::MemoryBlock *userBank,
+                                   const juce::MemoryBlock *const expansion[8])
 	: AudioProcessor(BusesProperties()
 	                     .withOutput("Main", juce::AudioChannelSet::stereo(), true)
 	                     .withOutput("Sub 1", juce::AudioChannelSet::stereo(), false)
@@ -43,8 +44,6 @@ ProteusProcessor::ProteusProcessor(const juce::MemoryBlock *low, const juce::Mem
 	for (auto &s : m_scratch)
 		s.resize(8192);
 	m_sent.reserve(65536);
-	m_outData.reserve(4);
-	m_outSysex.reserve(kMaxSysex);
 	auto take = [](const juce::MemoryBlock *b, size_t size, std::vector<uint8_t> &out) {
 		if (b == nullptr || b->getSize() != size)
 			return false;
@@ -57,12 +56,29 @@ ProteusProcessor::ProteusProcessor(const juce::MemoryBlock *low, const juce::Mem
 		ok = take(waves[i], kWaveSize, m_waves[size_t(i)]);
 	if (!ok)
 		return;
+	bool whole = expansion != nullptr;
+	for (int i = 0; i < 8 && whole; i++)
+		whole = take(expansion[i], kWaveSize, m_expansion[size_t(i)]);
+	if (!whole)
+		m_expansion = {};
 	if (userBank != nullptr && proteus::Machine::isUserBank(static_cast<const uint8_t *>(userBank->getData()), userBank->getSize()))
 	{
 		const auto *p = static_cast<const uint8_t *>(userBank->getData());
 		m_userBank.assign(p, p + userBank->getSize());
 	}
 	m_machine = newMachine(nullptr);
+}
+
+std::unique_ptr<proteus::Machine> ProteusProcessor::bareMachine() const
+{
+	const uint8_t *w[8], *x[8];
+	for (size_t i = 0; i < 8; i++) {
+		w[i] = m_waves[i].data();
+		x[i] = m_expansion[i].data();
+	}
+	auto m = std::make_unique<proteus::Machine>(m_low.data(), m_high.data(), w, m_font.data(), m_expansion[7].empty() ? nullptr : x);
+	m->setSeed(hissSeed());
+	return m;
 }
 
 std::vector<uint8_t> ProteusProcessor::factoryRam() const
@@ -77,24 +93,16 @@ std::vector<uint8_t> ProteusProcessor::factoryRam() const
 	const std::lock_guard<std::mutex> g(lock);
 	if (const auto it = made.find(key); it != made.end())
 		return it->second;
-	const uint8_t *w[8];
-	for (int i = 0; i < 8; i++)
-		w[i] = m_waves[size_t(i)].data();
-	proteus::Machine m(m_low.data(), m_high.data(), w, m_font.data());
-	m.setSeed(hissSeed());
-	m.boot(true);
-	m.loadUserBank(m_userBank.data(), m_userBank.size());
-	const auto &r = m.board().ram;
+	const auto m = bareMachine();
+	m->boot(true);
+	m->loadUserBank(m_userBank.data(), m_userBank.size());
+	const auto &r = m->board().ram;
 	return made.emplace(std::move(key), std::vector<uint8_t>(r.begin(), r.end())).first->second;
 }
 
 std::unique_ptr<proteus::Machine> ProteusProcessor::newMachine(const std::vector<uint8_t> *ram, bool warm) const
 {
-	const uint8_t *w[8];
-	for (int i = 0; i < 8; i++)
-		w[i] = m_waves[size_t(i)].data();
-	auto m = std::make_unique<proteus::Machine>(m_low.data(), m_high.data(), w, m_font.data());
-	m->setSeed(hissSeed());
+	auto m = bareMachine();
 	// a new instance with the factory user bank: the RAM the factory shipped, booted from
 	std::vector<uint8_t> factory;
 	if ((ram == nullptr || ram->size() != kRamSize) && !m_userBank.empty())
@@ -224,7 +232,7 @@ void ProteusProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
 	midi.clear();
 	// MIDI OUT: the serial port's bytes as messages (running status, system exclusive, real time)
 	for (const auto &[at, b] : m_sent)
-		midiOutByte(b, juce::jlimit(0, juce::jmax(0, n - 1), at), midi);
+		m_midiOut.add(b, midi, juce::jlimit(0, juce::jmax(0, n - 1), at));
 
 	const juce::SpinLock::ScopedTryLockType pl(m_panelLock);
 	if (pl.isLocked())
@@ -240,60 +248,7 @@ void ProteusProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
 
 void ProteusProcessor::midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi)
 {
-	for (size_t i = 0; i < count; ++i)
-		midiOutByte(bytes[i], 0, midi);
-}
-
-// One MIDI OUT byte, at sample t. A SysEx goes out whole, up to kMaxSysex bytes. A longer one is
-// dropped, and so is the rest of it up to its F7, so none of it is read as running status.
-void ProteusProcessor::midiOutByte(uint8_t b, int t, juce::MidiBuffer &midi)
-{
-	if (b >= 0xf8)
-	{
-		midi.addEvent(juce::MidiMessage(b), t);
-		return;
-	}
-	if (m_outSkip) // the rest of a SysEx too long to send
-	{
-		m_outSkip = b != 0xf7;
-		return;
-	}
-	if (b == 0xf0 || !m_outSysex.empty())
-	{
-		if (m_outSysex.size() == kMaxSysex) // too long: dropped up to its F7
-		{
-			m_outSysex.clear();
-			m_outSkip = b != 0xf7;
-			return;
-		}
-		m_outSysex.push_back(b);
-		if (b == 0xf7)
-		{
-			midi.addEvent(m_outSysex.data(), int(m_outSysex.size()), t);
-			m_outSysex.clear();
-		}
-		return;
-	}
-	if (b & 0x80)
-	{
-		m_outStatus = b;
-		m_outData.clear();
-		if (b >= 0xf4)
-			midi.addEvent(juce::MidiMessage(b), t);
-		return;
-	}
-	if (m_outStatus == 0)
-		return;
-	m_outData.push_back(b);
-	const int need = juce::MidiMessage::getMessageLengthFromFirstByte(m_outStatus) - 1;
-	if (int(m_outData.size()) >= need)
-	{
-		uint8_t msg[3] = {m_outStatus, need > 0 ? m_outData[0] : uint8_t(0), need > 1 ? m_outData[1] : uint8_t(0)};
-		midi.addEvent(msg, need + 1, t);
-		m_outData.clear();
-		if (m_outStatus >= 0xf0)
-			m_outStatus = 0;
-	}
+	m_midiOut.add(bytes, count, midi);
 }
 
 ProteusProcessor::PanelState ProteusProcessor::panelState() const
@@ -330,6 +285,7 @@ void ProteusProcessor::setPower(bool on)
 		auto next = newMachine(r.size() == kRamSize ? &r : nullptr, false);
 		const juce::SpinLock::ScopedLockType l(m_machineLock);
 		m_machine = std::move(next);
+		m_midiOut.reset(); // a message half sent went with the power
 	}
 	m_powered = on;
 }
@@ -364,11 +320,7 @@ bool ProteusProcessor::restoreBoard(const std::vector<uint8_t> &state)
 {
 	if (m_low.empty())
 		return false;
-	const uint8_t *w[8];
-	for (int i = 0; i < 8; i++)
-		w[i] = m_waves[size_t(i)].data();
-	auto m = std::make_unique<proteus::Machine>(m_low.data(), m_high.data(), w, m_font.data());
-	m->setSeed(hissSeed());
+	auto m = bareMachine();
 	if (!m->restore(state))
 		return false;
 	m->prepare(m_rate);

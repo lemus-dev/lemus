@@ -353,7 +353,7 @@ void VortexProcessor::getStateInformation(juce::MemoryBlock &destData)
 	std::vector<uint8_t> board;
 	if (m_powered && m_ready.load(std::memory_order_acquire)) {
 		m_stateAsk.store(1, std::memory_order_release);
-		for (int i = 0; i < 400 && m_stateAsk.load(std::memory_order_acquire) != 2; ++i)
+		for (const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(400); m_stateAsk.load(std::memory_order_acquire) != 2 && std::chrono::steady_clock::now() < end;)
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		if (m_stateAsk.load(std::memory_order_acquire) == 2)
 			board = m_stateCopy;

@@ -291,6 +291,8 @@ public:
 	int capIndex(const std::string &name) const; // by element name, -1 if none
 	double capValue(int cap) const { return m_capF[size_t(cap)]; } // farads
 
+	void setCapVoltage(int cap, double volts);
+
 	// The state (capacitor voltages and currents, port voltages, inputs), to save and restore.
 	struct State {
 		std::vector<double> vc, ic, v, u;
@@ -423,6 +425,18 @@ private:
 
 	void build();
 	void buildLevel(Level &L, bool allBackwardEuler);
+	// buildLevel's working matrices, kept so that a control moving, or a substep level's first use, takes
+	// no memory on the audio thread; a copy of the circuit makes its own.
+	struct Scratch {
+		std::vector<double> S, siNx, siNu, siNn, full, schur;
+		std::vector<int> piv, cs;
+		std::vector<char> gone;
+		Scratch() = default;
+		Scratch(const Scratch &) {}
+		Scratch &operator=(const Scratch &) { return *this; }
+	} m_scratch;
+	static void takeRoom(Level &to, const Level &from); // the memory a level will need, once one is built
+	void stepRoom(); // and the memory a step will need beyond them
 	void constShares(Level &L); // a built level's pConst, xConst, yConst and sConst from m_u (setConstantScale)
 	// A step size's system, built the first time it is needed (the substep levels rarely are).
 	Level &level(int lv)

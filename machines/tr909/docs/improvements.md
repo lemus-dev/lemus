@@ -282,6 +282,37 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
 
 ## Done
 
+- 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`,
+  `host/MidiClock.h`), as every machine that waits for a bar line; its own version is gone. Each block it takes the DAW's place
+  as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since
+  at once. No latency comes with it. Round a loop it goes with the DAW, also with one that does so inside a block (Bitwig and GarageBand do; Live and
+  Reaper end a block there); a render plays straight through it, as theirs do. What those four told a plugin, recorded (`tests/daws`), is played to the unit.
+  A Play finds the firmware's loop one of two ways, about as often each, now as before: the whole run's steps are 2.4 or 4.5 ms after
+  their clocks.
+  Fixed with it (every version had it): in track play a jump of the DAW's sooner than about 0.4 of a clock after a clock (8 ms at 120 BPM) was lost, and the track
+  played on from where it was. The firmware still plays that clock's step when the Stop comes, and takes no song position until it has stopped. The Stop now waits
+  half a clock after the last one (`kStopAfter`); pattern play was fine. A session saved in track play as it played, and opened with the DAW stopped,
+  gets two clocks after its Stop for the same reason (`tr909plugintest`, "a session saved as it played"). The rules are played
+  against a DAW at random in `tests/follow.cpp`, and on the unit in `lemustest_tr909`.
+- 2026-12-25, fix (found in a review; unreleased): **a session loaded within 150 ms after SYNC's own key
+  presses let go of a SHIFT the player held.** Only the keys SYNC holds are released now.
+  `tr909plugintest`, "SHIFT held by the player stays down".
+- 2026-12-25, fix (found in a review; unreleased): **a session loaded in the 140 ms that SYNC presses
+  its keys left SHIFT down for good.** The keys it holds are released before the load forgets them. And
+  an empty block presses none, nor sends anything: all of it waits for the next. `tr909plugintest`,
+  "a session loaded while SYNC presses its keys" and "in an empty block".
+- 2026-12-25, fix (found in a review; unreleased): **with the DAW's bars off the clock's grid, a loop
+  could stay silent for good**: its only bar line rounded to a clock past the loop's end, and the
+  start waited for it every time round. The rounded one is looked at now (`host/BarLine.h`).
+  `lemustest_tr909`, "a loop whose one bar line is just before its end".
+- 2026-12-25, fix (found in a review; unreleased): **240 KB of SysEx in two short blocks took memory
+  on the audio thread** when it came out of the latency's ring at once. The buffer and MIDI IN's
+  queue have the room from the start; past 42 s of MIDI's line the queue takes no more.
+  `lemustest_tr909`, "240 KB of SysEx in 64 samples".
+- 2026-12-25, fix (found in a review; unreleased): **a session that stops as it loads could play
+  on**: how long its STOP was held was counted with the wrong block, and a first block of 0 or 1
+  sample before a long one held it for no time. The samples played with the key down count now.
+  `tr909plugintest`, "it stops too, the key held for".
 - 2026-12-10, fix (GitHub #9, a user's report; Chris's go, unreleased): **the panel at rest draws
   only STEP 5's blink** (39.8 small repaints a second, 12 % of the editor: the key and its glow).
   The timer already repainted only on a change, but any LED change repainted the whole panel, and

@@ -110,9 +110,13 @@ bool lit(const std::string &line)
 // This thread's CPU time: a block's own work, whatever else the machine runs.
 double threadSeconds()
 {
+#if defined(_WIN32)
+	return 1e-3 * juce::Time::getMillisecondCounterHiRes(); // (Windows counts it too coarsely: the time that passed)
+#else
 	timespec ts{};
 	clock_gettime(CLOCK_THREAD_CPUTIME_ID, &ts);
 	return double(ts.tv_sec) + 1e-9 * double(ts.tv_nsec);
+#endif
 }
 
 // POWER on, then the OS's start-up in real time, as the audio thread runs it, a block at a time for
@@ -221,15 +225,16 @@ void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, 
 
 	if (realTime == RealTimeOut::NotChecked)
 		return;
-	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0x3c, 0x64};
+	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0xf8, 0x3c, 0x64};
 	want = {{0xf0, 0x43, 0x00, 0x7e, 0x01, 0x02, 0xf7}, {0x90, 0x3c, 0x64}};
 	if (realTime == RealTimeOut::Sent) {
+		want.insert(want.begin() + 1, std::vector<uint8_t>{0xf8});
 		want.insert(want.begin(), std::vector<uint8_t>{0xfe});
 		want.insert(want.begin(), std::vector<uint8_t>{0xf8});
 	}
 	got = feedMidiOut(feed, bytes, 5);
-	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx go out on their own, ahead of it, and the SysEx without them"
-	                                                 : "a clock and active sensing inside a SysEx are left out of it, as all real time is");
+	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx or a note go out on their own, ahead of it, and both come whole"
+	                                                 : "a clock and active sensing inside a SysEx or a note are left out of it, as all real time is");
 }
 
 } // namespace

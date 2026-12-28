@@ -43,6 +43,7 @@ public:
 
 	// The firmware's RAM (the sequences), for the session.
 	std::vector<uint8_t> saveRam() const { return m_firmware.saveRam(); }
+	void saveRam(std::vector<uint8_t> &r) const { m_firmware.saveRam(r); }
 	bool loadRam(const std::vector<uint8_t> &ram) { return m_firmware.loadRam(ram); }
 
 	Board &board() { return m_board; }

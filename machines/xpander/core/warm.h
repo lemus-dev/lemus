@@ -37,6 +37,11 @@ struct WarmUp
 WarmUp warmUp(Machine& m, const uint8_t* mainRom, const std::function<bool()>& cancel = {},
               const std::vector<uint8_t>& patches = {});
 
+// Whether a battery RAM is a new unit's from before its first start was through: without the firmware's
+// own mark of a memory it has reset ($41AA = $5A: else it asks RESET MEMORY? and plays nothing), and
+// with no patch stored in it ($0000-$3FFF).
+bool neverStarted(const std::vector<uint8_t>& ram);
+
 // Power-on and the firmware's start (about 3 s of its time), the voices not computed.
 void boot(Machine& m);
 

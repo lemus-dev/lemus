@@ -3,6 +3,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <tuple>
 
 namespace r100 {
 
@@ -686,12 +687,15 @@ void HardwareView::setHover(juce::Point<float> at)
 {
 	const auto mm = toMm(at);
 	const bool onPanel = at.y < float(m_panelHeight);
+	const auto hover = [this] { return std::make_tuple(m_hoverKnob, m_hoverControl, m_hoverRom, m_hoverJack, m_hoverBar); };
+	const auto before = hover();
 	m_hoverKnob = onPanel && onFront() ? knobAt(mm) : -1;
 	m_hoverControl = onPanel && onFront() && m_hoverKnob < 0 ? controlAt(mm) : -1;
 	m_hoverRom = onPanel && m_service ? romAt(at) : -1;
 	m_hoverJack = onPanel && m_rear ? jackAt(at) : -1;
 	m_hoverBar = onPanel ? -1 : m_bar.hit(at);
-	repaint();
+	if (hover() != before) // a move within one control changes nothing (GitHub #9)
+		repaint();
 }
 
 void HardwareView::mouseMove(const juce::MouseEvent &e) { setHover(e.position); }

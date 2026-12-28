@@ -102,7 +102,8 @@ def scan(scene_path, render, ref_label, old_label, new_label, top, new_audio=Non
         old = pick(s["sources"], old_label, "audio", (ref, new))
         if ref is None or new is None or "audio" in new:
             return None
-    seconds = s["beats"] * 60 / s["bpm"]
+    # as lemus-render reads a scene (tools/host/Scene.cpp): "bars" of 4/4, or else "beats"
+    seconds = (s["bars"] * 4 if "bars" in s else s.get("beats", 16)) * 60 / s.get("bpm", 120)
     with tempfile.TemporaryDirectory() as tmp:
         if new_audio:
             newwav = new["audio"]

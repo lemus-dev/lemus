@@ -5,6 +5,7 @@
 #include <algorithm>
 #include <cmath>
 #include <cstring>
+#include <tuple>
 
 namespace tr707 {
 
@@ -1295,6 +1296,8 @@ bool HardwareView::cartridgeAt(juce::Point<float> mm) const { return boxOf(m_pan
 
 void HardwareView::setHover(juce::Point<float> at)
 {
+	const auto hover = [this] { return std::make_tuple(m_hover, m_hoverIndex); };
+	const auto before = hover();
 	m_hover = Hit::None;
 	m_hoverIndex = -1;
 	if (at.y >= float(kPanelHeight)) {
@@ -1330,7 +1333,8 @@ void HardwareView::setHover(juce::Point<float> at)
 			m_hover = Hit::Cartridge;
 		}
 	}
-	repaint();
+	if (hover() != before) // a move within one control changes nothing (GitHub #9)
+		repaint();
 }
 
 void HardwareView::mouseMove(const juce::MouseEvent &e) { setHover(e.position); }

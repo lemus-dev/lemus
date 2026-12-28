@@ -11,12 +11,14 @@
 #include "matrix1000/core/machine.h"
 
 #include "host/Artwork.h"
+#include "host/MidiOut.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <array>
 #include <atomic>
 #include <memory>
+#include <mutex>
 #include <thread>
 #include <vector>
 
@@ -87,6 +89,8 @@ public:
 	juce::File warmCacheFile() const; // the factory state, with or without banks 0-1
 	bool factoryBanks() const { return !m_banks.empty(); }
 	matrix1000::Solvers solverStats() const;
+	// MIDI OUT bytes made into the host's messages, as each block does with the UART's. For tests.
+	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi, int sample = 0);
 
 private:
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
@@ -98,7 +102,8 @@ private:
 	// live (POWER, or keys held through it): the firmware's start runs as the audio plays.
 	std::unique_ptr<matrix1000::Machine> newMachine(const std::vector<uint8_t> *ram, uint32_t held = 0, bool live = false) const;
 	void startWarmUp();
-	void collectMidiOut(matrix1000::Machine &m, juce::MidiBuffer &out, int sample);
+	std::vector<uint8_t> keptRam() const; // the first start's result in Lemus's folder, or empty
+	void startNew();                      // a new unit in place of this one, as a new instance is
 
 	struct KeyEvent {
 		int key;
@@ -111,19 +116,21 @@ private:
 	std::vector<uint8_t> m_os, m_patches, m_banks;
 	bool m_romOk = false;
 	int m_modelVersion = kModelVersion;
-	double m_rate = 48000;
+	std::atomic<double> m_rate{48000}; // (a first start's thread reads it)
 
 	std::unique_ptr<matrix1000::Machine> m_machine;
 	std::unique_ptr<matrix1000::Machine> m_pending; // a machine built off the audio thread, swapped in
 	std::unique_ptr<matrix1000::Machine> m_retired; // the one a swap replaced, freed off the audio thread
+	int m_warmed = 0; // the first start's calibration handed over (under m_swapLock)
 	juce::SpinLock m_swapLock;
 	std::thread m_warmThread;
+	std::mutex m_loadLock; // one session at a time
 	std::atomic<bool> m_warming{false}, m_cancelWarm{false}, m_powered{true}, m_asleep{false};
 
 	juce::SpinLock m_queueLock;
 	std::vector<KeyEvent> m_queue;
 	std::atomic<uint32_t> m_keysDown{0}; // the panel keys held, kept while the unit is off
-	std::vector<uint8_t> m_midiOutBytes;
+	lemus::MidiOut m_midiOut; // the bytes at MIDI OUT made into messages (audio thread)
 
 	mutable juce::SpinLock m_displayLock;
 	Display m_display;

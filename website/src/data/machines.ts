@@ -41,8 +41,36 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '303 bass acid sequencer roland',
     nav: true,
-    release: { version: '0.4.1', tag: 'ro-mono-303-v0.4.1', stage: 'beta', mac: 'ro-mono-303-0.4.1-mac.pkg', windows: 'ro-mono-303-0.4.1-windows.zip', linux: 'ro-mono-303-0.4.1-linux.tar.gz' },
+    release: { version: '0.5.1', tag: 'ro-mono-303-v0.5.1', stage: 'beta', mac: 'ro-mono-303-0.5.1-mac.pkg', windows: 'ro-mono-303-0.5.1-windows.zip', linux: 'ro-mono-303-0.5.1-linux.tar.gz' },
     changes: [
+      {
+        version: '0.5.1',
+        notes: [
+          "KT in the UNIT list is now called Kai Tracid, because that's whose TB-303 it is.",
+          'Pick it and the panel looks like that unit too, with blue LEDs, the tracid sticker and no cap on TUNING.',
+          'Kai set its TM3 and VR3 CUT OFF by ear next to the real one, so it comes out brighter around the middle of CUT OFF. Projects saved with KT keep the settings they had.',
+        ],
+      },
+      {
+        version: '0.5.0',
+        notes: [
+          'CUT OFF opens from the very start of its turn, as on real units. It used to do nothing until about 2.',
+          'Projects saved with Factory in 0.4 keep their sound, and UNIT shows them as Factory v3.',
+          'KT matches its unit more closely, from new recordings of it with CUT OFF and ENV MOD at every number from 0 to 10.',
+          'The envelope works like the real circuit now, so in a run of notes the filter opens a little further than on the first note after a rest.',
+          'With CUT OFF, ENV MOD and ACCENT all turned up, the filter opens as far as the real circuit does. It used to stop up to 5 semitones short.',
+          'With RESONANCE part way up, notes start a little brighter, as on real units.',
+          'We fitted every unit under UNIT again to the new voice, so a project that uses one will sound a little different.',
+          "AV isn't in the UNIT list any more, because we only had three recordings to fit it to. Projects saved with it still open with it.",
+          "Din Sync's square wave is a little narrower, as on its unit, so its upper harmonics no longer stand out.",
+          "AV-RE303's square wave changes shape with the note as on its unit: a little narrower on low notes, a little wider on high ones.",
+          "VOLUME's power switch works like the real one. The knob stops at the bottom of its turn, and you pull it a little further to switch the 303 off, or back on.",
+          'Switched on, the 303 takes about two thirds of a second to start, like a real one.',
+          'The knobs and selectors have their real shapes, cut flat on the pointer side.',
+          'The panel lettering is even now. The same letter used to come out wider in some places than in others.',
+          "The standalone app has no SYNC any more, because there's no DAW for it to follow. A session saved with SYNC on opens there with it off.",
+        ],
+      },
       {
         version: '0.4.1',
         notes: [

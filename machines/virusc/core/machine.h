@@ -4,13 +4,13 @@
 // render is the same every time. docs/firmware.md has the wiring and its sources.
 #pragma once
 
+#include "byte_fifo.h"
 #include "c515.h"
 #include "hd44780.h"
 
 #include <array>
 #include <atomic>
 #include <cstdint>
-#include <deque>
 #include <functional>
 #include <memory>
 #include <string>
@@ -100,6 +100,14 @@ public:
 
 	void midiIn(uint8_t byte) { m_midiIn.push_back(byte); }
 	std::vector<uint8_t> takeMidiOut();
+	// The same, for the audio thread: f(bytes, count), and the room is kept, so nothing allocates.
+	template <typename F> void takeMidiOut(F &&f)
+	{
+		if (m_midiOut.empty())
+			return;
+		f(m_midiOut.data(), m_midiOut.size());
+		m_midiOut.clear();
+	}
 
 	// A panel key, row 0-7 and bit 0-7, as MAME's matrix has them.
 	void setKey(int row, int bit, bool down);
@@ -251,7 +259,7 @@ private:
 	uint64_t m_hostAccesses = 0;
 
 	// MIDI IN as a line: a byte's ten bits at 31250 baud.
-	std::deque<uint8_t> m_midiIn;
+	lemus::ByteFifo m_midiIn;
 	uint64_t m_rxStart = 0;
 	bool m_rxBusy = false;
 	uint8_t m_rxByte = 0;

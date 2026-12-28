@@ -112,6 +112,10 @@ void snapshot(const juce::File &dir, const char *name, bbe362::HardwareView &vie
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI gui;
+	if (argc > 1 && argv[1][0] == '-') { // not a folder's name
+		std::fprintf(stderr, "unknown option %s\n", argv[1]);
+		return 2;
+	}
 	const juce::File outDir = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]) : juce::File();
 	if (outDir != juce::File())
 		outDir.createDirectory();

@@ -180,6 +180,15 @@ bool Machine::loadState(const std::vector<uint8_t> &state)
 	return true;
 }
 
+const uint8_t *Machine::ramIn(const std::vector<uint8_t> &state)
+{
+	uint32_t n = 0;
+	if (state.size() < 4)
+		return nullptr;
+	std::memcpy(&n, state.data(), 4);
+	return size_t(n) <= state.size() - 4 ? Board::ramIn(state.data() + 4, n) : nullptr;
+}
+
 bool Machine::loadRam(const std::vector<uint8_t> &ram)
 {
 	if (ram.size() != kRamSize)

@@ -15,6 +15,8 @@
 #include "tr707/core/machine.h"
 
 #include "host/Artwork.h"
+#include "host/MidiClock.h"
+#include "host/MidiOut.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -36,7 +38,7 @@ inline constexpr const char *kJackNames[kChannelCount] = {"BD", "SD", "LT", "MT"
 
 } // namespace tr707
 
-class TR707Processor : public juce::AudioProcessor, public lemus::ArtworkUser, private juce::AudioProcessorValueTreeState::Listener {
+class TR707Processor : public juce::AudioProcessor, public lemus::ArtworkUser {
 public:
 	// The images by role (MAME's tr707 set): the program ROM (IC13, 16 KB, optional: voice mode
 	// without it), the voice ROMs IC34 and IC35, the crash (IC19) and ride (IC22), 32 KB each.
@@ -44,7 +46,6 @@ public:
 		const juce::MemoryBlock *program = nullptr, *voices1 = nullptr, *voices2 = nullptr, *crash = nullptr, *ride = nullptr;
 	};
 	explicit TR707Processor(const Images &images, lemus::Artwork artwork = {});
-	~TR707Processor() override;
 
 	void prepareToPlay(double sampleRate, int samplesPerBlock) override;
 	void releaseResources() override {}
@@ -135,7 +136,7 @@ public:
 	void midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi, int at);
 	// The longest SysEx sent: JUCE's MidiBuffer keeps an event's size, and its size with a 6-byte
 	// header, in 16 bits.
-	static constexpr size_t kMaxSysex = 65529;
+	static constexpr size_t kMaxSysex = lemus::MidiOut::kMaxSysex;
 
 	// The most panel pixels a millimetre the editor draws (its largest window on a Retina screen).
 	static constexpr float kSharpPxPerMm = 12.8f;
@@ -150,12 +151,10 @@ public:
 	// delay and the step lag, with the resampler's. The firmware's own MIDI note lag is longer
 	// (4.4-12.2 ms, 7.1 on average), so host notes into a unit with its program go in as they
 	// come; in voice mode they skip the firmware and are held back by the latency.
-	static constexpr double kStepLagSeconds = 0.00285, kClockDelaySeconds = 0.005, kStartLeadSeconds = 0.005, kStopGapSeconds = 0.005;
+	// Clocks sent at once go 2 ms apart: more than five after a start at 1 ms or less, and the firmware
+	// can lock up until the power goes off.
+	static constexpr double kStepLagSeconds = 0.00285, kClockDelaySeconds = 0.005, kStartLeadSeconds = 0.005, kStopGapSeconds = 0.005, kClockGapSeconds = 0.002;
 	static constexpr double kSyncLatencySeconds = kStepLagSeconds + kClockDelaySeconds;
-	// A start up to this many clocks past a bar line still starts that bar (its first 16th, less
-	// the last clock): past it, the next bar line.
-	static constexpr double kStartPastClocks = 5.0;
-
 	// The parameter ids.
 	static constexpr const char *kTempoId = "tempo", *kAccentId = "accent", *kVolumeId = "volume", *kSyncId = "sync";
 	static constexpr const char *kTm1Id = "tm1", *kTm2Id = "tm2", *kTm3Id = "tm3", *kResonatorId = "resonator";
@@ -171,24 +170,14 @@ public:
 
 private:
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
-	void parameterChanged(const juce::String &id, float value) override;
-	void applyResonator();
 	void applyControls();
-	void midiIn(const juce::MidiMessage &m, int at);
+	void midiIn(const juce::MidiMessageMetadata &m, int at);
 	void takeMidiOut(int at);
 	void runSyncMacro(int n);
+	void dropSyncMacro();
 	bool unitRunning();
 	int syncSource();
 	void publishDisplay();
-
-	// The host's transport for a block.
-	struct Transport {
-		bool playing = false, looping = false;
-		double ppq = 0, bpm = 120, barStart = 0, barBeats = 4, loopStart = 0, loopEnd = 0;
-	};
-	void planSync(const Transport &t, int n);
-	void planStart(double clock, const Transport &t);
-	void addSync(int64_t due, uint8_t byte, bool ifRunning, int n);
 
 	struct Event {
 		enum Kind : uint8_t { Key, Cartridge, Footswitch } kind;
@@ -206,12 +195,10 @@ private:
 	std::array<std::atomic<float> *, tr707::kChannelCount> m_levels{};
 	std::array<std::atomic<bool>, tr707::kChannelCount> m_cables{};
 	double m_tmSet[3] = {-1, -1, -1};
-	std::atomic<bool> m_resonatorDirty{false};
 	double m_rate = 48000;
 	int m_blockSize = 512;
 	std::atomic<bool> m_powered{true}, m_powerChange{false}, m_asleep{false};
-	// processBlock; the message thread holds it while it rebuilds the machine's rate (the resonator)
-	// or loads a state (RULES.md: the shell's lock doesn't cover the machine's own changes)
+	// processBlock; the message thread holds it while it loads a state (RULES.md: the shell's lock doesn't cover the machine's own changes)
 	juce::SpinLock m_audioLock;
 	std::array<std::vector<float>, tr707::kOutputs> m_bufs;
 	juce::MidiBuffer m_midiOutBuffer;
@@ -219,30 +206,12 @@ private:
 	// SYNC: the host's transport as MIDI clock (24 ppqn), Start and Stop. The firmware takes neither
 	// Song Position nor Continue's place (Continue starts it from the top, as Start), so a start
 	// waits for the host's next bar line.
-	static constexpr int64_t kNone = -(int64_t(1) << 40);
-	struct SyncEvent {
-		int at;
-		uint8_t byte;
-		bool ifRunning; // a clock after a stop: only while the sequencer still runs
-	};
-	std::array<SyncEvent, 256> m_syncEvents{};
-	int m_syncCount = 0, m_syncFloor = 0;
-	bool m_syncSeen = false;     // the SYNC switch as last seen
-	bool m_hostPlaying = false;  // the host's transport as last seen (with the unit ready)
-	bool m_startSent = false;    // a start has gone out since the last stop
-	bool m_held = false;         // stopped ahead of the loop's end, for the restart at its start
-	double m_nextClock = 0;      // the host's clock count expected at the next block
-	int64_t m_lastClock = kNone; // the last host clock handled
-	int64_t m_startClock = kNone; // the clock the next start plays on (a bar line)
-	int64_t m_startAt = kNone;   // the sample the start went out at, its clock not yet sent
-	int64_t m_stopAt = kNone;    // the sample of the last stop
-	int m_tailClocks = 0;        // clocks still to send after a stop
-	int64_t m_tailAt = 0;
-	double m_samplesPerClock = 1000;
+	lemus::MidiClock m_clock;
+	bool m_syncSeen = false; // the SYNC switch as last seen
 	// the macro setting the unit's sync mode (S-M or internal) with its keys
 	int m_syncWant = 0; // 0 nothing, 1 MIDI (S-M), 2 internal
 	int m_macroStep = 0, m_macroWait = 0, m_macroPresses = 0;
-	bool m_macroFromPattern = false;
+	bool m_macroFromPattern = false, m_stopFirst = false; // (a session just loaded: its sequencer stopped first)
 	std::atomic<bool> m_macroBusy{false}, m_footswitch{false};
 
 	// The host's MIDI held back until it is due (voice mode).
@@ -254,16 +223,13 @@ private:
 	std::vector<Held> m_heldMidi;
 	int64_t m_samples = 0;
 
-	// MIDI out as the SCI sends it: bytes not yet whole messages, and the last status.
-	// m_midiSkip: dropping a SysEx too long to send, up to its F7.
-	std::vector<uint8_t> m_midiOut;
-	uint8_t m_midiStatus = 0;
-	bool m_midiSkip = false;
+	lemus::MidiOut m_midiOut; // the bytes at MIDI OUT made into messages (audio thread)
 
 	juce::SpinLock m_queueLock;
 	std::vector<Event> m_queue;
 	juce::SpinLock m_stateLock;
 	std::vector<uint8_t> m_stateCopy; // the unit as of the last block
+	bool m_copyPressed = false;       // while SYNC pressed its keys
 
 	mutable juce::SpinLock m_displayLock;
 	Display m_display;

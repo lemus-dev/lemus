@@ -170,7 +170,7 @@ void La2aProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 		buffer.clear(ch, 0, n);
 	if (m_testSignal)
 		writeTestSignal(buffer, channels);
-	// A host's NaN or infinity is silence before it reaches any state (common_gotchas.md)
+	// A host's NaN or infinity is silence before it reaches any state (tests/plugin.cpp, testBadNumbers)
 	for (int ch = 0; ch < channels; ++ch) {
 		float *d = buffer.getWritePointer(ch);
 		for (int i = 0; i < n; ++i)

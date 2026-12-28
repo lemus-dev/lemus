@@ -272,6 +272,12 @@ template <typename T> bool get(const std::vector<uint8_t> &v, size_t &pos, T &x)
 	pos += sizeof(T);
 	return true;
 }
+uint8_t byteOf(const bool &flag) // as saved: a damaged one can be neither true nor false
+{
+	uint8_t b = 0;
+	std::memcpy(&b, &flag, 1);
+	return b;
+}
 } // namespace
 
 std::vector<uint8_t> Machine::saveState() const
@@ -341,6 +347,18 @@ bool Machine::restore(const std::vector<uint8_t> &d)
 	get(d, pos, m->cycleAcc);
 	get(d, pos, m->lastP2Cycle);
 	get(d, pos, m->loopSeconds);
+	// a damaged state: the S/H's 6-bit codes, the lamps lit or not, times that come
+	for (int *code : {&m->sh[0], &m->sh[1], &m->sh[2], &m->sh[3], &m->lines.kcv, &m->lines.range, &m->lines.random})
+		*code &= 0x3f;
+	for (bool *flag : {&m->lines.gate, &m->lines.portaOff, &m->lines.clkRst})
+		*flag = byteOf(*flag) != 0;
+	for (bool &on : m->ledOn)
+		on = byteOf(on) != 0;
+	for (float &level : m->ledLevel)
+		if (!(level >= 0 && level <= 1))
+			level = 0;
+	if (!(std::fabs(m->cycleAcc) < 1000))
+		m->cycleAcc = 0;
 	m->changed = true;
 	return true;
 }

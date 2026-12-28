@@ -129,6 +129,9 @@ bool run(const juce::String &id, const Options &o, bool &overLimit)
 	}
 	const int B = o.block;
 	const double period = B / o.rate;
+	// the warm-up as an offline render: a firmware booting on its own thread is waited for (some
+	// pass their input through meanwhile, so sound doesn't mean booted)
+	p.setNonRealtime(true);
 	p.setRateAndBufferSizeDetails(o.rate, B);
 	p.prepareToPlay(o.rate, B);
 	const int ins = p.getTotalNumInputChannels(), outs = p.getTotalNumOutputChannels();
@@ -250,6 +253,7 @@ bool run(const juce::String &id, const Options &o, bool &overLimit)
 				break;
 		}
 		warmBlocks = b + 1;
+		p.setNonRealtime(false);
 		if (heard < 0)
 			std::printf("%-12s  (silent through the warm-up: timed anyway)\n", id.toRawUTF8());
 #if defined(__APPLE__)

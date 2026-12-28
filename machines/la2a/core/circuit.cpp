@@ -2448,28 +2448,28 @@ void Circuit::buildLevel(Level &L, bool allBackwardEuler)
 		// the next state: x[n] = gc / theta v[n] - (1 - theta)/theta x[n-1] (trapezoidal: 2 (2C/T) v[n] -
 		// x[n-1]; backward Euler: C/T v[n])
 		const double s = L.gc[size_t(k)] / L.theta[size_t(k)];
-		rowDiff(SiNx, m_nx, e.nodes[0], e.nodes[1], s, &L.A[size_t(k * m_nx)]);
+		rowDiff(SiNx, m_nx, e.nodes[0], e.nodes[1], s, L.A.data() + k * m_nx);
 		if (L.hist[size_t(k)] != 0)
 			L.A[size_t(k * m_nx + k)] -= L.hist[size_t(k)];
-		rowDiff(SiNu, m_nu, e.nodes[0], e.nodes[1], s, &L.B[size_t(k * m_nu)]);
-		rowDiff(SiNn, m_np, e.nodes[0], e.nodes[1], s, &L.C[size_t(k * m_np)]);
+		rowDiff(SiNu, m_nu, e.nodes[0], e.nodes[1], s, L.B.data() + k * m_nu);
+		rowDiff(SiNn, m_np, e.nodes[0], e.nodes[1], s, L.C.data() + k * m_np);
 	}
 	L.D.assign(size_t(m_np * m_nx), 0.0);
 	L.E.assign(size_t(m_np * m_nu), 0.0);
 	L.F.assign(size_t(m_np * m_np), 0.0);
 	for (int p = 0; p < m_np; ++p) {
-		rowDiff(SiNx, m_nx, m_portPlus[size_t(p)], m_portMinus[size_t(p)], 1, &L.D[size_t(p * m_nx)]);
-		rowDiff(SiNu, m_nu, m_portPlus[size_t(p)], m_portMinus[size_t(p)], 1, &L.E[size_t(p * m_nu)]);
-		rowDiff(SiNn, m_np, m_portPlus[size_t(p)], m_portMinus[size_t(p)], 1, &L.F[size_t(p * m_np)]);
+		rowDiff(SiNx, m_nx, m_portPlus[size_t(p)], m_portMinus[size_t(p)], 1, L.D.data() + p * m_nx);
+		rowDiff(SiNu, m_nu, m_portPlus[size_t(p)], m_portMinus[size_t(p)], 1, L.E.data() + p * m_nu);
+		rowDiff(SiNn, m_np, m_portPlus[size_t(p)], m_portMinus[size_t(p)], 1, L.F.data() + p * m_np);
 	}
 	L.Dy.assign(size_t(m_ny * m_nx), 0.0);
 	L.Ey.assign(size_t(m_ny * m_nu), 0.0);
 	L.Fy.assign(size_t(m_ny * m_np), 0.0);
 	for (int o = 0; o < m_ny; ++o) {
 		const auto &out = m_net.outputs[size_t(o)];
-		rowDiff(SiNx, m_nx, out.plus, out.minus, 1, &L.Dy[size_t(o * m_nx)]);
-		rowDiff(SiNu, m_nu, out.plus, out.minus, 1, &L.Ey[size_t(o * m_nu)]);
-		rowDiff(SiNn, m_np, out.plus, out.minus, 1, &L.Fy[size_t(o * m_np)]);
+		rowDiff(SiNx, m_nx, out.plus, out.minus, 1, L.Dy.data() + o * m_nx);
+		rowDiff(SiNu, m_nu, out.plus, out.minus, 1, L.Ey.data() + o * m_nu);
+		rowDiff(SiNn, m_np, out.plus, out.minus, 1, L.Fy.data() + o * m_np);
 	}
 	// The constant sources' share, so a step only multiplies the inputs that change.
 	auto constPart = [&](const std::vector<double> &M, int rows, std::vector<double> &dst) {

@@ -174,9 +174,11 @@ void testTr909()
 juce::MemoryBlock pngOf(int w, int h, juce::Rectangle<int> fill)
 {
 	juce::Image image(juce::Image::ARGB, w, h, true);
-	juce::Graphics g(image);
-	g.setColour(juce::Colours::red);
-	g.fillRect(fill);
+	{ // drawn once the Graphics goes: on Windows not before
+		juce::Graphics g(image);
+		g.setColour(juce::Colours::red);
+		g.fillRect(fill);
+	}
 	juce::MemoryOutputStream out;
 	juce::PNGImageFormat().writeImageToStream(image, out);
 	return out.getMemoryBlock();
@@ -262,7 +264,7 @@ void testArtwork()
 	check(pictureOf(mixed, "roland") == 1 && pictureOf(mixed, "rear_roland") == 2 && model != nullptr && model->picture == nullptr &&
 	          !model->outline.isEmpty() && tr909Of(mixed)->artwork().marks().size() == 3,
 	      "each place takes its own file from artwork/tr909/ (the rear's Roland logo its own), the pack's outlines the rest");
-	check(mixed.artworkNote() == "Artwork: 2 of 4 places from artwork/tr909/, the others from my artwork/tr909.svg.", "and the About box says so");
+	check(artworkNote(mixed) == "Artwork: 2 of 4 places from artwork/tr909/, the others from my artwork/tr909.svg.", "and the About box says so");
 	{
 		std::unique_ptr<juce::AudioProcessorEditor> e(mixed.createEditorIfNeeded());
 		check(e != nullptr, "the panel builds with them");

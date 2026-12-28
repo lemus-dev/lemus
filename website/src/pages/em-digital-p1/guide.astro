@@ -106,7 +106,7 @@ const toc: Entry[] = [
 <p>A new instance is a unit as the factory left it, and one that's been on a while, so there's no boot to wait for. It opens on preset 000, Stereo Piano, in Omni mode. With E-mu's factory user presets in the ROM folder it holds those, as units left the factory, and without them presets 064 to 255 are as the firmware's own Initialize leaves them.</p>
 
 <h3 id="roms">The ROMs</h3>
-<p>It finds them by checksum anywhere in the <a href="/support#rom">ROM folder</a>, whatever they're called, and MAME's proteusxr set works as it is. All of them are needed apart from the factory user presets.</p>
+<p>It finds them by checksum anywhere in the <a href="/support#rom">ROM folder</a>, whatever they're called, and MAME's proteusxr set works as it is. All of them are needed apart from the factory user presets and the expansion waves.</p>
 <div class="scroll">
 <table>
 <thead><tr><th scope="col">File</th><th scope="col">Size</th><th scope="col">SHA1</th><th scope="col">Holds</th></tr></thead>
@@ -123,10 +123,19 @@ const toc: Entry[] = [
 <tr><td class="mono">ip385_b3lsb.bin</td><td class="num">524,288 bytes</td><td class="mono">4d662ac18bc2bd8f5fdeb45124b48a62e0ac5489</td><td>Waves, bank 3, low bytes</td></tr>
 <tr><td class="mono">hd44780_a00.bin</td><td class="num">4,096 bytes</td><td class="mono">65cf075a988cdcbb316b9afdd0529b374a1a65ec</td><td>The LCD's character ROM (MAME's hd44780 device). The LCD is drawn from it</td></tr>
 <tr><td class="mono">Proteus1XRPresets.syx</td><td class="num">67,840 bytes</td><td class="mono">c3143b3ac2fac4d82e2bba332957cba75d22cb10</td><td>E-mu's factory user presets, 000 to 255, as SysEx: a new instance's presets (optional)</td></tr>
+<tr><td class="mono">ip705.bin</td><td class="num">524,288 bytes</td><td class="mono">35c2ee0fafa9bf99643a34a610a8ab0b32a0f42d</td><td>Expansion waves, bank 0, high bytes (optional, MAME's proteusxrpl)</td></tr>
+<tr><td class="mono">ip505.bin</td><td class="num">524,288 bytes</td><td class="mono">e7c587010713bd911b9805c8616e1e920c4307e1</td><td>Expansion waves, bank 0, low bytes (optional, MAME's proteusxrpl)</td></tr>
+<tr><td class="mono">ip706.bin</td><td class="num">524,288 bytes</td><td class="mono">f02a46f2bbfa928356a0c4521b021f9fa38049b1</td><td>Expansion waves, bank 1, high bytes (optional, MAME's proteusxrpl)</td></tr>
+<tr><td class="mono">ip506.bin</td><td class="num">524,288 bytes</td><td class="mono">4eb67d722c064d66ab1604ffb9ffe02b039dfcd9</td><td>Expansion waves, bank 1, low bytes (optional, MAME's proteusxrpl)</td></tr>
+<tr><td class="mono">ip707.bin</td><td class="num">524,288 bytes</td><td class="mono">1d10905cad823d340cfa5ceec1b3ade323f2bc31</td><td>Expansion waves, bank 2, high bytes (optional, MAME's proteusxrpl)</td></tr>
+<tr><td class="mono">ip507.bin</td><td class="num">524,288 bytes</td><td class="mono">316df7f76b48f17b49b4397268a9c7021c84ed12</td><td>Expansion waves, bank 2, low bytes (optional, MAME's proteusxrpl)</td></tr>
+<tr><td class="mono">ip708.bin</td><td class="num">524,288 bytes</td><td class="mono">18fc57153bf69e854efa0c48f4fcec0b62c73654</td><td>Expansion waves, bank 3, high bytes (optional, MAME's proteusxrpl)</td></tr>
+<tr><td class="mono">ip508.bin</td><td class="num">524,288 bytes</td><td class="mono">54571ee9b4c1992172a94557cf8e9c4b74fef0d4</td><td>Expansion waves, bank 3, low bytes (optional, MAME's proteusxrpl)</td></tr>
 </tbody>
 </table>
 </div>
 <p>A new instance gets the factory user presets sent into its MIDI IN, as the factory loaded them, so the first instance in a session takes about a second longer to open. A session keeps its own presets either way.</p>
+<p>The eight expansion ROMs hold the sounds of the ProtoLogic expansion, and most of presets 384 to 511 make no sound without them. You'll need all eight. Use DATA to get to those presets, because the firmware's own bank select stops at 383.</p>
 
 <h3 id="artwork">Panel artwork</h3>
 <p>The two blank places take an SVG or PNG of your own each, named as below, anywhere in the ROM folder (<a href="/support#artwork">how artwork files work</a>). <span class="k">ROMs</span> in the top bar lists them with what each has, opens the folder with Show its folder, and reads it again with Rescan.</p>

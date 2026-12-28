@@ -3,6 +3,8 @@
 
 #include <algorithm>
 #include <cmath>
+#include <cstddef>
+#include <cstring>
 #include <vector>
 
 namespace tr707 {
@@ -271,6 +273,14 @@ void Voices::reset()
 void Voices::setState(const State &s)
 {
 	m_s = s;
+	// a damaged state: the capacitors empty, or a value that isn't a number would stay in them
+	std::array<double, offsetof(State, triggers) / sizeof(double)> v;
+	std::memcpy(v.data(), &s, sizeof v);
+	if (std::any_of(v.begin(), v.end(), [](double x) { return !(std::fabs(x) < 1e3); })) {
+		m_s = {};
+		m_s.triggers = s.triggers;
+		m_s.voiceSelect = s.voiceSelect;
+	}
 	m_still.fill(false);
 	m_hatClosed = (m_s.voiceSelect >> 5) & 1;
 	m_hatTriggering = !(m_s.triggers & (1 << 5));

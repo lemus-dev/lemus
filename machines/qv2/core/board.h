@@ -17,12 +17,12 @@
 // pulses, counted by TL0; P3.5 the wheel's push switch.
 #pragma once
 
+#include "byte_fifo.h"
 #include "dsp1.h"
 #include "i8031.h"
 
 #include <array>
 #include <cstdint>
-#include <deque>
 #include <string>
 #include <vector>
 
@@ -94,6 +94,14 @@ public:
 	size_t midiInQueued() const { return m_midiIn.size(); } // bytes the UART hasn't taken yet
 	// The MIDI bytes sent since the last call, appended to `into` (no allocation once both have room).
 	void takeMidiOut(std::vector<uint8_t> &into);
+	// The same, for the audio thread: f(bytes, count), and the room is kept, so nothing allocates.
+	template <typename F> void takeMidiOutTo(F &&f)
+	{
+		if (m_midiOut.empty())
+			return;
+		f(m_midiOut.data(), m_midiOut.size());
+		m_midiOut.clear();
+	}
 
 private:
 	uint8_t xread(uint16_t addr) override;
@@ -119,7 +127,7 @@ private:
 	uint8_t m_foot = 0; // bit 0 ADVANCE, bit 1 BYPASS
 	bool m_int0 = true;
 
-	std::deque<uint8_t> m_midiIn;
+	lemus::ByteFifo m_midiIn;
 	int m_rxBits = 0;
 	uint64_t m_rxStart = 0;
 	uint8_t m_rxByte = 0;

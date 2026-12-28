@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "host/PanelFrame.h"
+#include "host/Rack.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -17,10 +18,10 @@ namespace qvgt {
 // the rear, where the BYPASS and ADVANCE footswitch jacks take a click as a footswitch press.
 class HardwareView : public juce::Component, private juce::Timer {
 public:
-	static constexpr float kPxPerMm = 2.6f;
-	static constexpr int kPanelHeight = 114; // the 43.66 mm plate
+	static constexpr float kPxPerMm = lemus::rack::kPxPerMm;
+	static constexpr int kPanelHeight = lemus::rack::panelHeight(43.66f);
 	static constexpr int kBarHeight = 40;
-	static constexpr int kWidth = 1255, kHeight = kPanelHeight + kBarHeight;
+	static constexpr int kWidth = lemus::rack::kWidth, kHeight = kPanelHeight + kBarHeight;
 
 	explicit HardwareView(QVGTProcessor &);
 	~HardwareView() override;

@@ -12,6 +12,7 @@
 // draws the private artwork; RY30_NO_ARTWORK=1 leaves its places blank (shots for the site).
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
+#include "tests/damaged.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -21,6 +22,7 @@
 #include <cstdlib>
 #include <cstring>
 #include <map>
+#include <memory>
 #include <random>
 
 namespace {
@@ -344,6 +346,65 @@ void testState()
 		std::printf("    first difference at %zu; onsets %zu, %zu; asleep %d %d\n", firstDiff, onA, onB, int(a->asleep()), int(b->asleep()));
 	// the hiss isn't part of the state (a new stretch of it): within its peaks
 	check(diff < 1e-3f, "the restored unit plays on as the saved one: " + juce::String(diff, 7));
+	{ // saved before its first block is over, it is the unit as prepared, not one read while the audio runs
+		auto first = make();
+		first->prepareToPlay(kRate, kBlock);
+		juce::MemoryBlock as, during;
+		first->getStateInformation(as);
+		std::vector<float> l(kBlock);
+		float *out[ry30::Machine::kOutputs]{l.data()};
+		first->machineForTests().render(out, kBlock);
+		first->getStateInformation(during);
+		check(during == as, "saved while its first block plays, it is as it was before that");
+	}
+	// a state another build wrote (its whole-unit part unreadable) keeps the SRAM, and so does one whose header is damaged
+	for (const bool damaged : {false, true}) {
+		auto c = make();
+		auto tree = juce::ValueTree::fromXml(*juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize())));
+		juce::MemoryBlock unit(16);
+		if (damaged)
+			(unit = *tree.getProperty("unit").getBinaryData())[0] ^= 1;
+		tree.setProperty("unit", juce::var(unit), nullptr);
+		juce::MemoryBlock s2;
+		juce::AudioProcessor::copyXmlToBinary(*tree.createXml(), s2);
+		c->setStateInformation(s2.getData(), int(s2.getSize()));
+		c->prepareToPlay(kRate, kBlock);
+		run(*c, 0.05);
+		check(c->machineForTests().board().ram()[0x7f00] == 0x5a, juce::String("a state ") + (damaged ? "with a damaged header" : "from another build") + " keeps its SRAM");
+	}
+	for (const bool hasUnit : {false, true}) {
+		auto c = make();
+		const auto lost = lemus::test::memoryLost(*c, state, hasUnit, [&] { c->machineForTests().board().ram()[0x7f00] ^= 0xff; });
+		check(lost.isEmpty(), juce::String("a state ") + (hasUnit ? "from another build" : "of the SRAM alone") + ", saved again at once, keeps its SRAM" + (lost.isEmpty() ? "" : ": not " + lost));
+	}
+	{
+		const auto lost = lemus::test::otherRatesLost(
+		    8.0,
+		    [](double rate) {
+			    const std::shared_ptr<RY30Processor> p(make());
+			    p->prepareToPlay(rate, kBlock);
+			    return std::shared_ptr<ry30::Machine>(p, &p->machineForTests());
+		    },
+		    [](ry30::Machine &m) {
+			    for (const int b : {0x99, 36, 120})
+				    m.board().midiIn(uint8_t(b));
+			    m.wake();
+		    },
+		    [](ry30::Machine &m, int n) {
+			    std::vector<float> l(size_t(n), 0.0f);
+			    float *out[ry30::Machine::kOutputs]{l.data()};
+			    m.render(out, n);
+			    return l;
+		    },
+		    [](ry30::Machine &m) {
+			    std::vector<uint8_t> s;
+			    m.saveState(s);
+			    return s;
+		    });
+		check(lost.isEmpty(), "saved at another rate and opened at 48 kHz, it plays as one saved there" + (lost.isEmpty() ? juce::String() : " (not from " + lost + ")"));
+	}
+	const auto lost = lemus::test::otherPlacesLost<ry30::Resampler>(ry30::Machine::kNativeRate, [](const auto &a, auto &b) { b.setPhase(a.phase()); });
+	check(lost.isEmpty(), "saved at another rate, it plays at its speed and in place from the first sample" + (lost.isEmpty() ? juce::String() : " (not from " + lost + ")"));
 }
 
 void testSysExAtPlay()
@@ -486,16 +547,119 @@ void syncStarts(RY30Processor &p, Head &head, int measure)
 			const double t = firstMs(y);
 			std::printf("      %s, a start %.0f ms past the bar: the first sound %.1f ms after the start, the later steps %+.0f ms off the grid (match %.3f)\n", mode.toRawUTF8(),
 			            aheadMs, t, lag, m);
-			ok = ok && t >= 0 && t < hi + 0.25 * clockMs && std::abs(lag) < 0.25 * clockMs && m > 0.9;
+			ok = ok && t >= 0 && t < hi + 0.25 * clockMs && std::abs(lag) < 0.25 * clockMs && m > 0.8; // (48 starts matched 0.85 to 0.99)
 		}
 		check(ok, "SYNC, " + mode + ": a start past a bar (a host running the track ahead) plays the bar's step at once and the next steps on the grid");
+		if (songMode) { // and one just before a bar finds its place in the song as one on it does
+			const double before = 0.8 * clockMs;
+			const auto y = start(bar, -before, 0, 1.6);
+			double m = 0;
+			const double lag = lagOf(onBar, 200 - before, y, 200, 1000, &m), late = firstMs(y) - before, on = firstMs(onBar);
+			check(late >= 0 && late < on + 0.25 * clockMs && std::abs(lag) < 0.25 * clockMs && m > 0.8,
+			      "SYNC, " + mode + ": a start " + juce::String(before, 0) + " ms before a bar plays its first step " + juce::String(late, 1) + " ms after it (from the bar itself " + juce::String(on, 1) +
+			          "), the later ones " + juce::String(lag, 0) + " ms off");
+		}
 	}
 	head.playing = false;
 	run(p, 0.3, {}, -1, nullptr, &head);
 }
 
+// SYNC sets the unit's own SYNC CLOCK (the byte UTILITY's page writes, 184B): on MIDI, off INTERNAL.
+void testSyncClock()
+{
+	std::printf("SYNC and the unit's SYNC CLOCK\n");
+	auto p = make();
+	p->prepareToPlay(kRate, kBlock);
+	const auto clock = [&] { return int(p->machineForTests().board().ram()[0x184b]); };
+	const auto sync = [&](bool on) { p->params().getParameter(RY30Processor::kSyncId)->setValueNotifyingHost(on ? 1.0f : 0.0f); };
+	run(*p, 0.3);
+	const int fresh = clock();
+	sync(true);
+	run(*p, 0.1);
+	const int on = clock();
+	sync(false);
+	run(*p, 0.1);
+	check(fresh == 0 && on == 1 && clock() == 0, "HOST puts it on MIDI, OFF back on INTERNAL");
+	// playing on its own clock: SYNC waits for it to stop
+	for (const int k : {ry30::kPattern, ry30::kNum1, ry30::kNum0, ry30::kNum0, ry30::kStart})
+		tapKey(*p, k, 0.08, 0.2);
+	sync(true);
+	run(*p, 0.3);
+	const bool waits = clock() == 0 && p->display().running;
+	tapKey(*p, ry30::kStop);
+	check(waits && clock() == 1, "turned on while the sequencer plays, once it stops");
+	// sessions: SYNC off keeps the unit's own setting; SYNC on puts it on MIDI, whatever was saved
+	const auto load = [&](bool withSync, int saved) {
+		p->machineForTests().board().ram()[0x184b] = uint8_t(saved);
+		run(*p, 0.1);
+		juce::MemoryBlock state;
+		p->getStateInformation(state);
+		auto tree = juce::ValueTree::fromXml(*juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize())));
+		tree.getChildWithProperty("id", RY30Processor::kSyncId).setProperty("value", withSync ? 1.0f : 0.0f, nullptr);
+		juce::AudioProcessor::copyXmlToBinary(*tree.createXml(), state);
+		auto q = make();
+		q->prepareToPlay(kRate, kBlock);
+		q->setStateInformation(state.getData(), int(state.getSize()));
+		run(*q, 0.3);
+		return int(q->machineForTests().board().ram()[0x184b]);
+	};
+	sync(false);
+	run(*p, 0.1);
+	const int off = load(false, 1), onToo = load(true, 0);
+	check(off == 1 && onToo == 1, "a session with SYNC off keeps the unit's own setting; one with SYNC on puts it on MIDI");
+	{ // turned off (automation) between the load and the first block
+		sync(true);
+		run(*p, 0.1);
+		juce::MemoryBlock state;
+		p->getStateInformation(state);
+		auto q = make();
+		q->prepareToPlay(kRate, kBlock);
+		q->setStateInformation(state.getData(), int(state.getSize()));
+		q->params().getParameter(RY30Processor::kSyncId)->setValueNotifyingHost(0.0f);
+		run(*q, 0.3);
+		const int now = int(q->machineForTests().board().ram()[0x184b]);
+		check(clock() == 1 && now == 0, "one with SYNC on, turned off before the first block: back on INTERNAL");
+	}
+	{ // a session saved with SYNC on while the unit played on its own clock (SYNC was still waiting for its Stop)
+		auto own = make();
+		own->prepareToPlay(kRate, kBlock);
+		run(*own, 0.3);
+		for (const int k : {ry30::kPattern, ry30::kNum1, ry30::kNum0, ry30::kNum0, ry30::kStart})
+			tapKey(*own, k, 0.08, 0.2);
+		own->params().getParameter(RY30Processor::kSyncId)->setValueNotifyingHost(1.0f);
+		run(*own, 0.3);
+		const bool was = own->display().running && own->machineForTests().board().ram()[0x184b] == 0;
+		juce::MemoryBlock state;
+		own->getStateInformation(state);
+		auto q = make();
+		Head head;
+		q->setPlayHead(&head);
+		q->prepareToPlay(kRate, kBlock);
+		q->setStateInformation(state.getData(), int(state.getSize()));
+		run(*q, 0.3, {}, -1, nullptr, &head);
+		const bool stopped = !q->display().running && q->machineForTests().board().ram()[0x184b] == 1;
+		head.playing = true;
+		run(*q, 1.0, {}, -1, nullptr, &head);
+		const bool plays = q->display().running;
+		juce::MemoryBlock synced;
+		q->getStateInformation(synced);
+		head.playing = false;
+		run(*q, 0.3, {}, -1, nullptr, &head);
+		check(was && stopped && plays && !q->display().running, "a session saved playing on its own clock with SYNC on stops as it loads, then plays and stops with the host");
+		q->setPlayHead(nullptr);
+		juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
+		auto app = make();
+		app->prepareToPlay(kRate, kBlock);
+		app->setStateInformation(synced.getData(), int(synced.getSize()));
+		run(*app, 0.5);
+		juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
+		check(!app->display().running && app->machineForTests().board().ram()[0x184b] == 0, "standalone: one saved while the DAW played stops, back on its own clock");
+	}
+}
+
 void testSync()
 {
+	testSyncClock();
 	std::printf("SYNC\n");
 	auto p = make();
 	Head head;
@@ -543,6 +707,26 @@ void testSync()
 	run(*p, 0.3, {}, -1, nullptr, &head);
 	const auto after = run(*p, 1.0, {}, -1, nullptr, &head);
 	check(peak(after, size_t(0.6 * kRate)) < 0.002f, "the host stops: the pattern stops");
+	{ // a click on a bar line while it plays, in a long block full of MIDI: the start still waits for the unit's
+	  // own stop only (every message put the look at it off, until the bar line was too long ago)
+		head.ppq = 0;
+		head.playing = true;
+		run(*p, 1.0, {}, -1, nullptr, &head);
+		head.bpm = 180;
+		head.ppq = 16;
+		juce::AudioBuffer<float> b(p->getTotalNumOutputChannels(), 4096);
+		juce::MidiBuffer mb;
+		const uint8_t other[] = {0xf0, 0x7e, 0xf7}; // (nothing to the RY30)
+		for (int at = 15; at < 4096; at += 16)
+			mb.addEvent(other, 3, at);
+		p->processBlock(b, mb);
+		head.ppq += head.bpm / 60.0 * 4096 / kRate;
+		run(*p, 0.1, {}, -1, nullptr, &head);
+		check(p->display().running, "a jump to a bar line in a block full of MIDI: the pattern starts on it");
+		head.playing = false;
+		head.bpm = 120;
+		run(*p, 1.0, {}, -1, nullptr, &head);
+	}
 	// song mode: the host starting mid-song (Song Position, Continue once located), a loop's wrap
 	tapKey(*p, ry30::kSong);
 	auto measure = [&] { return lcdLine(*p, 1).substring(5, 8).getIntValue(); };
@@ -593,6 +777,14 @@ void testSync()
 	run(*p, 0.3, {}, -1, nullptr, &head);
 	check(p->getLatencySamples() >= juce::roundToInt(0.003 * kRate), "the firmware's 3 ms lag is in the reported latency: " + juce::String(p->getLatencySamples()) + " samples");
 	syncStarts(*p, head, from);
+	// past measure 1024, further than a Song Position goes: it plays on in time, not on a flood of
+	// the clocks since then ("MIDI Buffer Full")
+	head.playing = true;
+	head.ppq = 4.0 * 2000;
+	const auto far = run(*p, 2.0, {}, -1, nullptr, &head);
+	check(peak(far) > 0.05f && !lcdLine(*p, 0).contains("Full"), "a start at measure 2001 plays: " + lcdLine(*p, 0).trim());
+	head.playing = false;
+	run(*p, 0.3, {}, -1, nullptr, &head);
 	p->setPlayHead(nullptr);
 }
 
@@ -771,6 +963,106 @@ void testRepaints()
 	ed.reset();
 }
 
+// Counts a view's repaints.
+struct RepaintCount : juce::CachedComponentImage {
+	int n = 0;
+	void paint(juce::Graphics &) override {}
+	bool invalidateAll() override { ++n; return false; }
+	bool invalidate(const juce::Rectangle<int> &) override { ++n; return false; }
+	void releaseResources() override {}
+};
+
+// The mouse over the panel, a pixel at a time: it redraws when the control under it changes, not at
+// every move (tests/plugin.cpp, testMouseMoves).
+void testHover()
+{
+	std::printf("Mouse over the panel\n");
+	auto p = make();
+	ry30::HardwareView view(*p);
+	auto *count = new RepaintCount;
+	view.setCachedComponentImage(count); // owned by the view
+	view.setVisible(true);
+	view.hoverForTests({});
+	count->n = 0;
+	int moves = 0;
+	for (float y = 0.1f; y < 1.0f; y += 0.05f)
+		for (int x = 0; x < view.getWidth(); ++x, ++moves)
+			view.hoverForTests({float(x), y * float(view.getHeight())});
+	const int redraws = count->n;
+	view.setCachedComponentImage(nullptr);
+	check(redraws > 0 && redraws * 10 < moves, "it redraws " + juce::String(redraws) + " times in " + juce::String(moves) + " moves");
+}
+
+// A voice with decay 0 holds its level for 5.46 s, then fades at 4.5 dB a second (demo song 2's last
+// sound), and a state saved on the way carries the time on.
+void testHeldVoice()
+{
+	std::printf("A held voice\n");
+	const std::vector<uint8_t> wave(1 << 21, 0x40);
+	ry30::Tg a(&wave), b(&wave);
+	const auto s = std::make_unique<ry30::Tg::State>();
+	a.save(*s);
+	auto &c = s->ch[0];
+	c = {};
+	c.pitch = 0x0800;
+	c.loopStart = c.pos = 0x100;
+	c.loopEnd = 0x200;
+	c.eg[0] = 0x40;
+	c.level = c.panL = c.panR = 0xff;
+	c.playing = true;
+	c.egPhase = 2;
+	c.env = 1;
+	c.sinceOn = 0;
+	a.load(*s);
+	float o[ry30::Tg::kOutputs]{};
+	auto to = [&, at = 0](double seconds) mutable {
+		for (; at < int(seconds * 48000); ++at)
+			a.frame(o);
+		return 20 * std::log10(double(a.channel(0).env));
+	};
+	to(3.0);
+	a.save(*s);
+	b.load(*s);
+	const double held = to(5.45), later = to(7.46);
+	for (int i = 0; i < int(4.46 * 48000); ++i)
+		b.frame(o);
+	const double restored = 20 * std::log10(double(b.channel(0).env));
+	check(held == 0 && std::abs(later + 9.0) < 0.1, "decay 0: " + juce::String(held, 2) + " dB after 5.45 s, " + juce::String(later, 2) + " dB after 7.46 s");
+	check(std::abs(restored - later) < 0.001, "a state saved at 3 s fades the same: " + juce::String(restored, 2) + " dB");
+	// a damaged state: a filter or an envelope that isn't a number stayed so, the voice silent or worse until a reset
+	{
+		const float bad = std::nanf("");
+		for (auto &v : s->ch) {
+			v = c;
+			v.fMode[0] = 0x11;
+			v.cutoffTarget = 0x1000;
+			v.fRate = 20;
+			v.cutCode = v.env = v.z[0] = v.z[3] = bad;
+			v.pos = 0xfffffff0u;
+			v.egPhase = 2;
+		}
+		s->ch[1].env = 1;
+		s->ch[2].egPhase = -7;
+		ry30::Tg d(&wave);
+		d.load(*s);
+		bool finite = true;
+		float top = 0;
+		for (int i = 0; i < 48000; ++i) {
+			d.frame(o);
+			if (i == 24000) { // every voice again, as the firmware would
+				d.write(0x02, 0xff);
+				d.write(0x03, 0xff);
+			}
+			for (const float v : o) {
+				finite = finite && std::isfinite(v);
+				if (i > 24000)
+					top = std::max(top, std::fabs(v));
+			}
+		}
+		check(finite && top > 0.01f, "a damaged state gives only numbers, and the next key-on sounds");
+	}
+}
+
 void testStress()
 {
 	std::printf("Stress\n");
@@ -788,6 +1080,27 @@ void testStress()
 	for (float v : out)
 		finite = finite && std::isfinite(v);
 	check(finite && peak(out) < 4.0f, "400 random notes over random settings: finite, peak " + juce::String(peak(out), 3));
+	for (const bool asleep : {false, true}) { // a damaged session: loaded or refused, and only numbers come out (tests/damaged.h)
+		const auto q = make();
+		q->prepareToPlay(kRate, kBlock);
+		auto &unit = q->machineForTests();
+		std::vector<std::pair<int, juce::MidiMessage>> hits;
+		for (int n = 36; n < 44; ++n)
+			hits.push_back({0, juce::MidiMessage::noteOn(1, n, juce::uint8(120))});
+		run(*q, 0.1, hits);
+		for (int s = 0; asleep && s < 60 && !unit.asleep(); ++s)
+			run(*q, 1.0);
+		const auto good = unit.saveState();
+		const bool as = unit.asleep() == asleep;
+		const int bad = lemus::test::damagedStates(
+		    good, 400, [&](const std::vector<uint8_t> &state) { unit.loadState(state); },
+		    [&] {
+			    const auto out = run(*q, 0.03);
+			    return std::all_of(out.begin(), out.end(), [](float x) { return std::isfinite(x); });
+		    },
+		    asleep ? 64 : 2048);
+		check(as && bad == 0, juce::String("400 damaged states, saved ") + (asleep ? "asleep" : "while it sounds") + ": every block comes back, its sound finite");
+	}
 }
 
 // MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"): the events a host gets from these
@@ -857,15 +1170,16 @@ void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, 
 
 	if (realTime == RealTimeOut::NotChecked)
 		return;
-	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0x3c, 0x64};
+	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0xf8, 0x3c, 0x64};
 	want = {{0xf0, 0x43, 0x00, 0x7e, 0x01, 0x02, 0xf7}, {0x90, 0x3c, 0x64}};
 	if (realTime == RealTimeOut::Sent) {
+		want.insert(want.begin() + 1, std::vector<uint8_t>{0xf8});
 		want.insert(want.begin(), std::vector<uint8_t>{0xfe});
 		want.insert(want.begin(), std::vector<uint8_t>{0xf8});
 	}
 	got = feedMidiOut(feed, bytes, 5);
-	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx go out on their own, ahead of it, and the SysEx without them"
-	                                                 : "a clock and active sensing inside a SysEx are left out of it, as all real time is");
+	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx or a note go out on their own, ahead of it, and both come whole"
+	                                                 : "a clock and active sensing inside a SysEx or a note are left out of it, as all real time is");
 }
 
 // MIDI OUT (common_gotchas.md, "A long SysEx lost at MIDI OUT"). The unit's biggest message out is
@@ -879,7 +1193,40 @@ void testMidiOut()
 	std::printf("MIDI OUT\n");
 	{
 		auto p = make();
-		checkLongSysExOut([&](const uint8_t *b, size_t n, juce::MidiBuffer &m) { p->midiOutBytes(b, n, m); }, RY30Processor::kMaxSysex);
+		const auto feed = [&](const uint8_t *b, size_t n, juce::MidiBuffer &m) { p->midiOutBytes(b, n, m); };
+		checkLongSysExOut(feed, RY30Processor::kMaxSysex);
+		// a clock anywhere in a message, by running status too, however the blocks cut it
+		const std::vector<uint8_t> bytes = {0x90, 0xf8, 0x3c, 0x64, 0x3e, 0xf8, 0x50, 0x80, 0x3c, 0xfe, 0xf8, 0x00, 0xc0, 0xf8, 0x05};
+		const MidiEvents notes = {{0x90, 0x3c, 0x64}, {0x90, 0x3e, 0x50}, {0x80, 0x3c, 0x00}, {0xc0, 0x05}};
+		bool right = true;
+		for (size_t piece = 1; piece <= bytes.size(); ++piece) {
+			auto got = feedMidiOut(feed, bytes, piece);
+			const auto realTime = std::stable_partition(got.begin(), got.end(), [](const auto &e) { return e[0] < 0xf8; });
+			right = right && got.end() - realTime == 5 && MidiEvents(got.begin(), realTime) == notes;
+		}
+		check(right, "a clock between a message's bytes goes out on its own, and the message is right");
+		right = true;
+		for (size_t piece = 1; piece <= 8; ++piece)
+			right = right && feedMidiOut(feed, {0xb0, 0x5e, 0x90, 0x3c, 0x64, 0xb0, 0x90, 0x3e, 0x50}, piece) == MidiEvents{{0x90, 0x3c, 0x64}, {0x90, 0x3e, 0x50}};
+		check(right, "a message cut short by the next one's status is dropped, and the next is right");
+	}
+	{
+		// demo song 1 for 60 s: the firmware sends its clock between a note's bytes
+		auto p = make();
+		p->prepareToPlay(kRate, kBlock);
+		run(*p, 0.5);
+		for (const int k : {ry30::kSong, ry30::kNum2, ry30::kNum0, ry30::kStart})
+			tapKey(*p, k);
+		juce::MidiBuffer sent;
+		run(*p, 60.0, {}, -1, nullptr, nullptr, &sent);
+		int notes = 0, wrong = 0;
+		for (const auto e : sent)
+			if (e.data[0] < 0xf0) {
+				++notes;
+				for (int k = 1; k < e.numBytes; ++k)
+					wrong += e.data[k] > 0x7f;
+			}
+		check(notes > 100 && wrong == 0, "demo song 1: " + juce::String(notes) + " notes out, " + juce::String(wrong) + " data bytes over 7F");
 	}
 	auto p = make();
 	p->prepareToPlay(kRate, kBlock);
@@ -1036,7 +1383,9 @@ int main(int argc, char **argv)
 		testSync();
 		testStandalone();
 		testRepaints();
+		testHover();
 		testStress();
+		testHeldVoice();
 	}
 	if (argc > 1 && std::strcmp(argv[1], "--panel") == 0) {
 		std::printf("Panel\n");

@@ -261,7 +261,7 @@ const toc: Entry[] = [
 
 <h3 id="sync">SYNC</h3>
 <p>SYNC: HOST (off by default) puts the SP-12 in its MIDI sync, SYNC 2, and runs it from your DAW's transport. If the sequencer is running when you turn it on, the SP-12 switches once it stops. SYNC: OFF puts it back on its own clock, SYNC 1. The standalone app has no SYNC, because there's no DAW for it to follow.</p>
-<p>OS 2.6 can't start mid-song, so the SP-12 always starts from its top on a bar line. If the DAW starts on one (or just past one, as a DAW does when it compensates latency), it starts there, and otherwise at the next. A loop that starts on a bar line restarts it each time round.</p>
+<p>OS 2.6 can't start mid-song, so the SP-12 always starts from its top on a bar line. If the DAW starts on one (or just past one, as a DAW does when it compensates latency), it starts there, and otherwise at the next. A loop that starts on a bar line restarts it each time round, and in a loop with no bar line in it the SP-12 starts on the next 16th instead.</p>
 <p>The plugin reports the firmware's 2.2 ms lag as latency, so the steps land on the grid, though the very first one after you press play comes about 5 ms late.</p>
 
 <h3 id="automation">Automation and sessions</h3>

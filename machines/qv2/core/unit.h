@@ -12,7 +12,6 @@
 #include "resampler.h"
 
 #include <cstdint>
-#include <deque>
 #include <memory>
 #include <vector>
 
@@ -79,7 +78,7 @@ private:
 	int m_latency = 0;
 	std::unique_ptr<Resampler> m_inL, m_inR, m_upL, m_upR;
 	std::vector<float> m_bufL, m_bufR, m_wetL, m_wetR;
-	std::deque<float> m_fifoL, m_fifoR;
+	lemus::SampleFifo m_fifoL, m_fifoR;
 
 	struct FirstOrder { // y = b0 x + b1 x1 - a1 y1
 		double b0 = 1, b1 = 0, a1 = 0, x1 = 0, y1 = 0;

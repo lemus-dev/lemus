@@ -144,6 +144,7 @@ std::string Board::firmwareVersion(const std::vector<uint8_t> &r)
 
 Board::Board(std::vector<uint8_t> rom, std::vector<uint8_t> sound) : m_sound(std::move(sound))
 {
+	m_midiOut.reserve(4096); // over a second of MIDI at 31,250 baud: the audio thread doesn't grow it
 	m_hasProgram = rom.size() == kProgramSize;
 	// the 80C31 sees the EPROM in both halves of its code space (A15 isn't decoded for PSEN)
 	m_rom.assign(0x10000, 0xff);
@@ -426,6 +427,13 @@ void Board::saveState(std::vector<uint8_t> &v) const
 	put(v, m_rxByte);
 }
 
+const uint8_t *Board::ramIn(const std::vector<uint8_t> &state)
+{
+	if (state.size() < stateSize() || std::memcmp(state.data(), kStateTag, 4) != 0)
+		return nullptr;
+	return state.data() + 4 + sizeof(uint32_t) + sizeof(I8031) + sizeof(Dm3ag::State);
+}
+
 bool Board::loadState(const uint8_t *data, size_t size)
 {
 	if (size != stateSize() || std::memcmp(data, kStateTag, 4) != 0)
@@ -438,6 +446,7 @@ bool Board::loadState(const uint8_t *data, size_t size)
 	get(p, m_cpu);
 	m_cpu.setBus(this);
 	m_cpu.setCode(m_rom.data());
+	m_cpu.loaded();
 	Dm3ag::State s{};
 	get(p, s);
 	m_dm3ag.setState(s);
@@ -461,6 +470,16 @@ bool Board::loadState(const uint8_t *data, size_t size)
 	get(p, m_rxBits);
 	get(p, m_rxStart);
 	get(p, m_rxByte);
+	// a damaged state: the times to run to and the slider's place, sane
+	const uint64_t now = m_cpu.cycles();
+	if (m_cycleTarget > now + 1000 || m_cycleTarget + 1000 < now)
+		m_cycleTarget = now;
+	if (m_rxStart > now || now - m_rxStart > 1 << 30)
+		m_rxBits = 0;
+	m_frameCycles = std::clamp(m_frameCycles, 0, 5);
+	m_sliderClock = std::clamp(m_sliderClock, 0, int(kFrameRate / 1000));
+	if (!(m_slider >= 0 && m_slider <= 1))
+		m_slider = 0.5;
 	m_midiIn.clear();
 	m_midiOut.clear();
 	return true;

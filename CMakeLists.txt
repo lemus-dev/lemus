@@ -11,6 +11,11 @@ set(CMAKE_OSX_ARCHITECTURES "arm64" CACHE STRING "")
 # checks). Each shipping plugin has its own version, in its lemus_plugin() (VERSION).
 project(LEMUS VERSION 0.2.0 LANGUAGES C CXX)
 
+# On Windows, Microsoft's C++ library goes into each plugin. As a DLL (MSVCP140.dll) it is shared with the DAW:
+# one that brings an older copy hands us that, and code from a newer compiler crashes in it as the plugin loads
+# (std::mutex; #248). Before JUCE, whose code has to be built the same way. host/LemusProcessor.cpp checks it.
+set(CMAKE_MSVC_RUNTIME_LIBRARY "MultiThreaded$<$<CONFIG:Debug>:Debug>")
+
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 if(NOT CMAKE_BUILD_TYPE)
@@ -68,7 +73,7 @@ endmacro()
 # A machine's own plugin: the host with that machine alone, under the machine's own name (maker,
 # kind, model, all lower case: "ro-mono-303"), a download of its own. Its machine.cmake declares
 # it, after lemus_machine():
-#   lemus_plugin(<id> NAME <name> CODE <plugin code> DESCRIPTION <text> [VERSION x.y.z] [STAGE alpha|beta] [STANDALONE] [MIDI_OUT])
+#   lemus_plugin(<id> NAME <name> CODE <plugin code> DESCRIPTION <text> [VERSION x.y.z] [STAGE alpha|beta] [STANDALONE] [MIDI_OUT] [SEQUENCER none|own|sync])
 # The name and code are permanent once the plugin ships: sessions find the plugin by them. The
 # code is four characters, an upper-case letter and then none. VERSION is the plugin's own (0.1.0
 # until it says otherwise): each plugin is released, tagged (<name>-v<version>) and updated on its
@@ -76,9 +81,15 @@ endmacro()
 # MIDI_OUT makes the plugin send MIDI: what the machine's processBlock leaves in its MidiBuffer
 # (only its output: it takes the input out). STAGE marks a pre-release: the bar shows it after the
 # plugin's name and About after its version, as the website does next to the download.
+# SEQUENCER tells the shared tests (tests/plugin.cpp) what an instrument plays by itself: none, own (a
+# sequencer or arpeggiator that doesn't follow the DAW's transport) or sync (one that does, with the bar's SYNC, the
+# parameter "sync"). An instrument that doesn't say fails them, so no check is skipped unnoticed.
 set(LEMUS_PLUGIN_MACHINES)
 macro(lemus_plugin id)
-  cmake_parse_arguments(_lemus_plugin "STANDALONE;MIDI_OUT" "NAME;CODE;DESCRIPTION;VERSION;STAGE" "" ${ARGN})
+  cmake_parse_arguments(_lemus_plugin "STANDALONE;MIDI_OUT" "NAME;CODE;DESCRIPTION;VERSION;STAGE;SEQUENCER" "" ${ARGN})
+  if(_lemus_plugin_SEQUENCER AND NOT _lemus_plugin_SEQUENCER MATCHES "^(none|own|sync)$")
+    message(FATAL_ERROR "lemus_plugin(${id}): SEQUENCER is none, own or sync")
+  endif()
   if(_lemus_plugin_STAGE AND NOT _lemus_plugin_STAGE MATCHES "^(alpha|beta)$")
     message(FATAL_ERROR "lemus_plugin(${id}): STAGE is alpha or beta")
   endif()
@@ -99,6 +110,7 @@ macro(lemus_plugin id)
   set(LEMUS_PLUGIN_${id}_STANDALONE ${_lemus_plugin_STANDALONE})
   set(LEMUS_PLUGIN_${id}_MIDI_OUT ${_lemus_plugin_MIDI_OUT})
   set(LEMUS_PLUGIN_${id}_STAGE "${_lemus_plugin_STAGE}")
+  set(LEMUS_PLUGIN_${id}_SEQUENCER "${_lemus_plugin_SEQUENCER}")
   set(LEMUS_PLUGIN_${id}_VERSION "${_lemus_plugin_VERSION}")
   list(APPEND LEMUS_PLUGIN_MACHINES ${id})
 endmacro()
@@ -179,6 +191,7 @@ set(LEMUS_HOST_SOURCES
   host/Updates.cpp
   host/Style.cpp
   host/KeyPlace.cpp
+  host/StayLoaded.cpp
 )
 
 # The font of Lemus's own screens (host/Style.h), SIL OFL.
@@ -365,6 +378,10 @@ function(lemus_add_check target source list is_synth name version)
     LEMUS_FORUM="${LEMUS_FORUM}")
   target_compile_options(${target} PRIVATE $<$<CXX_COMPILER_ID:MSVC>:/utf-8>)
   target_link_libraries(${target} PRIVATE juce::juce_recommended_config_flags)
+  # its functions' names in the program, so tests/plugin.cpp can say on Linux who took memory (dladdr)
+  if(UNIX AND NOT APPLE)
+    set_target_properties(${target} PROPERTIES ENABLE_EXPORTS ON)
+  endif()
 endfunction()
 
 # Each host with its machines: the host's own checks (tests/<host>.cpp) and each machine's through
@@ -408,8 +425,33 @@ if(LEMUS_TOOLS)
       set(_lemus_synth 0)
     endif()
     lemus_add_check(lemustest_${id} plugin only_${id} ${_lemus_synth} "${LEMUS_PLUGIN_${id}_NAME}" ${LEMUS_PLUGIN_${id}_VERSION} ${id})
-    target_compile_definitions(lemustest_${id} PRIVATE LEMUS_MACHINE="${id}" LEMUS_STAGE="${LEMUS_PLUGIN_${id}_STAGE}")
+    set(_lemus_app 0)
+    if(LEMUS_PLUGIN_${id}_STANDALONE)
+      set(_lemus_app 1)
+    endif()
+    target_compile_definitions(lemustest_${id} PRIVATE LEMUS_MACHINE="${id}" LEMUS_STAGE="${LEMUS_PLUGIN_${id}_STAGE}"
+      LEMUS_SEQUENCER="${LEMUS_PLUGIN_${id}_SEQUENCER}" LEMUS_STANDALONE=${_lemus_app} LEMUS_MIDI_OUT=$<BOOL:${LEMUS_PLUGIN_${id}_MIDI_OUT}>)
+    # the pattern a machine with SYNC plays in the tests (tests/pattern.h); without one they fail
+    if(LEMUS_PLUGIN_${id}_SEQUENCER STREQUAL "sync" AND EXISTS ${LEMUS_MACHINES_DIR}/${id}/tests/pattern.cpp)
+      target_sources(lemustest_${id} PRIVATE ${LEMUS_MACHINES_DIR}/${id}/tests/pattern.cpp)
+      target_compile_definitions(lemustest_${id} PRIVATE LEMUS_PATTERN=1)
+    endif()
+    # what a hand does on the unit, for the tests (tests/hands.h)
+    if(EXISTS ${LEMUS_MACHINES_DIR}/${id}/tests/hands.cpp)
+      target_sources(lemustest_${id} PRIVATE ${LEMUS_MACHINES_DIR}/${id}/tests/hands.cpp)
+      target_compile_definitions(lemustest_${id} PRIVATE LEMUS_HANDS=1)
+    endif()
   endforeach()
+endif()
+
+# How the machines follow the DAW, without one: host/Follow.h, MidiClock.h and DinClock.h (tests/follow.cpp):
+#   build/<dir>/lemustest_follow_artefacts/Release/lemustest_follow
+if(LEMUS_TOOLS)
+  juce_add_console_app(lemustest_follow PRODUCT_NAME lemustest_follow)
+  target_sources(lemustest_follow PRIVATE ${CMAKE_CURRENT_SOURCE_DIR}/tests/follow.cpp)
+  target_include_directories(lemustest_follow PRIVATE ${CMAKE_CURRENT_SOURCE_DIR})
+  target_compile_definitions(lemustest_follow PRIVATE ${LEMUS_DEFINITIONS})
+  target_link_libraries(lemustest_follow PRIVATE juce::juce_audio_basics juce::juce_recommended_config_flags)
 endif()
 
 # Lemus Plugin Manager, the app that installs and updates the plugins (manager/README.md).

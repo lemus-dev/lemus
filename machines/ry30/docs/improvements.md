@@ -88,6 +88,9 @@ unless it says otherwise.
   unit follows only with its own SYNC CLOCK set to MIDI (UTILITY, JOB 01), as on the unit. The
   firmware's 3 ms step lag is reported as latency. A start mid-song locates as the unit does, in
   song mode only: in pattern mode the pattern goes on from where it stopped (docs/firmware.md).
+  A Stop, a Start and a clock sent together lose the clock at about one jump in three (18 of 60),
+  and the pattern plays 21 ms late until the next one: in pattern mode a jump's Start waits until
+  the unit has stopped, a millisecond or two, and until 10 ms after the last Start.
 
 ### UX
 
@@ -215,6 +218,53 @@ Waits on data:
 ## Declined
 
 ## Done
+
+- 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`,
+  `host/MidiClock.h`), as every machine that waits for a bar line; its own version is gone. Each block it takes the DAW's place
+  as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since
+  at once. No latency comes with it. Round a loop it goes with the DAW, also with one that does so inside a block (Bitwig and GarageBand do; Live and
+  Reaper end a block there); a render plays straight through it, as theirs do. What those four told a plugin, recorded (`tests/daws`), is played to the unit.
+  A start in a song from just before a 16th is no longer earlier than that. A loop is started at its wrap also inside a block, and makes
+  the same choice every time round; a stop always reaches the unit, also when the DAW changes its block size. The rules are played
+  against a DAW at random in `tests/follow.cpp`, and on the unit in `lemustest_ry30`.
+- 2026-12-25, fix (found in a review; unreleased): **a session opened at another rate than it was
+  saved at played up to 1.5 ms late, and one load in twenty with its tone changed** (up to 3 dB down at
+  1 kHz), where the DAW loads it after it has set the rate. The resampler wrote its ring at the old
+  rate's place and read it by its count; the place comes from the count now (`core/resampler.h`,
+  `setCount`). `ry30plugintest`, "at its speed and in place".
+- 2026-12-25, fix (found in a review; unreleased): **with the DAW's bars off the clock's grid, a loop
+  could stay silent for good**: its only bar line rounded to a clock past the loop's end, and the
+  start waited for it every time round. The rounded one is looked at now (`host/BarLine.h`).
+  `lemustest_ry30`, "a loop whose one bar line is just before its end".
+- 2026-12-25, fix (found in a review; unreleased): **a long block and then a short one still left a
+  one-bar loop silent some times round.** How late the start may be was taken from the short block,
+  not from the one the loop wrapped in, and was lost where the start came a block later. It is kept
+  from the jump to its start now. `lemustest_ry30`, "a loop of a bar at 240 BPM".
+- 2026-12-25, fix (found in a review; unreleased): **a save in the very first block** of a session
+  that fell back to its copy of the memory read the running unit. It is saved as loaded now.
+  `ry30plugintest`, "saved again at once, keeps its SRAM".
+- 2026-12-25, fix (found in a review; unreleased): **a loop that ends just past a bar line** (less
+  than half a clock) lost that bar's first step: the bar line was taken for the loop's end
+  (`host/BarLine.h`). `lemustest_ry30`, "a loop's end just past a bar line".
+- 2026-12-25, fix (found in a review; unreleased): **in blocks of 4096 or more a loop of one bar was
+  silent some times round.** A DAW that doesn't cut its block at the loop's end gives the next one
+  well past its start, and the pattern waited for the next bar line, the loop's end. After a jump a
+  start up to a block late is still on its bar. `lemustest_ry30`, "a loop of a bar at 240 BPM in
+  blocks of 1 to 4096 samples".
+- **2026-12-22, looking for a freeze in Windows DAWs (a user's report, not reproduced): four faults on
+  the way.** About 40 simulated hours (demo songs, the panel open, SYNC with jumps and loops, MIDI
+  OUT fed back in, random keys, MIDI and states) ran with no hang and flat memory, on a Mac only.
+  - MIDI OUT gave the host wrong notes while a song played: the firmware sends its clock between a
+    note's bytes, and the clock was taken as the note's data. A real-time byte now goes out on its
+    own, ahead of the message, and a message cut short by a new status is dropped.
+  - SYNC, a start past measure 1024: a Song Position holds no more than 16,383 16ths, and every clock
+    since then went out at once, so the unit stopped on "MIDI Buffer Full". Only the clocks of the
+    16th it starts in are owed now. A host's tempo or place that isn't a number is ignored.
+  - The LCD's image is a software one: on Windows a native one is drawn on the graphics card and
+    copied back at every redraw. Its pixels are within 3 levels of 255 of what they were.
+  - The panel redraws when the control under the mouse changes, not at every move.
+  Checks: ry30plugintest's "MIDI OUT" (a clock at any place in a message, however the blocks cut it;
+  60 s of demo song 1), "SYNC" (a start at measure 2001) and "Mouse over the panel".
 
 - **2026-12-21, tried and kept as it was: MIDI IN at cable speed.** The board puts the next byte on
   the line once the firmware has read the last, so a long stream runs about 4 % slower than the

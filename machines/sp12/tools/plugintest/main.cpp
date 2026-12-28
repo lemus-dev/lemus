@@ -10,7 +10,9 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <ctime>
 #include <random>
+#include <tuple>
 
 namespace {
 
@@ -363,15 +365,16 @@ void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, 
 
 	if (realTime == RealTimeOut::NotChecked)
 		return;
-	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0x3c, 0x64};
+	bytes = {0xf0, 0x43, 0x00, 0xf8, 0x7e, 0x01, 0xfe, 0x02, 0xf7, 0x90, 0xf8, 0x3c, 0x64};
 	want = {{0xf0, 0x43, 0x00, 0x7e, 0x01, 0x02, 0xf7}, {0x90, 0x3c, 0x64}};
 	if (realTime == RealTimeOut::Sent) {
+		want.insert(want.begin() + 1, std::vector<uint8_t>{0xf8});
 		want.insert(want.begin(), std::vector<uint8_t>{0xfe});
 		want.insert(want.begin(), std::vector<uint8_t>{0xf8});
 	}
 	got = feedMidiOut(feed, bytes, 5);
-	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx go out on their own, ahead of it, and the SysEx without them"
-	                                                 : "a clock and active sensing inside a SysEx are left out of it, as all real time is");
+	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx or a note go out on their own, ahead of it, and both come whole"
+	                                                 : "a clock and active sensing inside a SysEx or a note are left out of it, as all real time is");
 }
 
 } // namespace
@@ -458,6 +461,24 @@ int main(int argc, char **argv)
 	};
 	check(std::fabs(20 * std::log10(peakOf(again.l) / hp)) < 0.3 && std::fabs(length(again.l) - length(hit.l)) < 0.002,
 	      "the same hit after sleeping: its level within 0.3 dB, its length within 2 ms");
+	{
+		// the first start clears the memory first: POWER pressed before it is through mustn't leave it uncleared,
+		// every pad on the same wrong sound
+		SP12Processor q(imagesOf(roms));
+		q.setRateAndBufferSizeDetails(kRate, kBlock);
+		q.prepareToPlay(kRate, kBlock);
+		q.setPowered(false);
+		q.setPowered(true);
+		q.waitForBoot();
+		run(q, 5.0);
+		bool same = true;
+		for (const int pad : {0x24, 0x28, 0x2c, 0x30}) {
+			const float here = peakOf(run(q, 1.5, note(0.2, pad)).l), there = peakOf(run(p, 1.5, note(0.2, pad)).l);
+			std::printf("    note %d: %.3f, one left alone %.3f\n", pad, here, there);
+			same = same && std::fabs(20 * std::log10(here / there)) < 0.5;
+		}
+		check(same, "POWER off and on in the first start: the sounds are the factory's all the same");
+	}
 
 	std::printf("host input\n");
 	{
@@ -513,6 +534,52 @@ int main(int argc, char **argv)
 		juce::MidiBuffer none;
 		q.processBlock(buf, none);
 		check(q.sampleInputPlugged(), "sound on the side-chain: the bar shows the SAMPLE input plugged");
+
+		// a 53 Hz sine sampled through the OS (SAMPLE, 9): the words in the sample RAM are the sine at
+		// every block size, with none of the input read before it has come
+		for (int size : {32, 128, 512, 1024}) {
+			SP12Processor r(imagesOf(roms));
+			r.waitForBoot();
+			r.setBusesLayout(layout);
+			r.setRateAndBufferSizeDetails(kRate, size);
+			r.prepareToPlay(kRate, size);
+			juce::AudioBuffer<float> b(std::max(r.getTotalNumInputChannels(), r.getTotalNumOutputChannels()), size);
+			const struct { double t; int key; bool down; } keys[] = {{0.3, 29, true}, {0.45, 29, false}, {0.9, 34, true}, {1.05, 34, false}};
+			size_t next = 0;
+			for (int at = 0; at < int(6 * kRate); at += size) {
+				while (next < 4 && keys[next].t * kRate <= at) {
+					r.setKey(keys[next].key, keys[next].down);
+					++next;
+				}
+				b.clear();
+				for (int c = 0; c < 2; ++c)
+					for (int i = 0; i < size; ++i)
+						b.setSample(c, i, float(std::sin(2 * 3.14159265358979 * 53 * (at + i) / kRate)));
+				juce::MidiBuffer midi;
+				r.processBlock(b, midi);
+			}
+			double ss = 0, sc = 0, sum = 0, sq = 0;
+			const int from = 4000, count = 26041 * 2;
+			std::vector<double> x;
+			for (int i = 0; i < count; ++i)
+				x.push_back(2048.0 - r.unitForTests().board().soundSample(6, uint32_t(from + i)));
+			for (double v : x)
+				sum += v / count;
+			for (int i = 0; i < count; ++i) {
+				const double w = 2 * 3.14159265358979 * 53 * i * 38.4e-6;
+				ss += (x[size_t(i)] - sum) * std::sin(w) * 2 / count;
+				sc += (x[size_t(i)] - sum) * std::cos(w) * 2 / count;
+			}
+			for (int i = 0; i < count; ++i) {
+				const double w = 2 * 3.14159265358979 * 53 * i * 38.4e-6;
+				const double e = x[size_t(i)] - sum - ss * std::sin(w) - sc * std::cos(w);
+				sq += e * e / count;
+			}
+			const double amp = std::sqrt(ss * ss + sc * sc);
+			const double err = 10 * std::log10((sq + 1e-9) / (amp * amp / 2 + 1e-9));
+			std::printf("    %4d-sample blocks: the sine at %.0f of 2048, %.1f dB of anything else\n", size, amp, err);
+			check(amp > 500 && err < -50, "a sine on the SAMPLE input is sampled whole");
+		}
 
 		// the standalone app's switch
 		bool asked = false, want = false;
@@ -604,7 +671,50 @@ int main(int argc, char **argv)
 		for (auto &bus : layout.outputBuses)
 			bus = juce::AudioChannelSet::stereo();
 		check(!q.setBusesLayout(layout) && !q.getBus(false, 1)->isEnabled(),
-		      "a host asking for stereo on every output (Lemus AB) leaves the channel outputs off, the mix whole");
+		      "stereo channel outputs are refused: the shell asks again in mono (LemusProcessor::configure)");
+	}
+
+	std::printf("the metronome alone\n");
+	{
+		// recording a segment and hitting nothing: a click each quarter note, in MIX OUT and at METR OUT
+		SP12Processor m(imagesOf(roms));
+		auto layout = m.getBusesLayout();
+		layout.outputBuses.getReference(SP12Processor::kOutputJacks) = juce::AudioChannelSet::mono();
+		check(m.setBusesLayout(layout), "the host has METR OUT on");
+		m.setCable(SP12Processor::kOutputJacks - 1, true);
+		m.waitForBoot();
+		m.setRateAndBufferSizeDetails(kRate, kBlock);
+		m.prepareToPlay(kRate, kBlock);
+		run(m, 0.3);
+		for (const auto &[key, down, wait] : std::initializer_list<std::tuple<int, bool, double>>{
+		         {23, true, 0.15}, {23, false, 0.6}, {14, true, 0.1}, {9, true, 0.12}, {9, false, 0.05}, {14, false, 0.1}}) {
+			m.setKey(key, down);
+			run(m, wait);
+		}
+		const int at = m.getChannelIndexInProcessBlockBuffer(false, SP12Processor::kOutputJacks, 0);
+		juce::AudioBuffer<float> buf(m.getTotalNumOutputChannels() + 2, kBlock);
+		int clicks[2]{}, since[2]{1 << 20, 1 << 20};
+		float peak[2]{};
+		for (int b = 0; b < int(4 * kRate / kBlock); ++b) { // two bars at 120 BPM
+			buf.clear();
+			juce::MidiBuffer midi;
+			m.processBlock(buf, midi);
+			for (int i = 0; i < kBlock; ++i)
+				for (int k = 0; k < 2; ++k) {
+					const float x = std::fabs(buf.getSample(k == 0 ? 0 : at, i));
+					peak[k] = std::max(peak[k], x);
+					clicks[k] += x > 0.01f && since[k] > int(0.1 * kRate) ? 1 : 0;
+					since[k] = x > 0.01f ? 0 : since[k] + 1;
+				}
+		}
+		std::printf("    MIX OUT %d clicks, peak %.3f; METR OUT %d, %.3f\n", clicks[0], peak[0], clicks[1], peak[1]);
+		check(clicks[0] == 8, "MIX OUT: a click each quarter note with no drum sounding");
+		check(clicks[1] == 8, "METR OUT: the same");
+		m.setKey(9, true); // RUN/STOP
+		run(m, 0.12);
+		m.setKey(9, false);
+		run(m, 1.0);
+		check(m.asleep(), "stopped, it sleeps again");
 	}
 
 	std::printf("state and power\n");
@@ -653,6 +763,187 @@ int main(int argc, char **argv)
 		check(p.booted() && peakOf(run(p, 2.0, note(0.2, 0x24)).l) > 0.005f, "and once it has, it plays");
 	}
 
+	std::printf("a DAW's session in the app\n");
+	juce::MemoryBlock segment; // a unit with segment 1 recorded (as under SYNC below): an empty one stops at once
+	{
+		SP12Processor s(imagesOf(roms));
+		s.waitForBoot();
+		s.setRateAndBufferSizeDetails(kRate, kBlock);
+		s.prepareToPlay(kRate, kBlock);
+		run(s, 0.3);
+		for (const auto &[key, down, wait] : std::initializer_list<std::tuple<int, bool, double>>{
+		         {23, true, 0.15}, {23, false, 0.6}, {14, true, 0.1}, {9, true, 0.12}, {9, false, 0.05}, {14, false, 1.0}}) {
+			s.setKey(key, down);
+			run(s, wait);
+		}
+		s.setPad(0, true, 1.0f);
+		run(s, 0.15);
+		s.setPad(0, false, 0.0f);
+		run(s, 0.5);
+		s.setKey(9, true);
+		run(s, 0.12);
+		s.setKey(9, false);
+		run(s, 0.5);
+		s.getStateInformation(segment);
+	}
+	for (const bool playing : {false, true}) {
+		// SYNC on HOST put the OS on MIDI sync: in the app it goes back to its own clock, which RUN/STOP starts
+		SP12Processor daw(imagesOf(roms));
+		daw.setStateInformation(segment.getData(), int(segment.getSize()));
+		daw.waitForBoot();
+		daw.setRateAndBufferSizeDetails(kRate, kBlock);
+		daw.prepareToPlay(kRate, kBlock);
+		run(daw, 0.3);
+		daw.setSync(true);
+		run(daw, 3.0);
+		Host h;
+		h.playing = playing;
+		runHost(daw, h, 1.0);
+		const auto running = [](const SP12Processor &q) { return (q.display().leds90 & 0x02) == 0; };
+		const bool was = daw.display().syncMidi && running(daw) == playing;
+		juce::MemoryBlock session;
+		daw.getStateInformation(session);
+		juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
+		SP12Processor app(imagesOf(roms));
+		app.setStateInformation(session.getData(), int(session.getSize()));
+		app.waitForBoot();
+		app.setRateAndBufferSizeDetails(kRate, kBlock);
+		app.prepareToPlay(kRate, kBlock);
+		run(app, 4.0);
+		const bool back = !app.synced() && !app.display().syncMidi && !running(app);
+		app.setKey(9, true); // RUN/STOP
+		run(app, 0.12);
+		app.setKey(9, false);
+		run(app, 1.0);
+		juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
+		check(was && back && running(app), playing ? "saved while the DAW played: the same, stopped first" : "standalone: a session with SYNC on HOST comes back on the SP-12's own clock, and RUN/STOP runs it");
+	}
+
+	{ // SYNC turned off by the DAW's automation before a session's first block, and on again
+		SP12Processor q(imagesOf(roms));
+		q.setStateInformation(segment.getData(), int(segment.getSize()));
+		q.waitForBoot();
+		q.setRateAndBufferSizeDetails(kRate, kBlock);
+		q.prepareToPlay(kRate, kBlock);
+		run(q, 0.3);
+		q.setSync(true);
+		run(q, 3.0);
+		juce::MemoryBlock session;
+		q.getStateInformation(session);
+		q.setStateInformation(session.getData(), int(session.getSize()));
+		auto *sync = q.params().getParameter(SP12Processor::kSyncId);
+		sync->setValueNotifyingHost(0.0f);
+		q.waitForBoot();
+		run(q, 4.0);
+		const bool own = !q.display().syncMidi;
+		sync->setValueNotifyingHost(1.0f);
+		run(q, 4.0);
+		Host h;
+		h.playing = true;
+		runHost(q, h, 1.0);
+		check(own && q.display().syncMidi && (q.display().leds90 & 0x02) == 0, "SYNC turned off before a session's first block, then on again: it plays with the host");
+	}
+	{ // SYNC's keys are held for the 150 ms the OS needs whatever the blocks: here one sample, then 8192 at a time
+		SP12Processor q(imagesOf(roms));
+		q.setStateInformation(segment.getData(), int(segment.getSize()));
+		q.waitForBoot();
+		q.setRateAndBufferSizeDetails(kRate, 8192);
+		q.prepareToPlay(kRate, 8192);
+		run(q, 0.3);
+		q.setSync(true);
+		juce::AudioBuffer<float> buf(q.getTotalNumOutputChannels() + 2, 8192);
+		juce::MidiBuffer midi;
+		for (int k = 0; k < 60; ++k) {
+			juce::AudioBuffer<float> view(buf.getArrayOfWritePointers(), buf.getNumChannels(), 0, k % 2 == 0 ? 1 : 8192);
+			view.clear();
+			q.processBlock(view, midi);
+		}
+		check(q.display().syncMidi, "SYNC's keys reach the OS in blocks of 1 and 8192 samples in turn");
+	}
+
+	{ // saved playing on its own clock with SYNC on HOST (which was still waiting for it to stop)
+		SP12Processor own(imagesOf(roms));
+		own.setStateInformation(segment.getData(), int(segment.getSize()));
+		own.waitForBoot();
+		own.setRateAndBufferSizeDetails(kRate, kBlock);
+		own.prepareToPlay(kRate, kBlock);
+		run(own, 0.3);
+		own.setKey(9, true); // RUN/STOP
+		run(own, 0.12);
+		own.setKey(9, false);
+		run(own, 0.5);
+		own.setSync(true);
+		run(own, 0.5);
+		const auto running = [](const SP12Processor &q) { return (q.display().leds90 & 0x02) == 0; };
+		const bool was = running(own) && !own.display().syncMidi;
+		juce::MemoryBlock session;
+		own.getStateInformation(session);
+		SP12Processor q(imagesOf(roms));
+		q.setStateInformation(session.getData(), int(session.getSize()));
+		q.waitForBoot();
+		q.setRateAndBufferSizeDetails(kRate, kBlock);
+		q.prepareToPlay(kRate, kBlock);
+		run(q, 4.0);
+		const bool stopped = !running(q) && q.display().syncMidi;
+		Host h;
+		h.playing = true;
+		runHost(q, h, 1.0);
+		const bool plays = running(q);
+		h.playing = false;
+		runHost(q, h, 0.5);
+		check(was && stopped && plays && !running(q), "a session saved playing on its own clock with SYNC on stops as it loads, then plays and stops with the host");
+		// SYNC turned off by the DAW's automation (which doesn't come through setSync) before its first block
+		SP12Processor off(imagesOf(roms));
+		off.setStateInformation(session.getData(), int(session.getSize()));
+		off.params().getParameter(SP12Processor::kSyncId)->setValueNotifyingHost(0.0f);
+		off.waitForBoot();
+		off.setRateAndBufferSizeDetails(kRate, kBlock);
+		off.prepareToPlay(kRate, kBlock);
+		run(off, 4.0);
+		check(!off.synced() && !off.display().syncMidi && running(off), "and with SYNC turned off before its first block it plays on, on its own clock");
+	}
+
+	std::printf("a burst of MIDI\n");
+	{
+		// what an event costs doesn't grow with how many the block has (each looked for its place from the first)
+		constexpr int kEvents = 12000, kShort = 16;
+		const uint8_t message[] = {0xf6}; // tune request: the OS takes no notice of it
+		juce::MidiBuffer burst;
+		for (int i = 0; i < kEvents; ++i)
+			burst.addEvent(message, 1, 0);
+		SP12Processor q(imagesOf(roms));
+		q.waitForBoot();
+		q.setRateAndBufferSizeDetails(kRate, kShort);
+		q.prepareToPlay(kRate, kShort);
+		juce::AudioBuffer<float> b(q.getTotalNumOutputChannels() + 2, kShort);
+		double least = 1e9;
+		for (int round = 0; round < 4; ++round) {
+			auto midi = burst;
+			const auto t0 = std::clock();
+			q.processBlock(b, midi);
+			least = std::min(least, 1e3 * double(std::clock() - t0) / CLOCKS_PER_SEC);
+		}
+		std::printf("    %d messages in a block of %d samples: %.1f ms\n", kEvents, kShort, least);
+		check(least < 20, "a block with thousands of messages takes no longer than they are many");
+	}
+
+	std::printf("a damaged state\n");
+	{
+		SP12Processor q(imagesOf(roms));
+		q.waitForBoot();
+		auto &board = q.unitForTests().board();
+		auto &ch = board.sio().channel(0);
+		ch.rxDepth = 0x7fffffff;
+		ch.txShifting = true;
+		ch.txLeft = std::nan("");
+		const auto bad = board.saveState();
+		ch.rxDepth = 0;
+		ch.txLeft = 0;
+		const bool took = board.loadState(bad);
+		const auto &c = board.sio().channel(0);
+		check(took && c.rxDepth >= 0 && c.rxDepth <= 3 && std::isfinite(c.txLeft), "the SIO's receive depth stays within its FIFO, its transmit time a number");
+	}
+
 	std::printf("stress\n");
 	std::mt19937 rng(7);
 	std::vector<std::pair<double, juce::MidiMessage>> ev;
@@ -677,6 +968,7 @@ int main(int argc, char **argv)
 	std::printf("SYNC (HOST)\n");
 	{
 		SP12Processor s(imagesOf(roms));
+		*s.params().getRawParameterValue("metronome") = 0.0f; // only the drum in the mix: its hits are timed
 		s.waitForBoot();
 		s.setRateAndBufferSizeDetails(kRate, kBlock);
 		s.prepareToPlay(kRate, kBlock);
@@ -845,6 +1137,27 @@ int main(int argc, char **argv)
 		const auto fs = stateOf(fresh);
 		check(fs.isValid() && !fs.hasProperty("ram") && !fs.hasProperty("machine"),
 		      "a new instance saves no memory (it starts cleared once the program ROMs are there)");
+		v.setPowered(false);
+		v.setPowered(true);
+		v.waitForBoot();
+		v.getStateInformation(fresh);
+		check(!stateOf(fresh).hasProperty("ram"), "nor after POWER off and on");
+		// saved switched off, and switched on once the program ROMs are there
+		v.setPowered(false);
+		v.getStateInformation(fresh);
+		SP12Processor q(imagesOf(roms)), left(imagesOf(roms));
+		for (auto *u : {&q, &left}) {
+			u->waitForBoot();
+			u->setRateAndBufferSizeDetails(kRate, kBlock);
+			u->prepareToPlay(kRate, kBlock);
+		}
+		q.setStateInformation(fresh.getData(), int(fresh.getSize()));
+		q.setPowered(true);
+		q.waitForBoot();
+		run(q, 5.0);
+		const float here = peakOf(run(q, 1.5, note(0.2, 0x2c)).l), there = peakOf(run(left, 1.5, note(0.2, 0x2c)).l);
+		std::printf("    note 44: %.3f, a new unit's %.3f\n", here, there);
+		check(std::fabs(20 * std::log10(here / there)) < 0.5, "and with the program ROMs added, POWER on clears its memory");
 	}
 	{
 		// a session made with the OS, opened without the program ROMs and saved: its memory unchanged
@@ -873,6 +1186,11 @@ int main(int argc, char **argv)
 		check(a.isValid() && b.isValid() && bytes(a, "ram").getSize() > 0 && bytes(a, "ram") == bytes(b, "ram") &&
 		          bytes(a, "machine").getSize() > 0 && bytes(a, "machine") == bytes(b, "machine"),
 		      "a session opened in voice mode and saved keeps its memory as it was");
+		v.setPowered(false);
+		v.setPowered(true);
+		v.waitForBoot();
+		v.getStateInformation(after);
+		check(bytes(a, "ram") == bytes(stateOf(after), "ram"), "and after POWER off and on");
 	}
 
 	{

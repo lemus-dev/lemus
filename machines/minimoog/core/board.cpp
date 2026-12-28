@@ -328,12 +328,30 @@ struct Board::Impl {
 	double osc[3] = {};
 
 	// keyboard contacts (host-rate samples)
-	std::multiset<int> keys;
+	struct Keys { // the keys down, each as often as it is held; nothing here takes memory (the audio thread)
+		static constexpr int kLowest = -128; // MIDI's lowest note is 41 keys below the first
+		std::array<int, 384> down{};
+		int count = 0;
+		bool empty() const { return count == 0; }
+		int &at(int key) { return down[size_t(std::clamp(key - kLowest, 0, int(down.size()) - 1))]; }
+		void insert(int key) { ++at(key), ++count; }
+		bool erase(int key) // one of its presses; false if it isn't down
+		{
+			if (at(key) == 0)
+				return false;
+			--at(key), --count;
+			return true;
+		}
+		int lowest() const { return int(std::find_if(down.begin(), down.end(), [](int n) { return n > 0; }) - down.begin()) + kLowest; }
+		void clear() { *this = {}; }
+	};
+	Keys keys;
 	int pitchKey = 0;
 	bool pitchContact = false, trigContact = false;
-	long sample = 0;
-	long trigAt = -1, pitchOffAt = -1;
-	long contactDelay = 0;
+	// host samples: hours of them, so not long (32 bits on Windows: 12.4 h at 48 kHz)
+	int64_t sample = 0;
+	int64_t trigAt = -1, pitchOffAt = -1;
+	int64_t contactDelay = 0;
 
 	// noise source
 	std::mt19937_64 rng{0x5eed};
@@ -519,6 +537,7 @@ void Board::prepare(double hostRate)
 		++stages;
 	m_factor = 1 << stages;
 	m_rate = hostRate * m_factor;
+	m_work.resize(size_t(m_factor)); // here, not in the first render (the audio thread)
 	m_dec.setStages(stages);
 	m_dec.reset();
 	auto &im = *m_impl;
@@ -731,6 +750,8 @@ void Board::switchOn()
 	im.powerSettle = im.oscHold + long(std::lround(14 * 5e3 * 27e-6 * m_rate));
 }
 
+void Board::setSampleCount(int64_t samples) { m_impl->sample = samples; }
+
 bool Board::poweringOn() const { return m_impl->powerSettle > 0; }
 
 double Board::filterContour() const { return m_impl->fout.to; }
@@ -743,7 +764,7 @@ void Board::keyDown(int key)
 	auto &im = *m_impl;
 	const bool first = im.keys.empty();
 	im.keys.insert(key);
-	im.pitchKey = *im.keys.begin();
+	im.pitchKey = im.keys.lowest();
 	im.pitchContact = true;
 	im.pitchOffAt = -1;
 	if (first && !im.trigContact)
@@ -753,12 +774,10 @@ void Board::keyDown(int key)
 void Board::keyUp(int key)
 {
 	auto &im = *m_impl;
-	const auto it = im.keys.find(key);
-	if (it == im.keys.end())
+	if (!im.keys.erase(key))
 		return;
-	im.keys.erase(it);
 	if (!im.keys.empty()) {
-		im.pitchKey = *im.keys.begin();
+		im.pitchKey = im.keys.lowest();
 		return;
 	}
 	// the trigger contact opens first, the pitch contact after it

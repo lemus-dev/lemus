@@ -32,7 +32,6 @@ QVProcessor::QVProcessor(const juce::MemoryBlock *rom, const juce::MemoryBlock *
 	: AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true).withOutput("Output", juce::AudioChannelSet::stereo(), true)),
 	  m_artwork(std::move(artwork)), m_params(*this, nullptr, "qv", layout())
 {
-	m_midiOut.reserve(kMaxSysex + 8192); // the longest SysEx and a block's bytes after it
 	m_input = m_params.getRawParameterValue("input");
 	m_output = m_params.getRawParameterValue("output");
 	if (rom != nullptr) {
@@ -143,6 +142,7 @@ void QVProcessor::setPowered(bool on)
 			m_offRam = m_bootRam;
 		m_ready = false;
 		m_powered = false;
+		m_midiOut.reset(); // a message half sent went with the power
 		return;
 	}
 	m_powered = true;
@@ -228,9 +228,14 @@ void QVProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
 		}
 	}
 	for (const auto event : midi) {
-		const auto msg = event.getMessage();
-		const auto *data = msg.getRawData();
-		for (int b = 0; b < msg.getRawDataSize(); ++b)
+		const auto *data = event.data; // (not getMessage(): one of a SysEx takes memory)
+		const int size = event.numBytes;
+		// System exclusive not Alesis's (F0 00 00 0E) stays out of the firmware: Logic and GarageBand
+		// send a master fine tuning and a tuning dump (about 420 bytes) at each Play, and at MIDI's
+		// 0.32 ms a byte they hold a program change back about 135 ms (as qv2's, forum t/67).
+		if (data[0] == 0xf0 && (size < 5 || data[1] != 0x00 || data[2] != 0x00 || data[3] != 0x0e))
+			continue;
+		for (int b = 0; b < size; ++b)
 			board.midiIn(data[b]);
 		u.wake();
 	}
@@ -255,8 +260,7 @@ void QVProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
 	// MIDI out as the UART sends it: whole messages this block, a message still being sent kept for
 	// the next one (with the last status, for running status)
 	midi.clear();
-	const auto sent = board.takeMidiOut();
-	midiOutBytes(sent.data(), sent.size(), midi);
+	board.takeMidiOut([&](const uint8_t *bytes, size_t count) { midiOutBytes(bytes, count, midi); });
 	publishDisplay();
 }
 
@@ -265,63 +269,7 @@ void QVProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
 // running status.
 void QVProcessor::midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi)
 {
-	m_midiOut.insert(m_midiOut.end(), bytes, bytes + count);
-	size_t at = 0;
-	if (m_midiSkip) { // the rest of a SysEx too long to send
-		const auto f7 = std::find(m_midiOut.begin(), m_midiOut.end(), uint8_t(0xf7));
-		m_midiSkip = f7 == m_midiOut.end();
-		at = size_t(f7 - m_midiOut.begin()) + (m_midiSkip ? 0 : 1);
-	}
-	while (at < m_midiOut.size()) {
-		const uint8_t first = m_midiOut[at];
-		if (first == 0xf0) {
-			const auto start = m_midiOut.begin() + std::ptrdiff_t(at);
-			const auto end = std::find(start, m_midiOut.end(), uint8_t(0xf7));
-			if (end == m_midiOut.end()) { // still coming
-				if (m_midiOut.size() - at > kMaxSysex) { // too long: dropped up to its F7
-					m_midiSkip = true;
-					at = m_midiOut.size();
-				}
-				break;
-			}
-			const size_t len = size_t(end - start) + 1;
-			if (len <= kMaxSysex) {
-				for (auto b = start; b != end; ++b) // a real-time byte in it goes out on its own, ahead of it
-					if (*b >= 0xf8)
-						midi.addEvent(&*b, 1, 0);
-				const auto kept = std::remove_if(start, end, [](uint8_t b) { return b >= 0xf8; });
-				*kept = 0xf7;
-				midi.addEvent(m_midiOut.data() + at, int(kept - start) + 1, 0);
-			}
-			at += len;
-			continue;
-		}
-		if (first >= 0xf8) { // real time, anywhere
-			midi.addEvent(m_midiOut.data() + at, 1, 0);
-			++at;
-			continue;
-		}
-		uint8_t msg[3] = {first, 0, 0};
-		size_t from = at + 1;
-		if (first < 0x80) { // running status
-			if (m_midiStatus < 0x80) {
-				++at;
-				continue;
-			}
-			msg[0] = m_midiStatus;
-			from = at;
-		}
-		const int len = juce::MidiMessage::getMessageLengthFromFirstByte(msg[0]);
-		if (from + size_t(len - 1) > m_midiOut.size())
-			break; // still coming
-		for (int k = 1; k < len; ++k)
-			msg[k] = m_midiOut[from + size_t(k - 1)];
-		if (msg[0] < 0xf0)
-			m_midiStatus = msg[0];
-		midi.addEvent(msg, len, 0);
-		at = from + size_t(len - 1);
-	}
-	m_midiOut.erase(m_midiOut.begin(), m_midiOut.begin() + std::ptrdiff_t(at));
+	m_midiOut.add(bytes, count, midi);
 }
 
 void QVProcessor::publishDisplay()
@@ -363,7 +311,7 @@ void QVProcessor::getStateInformation(juce::MemoryBlock &destData)
 	std::vector<uint8_t> ram;
 	if (m_ready.load(std::memory_order_acquire)) {
 		m_ramAsk.store(1, std::memory_order_release);
-		for (int i = 0; i < 400 && m_ramAsk.load(std::memory_order_acquire) != 2; ++i)
+		for (const auto end = std::chrono::steady_clock::now() + std::chrono::milliseconds(400); m_ramAsk.load(std::memory_order_acquire) != 2 && std::chrono::steady_clock::now() < end;)
 			std::this_thread::sleep_for(std::chrono::milliseconds(1));
 		if (m_ramAsk.load(std::memory_order_acquire) == 2)
 			ram = m_ramCopy;

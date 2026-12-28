@@ -18,13 +18,18 @@
 //     during it, "serial" the unit)
 #include "PluginProcessor.h"
 #include "HardwareView.h"
+#include "host/HeldMidi.h"
+#include "tests/damaged.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
+#include <atomic>
 #include <cmath>
+#include <ctime>
 #include <functional>
 #include <map>
 #include <random>
 #include <set>
+#include <thread>
 #include <cstdio>
 
 namespace {
@@ -577,6 +582,51 @@ void syncRestart(const Roms &r, double rate)
 	(void)sixteenthMs;
 }
 
+// SYNC in pattern play: Play after a Stop anywhere in a step, from a bar, from a beat inside one and
+// past measure 1024 (more than a Song Position holds), starts the pattern at its step 1 on the host's
+// bar line, there or the next, in time.
+void patternStarts(const Roms &r, double rate)
+{
+	using Key = TR909Processor::Key;
+	TR909Processor a(&r.fw, &r.hh, &r.cr, &r.rd, {}, &r.v1);
+	FakePlayHead ph;
+	a.setPlayHead(&ph);
+	a.prepareToPlay(rate, 512);
+	run(a, ph, 1.0, rate);
+	set(a, "sync", 1.0f);
+	run(a, ph, 1.0, rate);
+	for (const Key k : {Key::Pattern1, Key::Step1}) {
+		a.setKey(k, true);
+		run(a, ph, 0.06, rate);
+		a.setKey(k, false);
+		run(a, ph, 0.3, rate);
+	}
+	const int bar = int(std::lround(4 * 60.0 / ph.bpm * rate));
+	auto play = [&](double ppq, double sixteenths) {
+		ph.playing = true;
+		ph.ppq = ppq;
+		auto x = run(a, ph, sixteenths * 60.0 / ph.bpm / 4, rate);
+		ph.playing = false;
+		run(a, ph, 0.5, rate);
+		return x;
+	};
+	const auto ref = play(0, 17);
+	const double from[] = {16, 16, 9, 4096, 4800};
+	int ok = 0, n = 0;
+	double worst = 0, least = 1;
+	for (int k = 0; k < 15; ++k, ++n) {
+		play(0, 5.3 + 1.37 * k);
+		const double at = from[k % 5], wait = std::ceil(at / 4) * 4 - at; // quarters to the bar line
+		const auto [late, c] = barLag(ref, play(at, 17 + 4 * wait), int(std::lround(wait * bar / 4)), bar, rate);
+		ok += std::abs(late) < 0.004 && c > 0.8 ? 1 : 0;
+		worst = std::max(worst, std::abs(late));
+		least = std::min(least, c);
+	}
+	char line[200];
+	std::snprintf(line, sizeof line, "SYNC, pattern play: %d of %d starts after a stop mid-step play step 1 on the host's bar line (worst %.1f ms, correlation at least %.2f)", ok, n, worst * 1000, least);
+	check(ok == n, line);
+}
+
 // Tools: how long the firmware's locate (1A6E, from the main loop at 0512 back to 053D) takes for
 // a song position in each measure of track 1 (65 measures), with a long gap before the continue.
 void locateProbe(const Roms &r, double rate)
@@ -732,8 +782,9 @@ int trackPlay(const Roms &r, double rate, int block, bool verbose, int reps = 3)
 	return misses;
 }
 
-// Tools: track play with the host looping bars 3-4 (the loop points told): where the firmware is a
-// 16th and a half into each pass.
+// Track play with the host looping bars 3-4 (the loop points told): a 16th and a half into each pass the
+// firmware is where the host is. (The song position at the wrap was ignored, the stop before it not
+// finished, and the track played on.)
 void trackLoop(const Roms &r, double rate)
 {
 	using Key = TR909Processor::Key;
@@ -758,12 +809,169 @@ void trackLoop(const Roms &r, double rate)
 	run(a, ph, 0.375 * beat, rate); // into the first pass
 	for (int pass = 0; pass < 4; ++pass) {
 		const int measure = (m.ram()[0xfe6] | m.ram()[0xfe7] << 8) - 0x2c00 + 1, step = 16 - m.iram(0x61);
-		std::printf("  track loop, bars 3-4, pass %d at host beat %.2f: the 909 in measure %d step %d (the host's: measure %d step %d)\n", pass + 1,
-		            ph.ppq + 1, measure, step, int(ph.ppq / 4) + 1, int(std::fmod(ph.ppq, 4.0) * 4) + 1);
+		const int hostMeasure = int(ph.ppq / 4) + 1, hostStep = int(std::fmod(ph.ppq, 4.0) * 4) + 1;
+		char line[200];
+		std::snprintf(line, sizeof line, "track play, bars 3-4 looped, pass %d: the 909 in measure %d step %d (the host's: measure %d step %d)", pass + 1, measure, step,
+		              hostMeasure, hostStep);
+		check(measure == hostMeasure && step == hostStep, line);
 		run(a, ph, 8 * beat, rate);
 	}
 	ph.playing = ph.looping = false;
 	run(a, ph, 0.3, rate);
+}
+
+// Track play, a jump to the top while the 909 still finds its place, then one back: it plays from there. (It played
+// on from where it was: the song position was taken for the one still under way.)
+void trackJumps(const Roms &r, double rate)
+{
+	using Key = TR909Processor::Key;
+	TR909Processor a(&r.fw, &r.hh, &r.cr, &r.rd, {}, &r.v1);
+	FakePlayHead ph;
+	a.setPlayHead(&ph);
+	a.prepareToPlay(rate, 128);
+	const auto go = [&](double seconds) { run(a, ph, seconds, rate, nullptr, false, nullptr, 128); };
+	go(1.0);
+	set(a, "sync", 1.0f);
+	go(1.0);
+	a.setKey(Key::Track1, true);
+	go(0.06);
+	a.setKey(Key::Track1, false);
+	go(0.3);
+	auto &m = a.machineForTools();
+	const double beat = 60.0 / ph.bpm;
+	ph.playing = true;
+	ph.ppq = 32;
+	go(128 / rate); // the song position goes out
+	ph.ppq = 0;
+	go(5.5 * beat);
+	const int top = (m.ram()[0xfe6] | m.ram()[0xfe7] << 8) - 0x2c00 + 1;
+	ph.ppq = 32;
+	go(0.375 * beat);
+	const int measure = (m.ram()[0xfe6] | m.ram()[0xfe7] << 8) - 0x2c00 + 1, step = 16 - m.iram(0x61);
+	char line[200];
+	std::snprintf(line, sizeof line, "track play, a jump to the top as it starts at bar 9 (at bar 2 it is in measure %d), then back to bar 9: in measure %d step %d", top, measure, step);
+	check(top == 2 && measure == 9 && step == 2, line);
+	ph.playing = false;
+	go(0.3);
+}
+
+// Track play, a session saved as it played and opened with the DAW stopped, then Play from another bar: the track plays from
+// there. (With no clock after the stop it gets as it loads, the firmware takes no song position: it played on from where it was.)
+void trackLoaded(const Roms &r, double rate)
+{
+	using Key = TR909Processor::Key;
+	juce::MemoryBlock session;
+	{
+		TR909Processor a(&r.fw, &r.hh, &r.cr, &r.rd, {}, &r.v1);
+		FakePlayHead ph;
+		a.setPlayHead(&ph);
+		a.prepareToPlay(rate, 512);
+		const auto go = [&](double seconds) { run(a, ph, seconds, rate); };
+		go(1.0);
+		set(a, "sync", 1.0f);
+		go(1.0);
+		a.setKey(Key::Track1, true);
+		go(0.06);
+		a.setKey(Key::Track1, false);
+		go(0.3);
+		ph.playing = true;
+		ph.ppq = 0;
+		go(5.4 * 60.0 / ph.bpm);
+		a.getStateInformation(session);
+	}
+	TR909Processor b(&r.fw, &r.hh, &r.cr, &r.rd, {}, &r.v1);
+	FakePlayHead ph;
+	b.setPlayHead(&ph);
+	b.prepareToPlay(rate, 512);
+	b.setStateInformation(session.getData(), int(session.getSize()));
+	run(b, ph, 1.0, rate);
+	auto &m = b.machineForTools();
+	const auto measure = [&] { return (m.ram()[0xfe6] | m.ram()[0xfe7] << 8) - 0x2c00 + 1; };
+	const int saved = measure();
+	ph.playing = true;
+	ph.ppq = 32;
+	run(b, ph, 0.375 * 60.0 / ph.bpm, rate);
+	char line[200];
+	std::snprintf(line, sizeof line, "track play, a session saved as it played (in measure %d), then Play from bar 9: in measure %d step %d", saved, measure(), 16 - m.iram(0x61));
+	check(saved == 2 && measure() == 9 && 16 - m.iram(0x61) == 2, line);
+	ph.playing = false;
+	run(b, ph, 0.3, rate);
+}
+
+// Track play, the DAW jumping back just after a MIDI clock (or a loop's end first seen in the block it is in): it goes
+// there. (Up to 0.38 of a clock after one, 8 ms at 120 BPM, it played on from where it was: the firmware hadn't
+// finished the stop, and ignored the song position.)
+void trackLate(const Roms &r, double rate)
+{
+	using Key = TR909Processor::Key;
+	int tries = 0;
+	std::string wrong;
+	for (const double bpm : {70.0, 120.0, 200.0})
+		for (const double after : {0.02, 0.2, 0.35, 0.6}) { // clocks after a step
+			TR909Processor a(&r.fw, &r.hh, &r.cr, &r.rd, {}, &r.v1);
+			FakePlayHead ph;
+			ph.bpm = bpm;
+			a.setPlayHead(&ph);
+			a.prepareToPlay(rate, 32);
+			const auto go = [&](double seconds) { run(a, ph, seconds, rate, nullptr, false, nullptr, 32); };
+			go(1.0);
+			set(a, "sync", 1.0f);
+			go(1.0);
+			a.setKey(Key::Track1, true);
+			go(0.06);
+			a.setKey(Key::Track1, false);
+			go(0.3);
+			ph.playing = true;
+			ph.ppq = 8;
+			while (ph.ppq < 13 + after / 24)
+				go(32 / rate);
+			ph.ppq = 8 + after / 24;
+			go(0.375 * 60 / bpm);
+			auto &m = a.machineForTools();
+			const int measure = (m.ram()[0xfe6] | m.ram()[0xfe7] << 8) - 0x2c00 + 1, step = 16 - m.iram(0x61);
+			++tries;
+			if (measure != 3 || step != 2) {
+				char s[100];
+				std::snprintf(s, sizeof s, "; %.0f BPM, %.2f clocks after a step: in measure %d step %d", bpm, after, measure, step);
+				wrong += s;
+			}
+		}
+	check(wrong.empty(), ("track play, " + std::to_string(tries) + " jumps to bar 3 just after a step: in measure 3 step 2" + wrong).c_str());
+}
+
+// Track play from past the track's end (track 1 has 65 measures): nothing plays there, and the next Play
+// from the top is as the first was. (A start past the end left every later one playing a step and stopping.)
+void trackPastEnd(const Roms &r, double rate)
+{
+	using Key = TR909Processor::Key;
+	TR909Processor a(&r.fw, &r.hh, &r.cr, &r.rd, {}, &r.v1);
+	FakePlayHead ph;
+	a.setPlayHead(&ph);
+	a.prepareToPlay(rate, 512);
+	run(a, ph, 1.0, rate);
+	set(a, "sync", 1.0f);
+	run(a, ph, 1.0, rate);
+	a.setKey(Key::Track1, true);
+	run(a, ph, 0.06, rate);
+	a.setKey(Key::Track1, false);
+	run(a, ph, 0.3, rate);
+	const int bar = int(std::lround(4 * 60.0 / ph.bpm * rate));
+	auto play = [&](double ppq) {
+		ph.playing = true;
+		ph.ppq = ppq;
+		auto x = run(a, ph, 1.1 * bar / rate, rate);
+		ph.playing = false;
+		run(a, ph, 0.7, rate);
+		return x;
+	};
+	const auto ref = play(0), past = play(4 * 99);
+	for (const char *when : {"after a Play past the track's end", "and the one after that"}) {
+		const auto [late, c] = barLag(ref, play(0), 0, bar, rate);
+		char line[200];
+		std::snprintf(line, sizeof line, "track play, %s: the first bar plays as before (%+.1f ms, correlation %.3f)", when, late * 1000, c);
+		check(std::abs(late) <= 0.004 && c > 0.8, line);
+	}
+	check(rms(past, 0, bar / 8, bar) < 0.1 * rms(ref, 0, bar / 8, bar), "track play from past the track's end: nothing plays");
 }
 
 // SYNC with the host's system exclusive at Play (forum t/67): Logic and GarageBand send an
@@ -1011,7 +1219,7 @@ void factory(const Roms &r, const juce::File &dir, double rate)
 void standaloneSync(const Roms &r, double rate)
 {
 	FakePlayHead ph;
-	juce::MemoryBlock synced; // saved in a DAW with SYNC on
+	juce::MemoryBlock synced, syncPlaying; // saved in a DAW with SYNC on, stopped and playing
 	{
 		TR909Processor a(&r.fw, &r.hh, &r.cr, &r.rd, {}, &r.v1);
 		a.setPlayHead(&ph);
@@ -1021,6 +1229,101 @@ void standaloneSync(const Roms &r, double rate)
 		run(a, ph, 1.0, rate);
 		a.getStateInformation(synced);
 		check(a.snapshot().syncMode == 1, "standalone: a DAW's session with SYNC on, the firmware in MIDI sync");
+		ph.playing = true;
+		run(a, ph, 1.0, rate);
+		a.getStateInformation(syncPlaying);
+		ph.playing = false;
+		ph.ppq = 0;
+	}
+	{ // and one saved playing on its own clock, SYNC on and waiting for its stop
+		TR909Processor a(&r.fw, &r.hh, &r.cr, &r.rd, {}, &r.v1);
+		a.setPlayHead(&ph);
+		a.prepareToPlay(rate, 512);
+		run(a, ph, 1.0, rate);
+		a.setKey(TR909Processor::Key::Start, true);
+		run(a, ph, 0.06, rate);
+		a.setKey(TR909Processor::Key::Start, false);
+		run(a, ph, 0.5, rate);
+		set(a, "sync", 1.0f);
+		run(a, ph, 0.5, rate);
+		const bool was = a.snapshot().running && a.snapshot().syncMode == 0;
+		juce::MemoryBlock own;
+		a.getStateInformation(own);
+		for (const int block : {512, 4096}) { // (4096 samples are longer than the STOP key is held)
+			TR909Processor b(&r.fw, &r.hh, &r.cr, &r.rd, {}, &r.v1);
+			b.setPlayHead(&ph);
+			b.prepareToPlay(rate, block);
+			b.setStateInformation(own.getData(), int(own.getSize()));
+			run(b, ph, 2.0, rate, nullptr, false, nullptr, block);
+			const bool stopped = !b.snapshot().running && b.snapshot().syncMode == 1;
+			ph.playing = true;
+			run(b, ph, 1.0, rate, nullptr, false, nullptr, block);
+			const bool plays = b.snapshot().running;
+			ph.playing = false;
+			ph.ppq = 0;
+			run(b, ph, 0.5, rate, nullptr, false, nullptr, block);
+			check(was && stopped && plays && !b.snapshot().running,
+			      block == 512 ? "a session saved playing on its own clock with SYNC on stops as it loads, then plays and stops with the host" : "in blocks of 4096 samples too");
+		}
+		for (const auto &[first, then] : {std::pair{0, 4096}, {1, 4096}, {2800, 64}}) { // its STOP is held for 60 ms of sound, whatever the blocks
+			TR909Processor b(&r.fw, &r.hh, &r.cr, &r.rd, {}, &r.v1);
+			b.setPlayHead(&ph);
+			b.prepareToPlay(rate, 4096);
+			b.setStateInformation(own.getData(), int(own.getSize()));
+			int held = 0;
+			for (int at = 0, n = first; at < int(rate); at += n, n = then) {
+				juce::AudioBuffer<float> buf(2, n);
+				juce::MidiBuffer midi;
+				b.processBlock(buf, midi);
+				held += b.machineForTools().key(tr909::Machine::Key::StopCont) ? n : 0;
+			}
+			char what[200];
+			std::snprintf(what, sizeof what, "in a block of %d samples and then %d at a time it stops too, the key held for %.0f ms", first, then, held * 1000 / rate);
+			check(!b.snapshot().running && held >= int(0.06 * rate) && held <= int(0.06 * rate) + then, what);
+		}
+	}
+	{ // a session loaded while SYNC's macro has a key down: none stays down. And an empty block presses none.
+		TR909Processor b(&r.fw, &r.hh, &r.cr, &r.rd, {}, &r.v1);
+		b.setPlayHead(&ph);
+		b.prepareToPlay(rate, 512);
+		run(b, ph, 1.0, rate);
+		juce::MemoryBlock plain;
+		b.getStateInformation(plain);
+		const auto down = [&] {
+			using Key = tr909::Machine::Key;
+			juce::StringArray keys;
+			for (const auto &[key, name] : {std::pair{Key::Shift, "SHIFT"}, {Key::TapeSync, "TEMPO MODE"}, {Key::StopCont, "STOP/CONT"}})
+				if (b.machineForTools().key(key))
+					keys.add(name);
+			return keys.joinIntoString(" and ");
+		};
+		juce::StringArray stay;
+		for (const double ms : {0.0, 10.0, 60.0}) {
+			set(b, "sync", 1.0f);
+			juce::AudioBuffer<float> none(2, 0);
+			juce::MidiBuffer midi;
+			b.processBlock(none, midi);
+			if (ms == 0.0)
+				check(down().isEmpty(), "SYNC turned on in an empty block presses no key");
+			else
+				run(b, ph, ms / 1000, rate);
+			b.setStateInformation(plain.getData(), int(plain.getSize()));
+			run(b, ph, 0.5, rate);
+			if (down().isNotEmpty())
+				stay.add(down() + " " + juce::String(ms, 0) + " ms into them");
+		}
+		// and one the player holds stays down: SYNC's own are up again after 140 ms, its macro done at 290
+		set(b, "sync", 1.0f);
+		run(b, ph, 0.2, rate);
+		b.setKey(tr909::Machine::Key::Shift, true);
+		run(b, ph, 0.02, rate);
+		const bool held = down() == "SHIFT";
+		b.setStateInformation(plain.getData(), int(plain.getSize()));
+		run(b, ph, 0.05, rate);
+		check(held && down() == "SHIFT", "a session loaded just after them: SHIFT held by the player stays down");
+		b.setKey(tr909::Machine::Key::Shift, false);
+		run(b, ph, 0.05, rate);
+		check(stay.isEmpty(), ("a session loaded while SYNC presses its keys: none stays down" + (stay.isEmpty() ? juce::String() : " (not " + stay.joinIntoString(", ") + ")")).toRawUTF8());
 	}
 	// as the app: the plugin's type while it runs (put back for the DAW's checks)
 	struct AsApp {
@@ -1054,6 +1357,12 @@ void standaloneSync(const Roms &r, double rate)
 	check(app->standalone() && app->params().getRawParameterValue("sync")->load() < 0.5f, "standalone: the session's SYNC goes off as it loads");
 	run(*app, ph, 1.5, rate);
 	check(app->snapshot().syncMode == 0, "standalone: and the firmware steps back to INT, its own clock");
+	{
+		auto q = make();
+		q->setStateInformation(syncPlaying.getData(), int(syncPlaying.getSize()));
+		run(*q, ph, 2.0, rate);
+		check(q->snapshot().syncMode == 0 && !q->snapshot().running, "standalone: one saved while the DAW played too, stopped first");
+	}
 	press(*app, {{K::Shift, true}, {K::TapeSync, true}, {K::TapeSync, false}, {K::Shift, false}});
 	run(*app, ph, 1.0, rate);
 	check(app->snapshot().syncMode == 1, "standalone: SHIFT + TEMPO MODE to MIDI stays as the player set it");
@@ -1134,6 +1443,24 @@ void standaloneSync(const Roms &r, double rate)
 	}
 }
 
+// A damaged session: loaded or refused, and only numbers come out (tests/damaged.h).
+void damaged(const Roms &r, double rate)
+{
+	TR909Processor p(&r.fw, &r.hh, &r.cr, &r.rd);
+	FakePlayHead ph;
+	p.setPlayHead(&ph);
+	p.prepareToPlay(rate, 512);
+	run(p, ph, 0.5, rate);
+	const int bad = lemus::test::damagedSessions(p, "board", 1000, [&] {
+		const auto out = run(p, ph, 0.02, rate);
+		for (int i = 0; i < out.getNumSamples(); ++i)
+			if (!std::isfinite(out.getSample(0, i)))
+				return false;
+		return true;
+	}, 400);
+	check(bad == 0, "1000 damaged sessions: every block comes back, its sound finite");
+}
+
 void state(const Roms &r, double rate)
 {
 	TR909Processor a(&r.fw, &r.hh, &r.cr, &r.rd);
@@ -1168,6 +1495,23 @@ void state(const Roms &r, double rate)
 	for (int v = 0; v < tr909::kVoices; ++v)
 		same = same && c.cable(tr909::Voice(v)) == (v == int(tr909::Voice::SD) || v == int(tr909::Voice::RD));
 	check(same, "state: the MULTI OUT cables round-trip");
+	{ // the board is read between two blocks, not in the middle of one
+		std::atomic<bool> read{false};
+		std::thread host;
+		bool waited = false;
+		{
+			const juce::ScopedLock block(a.getCallbackLock());
+			host = std::thread([&] {
+				juce::MemoryBlock s2;
+				a.getStateInformation(s2);
+				read = true;
+			});
+			juce::Thread::sleep(200);
+			waited = !read;
+		}
+		host.join();
+		check(waited, "state: a session saved while a block runs waits for its end");
+	}
 
 	// The whole board (GitHub #4: the 909 came back in track play): pattern play on pattern 3, or
 	// track play on track 2, reopens as saved, and so does a MIDI receive channel set on the panel
@@ -1741,8 +2085,8 @@ void midiThru(const Roms &r, double rate)
 }
 
 // A long SysEx of Roland's (a .syx file, say) comes in one block: the queue before MIDI IN holds it
-// all, and a note after it sounds once the cable has carried every byte (common_gotchas.md, "A long
-// SysEx cut off at MIDI IN"). The biggest dump is a bank: 16 DAT blocks of 519 bytes, each with a
+// all, and a note after it sounds once the cable has carried every byte (tests/plugin.cpp,
+// testMidiCable). The biggest dump is a bank: 16 DAT blocks of 519 bytes, each with a
 // 4-byte continue after it, 8,368 bytes (docs/firmware.md, SN p.16).
 void longSysEx(const Roms &r, double rate)
 {
@@ -1781,6 +2125,69 @@ void longSysEx(const Roms &r, double rate)
 	              "long sysex: a note after an 8,400-byte SysEx (a bank's dump is 8,368 bytes) sounds once the cable has carried it all: %.2f s, %.2f s expected (%.1f ms alone)",
 	              sec, want, plain * 1000);
 	check(plain >= 0 && sec >= 0 && std::abs(sec - want) < 0.5, what);
+}
+
+// A burst of MIDI in very short blocks, held back until it is due (host/HeldMidi.h): what an event costs
+// doesn't grow with how many wait. They waited in a MidiBuffer written again every block: 6,000 took
+// 86 ms of the audio thread's time in 20 ms of sound.
+void heldBurst(const Roms &r, double rate)
+{
+	constexpr int kBlock = 16, kEvents = 6000;
+	TR909Processor p(&r.fw, &r.hh, &r.cr, &r.rd);
+	p.setRateAndBufferSizeDetails(rate, kBlock);
+	p.prepareToPlay(rate, kBlock);
+	juce::AudioBuffer<float> b(p.getTotalNumOutputChannels(), kBlock);
+	const uint8_t message[] = {0xf0, 0x7e, 0xf7}; // the 909 takes no notice of it
+	juce::MidiBuffer burst, midi;
+	for (int i = 0; i < kEvents; ++i)
+		burst.addEvent(message, 3, 0);
+	double least = 1e9;
+	for (int round = 0; round < 4; ++round) {
+		midi = burst;
+		const auto t0 = std::clock();
+		for (int k = 0; k < 60; ++k) { // 20 ms: they are held for about 7
+			p.processBlock(b, midi);
+			midi.clear();
+		}
+		least = std::min(least, 1e3 * double(std::clock() - t0) / CLOCKS_PER_SEC);
+	}
+	char what[200];
+	std::snprintf(what, sizeof what, "%d messages in a block of %d samples: %.1f ms for the 20 ms they are held in and after", kEvents, kBlock, least);
+	check(least < 40, what);
+
+	// and what goes in comes out, in order, byte for byte, the ring gone round many times
+	lemus::HeldMidi held;
+	held.prepare();
+	{ // what a MidiBuffer of 128 KB had room for, the note after it too
+		const std::vector<uint8_t> longest(65520, 0x11);
+		const uint8_t note[] = {0x99, 36, 100};
+		bool room = held.push(0, longest.data(), int(longest.size())) && held.push(0, longest.data(), int(longest.size())) && held.push(0, note, 3);
+		held.clear();
+		for (int i = 0; i < (1 << 17) / 9; ++i)
+			room = room && held.push(0, note, 3);
+		held.clear();
+		check(room, "two 64 KB SysEx dumps and a note, or 14563 notes, all have room");
+	}
+	std::vector<std::vector<uint8_t>> sent;
+	std::mt19937 rng(1);
+	juce::MidiBuffer out;
+	bool same = true;
+	size_t got = 0;
+	for (int i = 0; i < 3000; ++i) {
+		std::vector<uint8_t> m(i % 500 == 0 ? 65535 : 1 + rng() % 400);
+		for (auto &x : m)
+			x = uint8_t(rng());
+		while (!held.push(i, m.data(), int(m.size()))) {
+			same = same && !held.empty() && held.due() == int64_t(got);
+			out.clear();
+			held.pop(out, int(got));
+			const auto e = *out.cbegin();
+			same = same && e.samplePosition == int(got) && std::vector<uint8_t>(e.data, e.data + e.numBytes) == sent[got];
+			++got;
+		}
+		sent.push_back(std::move(m));
+	}
+	check(same && got > 1000, "and the ring they wait in gives them back in order, byte for byte");
 }
 
 // A DAW playing a drum part from its piano roll into the 909 with SYNC off (forum t/94): a loop of
@@ -2363,8 +2770,13 @@ int main(int argc, char **argv)
 	}
 	if (argc > 1 && juce::String(argv[1]) == "--trackloop") { // tools: track play in a host loop
 		Roms r;
+		patternStarts(r, 48000);
 		trackLoop(r, 48000);
-		return 0;
+		trackJumps(r, 48000);
+		trackLoaded(r, 48000);
+		trackLate(r, 48000);
+		trackPastEnd(r, 48000);
+		return failures ? 1 : 0;
 	}
 	if (argc > 1 && juce::String(argv[1]) == "--locateprobe") { // tools: the locate's time by measure (kLocatePerMeasure)
 		Roms r;
@@ -2428,6 +2840,10 @@ int main(int argc, char **argv)
 		sleep(p, argc > 2 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[2]) : juce::File(), 48000);
 		return failures ? 1 : 0;
 	}
+	if (argc > 1 && argv[1][0] == '-') { // not a folder's name
+		std::fprintf(stderr, "unknown option %s\n", argv[1]);
+		return 2;
+	}
 	const juce::File dir = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]) : juce::File();
 	if (dir != juce::File())
 		dir.createDirectory();
@@ -2462,12 +2878,20 @@ int main(int argc, char **argv)
 		hostLoop(r, 48000, true, true, 133);
 		syncLoad(r, 48000);
 		syncAhead(r, 48000);
+		patternStarts(r, 48000);
+		trackLoop(r, 48000);
+		trackJumps(r, 48000);
+		trackLoaded(r, 48000);
+		trackLate(r, 48000);
+		trackPastEnd(r, 48000);
 		syncSysEx(r, 48000);
 		standaloneSync(r, 48000);
 	}
 	state(r, 48000);
+	damaged(r, 48000);
 	tempo(r, 48000);
 	midiThru(r, 48000);
+	heldBurst(r, 48000);
 	longSysEx(r, 48000);
 	pianoRoll(r);
 	multiOut(r, 48000);

@@ -4,5 +4,8 @@ __pycache__/
 # Private material, linked in by tools/link-private.sh: never commit it.
 /machines/*/private
 .venv/
+# What a tool leaves here when an option or a name goes wrong.
+/--*
+/*.wav
 # Release installers (tools/release).
 /dist/

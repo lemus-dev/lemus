@@ -15,6 +15,8 @@
 namespace lemus::test {
 
 inline int g_failures = 0;
+inline juce::StringArray g_skipped; // the checks this run left out (skip)
+inline bool g_noSkips = false;      // --no-skips: leaving one out is a failure, for a run that has the ROMs
 
 inline void check(bool ok, const juce::String &what)
 {
@@ -24,6 +26,15 @@ inline void check(bool ok, const juce::String &what)
 	std::fflush(stdout);
 	if (!ok)
 		++g_failures;
+}
+
+// A check left out for want of something this run doesn't have: said here, and named in the last line.
+inline void skip(const juce::String &what, const juce::String &why)
+{
+	if (g_noSkips)
+		return check(false, what + ": skipped, " + why);
+	std::printf("  (skipped: %s)\n", why.toRawUTF8());
+	g_skipped.add(what);
 }
 
 constexpr double kRate = 48000.0;
@@ -107,7 +118,10 @@ inline void pump(int ms = 100)
 
 inline void finish()
 {
-	std::printf("\n%s\n", g_failures == 0 ? "All checks passed." : (juce::String(g_failures) + " checks failed.").toRawUTF8());
+	juce::String last = g_failures == 0 ? "All checks passed" : juce::String(g_failures) + " checks failed";
+	if (!g_skipped.isEmpty())
+		last << ", " << g_skipped.size() << " skipped: " << g_skipped.joinIntoString("; ");
+	std::printf("\n%s.\n", last.toRawUTF8());
 }
 
 // A ROM folder of our own, so the user's settings are never touched.
@@ -135,6 +149,9 @@ struct RomFolder {
 		dir.createDirectory();
 	}
 };
+
+// What About says about the artwork, its paths with / on Windows too.
+inline juce::String artworkNote(LemusProcessor &p) { return p.artworkNote().replaceCharacter('\\', '/'); }
 
 // --snapshot <machine>|picker <png> [about|roms|state|prompt|service] [noroms|noart] [2x]: the machine's
 // editor in Lemus (or the machine picker), with the private ROM folder (for a look at the panel with
@@ -301,6 +318,10 @@ struct RepaintSpy final : juce::CachedComponentImage {
 	void releaseResources() override {}
 };
 
+// An open panel at rest draws nothing: its timer compares what it shows with the last tick and repaints only
+// what changed, the whole panel only when all of it did (POWER, a boot, the ROMs). (al-fx-quad, al-fx-quadgt,
+// al-drums-16/16b: a user's report of high CPU with the window open on Linux; al-fx-quad2, em-drums-12,
+// se-mono-p1, ro-drums-909 and others after them.)
 inline void checkIdlePanel(const lemus::MachineInfo &info)
 {
 	if (LemusProcessor::anyRequired(LemusProcessor::missingRoms(info))) {
@@ -325,7 +346,9 @@ inline void checkIdlePanel(const lemus::MachineInfo &info)
 			midi.clear();
 		}
 	};
+	p.setNonRealtime(true); // as an offline render: a firmware booting on its own thread is waited for
 	play(4.0); // past its power-on and its firmware's boot (the TR-909 mutes for 2.5 s)
+	p.setNonRealtime(false);
 	{
 		std::unique_ptr<juce::AudioProcessorEditor> e(p.createEditorIfNeeded());
 		juce::Component frame; // stands in for the window: every repaint inside the editor reaches it
@@ -367,6 +390,7 @@ inline void checkIdlePanel(const lemus::MachineInfo &info)
 		spy->dirty.clear();
 		juce::String staleWhere;
 		auto stale = [&] {
+			pump(100); // no blocks meanwhile: the panel's next frame sees what paint() reads now
 			if (frame.getLocalBounds() != e->getBounds()) { // the editor changed size: start the window again
 				frame.setBounds(e->getBounds().withZeroOrigin());
 				spy->whole = frame.getLocalBounds();

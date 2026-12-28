@@ -1,6 +1,7 @@
 #include "dm3ag.h"
 
 #include <algorithm>
+#include <cstring>
 #include <iterator>
 
 namespace hr16 {
@@ -149,6 +150,21 @@ Dm3ag::State Dm3ag::state() const
 void Dm3ag::setState(const State &s)
 {
 	m_voices = s.voices;
+	for (Voice &v : m_voices) { // a damaged state: every value one a voice can have
+		uint8_t active = 0;
+		std::memcpy(&active, &v.active, 1);
+		v.active = active != 0;
+		v.shift = std::clamp(v.shift, 0, 8);
+		v.phase &= 31;
+		v.step = std::clamp(v.step, 16, 47);
+		v.sample = std::clamp(v.sample, -32768, 32767);
+		v.mantissa &= 15;
+		v.shiftL = std::clamp(v.shiftL, 0, kOff);
+		v.shiftR = std::clamp(v.shiftR, 0, kOff);
+		v.gainL = std::clamp(v.gainL, 0, 256);
+		v.gainR = std::clamp(v.gainR, 0, 256);
+		v.bus &= 1;
+	}
 	std::copy(std::begin(s.cmd), std::end(s.cmd), m_cmd);
 	m_count = std::clamp(s.count, 0, 4);
 	m_commands = s.commands;

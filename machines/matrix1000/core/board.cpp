@@ -31,6 +31,9 @@ constexpr int kQMode[8] = {1, 3, 4, 5, -1, -1, 2, 0};
 Board::Board(const uint8_t* os, const uint8_t* patches) : m_os(os), m_patches(patches), m_cpu(*this)
 {
     m_cpu.setRom(0x8000, m_os);
+    m_txOut.reserve(1024); // a block's, and a sample's events: the audio thread doesn't grow them
+    m_events.reserve(256);
+    m_u808Writes.reserve(256);
 }
 
 void Board::powerOn()
@@ -60,7 +63,7 @@ void Board::run(uint64_t end)
 
 void Board::setTunePulse(uint64_t cycle, bool level)
 {
-    m_tuneEdges.emplace_back(cycle, level);
+    m_tuneEdges.push_back({cycle, level});
 }
 
 void Board::clockU808(uint64_t cycle)

@@ -28,6 +28,7 @@ public:
 
 	void prepare(double rate)
 	{
+		m_held.reserve(128); // every note there is: noteOn takes no memory on the audio thread
 		m_gapSamples = std::max(1, int(kGapSeconds * rate + 0.5));
 		m_clkRstSamples = std::max(1, int(kClkRstSeconds * rate + 0.5));
 	}

@@ -73,8 +73,7 @@ public:
 	{
 		std::fill(m_hist.begin(), m_hist.end(), 0.0f);
 		m_pos = p.pos;
-		m_count = p.count;
-		m_write = ((p.write % m_len) + m_len) % m_len;
+		setCount(p.count);
 	}
 
 	// Its whole state (position and history) for a warm load. A state made at another rate or channel
@@ -84,17 +83,26 @@ public:
 		int32_t channels = m_channels, len = m_len;
 		double step = m_step;
 		s.all(channels, len, step, m_pos, m_count, m_write);
-		const bool same = channels == m_channels && len == m_len && step == m_step;
+		const bool same = channels == m_channels && len == m_len && step == m_step && m_write == int(m_count % m_len);
 		uint32_t n = uint32_t(m_hist.size());
 		s.io(n);
 		if (s.saving() || (same && n == m_hist.size()))
 			s.bytes(m_hist.data(), m_hist.size() * sizeof(float));
 		else {
-			std::vector<uint8_t> skip(size_t(n) * sizeof(float));
-			s.bytes(skip.data(), skip.size());
+			s.skip(size_t(n) * sizeof(float));
 			std::fill(m_hist.begin(), m_hist.end(), 0.0f);
 		}
-		m_write = ((m_write % m_len) + m_len) % m_len;
+		if (!s.saving()) { // damaged: an output that would never come due, or sound that isn't a number
+			// (One long due is good: at a host rate above the input's the count runs ahead of the position for as
+			// long as it plays.)
+			bool fine = m_pos - double(m_count) < 65536 && m_pos > -4e12 && m_count >= 0 && m_count <= int64_t(1) << 40;
+			for (const float x : m_hist)
+				fine = fine && std::isfinite(x);
+			if (!fine)
+				s.fail();
+			else
+				setCount(m_count);
+		}
 	}
 
 	// The delay it adds, in output samples.
@@ -150,6 +158,16 @@ public:
 	}
 
 private:
+	// The count of a state loaded, and from it the place in the ring it writes next. Saved at another rate it can be
+	// ahead of the next output here: dropped, or it had those inputs to make up, an output for each, and played far too
+	// slowly meanwhile. At a host rate above the input's it runs ahead for as long as it plays, and stays so in the ring.
+	void setCount(int64_t count)
+	{
+		const int64_t i = int64_t(std::floor(m_pos)), due = i + m_half;
+		m_count = count <= due ? std::max(count, i) : m_step < 1 ? due + (count - due) % m_len : due;
+		m_write = int((m_count % m_len + m_len) % m_len);
+	}
+
 	static constexpr int kPhases = 256;
 	int m_channels = 1;
 	double m_step = 1, m_pos = 0;

@@ -92,6 +92,9 @@ package() { # id
 		component "$stage" "$id" app app /Applications
 		pkgs+=(--package "$stage/pkgs/app.pkg")
 	fi
+	# A bundle is signed last: a file that goes in after the signature (the licence, the notices, JUCE's
+	# moduleinfo.json) breaks it, and Ableton Live skips that VST3 ("a sealed resource is missing or invalid" in
+	# its PluginScanner.txt) while the AU, macOS and most hosts load (nearly every Mac release up to 2026-12-13).
 	for b in "$stage"/{au,vst3,app}/*; do # what the packages carry
 		if [[ -e $b ]]; then codesign --verify --strict "$b"; fi
 	done

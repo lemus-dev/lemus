@@ -248,6 +248,24 @@ Waits on data: the RES 62/63 pitch, the input taper, the comparator delay, the R
 
 ## Done
 
+- 2026-12-25, sessions (found in a review; bugs): two loaded at once from two threads could each start a
+  thread for the first start, which ends the DAW; they load one at a time now. And one loaded while the
+  DAW was at 96 or 192 kHz was still booting at its first notes, which didn't sound: the unit boots at
+  48 kHz, as in a new instance, and is then set to the DAW's rate. Plugintest: "opened over another at
+  96000 Hz" and "from two threads at once".
+- 2026-12-25, a session with no memory in it, or one from before the tuning, loaded over another in the
+  same instance (a DAW's undo, a preset; a bug): the unit kept the other's memory, and the session was
+  then saved with its patches. It becomes a new unit now, as in a new instance, on the tuning kept in
+  Lemus's folder or, with none there, through a first start of its own; one still in its first start
+  goes on with it. Plugintest: a stored patch of the session before it was saved again, now it isn't.
+- 2026-12-25, POWER pressed just as the first start's tuning ends (a bug): POWER on built its unit on
+  the memory from before it, and that unit replaced the tuned one. It is built again if the tuning
+  came in meanwhile. Plugintest: 7 of 7 lost the tuning, now none.
+- 2026-12-25, a session saved while the first start still tunes (a bug): it kept the memory from
+  before the tuning, and opened silent for good, on the firmware's RESET MEMORY? page. That memory
+  stays out of the session now, which opens as a new unit. A session that already has it does too: the
+  firmware's own mark is missing in it (docs/firmware.md) and no patch is stored. Plugintest: C4 peaked
+  at 0 after opening, now 0.399 as before saving.
 - 2026-12-16, 0.1.4 (ob-poly-xp): **the output at the level standard** (RULES.md), Chris's go.
   The plugin adds 23 dB after the machine (`kLevelDb`), on every output: factory patch 00's C4 E4 G4 C5 at velocity 100 is now -18.2 dBFS RMS over its first
   second (it was -41). The loudest of the 100 factory patches measured before peaked at -13.5 dBFS,

@@ -18,6 +18,11 @@ public:
 	void paint(juce::Graphics &) override;
 	void resized() override;
 
+	// Windows: a panel played with several fingers on a touch screen. JUCE leaves it off unless it's asked for,
+	// here by the plugin's window and in parentHierarchyChanged by the standalone app's.
+	bool usesWindowsMultiTouch() const override { return true; }
+	void parentHierarchyChanged() override;
+
 	static constexpr int kBarHeight = 32;
 	static constexpr int kPickerWidth = 860, kPickerHeight = 520;
 

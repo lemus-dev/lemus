@@ -6,6 +6,7 @@
 #include <cstring>
 #include <map>
 #include <mutex>
+#include <utility>
 
 namespace {
 
@@ -127,14 +128,17 @@ void RY30Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	m_machine->prepare(sampleRate);
 	for (auto &b : m_bufs)
 		b.assign(size_t(juce::jmax(1, samplesPerBlock)), 0.0f);
-	m_lastTick = kNoTick;
-	m_wasPlaying = false;
-	m_locating = -1;
 	{
 		const juce::SpinLock::ScopedLockType lock(m_stateLock);
 		m_stateCopy.reserve(ry30::Machine::stateSize() + 256);
+		if (!m_haveState)
+			m_machine->saveState(m_stateCopy); // for a save before the first block is over: the machine is that block's
 	}
+	lemus::MidiClock::Times times;
+	times.hold = kStartTaken;
+	times.find = kLocateLongest;
 	setLatencySamples(juce::roundToInt(m_machine->latencySamples() + kFirmwareLagSeconds * sampleRate));
+	m_clock.prepare(sampleRate, times);
 }
 
 void RY30Processor::setKey(int key, bool down, float velocity)
@@ -161,13 +165,13 @@ bool RY30Processor::indivOn(int jack) const
 
 // The host's MIDI into MIDI IN, as the bytes go on the line. A host's own SysEx (Logic's tuning
 // messages at each Play) would hold the line for a while: only Yamaha's (F0 43) goes in.
-void RY30Processor::midiIn(const juce::MidiMessage &m)
+void RY30Processor::midiIn(const juce::MidiMessageMetadata &m)
 {
-	if (!m_machine->powered() || m.isMetaEvent())
+	const auto *d = m.data; // (not getMessage(): one of a SysEx takes memory)
+	const int n = m.numBytes;
+	if (!m_machine->powered() || n <= 0 || d[0] == 0xff)
 		return;
-	const auto *d = m.getRawData();
-	const int n = m.getRawDataSize();
-	if (m.isSysEx() && !(n > 2 && d[1] == 0x43))
+	if (d[0] == 0xf0 && !(n > 2 && d[1] == 0x43))
 		return;
 	for (int i = 0; i < n; ++i)
 		m_machine->board().midiIn(d[i]);
@@ -184,13 +188,26 @@ void RY30Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 			m_machine->powerOn();
 		else
 			m_machine->powerOff();
+		m_midiOut.reset(); // a message half sent went with the power
 	}
 	if (m_haveState) {
 		const juce::SpinLock::ScopedTryLockType lock(m_stateLock);
 		if (lock.isLocked()) {
-			if (!m_machine->loadState(m_pendingState) && m_pendingState.size() >= ry30::kRamSize)
-				m_machine->loadRam({m_pendingState.begin(), m_pendingState.begin() + std::ptrdiff_t(ry30::kRamSize)});
+			// the whole unit, or (a state of another build, or a damaged one) its memory alone, powered on
+			if (!m_machine->loadState(m_pendingState)) {
+				m_machine->loadRam(m_pendingRam);
+				m_machine->saveState(m_stateCopy); // for a save before this block is over: the machine is the block's
+			}
 			m_haveState = false;
+			m_syncWas = m_pendingSync; // as saved: with SYNC off there too the session's own SYNC CLOCK stays
+			m_ownClock = false;
+			m_clock.restart(false);
+			m_locating = m_stopping = -1;
+			// Saved playing on the other clock (its own with SYNC on, or the DAW's and SYNC now off): stopped, as it
+			// changes only then, and it would play on past the DAW's Stop or wait for a clock that doesn't come.
+			const bool onMidi = board.ram()[kSyncClockAddr] == 1;
+			if (board.ram()[ry30::kRunningAddr] != 0 && (synced() ? !onMidi : m_pendingSync && onMidi))
+				board.midiIn(0xfc);
 		}
 	}
 	{
@@ -213,21 +230,16 @@ void RY30Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 	const bool one = indivOn(0), two = indivOn(1);
 	float *outs[ry30::Machine::kOutputs] = {m_bufs[0].data(), m_bufs[1].data(), one ? m_bufs[2].data() : nullptr, two ? m_bufs[3].data() : nullptr};
 
-	// SYNC: the host's transport as MIDI clock (a clock each 24th of a quarter note), Start or Song
-	// Position + Continue when it starts, Stop when it stops
-	bool playing = false;
-	double ppq = 0, bpm = 120;
-	if (synced())
-		if (auto *ph = getPlayHead())
-			if (const auto pos = ph->getPosition()) {
-				playing = pos->getIsPlaying();
-				if (const auto p = pos->getPpqPosition())
-					ppq = *p;
-				if (const auto b = pos->getBpm())
-					bpm = *b;
-			}
-	const double ppqPerSample = bpm / 60.0 / juce::jmax(1.0, m_rate);
-
+	// SYNC sets the unit's own SYNC CLOCK once its sequencer has stopped: HOST puts it on MIDI, turning
+	// it OFF back on INTERNAL
+	const bool sync = synced();
+	if (sync != std::exchange(m_syncWas, sync))
+		m_ownClock = !sync;
+	auto &ram = board.ram();
+	if ((sync ? ram[kSyncClockAddr] != 1 : m_ownClock) && ram[ry30::kRunningAddr] == 0) {
+		ram[kSyncClockAddr] = sync ? 1 : 0;
+		m_ownClock = false;
+	}
 	auto render = [&](int from, int to) {
 		if (to <= from)
 			return;
@@ -236,95 +248,94 @@ void RY30Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 			o[k] = outs[k] != nullptr ? outs[k] + from : nullptr;
 		m_machine->render(o, to - from);
 	};
+	const auto patternMode = [&] { return board.ram()[kPatternModeAddr] == 1; };
+	int pos = 0;
 	auto sendByte = [&](uint8_t b) {
 		board.midiIn(b);
 		m_machine->wake();
+		if (b == 0xfa)
+			m_startedAt = pos;
 	};
 
-	// events in time order: the host's MIDI and the sync messages, rendering up to each
-	int pos = 0;
 	auto it = midi.cbegin();
 	auto runTo = [&](int at) {
+		const int ran = juce::jmax(0, at - pos);
 		render(pos, at);
-		pos = juce::jmax(pos, at);
+		pos += ran;
+		if (m_stopping >= 0)
+			m_stopping += ran;
+		if (m_locating >= 0)
+			m_locating += ran;
 	};
-	// The start begins with the 16th the song is in (in a 16th's last clock, kSyncLate, with the
-	// next): a host that compensates latency runs the track ahead of its timeline, so a start from a
-	// bar comes a few ms past it, and the bar's own step has to play. Start (FA) from the top;
-	// elsewhere Song Position (F2, in 16ths), then Continue (FB) once the firmware has located it
-	// (kSystemMessageAddr). Then the clocks owed since that 16th began go
-	// at once (the firmware counts them as they come), so the next step is on the grid. The unit
-	// takes a Song Position in song mode only; in pattern mode Continue goes on from where it
-	// stopped (the owner's manual, MIDI data format). A jump of the playhead while playing (a loop's
-	// wrap, a click on the timeline) is a stop and a start at the new place, as a sequencer sends it.
-	bool start = playing && !m_wasPlaying;
-	if (playing && m_wasPlaying && std::abs(ppq - m_expectedPpq) > 1.0 / 48.0) {
-		sendByte(0xfc);
-		start = true;
-	}
-	if (start) {
-		const int64_t tick = int64_t(std::floor(ppq * 24.0 + 1e-6));
-		const int s = int(juce::jlimit(int64_t(0), int64_t(16383), (tick - (((tick % 6) + 6) % 6)) / 6 + ((((tick % 6) + 6) % 6) >= kSyncLate ? 1 : 0)));
-		m_lastTick = int64_t(6 * s) - 1;
-		if (s == 0) {
-			sendByte(0xfa);
-			m_locating = -1;
-		} else {
-			sendByte(0xf2);
-			sendByte(uint8_t(s & 0x7f));
-			sendByte(uint8_t((s >> 7) & 0x7f));
-			m_locating = 0;
-			m_locateSeen = false;
-		}
-	} else if (!playing && m_wasPlaying) {
-		sendByte(0xfc);
-		m_locating = -1;
-	}
-	const int poll = juce::jmax(1, juce::roundToInt(kLocatePoll * m_rate));
-	auto located = [&] {
+	// then the host's transport as MIDI clock, Start and Stop (host/MidiClock.h). The unit takes a Song Position in song
+	// mode only: there a start away from the top is Song Position (F2, in 16ths), then Continue (FB) once the firmware
+	// has located it. In pattern mode Continue goes on from where it stopped (the owner's manual, MIDI data format), off
+	// the host's bars, so there it is always Start, the pattern from its step 1, on the host's bar line; after a jump's
+	// stop it waits for the unit to have stopped, a millisecond or two: with the two together it missed the first
+	// clock at one jump in three and played on a clock late.
+	const auto located = [&] {
 		const bool busy = !board.midiInIdle() || board.ram()[kSystemMessageAddr] != 0;
 		m_locateSeen = m_locateSeen || (board.midiInIdle() && busy);
 		return (!busy && (m_locateSeen || m_locating >= kLocateFloor * m_rate)) || m_locating >= kLocateGiveUp * m_rate;
 	};
-	for (int i = 0; i < n || it != midi.cend();) {
-		int nextClock = n;
-		if (playing && m_locating >= 0)
-			nextClock = juce::jmin(n, pos + poll);
-		else if (playing) {
-			const int64_t tick = m_lastTick + 1;
-			const double at = (double(tick) / 24.0 - ppq) / ppqPerSample;
-			nextClock = juce::jlimit(0, n, int(std::ceil(at - 1e-9)));
-			if (at >= n)
-				nextClock = n;
-		}
-		const int nextMidi = it != midi.cend() ? juce::jlimit(0, n, (*it).samplePosition) : n;
-		if (it == midi.cend() && nextClock >= n && m_locating < 0)
-			break;
-		if (it != midi.cend() && nextMidi <= nextClock) {
-			runTo(nextMidi);
-			midiIn((*it).getMessage());
+	const auto stopped = [&] {
+		return (board.midiInIdle() && board.ram()[ry30::kRunningAddr] == 0 && pos - m_startedAt >= kStartTaken * m_rate) || m_stopping >= kLocateGiveUp * m_rate;
+	};
+	const int poll = juce::jmax(1, juce::roundToInt(kLocatePoll * m_rate));
+	int pollAt = 0; // where a start under way is looked at next: here, then each kLocatePoll
+	using Sync = lemus::MidiClock::Event;
+	m_clock.block(getPlayHead(), n, sync && ram[kSyncClockAddr] == 1, isNonRealtime());
+	// in time order: the host's MIDI and the sync messages, rendering up to each
+	for (;;) {
+		const bool song = !patternMode();
+		const auto e = m_clock.next(pos, song);
+		const int nextClock = !e ? n : e.what == Sync::Start ? juce::jmin(n, juce::jmax(e.at, pollAt)) : e.at;
+		if (it != midi.cend() && juce::jlimit(0, n, (*it).samplePosition) <= nextClock) {
+			runTo(juce::jlimit(0, n, (*it).samplePosition));
+			midiIn(*it);
 			++it;
-		} else if (m_locating >= 0) {
-			const int from = pos;
-			runTo(nextClock);
-			m_locating += pos - from;
-			if (located()) {
-				sendByte(0xfb);
-				m_locating = -1;
-			} else if (pos >= n)
-				break;
-		} else {
-			runTo(nextClock);
-			sendByte(0xf8);
-			++m_lastTick;
+			continue;
 		}
-		i = pos;
+		runTo(nextClock);
+		if (!e || pos >= n)
+			break;
+		if (e.what == Sync::Start) {
+			const int s = song ? int(juce::jmin(int64_t(16383), e.sixteenth)) : 0; // (a Song Position goes no further, measure 1024 in 4/4)
+			if (m_stopping >= 0 && !song && !stopped()) {
+				pollAt = pos + poll;
+				continue;
+			}
+			if (s > 0) {
+				if (m_locating < 0 || s != m_locatingFor) {
+					sendByte(0xf2);
+					sendByte(uint8_t(s & 0x7f));
+					sendByte(uint8_t((s >> 7) & 0x7f));
+					m_locating = 0;
+					m_locatingFor = s;
+					m_locateSeen = false;
+					pollAt = pos + poll;
+					continue;
+				}
+				if (!located()) {
+					pollAt = pos + poll;
+					continue;
+				}
+			}
+			sendByte(s > 0 ? 0xfb : 0xfa);
+			m_locating = m_stopping = -1;
+		} else if (e.what == Sync::Stop) {
+			sendByte(0xfc);
+			m_locating = -1;
+			m_stopping = 0;
+			pollAt = pos + poll;
+		} else
+			sendByte(0xf8);
+		m_clock.sent(e, pos);
 	}
 	runTo(n);
-	if (!playing)
-		m_lastTick = kNoTick;
-	m_expectedPpq = ppq + n * ppqPerSample;
-	m_wasPlaying = playing;
+	if (!m_clock.playing())
+		m_locating = m_stopping = -1;
+	m_startedAt = juce::jmax(-(1 << 20), m_startedAt - n);
 
 	// OUTPUT on the main bus (a mono main: L/MONO with nothing in R, the two summed as the jack does),
 	// each INDIV OUT on its own; every channel written (RULES.md, "The shell")
@@ -382,88 +393,17 @@ void RY30Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 }
 
 // MIDI out as the SCI sends it: whole messages this block, a message still being sent kept for the
-// next one (with the last status, for running status). No allocation.
+// next one (host/MidiOut.h). No allocation.
 void RY30Processor::takeMidiOut(juce::MidiBuffer &midi)
 {
-	m_midiOutCount += m_machine->board().takeMidiOut(m_midiOut.data() + m_midiOutCount, int(m_midiOut.size()) - m_midiOutCount);
-	midiOutMessages(midi);
+	uint8_t bytes[256];
+	while (const int count = m_machine->board().takeMidiOut(bytes, int(sizeof bytes)))
+		midiOutBytes(bytes, size_t(count), midi);
 }
 
 void RY30Processor::midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi)
 {
-	while (count > 0) { // as much as the buffer takes at a time, as the SCI's are
-		const size_t n = std::min(count, m_midiOut.size() - size_t(m_midiOutCount));
-		std::memcpy(m_midiOut.data() + m_midiOutCount, bytes, n);
-		m_midiOutCount += int(n);
-		bytes += n;
-		count -= n;
-		midiOutMessages(midi);
-	}
-}
-
-// A SysEx goes out whole, up to kMaxSysex bytes, and a real-time byte inside it on its own, ahead
-// of it. A longer one is dropped, and so is the rest of it up to its F7, so none of it is read as
-// running status.
-void RY30Processor::midiOutMessages(juce::MidiBuffer &midi)
-{
-	const auto held = m_midiOut.begin() + m_midiOutCount;
-	int at = 0;
-	if (m_midiSkip) { // the rest of a SysEx too long to send
-		const auto f7 = std::find(m_midiOut.begin(), held, uint8_t(0xf7));
-		m_midiSkip = f7 == held;
-		at = int(f7 - m_midiOut.begin()) + (m_midiSkip ? 0 : 1);
-	}
-	while (at < m_midiOutCount) {
-		const uint8_t first = m_midiOut[size_t(at)];
-		if (first == 0xf0) {
-			const auto start = m_midiOut.begin() + at;
-			const auto end = std::find(start, held, uint8_t(0xf7));
-			if (end == held) { // still coming
-				if (m_midiOutCount - at > int(kMaxSysex)) { // too long: dropped up to its F7
-					m_midiSkip = true;
-					at = m_midiOutCount;
-				}
-				break;
-			}
-			const int len = int(end - start) + 1;
-			if (len <= int(kMaxSysex)) {
-				for (auto b = start; b != end; ++b) // a real-time byte in it goes out on its own, ahead of it
-					if (*b >= 0xf8)
-						midi.addEvent(&*b, 1, 0);
-				const auto kept = std::remove_if(start, end, [](uint8_t b) { return b >= 0xf8; });
-				*kept = 0xf7;
-				midi.addEvent(m_midiOut.data() + at, int(kept - start) + 1, 0);
-			}
-			at += len;
-			continue;
-		}
-		if (first >= 0xf8) { // real time, anywhere
-			midi.addEvent(m_midiOut.data() + at, 1, 0);
-			++at;
-			continue;
-		}
-		uint8_t msg[3] = {first, 0, 0};
-		int from = at + 1;
-		if (first < 0x80) { // running status
-			if (m_midiStatus < 0x80) {
-				++at;
-				continue;
-			}
-			msg[0] = m_midiStatus;
-			from = at;
-		}
-		const int len = juce::MidiMessage::getMessageLengthFromFirstByte(msg[0]);
-		if (from + len - 1 > m_midiOutCount)
-			break; // still coming
-		for (int k = 1; k < len; ++k)
-			msg[k] = m_midiOut[size_t(from + k - 1)];
-		if (msg[0] < 0xf0)
-			m_midiStatus = msg[0];
-		midi.addEvent(msg, len, 0);
-		at = from + len - 1;
-	}
-	std::memmove(m_midiOut.data(), m_midiOut.data() + at, size_t(m_midiOutCount - at));
-	m_midiOutCount -= at;
+	m_midiOut.add(bytes, count, midi);
 }
 
 RY30Processor::Display RY30Processor::display() const
@@ -479,17 +419,21 @@ void RY30Processor::getStateInformation(juce::MemoryBlock &destData)
 	auto state = m_params.copyState();
 	state.setProperty("model", kModelVersion, nullptr);
 	state.setProperty("powered", m_powered.load(), nullptr);
-	std::vector<uint8_t> unit;
+	std::vector<uint8_t> unit, ram;
 	{
 		const juce::SpinLock::ScopedLockType lock(m_stateLock);
 		unit = m_haveState ? m_pendingState : m_stateCopy;
+		if (m_haveState)
+			ram = m_pendingRam;
 	}
-	if (unit.empty())
+	if (unit.empty() && ram.empty())
 		unit = m_machine->saveState(); // no audio has run yet: the machine is ours
 	state.setProperty("unit", juce::var(juce::MemoryBlock(unit.data(), unit.size())), nullptr);
 	// the SRAM alone too: what a build whose state differs keeps (patterns, songs, voices, settings)
-	if (const uint8_t *ram = ry30::Board::ramIn(unit))
-		state.setProperty("ram", juce::var(juce::MemoryBlock(ram, ry30::kRamSize)), nullptr);
+	if (const uint8_t *own = ry30::Board::ramIn(unit); own != nullptr && ram.size() != ry30::kRamSize)
+		ram.assign(own, own + ry30::kRamSize);
+	if (!ram.empty())
+		state.setProperty("ram", juce::var(juce::MemoryBlock(ram.data(), ram.size())), nullptr);
 	if (auto xml = state.createXml())
 		copyXmlToBinary(*xml, destData);
 }
@@ -514,14 +458,16 @@ void RY30Processor::setStateInformation(const void *data, int sizeInBytes)
 	for (const char *k : {"unit", "ram", "powered", "model"})
 		state.removeProperty(k, nullptr);
 	m_params.replaceState(state);
+	const bool savedSync = synced();
 	if (standaloneApp()) // the app has no transport for SYNC to follow: a state from a DAW loads with it off
 		if (auto *sync = m_params.getParameter(kSyncId))
 			sync->setValueNotifyingHost(0.0f);
 	if (romLoaded() && (!unit.empty() || ram.size() == ry30::kRamSize)) {
 		// a state this build can't take falls back to the SRAM alone (processBlock)
-		const bool whole = unit.size() == ry30::Machine::stateSize();
 		const juce::SpinLock::ScopedLockType lock(m_stateLock);
-		m_pendingState = whole ? unit : ram;
+		m_pendingState = std::move(unit);
+		m_pendingRam = std::move(ram);
+		m_pendingSync = savedSync;
 		m_stateCopy = m_pendingState;
 		m_haveState = true;
 	}

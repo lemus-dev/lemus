@@ -16,7 +16,9 @@ namespace sp12 {
 class SampleInput {
 public:
 	SampleInput();
-	void prepare(double hostRate);
+	// `lead`: how many host samples the frames run ahead of the block they are given (the output
+	// decimators' look-ahead), so the input is read that much later and never past what has arrived.
+	void prepare(double hostRate, double lead = 0);
 	void reset();
 	// Host-rate input samples (1.0 = 10 V at the SAMPLE jack), queued for the frames.
 	void push(const float *in, int n);
@@ -45,6 +47,7 @@ private:
 	double m_pos = 0;          // the next analog sample's position, in host samples from m_hist[m_off]
 	bool m_rest = false;       // the filters' state cleared (not sampling)
 	double m_step = 0;         // host samples per analog sample
+	int m_lead = 0;            // host samples of silence ahead of the input
 	int m_half = 16;           // half the kernel, in host samples
 	int m_phases = 256;
 	std::vector<float> m_table;

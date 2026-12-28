@@ -67,6 +67,8 @@ written before [I].
 - **Auto-tune**: TUNE measures each VCO, PW, resonance and VCF through OSC and the 8253 and stores
   corrections in battery RAM. A new instance is a unit after RESET MEMORY and TUNE ALL
   (`core/warm.*`), cached per model version in Lemus's application folder.
+- **Its mark of a memory it has reset**: $41AA = $5A. Any other byte there and it asks RESET MEMORY? at
+  every start and plays nothing (found by changing each byte of a tuned memory: no other one does it).
 - **Factory patches** (optional): with SYSTEMX on (MASTER, MIDI, ENABLES), the firmware stores each
   single patch dump it receives (F0 10 02 01 00 nn ... F7) into program nn once all its bytes are
   in. A new instance sends Oberheim's FACTORY1.SYX that way after TUNE ALL, then turns SYSTEMX off

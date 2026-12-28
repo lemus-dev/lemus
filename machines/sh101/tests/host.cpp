@@ -147,9 +147,11 @@ juce::MemoryBlock block(const juce::String &s)
 juce::MemoryBlock pngOf(int w, int h, juce::Rectangle<int> fill)
 {
 	juce::Image image(fill.isEmpty() ? juce::Image::RGB : juce::Image::ARGB, w, h, true);
-	juce::Graphics g(image);
-	g.setColour(juce::Colours::red);
-	g.fillRect(fill.isEmpty() ? image.getBounds() : fill);
+	{ // drawn once the Graphics goes: on Windows not before
+		juce::Graphics g(image);
+		g.setColour(juce::Colours::red);
+		g.fillRect(fill.isEmpty() ? image.getBounds() : fill);
+	}
 	juce::MemoryOutputStream out;
 	juce::PNGImageFormat().writeImageToStream(image, out);
 	return out.getMemoryBlock();
@@ -271,7 +273,7 @@ void testArtworkPlaces()
 	p.selectMachine("sh101");
 	check(pictureOf(p, "roland") == 1 && pictureOf(p, "sh101") == 2 && artworkOf(p).marks().size() == 2,
 	      "each place takes its own file from artwork/sh101/ in the ROM folder (SVG or PNG, any case of name)");
-	check(p.artworkNote() == "Artwork: 2 of 2 places from artwork/sh101/.", "and the About box says so");
+	check(artworkNote(p) == "Artwork: 2 of 2 places from artwork/sh101/.", "and the About box says so");
 	{
 		// maker: 100 x 14 into 63.5 x 9.7, full width, the white dot near the right end (453.1).
 		// model: 4 to 1 into 87 x 21.4, full height, centred (462.1 to 547.7).
@@ -289,7 +291,7 @@ void testArtworkPlaces()
 	mixed.selectMachine("sh101");
 	const auto *model = artworkOf(mixed).find("sh101");
 	check(pictureOf(mixed, "roland") == 1 && model != nullptr && model->picture == nullptr && !model->outline.isEmpty() &&
-	          mixed.artworkNote() == "Artwork: 1 of 2 places from artwork/sh101/, the others from my artwork/sh101.svg.",
+	          artworkNote(mixed) == "Artwork: 1 of 2 places from artwork/sh101/, the others from my artwork/sh101.svg.",
 	      "a place's own file wins over the pack's mark, and places without one take the pack's outline");
 }
 

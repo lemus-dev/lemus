@@ -21,10 +21,33 @@
 
 #include <algorithm>
 #include <cstring>
+#include <functional>
 #include <memory>
 #include <vector>
 
 namespace lemus {
+
+// An SVG from its XML. JUCE's reader (lunasvg) does its own parsing, and reads less than files in the
+// wild hold: none of a DOCTYPE's entities (Illustrator), no prefix on the SVG tags (svg:path), and
+// nothing in a <switch> (Illustrator again). juce::XmlDocument has put the entities in; the other two
+// are changed here. Images it links to aren't read.
+inline std::unique_ptr<juce::DrawableComposite> drawableFromSvg(juce::XmlElement svg)
+{
+	const auto prefix = svg.getTagName().dropLastCharacters(svg.getTagNameWithoutNamespace().length()); // "svg:", or nothing
+	const std::function<void(juce::XmlElement &)> plain = [&](juce::XmlElement &e) {
+		if (e.isTextElement())
+			return;
+		if (prefix.isNotEmpty() && e.getTagName().startsWith(prefix))
+			e.setTagName(e.getTagNameWithoutNamespace());
+		if (e.hasTagName("switch"))
+			e.setTagName("g");
+		for (auto *child : e.getChildIterator())
+			plain(*child);
+	};
+	plain(svg);
+	// One line: line breaks put between a text's parts would show as spaces.
+	return juce::Drawable::createFromSVGString(svg.toString(juce::XmlElement::TextFormat().singleLine().withoutHeader()));
+}
 
 // A place's file: an SVG or a PNG, drawn as it looks.
 class Picture {
@@ -64,12 +87,20 @@ public:
 		const auto xml = juce::XmlDocument::parse(data.toString());
 		if (xml == nullptr || !xml->hasTagNameIgnoringNamespace("svg"))
 			return nullptr;
-		p->m_svg = juce::Drawable::createFromSVG(*xml);
+		// In the drawing's own units (its viewBox's), whatever size the page is given: JUCE scales a page
+		// in millimetres to pixels.
+		auto box = juce::StringArray::fromTokens(xml->getStringAttribute("viewBox"), " ,\t\r\n", {});
+		box.removeEmptyStrings();
+		if (box.size() == 4 && box[2].getDoubleValue() > 0 && box[3].getDoubleValue() > 0) {
+			xml->setAttribute("width", box[2]);
+			xml->setAttribute("height", box[3]);
+		}
+		p->m_svg = drawableFromSvg(*xml);
 		if (p->m_svg == nullptr)
 			return nullptr;
 		// What it draws, found by drawing it: an editor's page frame, an empty layer or a clip path
 		// have bounds but draw nothing. Coarse over all it has, then fine over what showed.
-		const auto all = p->m_svg->getDrawableBounds().transformedBy(p->m_svg->getTransform());
+		const auto all = p->m_svg->getDrawableBounds();
 		if (all.isEmpty())
 			return nullptr;
 		const auto coarse = visibleArea(*p->m_svg, all.expanded(all.getWidth() * 0.05f, all.getHeight() * 0.05f), 1024);
@@ -163,12 +194,20 @@ public:
 		auto xml = juce::XmlDocument::parse(svg->toString());
 		if (xml == nullptr || !xml->hasTagNameIgnoringNamespace("svg"))
 			return a;
-		// The SVG's own units are the panel's millimetres: without a page size or viewBox, JUCE
-		// doesn't scale them.
-		for (const char *attribute : {"width", "height", "viewBox"})
-			xml->removeAttribute(attribute);
-		if (auto root = juce::Drawable::createFromSVG(*xml))
-			collect(*root, a.m_marks);
+		// The SVG's own units are the panel's millimetres: without a viewBox, JUCE doesn't scale them.
+		// A page size it does need: with none it takes the drawing's own, which is nothing for one left
+		// of or above 0. What is outside the page still counts.
+		xml->removeAttribute("viewBox");
+		for (const char *attribute : {"width", "height"})
+			xml->setAttribute(attribute, 100);
+		show(*xml);
+		fence(*xml);
+		if (const auto root = drawableFromSvg(*xml)) {
+			std::vector<size_t> open;
+			collect(*root, {}, open, a.m_marks);
+		}
+		auto &m = a.m_marks;
+		m.erase(std::remove_if(m.begin(), m.end(), [](const Mark &x) { return x.outline.isEmpty(); }), m.end());
 		return a;
 	}
 
@@ -198,35 +237,77 @@ public:
 	bool empty() const { return m_marks.empty(); }
 
 private:
-	// Every element with an id is a mark, groups included (editors wrap everything in layers,
-	// so their children are looked at too).
-	static void collect(const juce::Component &parent, std::vector<Mark> &out)
+	static constexpr const char *kFrom = "lemus-mark-from ", *kTo = "lemus-mark-to ";
+
+	// Everything filled and nothing hidden: only the outlines count, and JUCE's reader leaves out what it wouldn't
+	// paint (no fill and no stroke, a layer switched off in the editor). A stroked shape stays its stroke's outline.
+	static void show(juce::XmlElement &parent)
 	{
-		for (auto *child : parent.getChildren())
-			if (auto *d = dynamic_cast<const juce::Drawable *>(child)) {
-				if (d->getComponentID().isNotEmpty())
-					if (auto outline = outlineOf(*d); !outline.isEmpty())
-						out.push_back({d->getComponentID(), outline});
-				collect(*d, out);
-			}
+		for (auto *e : parent.getChildIterator()) {
+			if (e->isTextElement() || e->hasTagNameIgnoringNamespace("clipPath") || e->hasTagNameIgnoringNamespace("mask"))
+				continue;
+			const auto own = e->getStringAttribute("style").trim();
+			e->setAttribute("style", (own.isEmpty() ? juce::String() : own + ";") + "display:inline;visibility:visible;opacity:1;fill:#000;fill-opacity:1");
+			show(*e);
+		}
 	}
 
-	// A drawable's outline. A group's is its shapes' together, filled even-odd if any of them is.
-	static juce::Path outlineOf(const juce::Drawable &d)
+	// Every element with an id is a mark, groups included (editors wrap everything in layers, so
+	// their children are looked at too). JUCE's reader gives back the shapes alone, in order, with no
+	// groups, so each mark's shapes are put between two of our own, named after it. What is only
+	// drawn through a reference (defs and the like) is no mark.
+	static void fence(juce::XmlElement &parent)
 	{
-		if (dynamic_cast<const juce::DrawableComposite *>(&d) == nullptr)
-			return d.getOutlineAsPath();
-		juce::Path p;
-		bool evenOdd = false;
-		for (auto *child : d.getChildren())
-			if (auto *cd = dynamic_cast<const juce::Drawable *>(child)) {
-				const auto part = outlineOf(*cd);
-				evenOdd = evenOdd || !part.isUsingNonZeroWinding();
-				p.addPath(part);
+		for (int i = 0; i < parent.getNumChildElements(); ++i) {
+			auto &e = *parent.getChildElement(i);
+			const auto tag = e.getTagNameWithoutNamespace();
+			const bool group = tag == "g" || tag == "svg" || tag == "a" || tag == "switch";
+			static const juce::StringArray shapes{"path", "rect", "circle", "ellipse", "line", "polyline", "polygon", "text", "image", "use"};
+			if (e.isTextElement() || (!group && !shapes.contains(tag)))
+				continue;
+			if (group)
+				fence(e);
+			if (const auto id = e.getStringAttribute("id"); id.isNotEmpty()) {
+				const auto post = [&](const char *which) {
+					auto *p = new juce::XmlElement(e.getTagName().dropLastCharacters(tag.length()) + "path"); // with the file's prefix, if any
+					p->setAttribute("id", which + id);
+					p->setAttribute("d", "M0 0h1v1z");
+					p->setAttribute("style", "fill:#000;fill-opacity:1;stroke:none;display:inline;visibility:visible;opacity:1");
+					return p;
+				};
+				parent.insertChildElement(post(kFrom), i);
+				parent.insertChildElement(post(kTo), i + 2);
+				i += 2;
 			}
-		p.setUsingNonZeroWinding(!evenOdd);
-		p.applyTransform(d.getTransform());
-		return p;
+		}
+	}
+
+	// The marks, from the shapes between their fences. A mark's outline is its shapes' together,
+	// filled even-odd if any of them is.
+	static void collect(const juce::DrawableComposite &parent, const juce::AffineTransform &above, std::vector<size_t> &open, std::vector<Mark> &out)
+	{
+		const auto transform = parent.getDrawableTransform().followedBy(above);
+		for (int i = 0; i < parent.getNumChildren(); ++i) {
+			const auto &d = parent.getChild(i);
+			if (d.getName().startsWith(kFrom)) {
+				open.push_back(out.size());
+				out.push_back({d.getName().substring(int(std::strlen(kFrom))), {}, nullptr});
+			} else if (d.getName().startsWith(kTo)) {
+				if (!open.empty())
+					open.pop_back();
+			} else if (const auto *group = dynamic_cast<const juce::DrawableComposite *>(&d)) {
+				collect(*group, transform, open, out);
+			} else if (!open.empty()) {
+				auto outline = d.getOutlineAsPath();
+				outline.applyTransform(transform);
+				for (const auto m : open) {
+					auto &whole = out[m].outline;
+					const bool evenOdd = !whole.isUsingNonZeroWinding() || !outline.isUsingNonZeroWinding();
+					whole.addPath(outline);
+					whole.setUsingNonZeroWinding(!evenOdd);
+				}
+			}
+		}
 	}
 
 	std::vector<Mark> m_marks;

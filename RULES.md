@@ -6,6 +6,9 @@ what to do, and the plugin that taught it. The story behind a rule is in that ma
 the project decides one; a fix's lesson goes in that machine's `docs/improvements.md`. A bug that
 hit two or more machines is in `common_gotchas.md`, with how to check for it.
 
+- A fix for a bug that could hit other machines comes with a shared test that every machine runs, and
+  that fails without the fix. If a test can't check it, it gets a gotcha entry.
+
 ## Consistency
 
 ### The panel

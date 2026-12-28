@@ -69,11 +69,21 @@ public:
 	Phase phase() const { return {m_pos, m_count, m_write}; }
 	void setPhase(const Phase &p)
 	{
+		// (damaged: an output that would never come due. One long due is good: at a host rate above the input's the
+		// count runs ahead of the position for as long as it plays.)
+		if (!(p.pos - double(p.count) < 65536 && p.pos > -4e12 && p.count >= 0 && p.count <= int64_t(1) << 40)) {
+			reset();
+			return;
+		}
 		std::fill(m_hist.begin(), m_hist.end(), 0.0f);
 		m_pos = p.pos;
 		m_count = p.count;
 		m_write = ((p.write % m_len) + m_len) % m_len;
 	}
+
+	// The input rate moved a little (the resonator's 0.5 %): the same table, whose edges move with it,
+	// and the history kept, so nothing breaks off.
+	void setInRate(double inRate, double outRate) { m_step = inRate / outRate; }
 
 	// The delay it adds, in output samples.
 	double latencyOut() const { return m_half / m_step; }

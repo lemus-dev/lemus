@@ -40,8 +40,46 @@ juce::Font legendFont(float capH)
 	return juce::Font(juce::FontOptions("Helvetica Neue", capH / capRatio, juce::Font::bold));
 }
 
-// Draws text as glyph paths with its cap height centred in box, scaled horizontally to the measured
-// width (within reason).
+float inkWidth(const juce::String &text, float capH)
+{
+	juce::GlyphArrangement ga;
+	ga.addLineOfText(legendFont(capH), text, 0, 0);
+	juce::Path p;
+	ga.createPath(p);
+	return p.getBounds().getWidth();
+}
+
+// The panel's letters come in one width a size: the median of the measured widths over the font's own,
+// of the words whose cap height is within 15 % of this one's. A single letter stretched to its own
+// measured box took that box's error (L M H came out 1.3 wide under a 0.77 TRANSPOSE); a whole word
+// keeps its own width, within 7 % of the size's.
+float legendWidth(float capH)
+{
+	struct Word {
+		float cap, ratio;
+	};
+	static const std::vector<Word> words = [] {
+		std::vector<Word> w;
+		for (const auto &e : elements) {
+			const juce::String text(e.label);
+			if (e.type != PType::Text || text.retainCharacters("ABCDEFGHIJKLMNOPQRSTUVWXYZ").length() < 2)
+				continue;
+			if (const float ink = inkWidth(text, e.v[0]); ink > 0)
+				w.push_back({e.v[0], (e.box[2] - e.box[0]) / ink});
+		}
+		return w;
+	}();
+	std::vector<float> r;
+	for (const auto &w : words)
+		if (std::abs(w.cap / capH - 1) < 0.15f)
+			r.push_back(w.ratio);
+	if (r.empty())
+		return 1.0f;
+	std::sort(r.begin(), r.end());
+	return juce::jlimit(0.75f, 1.3f, r[r.size() / 2]);
+}
+
+// Draws text as glyph paths with its cap height centred in box.
 void drawLegend(juce::Graphics &g, const juce::String &text, juce::Rectangle<float> box, float capH, juce::Colour c)
 {
 	juce::GlyphArrangement ga;
@@ -53,7 +91,12 @@ void drawLegend(juce::Graphics &g, const juce::String &text, juce::Rectangle<flo
 	if (bb.isEmpty())
 		return;
 	const bool digitsOnly = text.containsOnly("0123456789");
-	const float sx = digitsOnly ? 1.0f : juce::jlimit(0.75f, 1.3f, box.getWidth() / bb.getWidth());
+	float sx = 1.0f;
+	if (!digitsOnly) {
+		sx = legendWidth(capH);
+		if (text.retainCharacters("ABCDEFGHIJKLMNOPQRSTUVWXYZ").length() >= 3) // a word is long enough to trust its own
+			sx = juce::jlimit(0.93f * sx, 1.07f * sx, box.getWidth() / bb.getWidth());
+	}
 	// Lower-case letters and signs (b, #, ~) have no cap height to centre: fit their own bounds.
 	const bool caps = text.containsAnyOf("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789");
 	const float baseline = caps ? box.getCentreY() + capH * 0.5f : box.getBottom() - (bb.getBottom() > 0 ? bb.getBottom() : 0);

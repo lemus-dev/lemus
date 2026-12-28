@@ -168,9 +168,11 @@ juce::MemoryBlock block(const juce::String &s)
 juce::MemoryBlock pngOf(int w, int h, juce::Rectangle<int> fill)
 {
 	juce::Image image(fill.isEmpty() ? juce::Image::RGB : juce::Image::ARGB, w, h, true);
-	juce::Graphics g(image);
-	g.setColour(juce::Colours::red);
-	g.fillRect(fill.isEmpty() ? image.getBounds() : fill);
+	{ // drawn once the Graphics goes: on Windows not before
+		juce::Graphics g(image);
+		g.setColour(juce::Colours::red);
+		g.fillRect(fill.isEmpty() ? image.getBounds() : fill);
+	}
 	juce::MemoryOutputStream out;
 	juce::PNGImageFormat().writeImageToStream(image, out);
 	return out.getMemoryBlock();
@@ -247,7 +249,7 @@ void testArtworkPack()
 	check(roland != nullptr && roland->outline.getBounds().getTopLeft() == juce::Point<float>(10, 5) && bassLine != nullptr &&
 	          bassLine->outline.getBounds() == juce::Rectangle<float>(210, 15, 40, 8),
 	      "in its own units (mm), with its transforms, curves and shapes");
-	check(hand.artworkNote() == "Artwork: my artwork/TB303.svg.", "and the About box says which file it is");
+	check(artworkNote(hand) == "Artwork: my artwork/TB303.svg.", "and the About box says which file it is");
 
 	folder.clear();
 	folder.add("d650c-133.ic8", g_rom);
@@ -276,7 +278,7 @@ void testArtworkPack()
 	folder.add("my artwork/TB303.svg", block(drawn));
 	LemusProcessor both;
 	both.selectMachine("tb303");
-	check(artworkOf(both).find("tb303") == nullptr && both.artworkNote() == "Artwork: my artwork/TB303.svg.",
+	check(artworkOf(both).find("tb303") == nullptr && artworkNote(both) == "Artwork: my artwork/TB303.svg.",
 	      "with several packs, the first by path is used");
 }
 
@@ -353,7 +355,7 @@ void testArtworkPlaces()
 	p.selectMachine("tb303");
 	check(pictureOf(p, "roland") == 1 && pictureOf(p, "bass_line") == 2 && artworkOf(p).marks().size() == 2,
 	      "each place takes its own file from artwork/tb303/ in the ROM folder (SVG or PNG, any case of name)");
-	check(p.artworkNote() == "Artwork: 2 of 4 places from artwork/tb303/.", "and the About box says so");
+	check(artworkNote(p) == "Artwork: 2 of 4 places from artwork/tb303/.", "and the About box says so");
 
 	// The older pack fills the places without a file.
 	const juce::String drawn = R"svg(<svg xmlns="http://www.w3.org/2000/svg"><path id="roland" d="M 0 0 L 9 0 L 9 9 Z"/><path id="tb303" d="M 1 1 L 9 1 L 9 9 Z"/></svg>)svg";
@@ -368,7 +370,7 @@ void testArtworkPlaces()
 	packed.selectMachine("tb303");
 	const auto *tb = artworkOf(packed).find("tb303");
 	check(tb != nullptr && tb->picture == nullptr && !tb->outline.isEmpty() &&
-	          packed.artworkNote() == "Artwork: 2 of 4 places from artwork/tb303/, the others from my artwork/tb303.svg.",
+	          artworkNote(packed) == "Artwork: 2 of 4 places from artwork/tb303/, the others from my artwork/tb303.svg.",
 	      "and places without a file of their own take the pack's outline");
 	folder.dir.getChildFile("my artwork").deleteRecursively();
 
@@ -522,7 +524,7 @@ void testNamedArtwork()
 	p.selectMachine("tb303");
 	check(pictureOf(p, "roland") == 1 && pictureOf(p, "bass_line") == 2 && artworkOf(p).marks().size() == 2,
 	      "found by name anywhere in the folder, any case, and another plugin's isn't taken");
-	check(p.artworkNote() == "Artwork: 2 of 4 places from your ROM folder and my art/.", "and the About box says so");
+	check(artworkNote(p) == "Artwork: 2 of 4 places from your ROM folder and my art/.", "and the About box says so");
 
 	folder.add("artwork/tb303/maker.png", pngOf(200, 60, {20, 10, 160, 40}));
 	check(p.reloadArtwork() && pictureOf(p, "roland") == 2, "a file in artwork/tb303/ wins over a named one");

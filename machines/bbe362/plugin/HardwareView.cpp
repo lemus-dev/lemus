@@ -5,6 +5,7 @@
 #include <Bbe362Fonts.h>
 
 #include <cmath>
+#include <tuple>
 
 namespace bbe362 {
 
@@ -406,9 +407,12 @@ void HardwareView::paint(juce::Graphics &g)
 void HardwareView::mouseMove(const juce::MouseEvent &e)
 {
 	const bool onPanel = e.position.y < float(kPanelHeight);
+	const auto hover = [this] { return std::make_tuple(m_hover, m_hoverBar); };
+	const auto before = hover();
 	m_hover = onPanel ? controlAt(toMm(e.position)) : cNone;
 	m_hoverBar = onPanel ? -1 : m_bar.hit(e.position);
-	repaint();
+	if (hover() != before) // a move within one control changes nothing (GitHub #9)
+		repaint();
 }
 
 void HardwareView::mouseExit(const juce::MouseEvent &)

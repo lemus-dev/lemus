@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+#include "host/WarmFolder.h"
 #include "xpander/core/warm.h"
 
 #include <chrono>
@@ -12,21 +13,6 @@ constexpr int kRamSize = xpander::MainBoard::kRamSize;
 
 // One warm-up at a time in the process: other instances wait for its result.
 std::mutex g_warmMutex;
-
-int midiLength(uint8_t status)
-{
-	if (status >= 0xf0) {
-		switch (status) {
-			case 0xf1: case 0xf3: return 2;
-			case 0xf2: return 3;
-			default: return 1;
-		}
-	}
-	switch (status & 0xf0) {
-		case 0xc0: case 0xd0: return 2;
-		default: return 3;
-	}
-}
 
 } // namespace
 
@@ -52,7 +38,6 @@ XpanderProcessor::XpanderProcessor(const std::vector<const juce::MemoryBlock *> 
 {
 	m_volume = m_params.getRawParameterValue("volume");
 	m_queue.reserve(256);
-	m_midiOutBytes.reserve(256);
 	m_romOk = main.size() == 4 && voice.size() == 2;
 	for (const auto *b : main)
 		m_romOk = m_romOk && b != nullptr && b->getSize() == 8192;
@@ -67,12 +52,9 @@ XpanderProcessor::XpanderProcessor(const std::vector<const juce::MemoryBlock *> 
 	if (patches != nullptr)
 		m_patches.assign(static_cast<const uint8_t *>(patches->getData()), static_cast<const uint8_t *>(patches->getData()) + patches->getSize());
 
-	juce::MemoryBlock cached;
-	if (warmCacheFile().loadFileAsData(cached) && cached.getSize() == size_t(kRamSize)) {
-		const auto *p = static_cast<const uint8_t *>(cached.getData());
-		const std::vector<uint8_t> ram(p, p + kRamSize);
+	if (const auto ram = keptRam(); !ram.empty())
 		m_machine = newMachine(&ram);
-	} else {
+	else {
 		m_machine = newMachine(nullptr);
 		startWarmUp();
 	}
@@ -87,31 +69,37 @@ XpanderProcessor::~XpanderProcessor()
 
 juce::File XpanderProcessor::warmCacheFile() const
 {
-	return juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory)
-#if JUCE_MAC
-	    .getChildFile("Application Support")
-#endif
-	    .getChildFile("Lemus")
-	    .getChildFile("xpander")
-	    .getChildFile(m_patches.empty() ? xpander::kFactoryFile : xpander::kFactoryPatchesFile);
+	return lemus::warmFolder("xpander").getChildFile(m_patches.empty() ? xpander::kFactoryFile : xpander::kFactoryPatchesFile);
+}
+
+std::vector<uint8_t> XpanderProcessor::keptRam() const
+{
+	juce::MemoryBlock cached;
+	if (!warmCacheFile().loadFileAsData(cached) || cached.getSize() != size_t(kRamSize))
+		return {};
+	const auto *p = static_cast<const uint8_t *>(cached.getData());
+	return {p, p + kRamSize};
 }
 
 std::unique_ptr<xpander::Machine> XpanderProcessor::newMachine(const std::vector<uint8_t> *ram, bool live) const
 {
 	auto m = std::make_unique<xpander::Machine>(m_mainRom.data(), m_voiceRom.data());
-	m->prepare(m_rate);
+	m->prepare(live ? m_rate.load() : 48000); // boot() counts its time at 48 kHz
 	if (ram != nullptr && ram->size() == size_t(kRamSize))
 		std::copy(ram->begin(), ram->end(), m->main().ram().begin());
 	m->main().setMemoryProtect(m_protect.load());
 	if (live)
 		m->powerOn();
-	else
+	else {
 		xpander::boot(*m);
+		m->prepare(m_rate); // here, not on the audio thread
+	}
 	return m;
 }
 
 void XpanderProcessor::startWarmUp()
 {
+	m_cancelWarm = false;
 	m_warming = true;
 	m_warmThread = std::thread([this] {
 		std::unique_lock<std::mutex> lock(g_warmMutex, std::defer_lock);
@@ -120,13 +108,8 @@ void XpanderProcessor::startWarmUp()
 				return;
 			std::this_thread::sleep_for(std::chrono::milliseconds(200));
 		}
-		std::vector<uint8_t> ram;
-		juce::MemoryBlock cached;
-		if (warmCacheFile().loadFileAsData(cached) && cached.getSize() == size_t(kRamSize)) {
-			// Another instance did it while this one waited.
-			const auto *p = static_cast<const uint8_t *>(cached.getData());
-			ram.assign(p, p + kRamSize);
-		} else {
+		auto ram = keptRam(); // another instance did it while this one waited
+		if (ram.empty()) {
 			xpander::Machine m(m_mainRom.data(), m_voiceRom.data());
 			m.prepare(48000);
 			const auto result = xpander::warmUp(m, m_mainRom.data(), [this] { return m_cancelWarm.load(); }, m_patches);
@@ -140,9 +123,12 @@ void XpanderProcessor::startWarmUp()
 			}
 		}
 		auto next = newMachine(&ram);
+		std::unique_ptr<xpander::Machine> old;
 		{
 			const juce::SpinLock::ScopedLockType l(m_swapLock);
+			old = std::move(m_retired); // POWER's, pressed meanwhile: while it is kept the tuned one can't go in
 			m_pending = std::move(next);
+			++m_warmed;
 		}
 		m_warming = false;
 	});
@@ -215,74 +201,67 @@ void XpanderProcessor::setPowered(bool on)
 					if ((held[size_t(c)] >> row) & 1)
 						m_queue.push_back({PanelEvent::Switch, c, row, true});
 		}
-		const auto r = ram();
-		auto next = newMachine(&r, true);
-		const juce::SpinLock::ScopedLockType l(m_swapLock);
-		m_pending = std::move(next);
+		// Built again if the first start's tuning came in meanwhile: this one has the memory from before it.
+		std::unique_ptr<xpander::Machine> next, old;
+		for (bool in = false; !in;) {
+			int warmed = 0;
+			{
+				const juce::SpinLock::ScopedLockType l(m_swapLock);
+				warmed = m_warmed;
+			}
+			const auto r = ram();
+			next = newMachine(&r, true);
+			const juce::SpinLock::ScopedLockType l(m_swapLock);
+			in = warmed == m_warmed;
+			if (in) {
+				old = std::move(m_retired); // freed here, off the audio thread, after the lock
+				m_pending = std::move(next);
+			}
+		}
 	}
 	m_powered = on;
 }
 
-void XpanderProcessor::feedMidi(xpander::Machine &m, const juce::MidiMessage &msg)
+void XpanderProcessor::feedMidi(xpander::Machine &m, const juce::MidiMessageMetadata &event)
 {
 	// System exclusive not Oberheim's (nor a universal identity request) stays out of the firmware:
 	// Logic and GarageBand send an instrument a master fine tuning and a MIDI tuning dump (about 420
 	// bytes) at each Play, and at MIDI's 0.32 ms a byte through the UART it held the first notes back
 	// about 130 ms (RULES.md; tests/plugin.cpp). The firmware ignores them.
-	if (msg.isSysEx()) {
-		const auto *s = msg.getSysExData();
-		const int n = msg.getSysExDataSize();
+	const auto *d = event.data; // (not getMessage(): one of a SysEx takes memory)
+	if (d[0] == 0xf0) {
+		const auto *s = d + 1;
+		const int n = event.numBytes - 2;
 		const bool identity = n == 4 && s[0] == 0x7e && s[2] == 0x06 && s[3] == 0x01;
 		if (!identity && (n < 1 || s[0] != 0x10))
 			return;
 	}
-	const auto *d = msg.getRawData();
-	for (int i = 0; i < msg.getRawDataSize(); ++i)
+	for (int i = 0; i < event.numBytes; ++i)
 		m.main().midiIn(d[i]);
 }
 
-void XpanderProcessor::collectMidiOut(xpander::Machine &m, juce::MidiBuffer &out, int sample)
+void XpanderProcessor::midiOutBytes(const uint8_t *bytes, size_t count, juce::MidiBuffer &midi, int sample)
 {
-	auto &bytes = m.main().midiOut();
-	for (const auto b : bytes) {
-		if (b >= 0xf8) {
-			out.addEvent(&b, 1, sample); // real-time bytes stand alone
-			continue;
-		}
-		if (b >= 0x80 && !(m_midiOutBytes.size() > 0 && m_midiOutBytes[0] == 0xf0 && b == 0xf7))
-			m_midiOutBytes.clear();
-		m_midiOutBytes.push_back(b);
-		const uint8_t status = m_midiOutBytes[0];
-		if (status < 0x80) {
-			m_midiOutBytes.clear(); // data with no status: dropped
-			continue;
-		}
-		if (status == 0xf0) {
-			if (b == 0xf7) {
-				out.addEvent(m_midiOutBytes.data(), int(m_midiOutBytes.size()), sample);
-				m_midiOutBytes.clear();
-			}
-			continue;
-		}
-		if (int(m_midiOutBytes.size()) == midiLength(status)) {
-			out.addEvent(m_midiOutBytes.data(), int(m_midiOutBytes.size()), sample);
-			m_midiOutBytes.resize(1); // running status
-			if (status >= 0xf0)
-				m_midiOutBytes.clear();
-		}
-	}
-	bytes.clear();
+	m_midiOut.add(bytes, count, midi, sample);
 }
 
 void XpanderProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
 {
 	juce::ScopedNoDenormals noDenormals;
 	const int n = buffer.getNumSamples();
+	// An offline render waits for a first start's tuning rather than starting silent.
+	if (isNonRealtime())
+		while (m_warming.load())
+			std::this_thread::sleep_for(std::chrono::milliseconds(5));
 	{
+		// The machine it replaces is kept for the message thread to free: nothing is freed here. A
+		// swap waits while the last one's is still kept.
 		const juce::SpinLock::ScopedTryLockType l(m_swapLock);
-		if (l.isLocked() && m_pending) {
+		if (l.isLocked() && m_pending && !m_retired) {
+			m_retired = std::move(m_machine);
 			m_machine = std::move(m_pending);
 			m_machine->prepare(m_rate);
+			m_midiOut.reset(); // a message half sent went with the machine
 		}
 	}
 	if (!m_romOk || !m_machine || !m_powered.load()) {
@@ -333,7 +312,6 @@ void XpanderProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
 			voices[size_t(v)] = m_scratch.data() + size_t(n) * size_t(2 + v);
 	}
 
-	juce::MidiBuffer out;
 	int pos = 0;
 	auto run = [&](int to) {
 		if (to <= pos)
@@ -347,12 +325,13 @@ void XpanderProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Midi
 	};
 	for (const auto meta : midi) {
 		run(juce::jlimit(0, n, meta.samplePosition));
-		feedMidi(m, meta.getMessage());
+		feedMidi(m, meta);
 	}
 	run(n);
 	m_asleep.store(m.asleep(), std::memory_order_relaxed);
-	collectMidiOut(m, out, juce::jmax(0, n - 1));
-	midi.swapWith(out);
+	midi.clear();
+	midiOutBytes(m.main().midiOut().data(), m.main().midiOut().size(), midi, juce::jmax(0, n - 1));
+	m.main().midiOut().clear();
 	if (right == nullptr)
 		for (int i = 0; i < n; ++i)
 			left[i] = 0.5f * (left[i] + scratchR[i]);
@@ -422,8 +401,20 @@ void XpanderProcessor::setRam(const std::vector<uint8_t> &ram)
 		m_warmThread.join();
 	m_warming = false;
 	auto next = newMachine(&ram);
+	std::unique_ptr<xpander::Machine> old;
 	const juce::SpinLock::ScopedLockType l(m_swapLock);
+	old = std::move(m_retired);
 	m_pending = std::move(next);
+}
+
+void XpanderProcessor::startNew()
+{
+	if (!m_romOk || m_warming)
+		return; // (on its way to one already)
+	const auto ram = keptRam();
+	setRam(ram); // none kept: a blank one until its own first start is through
+	if (ram.empty())
+		startWarmUp();
 }
 
 void XpanderProcessor::getStateInformation(juce::MemoryBlock &destData)
@@ -432,8 +423,10 @@ void XpanderProcessor::getStateInformation(juce::MemoryBlock &destData)
 	state.setProperty("model", modelVersion(), nullptr);
 	state.setProperty("protect", m_protect.load(), nullptr);
 	state.setProperty("power", m_powered.load(), nullptr);
+	// While the first start runs its memory plays nothing: left out, and the session opens as a new unit.
+	const bool warming = m_warming.load();
 	const auto r = ram();
-	if (!r.empty())
+	if (!warming && !r.empty())
 		state.setProperty("ram", juce::MemoryBlock(r.data(), r.size()).toBase64Encoding(), nullptr);
 	if (auto xml = state.createXml())
 		copyXmlToBinary(*xml, destData);
@@ -445,6 +438,7 @@ void XpanderProcessor::setStateInformation(const void *data, int sizeInBytes)
 	if (xml == nullptr || !xml->hasTagName(m_params.state.getType()))
 		return;
 	auto state = juce::ValueTree::fromXml(*xml);
+	const std::lock_guard<std::mutex> one(m_loadLock); // two at once would each start a thread
 	m_modelVersion = juce::jlimit(1, kModelVersion, int(state.getProperty("model", 1)));
 	m_protect = bool(state.getProperty("protect", false));
 	m_powered = bool(state.getProperty("power", true));
@@ -459,8 +453,10 @@ void XpanderProcessor::setStateInformation(const void *data, int sizeInBytes)
 	state.removeProperty("power", nullptr);
 	state.removeProperty("ram", nullptr);
 	m_params.replaceState(state);
-	if (!r.empty())
+	if (!r.empty() && !xpander::neverStarted(r)) // (older versions saved that memory)
 		setRam(r);
+	else
+		startNew(); // not on the memory of the session before it
 }
 
 juce::AudioProcessorEditor *XpanderProcessor::createEditor() { return new XpanderEditor(*this); }

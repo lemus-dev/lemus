@@ -7,11 +7,13 @@
 #include "HardwareView.h"
 #include "PluginProcessor.h"
 
+#include "host/WarmFolder.h"
 #include "matrix1000/core/warm.h"
 
 #include <cmath>
 #include <cstdio>
 #include <cstring>
+#include <thread>
 
 namespace {
 int g_fails = 0;
@@ -106,6 +108,175 @@ double pitch(const std::vector<float> &x)
 			++n;
 		}
 	return n > 1 ? kRate * (n - 1) / (last - first) : 0;
+}
+
+// The first start's calibration kept in a folder of the run's own, never the user's; empty() has the next instance do its own.
+struct WarmScratch {
+	juce::File dir = juce::File::getSpecialLocation(juce::File::tempDirectory).getNonexistentChildFile("matrix1000plugintest-warm", "");
+	WarmScratch() { lemus::warmFolderOverride() = dir; }
+	~WarmScratch()
+	{
+		lemus::warmFolderOverride() = juce::File();
+		empty();
+	}
+	void empty() { dir.deleteRecursively(); }
+};
+
+// A C4's peak, on patch 235, once the first start is through.
+float notePeak(Rig &r)
+{
+	r.p->waitForWarmUp();
+	r.run(0.3);
+	for (const int key : {matrix1000::Board::K2, matrix1000::Board::K3, matrix1000::Board::K5})
+		r.press(key);
+	const auto on = r.run(0.5, {juce::MidiMessage::noteOn(1, 60, juce::uint8(100))});
+	r.run(0.2, {juce::MidiMessage::noteOff(1, 60)});
+	float top = 0;
+	for (const float v : on)
+		top = std::max(top, std::fabs(v));
+	return top;
+}
+
+juce::MemoryBlock withMemory(const juce::MemoryBlock &state, const std::vector<uint8_t> &ram)
+{
+	const auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize()));
+	xml->setAttribute("ram", juce::MemoryBlock(ram.data(), ram.size()).toBase64Encoding());
+	juce::MemoryBlock out;
+	juce::AudioProcessor::copyXmlToBinary(*xml, out);
+	return out;
+}
+
+std::vector<uint8_t> memoryIn(const juce::MemoryBlock &state)
+{
+	juce::MemoryBlock ram;
+	if (const auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize())))
+		ram.fromBase64Encoding(xml->getStringAttribute("ram"));
+	const auto *p = static_cast<const uint8_t *>(ram.getData());
+	return {p, p + ram.getSize()};
+}
+
+// A session saved while the first start still runs opens as a new unit, not on the memory from before it, which plays
+// nothing, nor on the one of a session loaded before it; so does one from a version that saved that memory.
+void testSavedInFirstStart(WarmScratch &scratch)
+{
+	std::printf("Saved in the first start\n");
+	scratch.empty();
+	juce::MemoryBlock now, before;
+	std::vector<uint8_t> memory, users;
+	float want = 0;
+	auto load = [](Rig &r, const juce::MemoryBlock &state) { r.p->setStateInformation(state.getData(), int(state.getSize())); };
+	{
+		Rig a;
+		a.run(1.0);
+		a.p->getStateInformation(now);
+		memory = a.p->ram();
+		before = withMemory(now, memory);
+		check(a.p->warmingUp() && matrix1000::neverStarted(memory), "1 s into the first start: saved, the calibration still running");
+		load(a, now);
+		check(a.p->warmingUp() && a.p->ram() == memory, "opened there and then, the calibration goes on, not over again");
+		want = notePeak(a);
+		users = a.p->ram();
+		check(want > 0.001f && !matrix1000::neverStarted(a.p->ram()), "it plays once that is through (peak " + juce::String(want, 4) + ")");
+	}
+	auto opens = [&](const juce::MemoryBlock &state, const char *what) {
+		Rig b;
+		load(b, state);
+		const float got = notePeak(b);
+		check(got > 0.5f * want, juce::String(what) + " plays (peak " + juce::String(got, 4) + ")");
+	};
+	opens(now, "that session");
+	opens(before, "one from an older version, that memory in it,");
+	scratch.empty();
+	opens(before, "and on a computer that has yet to do its first start: it");
+	// a patch stored in such a memory is the user's: it opens as it is
+	memory[0x2105] = 0x55;
+	{
+		Rig c;
+		load(c, withMemory(now, memory));
+		check(c.p->ram()[0x2105] == 0x55, "with a patch stored in that memory it is kept");
+	}
+	// loaded over one with the user's patches, in the same instance (a DAW's undo, a preset), and that one again
+	users[0x2105] = 0x55;
+	const auto session = withMemory(now, users);
+	auto over = [&](const juce::MemoryBlock &state, const char *what) {
+		Rig d;
+		load(d, session); // (stops a first start of its own)
+		d.run(0.1);
+		check(!d.p->warmingUp() && d.p->ram()[0x2105] == 0x55, "a session with the user's patches, and over it");
+		load(d, state);
+		const float got = notePeak(d);
+		juce::MemoryBlock again;
+		d.p->getStateInformation(again);
+		const auto saved = memoryIn(again);
+		check(got > 0.5f * want && saved.size() == users.size() && saved[0x2105] == 0,
+		      juce::String(what) + ": it plays (peak " + juce::String(got, 4) + "), and is saved " + (saved.size() == users.size() && saved[0x2105] == 0 ? "without them" : "with them"));
+		load(d, session);
+		check(!d.p->warmingUp() && d.p->ram()[0x2105] == 0x55, "the first one again, with them");
+	};
+	over(now, "one saved in the first start");
+	over(before, "one from an older version");
+	// the DAW at another rate: as ready for the first note there
+	double at48 = 0;
+	for (const double rate : {48000.0, 96000.0, 192000.0}) {
+		Rig e;
+		e.p->setRateAndBufferSizeDetails(rate, kBlock);
+		e.p->prepareToPlay(rate, kBlock);
+		load(e, session);
+		e.run(0.2);
+		load(e, now);
+		float got = 0;
+		for (const float v : e.run(0.3 * rate / kRate, {juce::MidiMessage::noteOn(1, 60, juce::uint8(100))}))
+			got = std::max(got, std::fabs(v));
+		at48 = rate == 48000 ? got : at48;
+		check(got > 0.001 && got > 0.5 * at48, "opened over another at " + juce::String(rate, 0) + " Hz, it plays from the first note (peak " + juce::String(got, 4) + ")");
+	}
+	scratch.empty();
+	over(now, "one saved in the first start, no calibration kept");
+	// two sessions loaded at once, from two threads: one after the other (each started a thread: std::terminate)
+	scratch.empty();
+	{
+		Rig f;
+		std::atomic<int> ready{0};
+		const auto loads = [&](int odd) {
+			++ready;
+			while (ready < 2) {
+			}
+			for (int k = 0; k < 12; ++k)
+				load(f, k % 3 == odd ? session : now);
+		};
+		std::thread one(loads, 0), two(loads, 1);
+		one.join();
+		two.join();
+		load(f, now);
+		const float got = notePeak(f);
+		check(got > 0.5f * want, "after sessions loaded from two threads at once it plays (peak " + juce::String(got, 4) + ")");
+	}
+}
+
+// POWER pressed over and over as the first start ends: the calibrated memory stays. (POWER on copies the memory and builds a
+// unit on it, and the calibration could end in between: its unit was replaced by the one from before it.) The first
+// instance does the calibration, the others wait for it and take its result.
+void testPowerAsItEnds(WarmScratch &scratch)
+{
+	scratch.empty();
+	std::vector<std::unique_ptr<Rig>> rigs;
+	for (int k = 0; k < 8; ++k)
+		rigs.push_back(std::make_unique<Rig>());
+	rigs[0]->p->waitForWarmUp();
+	std::vector<std::thread> hands;
+	for (size_t k = 1; k < rigs.size(); ++k)
+		hands.emplace_back([&p = *rigs[k]->p] {
+			while (p.warmingUp()) {
+				p.setPowered(false);
+				p.setPowered(true);
+			}
+		});
+	for (auto &h : hands)
+		h.join();
+	int lost = 0;
+	for (const auto &r : rigs)
+		lost += matrix1000::neverStarted(r->p->ram()) ? 1 : 0;
+	check(lost == 0, "POWER pressed as the first start ends: " + juce::String(lost) + " of 7 left on the memory from before it");
 }
 
 void testPanel(Rig &rig, const juce::File &dir)
@@ -209,6 +380,9 @@ int main(int argc, char **argv)
 	juce::ScopedJuceInitialiser_GUI gui;
 	if (argc == 4 && std::strcmp(argv[1], "--state") == 0)
 		return makeState(argv[2], argv[3]);
+	WarmScratch scratch;
+	testSavedInFirstStart(scratch);
+	testPowerAsItEnds(scratch);
 	Rig rig;
 	check(rig.p->romsLoaded(), "the two ROMs load");
 	const bool fresh = rig.p->warmingUp();

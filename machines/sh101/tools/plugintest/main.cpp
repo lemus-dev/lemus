@@ -22,7 +22,9 @@ const juce::MemoryBlock &sh101Rom()
 } // namespace
 
 #include <juce_audio_formats/juce_audio_formats.h>
+#include <chrono>
 #include <cmath>
+#include <cstring>
 #include <set>
 #include <cstdio>
 #include <functional>
@@ -662,6 +664,20 @@ void testSyncSequencer()
 	                   starts[2].second == 67 && starts[3].second == 72 && starts[4].second == 60;
 	check(order, "the first step on the transport's start, then one per 16th, looping", g);
 	check(maxErr < 0.008, "steps on the grid (one CPU loop late at most)", juce::String(maxErr * 1000, 2) + " ms max");
+	// Sync Clock from 1/16 to 1/8 while a 16th's clock is up: the next step is on the next 8th. (The clock stayed up
+	// over it, and the step was left out.)
+	r.head.ppq = 4;
+	r.run(0.4 * 1.0 + 1.0, {}); // (to beat 6.8: the clock went up at 6.75)
+	setParam(p, Id::clockDiv, 1);
+	starts.clear();
+	const double from = r.head.ppq;
+	r.run(0.35, {}, [&](const SH101Processor::Snapshot &s, double) {
+		if (s.lines.gate && !last)
+			starts.push_back({r.head.ppq, cpuNote(s)});
+		last = s.lines.gate;
+	});
+	check(!starts.empty() && std::abs(starts[0].first - 7) < 0.02, "Sync Clock changed to 1/8 while a 16th's clock is up: the next step on the next 8th",
+	      juce::String("from beat ") + juce::String(from, 2) + ", a step at " + (starts.empty() ? juce::String("none") : juce::String(starts[0].first, 3)));
 }
 
 void testSequence()
@@ -944,6 +960,24 @@ void testStress()
 			m.addEvent(juce::MidiMessage::controllerEvent(1, 1, int(rng() % 128)), 0);
 	});
 	check(allFinite(x, 8.0f), "output finite and bounded");
+	{ // a damaged state: the S/H's codes are 6 bits, and the CPU owes no more than a moment
+		sh101::Machine m;
+		m.setRom(static_cast<const uint8_t *>(sh101Rom().getData()), sh101Rom().getSize());
+		m.powerOn();
+		m.run(0.1);
+		auto state = m.snapshot();
+		// its end: the lines (KCV first), the lamps, their levels, the cycles owed and two times
+		constexpr size_t kLamps = size_t(sh101::Machine::Led::Count), kTimes = 3 * 8;
+		const int kcv = 0x7fffffff;
+		const double owed = 1e9; // 40 minutes
+		std::memcpy(state.data() + state.size() - kTimes - 5 * kLamps - sizeof(sh101::CpuLines), &kcv, sizeof kcv);
+		std::memcpy(state.data() + state.size() - kTimes, &owed, sizeof owed);
+		const bool took = m.restore(state);
+		const bool within = m.lines().kcv >= 0 && m.lines().kcv < 64;
+		const auto start = std::chrono::steady_clock::now();
+		m.run(0.01);
+		check(took && within && std::chrono::steady_clock::now() - start < std::chrono::seconds(1), "a damaged state: KCV is one the D/A gives, and the CPU runs on");
+	}
 }
 void testPower()
 {
@@ -1139,6 +1173,21 @@ void testVoiceMode()
 	}
 }
 
+
+// SYNC switched off while the DAW plays: the status line says so (it went on showing the DAW's tempo).
+void testSyncOff()
+{
+	std::printf("SYNC off while the DAW plays\n");
+	SH101Processor p(&sh101Rom());
+	setParam(p, Id::sync, 1);
+	Runner r(p, 48000, 64);
+	r.head.playing = true;
+	r.run(0.5);
+	const bool on = p.snapshot().synced;
+	setParam(p, Id::sync, 0);
+	r.run(0.1);
+	check(on && !p.snapshot().synced, "it follows the DAW with SYNC on, and shows its own clock with it off");
+}
 
 // The standalone app has no transport: no SYNC pill, and a session's SYNC (the DAW's tempo in EXT CLK
 // IN) goes off as it loads, so the MODULATOR clocks the arpeggio. In a DAW, SYNC is as it was.
@@ -1366,6 +1415,7 @@ int main(int argc, char **argv)
 	testSyncArpeggio();
 	testSyncSequencer();
 	testSyncLatency();
+	testSyncOff();
 	testStandalone();
 	testSequence();
 	testPower();

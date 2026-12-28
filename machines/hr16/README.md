@@ -91,6 +91,8 @@ and `maker.svg` work too.
   and what the unit sends from its MIDI OUT comes out of the plugin.
 - **SYNC** (off by default) sends the host's transport to the unit as MIDI clock, with Start, Stop
   and the song position, and the unit follows it as it comes (its clock source is MIDI & INTERNAL).
+  In pattern mode it takes no song position: a start waits for the host's next bar line and plays the
+  pattern from its step 1.
 - **Outputs.** OUT 1 is the main stereo output and OUT 2 comes after it, on when the host turns it
   on. As on the unit, each drum's output, level and pan are set on the MIX page, and VOLUME only
   turns OUT 1 up and down.

@@ -2136,14 +2136,111 @@ void Circuit::build()
 			buildLevel(m_levels[0], false);
 		}
 	}
+	for (int lv = 0; lv < kLevels; ++lv)
+		for (Level *L : {&m_levels[lv], &m_edgeLevels[lv]})
+			if (L != &m_levels[0])
+				takeRoom(*L, m_levels[0]);
+	stepRoom();
 	m_dirty = false;
+}
+
+// What a step needs beyond the levels, sized here so that its first use takes none on the audio thread:
+// saveStep's, linearize's and solveDc's.
+void Circuit::stepRoom()
+{
+	for (Saved *s : {&m_saved, &m_trialFrom}) {
+		const std::pair<std::vector<double> *, const std::vector<double> *> all[] = {
+			{&s->x, &m_x}, {&s->xpLast, &m_xpLast}, {&s->vc, &m_vc}, {&s->ic, &m_ic},
+			{&s->v, &m_v}, {&s->i, &m_i},           {&s->vOld, &m_vOld}, {&s->y, &m_y},
+		};
+		for (const auto &[to, from] : all)
+			to->reserve(from->size());
+	}
+	m_trialVc.reserve(m_vc.size());
+	m_trialY.reserve(m_y.size());
+	const size_t nx = size_t(m_nx), np = size_t(m_np), w1 = nx + size_t(m_nu - m_constCount), nr = nx + size_t(m_ny);
+	const size_t ld = np + (np & 1) + nr + 1;
+	auto &lin = m_lin;
+	for (auto *v : {&lin.v0, &lin.i0, &lin.lo, &lin.hi, &lin.v, &lin.c, &lin.ki, &lin.zeff})
+		v->reserve(np);
+	for (auto *v : {&lin.G, &lin.lu})
+		v->reserve(np * np);
+	lin.piv.reserve(np);
+	lin.col.reserve(std::max(np, w1));
+	lin.Zf.d.reserve((np + 1) * np);
+	lin.KM.d.reserve(ld * w1);
+	lin.kvm.reserve(ld);
+	lin.fused.reserve(ld);
+	lin.Ic.reserve(np * w1);
+	lin.Cs.d.reserve((nr + 1) * np);
+	const size_t n = size_t(m_n), nu = size_t(m_nu);
+	auto &ds = m_dcScratch;
+	ds.S.reserve(n * n);
+	ds.siNu.reserve(n * nu);
+	ds.siNn.reserve(n * np);
+	ds.E.reserve(np * nu);
+	ds.piv.reserve(n);
+	for (auto *v : {&ds.col, &ds.z})
+		v->reserve(n);
+	for (auto *v : {&ds.v, &ds.i, &ds.p, &ds.vGood, &ds.vcrit})
+		v->reserve(np);
+	takeRoom(ds.dc, m_levels[0]);
+}
+
+void Circuit::takeRoom(Level &to, const Level &from)
+{
+	const auto room = [](auto &a, const auto &b) { a.reserve(b.size()); };
+	room(to.be, from.be);
+	room(to.theta, from.theta);
+	room(to.hist, from.hist);
+	room(to.gc, from.gc);
+	room(to.vcScale, from.vcScale);
+	room(to.A, from.A);
+	room(to.B, from.B);
+	room(to.C, from.C);
+	room(to.D, from.D);
+	room(to.E, from.E);
+	room(to.F, from.F);
+	room(to.Dy, from.Dy);
+	room(to.Ey, from.Ey);
+	room(to.Fy, from.Fy);
+	room(to.P, from.P);
+	room(to.S, from.S);
+	room(to.sConst, from.sConst);
+	room(to.FT, from.FT);
+	room(to.pConst, from.pConst);
+	room(to.xConst, from.xConst);
+	room(to.yConst, from.yConst);
+	room(to.luM, from.luM);
+	room(to.luPiv, from.luPiv);
+	room(to.cols, from.cols);
+	room(to.active, from.active);
+	room(to.pos, from.pos);
+	room(to.fColMax, from.fColMax);
+	room(to.fColMaxW, from.fColMaxW);
+	room(to.sp.Y, from.sp.Y);
+	room(to.sp.K, from.sp.K);
+	room(to.sp.dinv, from.sp.dinv);
+	room(to.sp.gp, from.sp.gp);
+	room(to.sp.gs, from.sp.gs);
+	room(to.sp.Kd, from.sp.Kd);
+	room(to.sp.Lr, from.sp.Lr);
+	room(to.sp.U1, from.sp.U1);
+	room(to.sp.low2, from.sp.low2);
+	room(to.sp.pairF, from.sp.pairF);
+	room(to.sp.piv, from.sp.piv);
+	room(to.sp.fArg, from.sp.fArg);
+	room(to.Pc.d, from.Pc.d);
+	room(to.Sc.d, from.Sc.d);
+	room(to.Fc.d, from.Fc.d);
 }
 
 void Circuit::buildLevel(Level &L, bool allBackwardEuler)
 {
 	L.built = true;
 	const int n = m_n;
-	std::vector<double> S = m_G;
+	std::vector<double> &S = m_scratch.S;
+	S = m_G;
 	L.gc.assign(size_t(m_nx), 0.0);
 	L.vcScale.assign(size_t(m_nx), 0.0);
 	L.theta = m_capTheta;
@@ -2170,17 +2267,18 @@ void Circuit::buildLevel(Level &L, bool allBackwardEuler)
 			S[size_t((b - 1) * n + a - 1)] -= g;
 		}
 	}
-	std::vector<double> Sfull;
+	std::vector<double> &Sfull = m_scratch.full;
 	if (m_sparseWanted)
 		Sfull = S; // the sparse Newton's network (sparseBuild, below)
-	std::vector<int> piv(static_cast<size_t>(n));
+	std::vector<int> &piv = m_scratch.piv;
+	piv.assign(size_t(n), 0);
 	if (!luDecompose(S.data(), n, piv.data()))
 		throw std::runtime_error("the circuit's matrix is singular (a floating node or a loop of sources?)");
 	// S^-1 times each incidence matrix, column by column.
 	// All the columns at once: each row operation runs across the columns (every column's own
 	// sums in the order a single solve makes them, so the same results).
-	auto solveCols = [&](const std::vector<double> &N, int cols) {
-		std::vector<double> B = N;
+	auto solveCols = [&](const std::vector<double> &N, int cols, std::vector<double> &B) {
+		B = N;
 		const double *lu = S.data();
 		double *b = B.data();
 		for (int k = 0; k < n; ++k)
@@ -2205,9 +2303,11 @@ void Circuit::buildLevel(Level &L, bool allBackwardEuler)
 			for (int c = 0; c < cols; ++c)
 				b[r * cols + c] /= d;
 		}
-		return B;
 	};
-	const auto SiNx = solveCols(m_Nx, m_nx), SiNu = solveCols(m_Nu, m_nu), SiNn = solveCols(m_Nn, m_np);
+	std::vector<double> &SiNx = m_scratch.siNx, &SiNu = m_scratch.siNu, &SiNn = m_scratch.siNn;
+	solveCols(m_Nx, m_nx, SiNx);
+	solveCols(m_Nu, m_nu, SiNu);
+	solveCols(m_Nn, m_np, SiNn);
 	auto rowDiff = [&](const std::vector<double> &M, int cols, int plus, int minus, double scale, double *dst) {
 		for (int c = 0; c < cols; ++c) {
 			double v = 0;
@@ -2224,28 +2324,28 @@ void Circuit::buildLevel(Level &L, bool allBackwardEuler)
 		// the next state: x[n] = gc / theta v[n] - (1 - theta)/theta x[n-1] (trapezoidal: 2 (2C/T) v[n] -
 		// x[n-1]; backward Euler: C/T v[n])
 		const double s = L.gc[size_t(k)] / L.theta[size_t(k)];
-		rowDiff(SiNx, m_nx, e.nodes[0], e.nodes[1], s, &L.A[size_t(k * m_nx)]);
+		rowDiff(SiNx, m_nx, e.nodes[0], e.nodes[1], s, L.A.data() + k * m_nx);
 		if (L.hist[size_t(k)] != 0)
 			L.A[size_t(k * m_nx + k)] -= L.hist[size_t(k)];
-		rowDiff(SiNu, m_nu, e.nodes[0], e.nodes[1], s, &L.B[size_t(k * m_nu)]);
-		rowDiff(SiNn, m_np, e.nodes[0], e.nodes[1], s, &L.C[size_t(k * m_np)]);
+		rowDiff(SiNu, m_nu, e.nodes[0], e.nodes[1], s, L.B.data() + k * m_nu);
+		rowDiff(SiNn, m_np, e.nodes[0], e.nodes[1], s, L.C.data() + k * m_np);
 	}
 	L.D.assign(size_t(m_np * m_nx), 0.0);
 	L.E.assign(size_t(m_np * m_nu), 0.0);
 	L.F.assign(size_t(m_np * m_np), 0.0);
 	for (int p = 0; p < m_np; ++p) {
-		rowDiff(SiNx, m_nx, m_portPlus[size_t(p)], m_portMinus[size_t(p)], 1, &L.D[size_t(p * m_nx)]);
-		rowDiff(SiNu, m_nu, m_portPlus[size_t(p)], m_portMinus[size_t(p)], 1, &L.E[size_t(p * m_nu)]);
-		rowDiff(SiNn, m_np, m_portPlus[size_t(p)], m_portMinus[size_t(p)], 1, &L.F[size_t(p * m_np)]);
+		rowDiff(SiNx, m_nx, m_portPlus[size_t(p)], m_portMinus[size_t(p)], 1, L.D.data() + p * m_nx);
+		rowDiff(SiNu, m_nu, m_portPlus[size_t(p)], m_portMinus[size_t(p)], 1, L.E.data() + p * m_nu);
+		rowDiff(SiNn, m_np, m_portPlus[size_t(p)], m_portMinus[size_t(p)], 1, L.F.data() + p * m_np);
 	}
 	L.Dy.assign(size_t(m_ny * m_nx), 0.0);
 	L.Ey.assign(size_t(m_ny * m_nu), 0.0);
 	L.Fy.assign(size_t(m_ny * m_np), 0.0);
 	for (int o = 0; o < m_ny; ++o) {
 		const auto &out = m_net.outputs[size_t(o)];
-		rowDiff(SiNx, m_nx, out.plus, out.minus, 1, &L.Dy[size_t(o * m_nx)]);
-		rowDiff(SiNu, m_nu, out.plus, out.minus, 1, &L.Ey[size_t(o * m_nu)]);
-		rowDiff(SiNn, m_np, out.plus, out.minus, 1, &L.Fy[size_t(o * m_np)]);
+		rowDiff(SiNx, m_nx, out.plus, out.minus, 1, L.Dy.data() + o * m_nx);
+		rowDiff(SiNu, m_nu, out.plus, out.minus, 1, L.Ey.data() + o * m_nu);
+		rowDiff(SiNn, m_np, out.plus, out.minus, 1, L.Fy.data() + o * m_np);
 	}
 	// The constant sources' share, so a step only multiplies the inputs that change.
 	auto constPart = [&](const std::vector<double> &M, int rows, std::vector<double> &dst) {
@@ -2944,9 +3044,12 @@ void Circuit::sparseBuild(Level &L, const std::vector<double> &S)
 	auto &ls = L.sp;
 	ls.on = false;
 	const int n = m_n, nd = sp.nd;
-	std::vector<double> A = S;
-	std::vector<char> gone(sp.fixed.begin(), sp.fixed.end());
-	std::vector<int> cs;
+	std::vector<double> &A = m_scratch.schur;
+	A = S;
+	std::vector<char> &gone = m_scratch.gone;
+	gone.assign(sp.fixed.begin(), sp.fixed.end());
+	std::vector<int> &cs = m_scratch.cs;
+	cs.reserve(size_t(n));
 	for (int k : sp.lOrder) {
 		const double *ak = &A[size_t(k * n)];
 		const double piv = ak[k];
@@ -5391,10 +5494,18 @@ bool Circuit::solveDcCore()
 	// With the op-amps' open-loop gain scaled by gainScale (the output stages that are VCVSs here,
 	// the limiters in deviceCurrents) for gain stepping.
 	const int n = m_n;
-	std::vector<double> S, SiNu(static_cast<size_t>(n * m_nu)), SiNn(static_cast<size_t>(n * m_np)), col(static_cast<size_t>(n));
-	std::vector<int> piv(static_cast<size_t>(n));
-	std::vector<double> E(static_cast<size_t>(m_np * m_nu));
-	Level dc;
+	// (all in m_dcScratch, its room kept between solves: sized by stepRoom, no allocation)
+	auto &ds = m_dcScratch;
+	std::vector<double> &S = ds.S, &SiNu = ds.siNu, &SiNn = ds.siNn, &col = ds.col, &E = ds.E;
+	SiNu.assign(static_cast<size_t>(n * m_nu), 0.0);
+	SiNn.assign(static_cast<size_t>(n * m_np), 0.0);
+	col.assign(static_cast<size_t>(n), 0.0);
+	std::vector<int> &piv = ds.piv;
+	piv.assign(static_cast<size_t>(n), 0);
+	E.assign(static_cast<size_t>(m_np * m_nu), 0.0);
+	static const Level kFresh;
+	ds.dc = kFresh; // a fresh level, its vectors' room kept
+	Level &dc = ds.dc;
 	dc.F.assign(size_t(m_np * m_np), 0.0);
 	dc.luM.assign(size_t(m_np * m_np), 0.0);
 	dc.luPiv.assign(size_t(m_np), 0);
@@ -5446,7 +5557,10 @@ bool Circuit::solveDcCore()
 	if (!setup(1))
 		return false;
 	// Newton, stepping the sources up from zero if a direct solve fails.
-	std::vector<double> v(static_cast<size_t>(m_np), 0.0), i(static_cast<size_t>(m_np), 0.0), p(static_cast<size_t>(m_np), 0.0);
+	std::vector<double> &v = ds.v, &i = ds.i, &p = ds.p;
+	v.assign(static_cast<size_t>(m_np), 0.0);
+	i.assign(static_cast<size_t>(m_np), 0.0);
+	p.assign(static_cast<size_t>(m_np), 0.0);
 	auto solveAt = [&](double scale) {
 		for (int a = 0; a < m_np; ++a) {
 			double s = 0;
@@ -5466,7 +5580,8 @@ bool Circuit::solveDcCore()
 		double g = 1e-2, step = 10;
 		m_dcGmin = g;
 		ok = solveAt(1);
-		std::vector<double> vGood = v;
+		std::vector<double> &vGood = ds.vGood;
+		vGood = v;
 		while (ok && m_dcGmin > 0) {
 			const double next = g / step < 1e-13 ? 0 : g / step;
 			m_dcGmin = next;
@@ -5492,7 +5607,8 @@ bool Circuit::solveDcCore()
 		// switch) has its one operating point on a knife's edge at full gain, which Newton finds
 		// only from close by
 		std::fill(v.begin(), v.end(), 0.0);
-		std::vector<double> vcrit = m_portVcrit;
+		std::vector<double> &vcrit = ds.vcrit;
+		vcrit = m_portVcrit;
 		auto at = [&](double f) {
 			m_dcGain = f;
 			for (int q : m_limiterPorts)
@@ -5501,7 +5617,8 @@ bool Circuit::solveDcCore()
 		};
 		double f = 1e-5, step = std::sqrt(10.0);
 		ok = at(f);
-		std::vector<double> vGood = v;
+		std::vector<double> &vGood = ds.vGood;
+		vGood = v;
 		while (ok && f < 1) {
 			const double next = std::min(f * step, 1.0);
 			if (at(next)) {
@@ -5554,7 +5671,8 @@ bool Circuit::solveDcCore()
 			std::fprintf(stderr, "DC: Newton failed\n");
 		return false;
 	}
-	std::vector<double> z(static_cast<size_t>(n));
+	std::vector<double> &z = ds.z;
+	z.assign(static_cast<size_t>(n), 0.0);
 	for (int r = 0; r < n; ++r) {
 		double s = 0;
 		for (int k = 0; k < m_nu; ++k)

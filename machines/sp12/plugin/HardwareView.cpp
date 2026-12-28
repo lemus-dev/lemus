@@ -4,6 +4,7 @@
 
 #include <cmath>
 #include <cstring>
+#include <tuple>
 
 namespace sp12 {
 
@@ -1021,13 +1022,16 @@ void HardwareView::setHover(juce::Point<float> at)
 {
 	const auto mm = toMm(at);
 	const bool onPanel = at.y < float(kPanelHeight);
+	const auto hover = [this] { return std::make_tuple(m_hoverSlider, m_hoverKnob, m_hoverKey, m_hoverJack, m_hoverPower, m_hoverBar); };
+	const auto before = hover();
 	m_hoverSlider = onPanel && !m_rear ? sliderAt(mm) : -1;
 	m_hoverKnob = onPanel && !m_rear && m_hoverSlider < 0 ? knobAt(mm) : -1;
 	m_hoverKey = onPanel && !m_rear && m_hoverSlider < 0 && m_hoverKnob < 0 ? keyAt(mm) : -1;
 	m_hoverJack = onPanel && m_rear ? jackAt(mm) : -1;
 	m_hoverPower = onPanel && m_rear && powerAt(mm);
 	m_hoverBar = onPanel ? -1 : m_bar.hit(at);
-	repaint();
+	if (hover() != before) // a move within one control changes nothing (GitHub #9)
+		repaint();
 }
 
 void HardwareView::mouseMove(const juce::MouseEvent &e) { setHover(e.position); }

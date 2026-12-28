@@ -170,6 +170,25 @@ another ±0.35 dB; a second clean pattern recording would tell the unit from the
 
 ## Done
 
+- 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`,
+  `host/MidiClock.h`), as every machine that waits for a bar line; its own version is gone. Each block it takes the DAW's place
+  as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since
+  at once. No latency comes with it. Round a loop it goes with the DAW, also with one that does so inside a block (Bitwig and GarageBand do; Live and
+  Reaper end a block there); a render plays straight through it, as theirs do. What those four told a plugin, recorded (`tests/daws`), is played to the unit.
+  A Stop just after a loop's wrap no
+  longer leaves the next Play's first bar silent. Clocks sent at once go 2 ms apart (`kClockGapSeconds`): with more than five after a Start
+  at 1 ms or less, the firmware can lock up, and play nothing until the power goes off. The rules are played
+  against a DAW at random in `tests/follow.cpp`, and on the unit in `lemustest_tr707`.
+- **2026-12-25, fix (found in a review; unreleased): with the DAW's bars off the clock's grid, a loop could stay
+  silent for good.** Its only bar line rounded to a clock past the loop's end, and the start waited for it every time
+  round. The rounded one is looked at now (`host/BarLine.h`). `lemustest_tr707`, "a loop whose one bar line is just
+  before its end".
+
+- **2026-12-25, fix (found in a review; unreleased): a session saved while SYNC pressed its keys opened
+  with one of them still down.** The unit's state holds the keys, not who pressed them; the save now says it was
+  SYNC ("syncKeys") and the load releases them. A key held by hand stays down. Sessions from older versions don't
+  say, and open as before. `tr707plugintest`, "saved while SYNC presses its keys".
+
 - **2026-12-21: MIDI IN at cable speed.** The board put the next byte on the line only once the
   firmware had read the last one, which left an idle bit after each byte: 352 us a byte instead of
   320, about 10 % slow on a long stream (an 8,000-byte SysEx took 2.84 s, not 2.57). Now the next

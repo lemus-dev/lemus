@@ -79,16 +79,15 @@ void Machine::saveState(std::vector<uint8_t> &v) const
 bool Machine::loadState(const std::vector<uint8_t> &state)
 {
 	constexpr size_t kTrailer = 4 + 1 + sizeof(Resampler::Phase);
-	std::vector<uint8_t> board = state;
 	bool asleep = false, phase = false;
 	Resampler::Phase ph{};
 	if (state.size() > kTrailer && std::memcmp(state.data() + state.size() - kTrailer, "MCH\x01", 4) == 0) {
 		asleep = state[state.size() - kTrailer + 4] != 0;
 		std::memcpy(&ph, state.data() + state.size() - sizeof(ph), sizeof(ph));
-		board.resize(state.size() - kTrailer);
 		phase = true;
 	}
-	const bool ok = m_board.loadState(board);
+	// its own part alone: a board cut short would read on into the machine's
+	const bool ok = m_board.loadState(state.data(), state.size() - (phase ? kTrailer : 0));
 	m_analog.reset();
 	m_resampler.reset();
 	if (phase && asleep)
@@ -145,7 +144,7 @@ std::vector<uint8_t> Machine::factoryState(const std::vector<uint8_t> &program, 
 		for (int i = 0; i < 4; ++i)
 			ok = ok && (b.displayLatch(3 - i) & 0xFD) == good[i];
 		if (!ok)
-			b.loadState(cleared);
+			b.loadState(cleared.data(), cleared.size());
 	}
 	b.reset();              // power cycle
 	run(2.5);

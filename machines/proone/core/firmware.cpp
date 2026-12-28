@@ -14,7 +14,12 @@ constexpr double kFlick = 0.5;
 
 void Firmware::powerOn(Board &b)
 {
-	*this = Firmware{};
+	const Firmware fresh{};
+	*this = fresh; // a copy, not a move: the lists keep their room (POWER is on the audio thread)
+	for (auto *v : {&m_order, &m_latch}) // their most, so playing takes no memory
+		v->reserve(Board::kKeys);
+	for (auto *v : {&m_seq1, &m_seq2})
+		v->reserve(kSeqMemory);
 	// At power-up SEQ 1 holds a 20-note ascending scale and SEQ 2 a 20-note descending one (owner's
 	// manual 2-10). SEQ 2 is chromatic from C2 down to F0, as a unit plays it (docs/firmware.md);
 	// SEQ 1 the same notes upwards [chosen].
@@ -91,11 +96,12 @@ void Firmware::pass(Board &b)
 			if (const int k = r * 8 + c; k < Board::kKeys)
 				now[size_t(k)] = (v & (1u << c)) == 0;
 	}
-	std::vector<std::pair<int, bool>> events;
+	std::array<std::pair<int, bool>, Board::kKeys> events;
+	size_t eventCount = 0;
 	for (int k = 0; k < Board::kKeys; ++k)
 		if (now[size_t(k)] == m_scan[size_t(k)] && now[size_t(k)] != m_held[size_t(k)]) {
 			m_held[size_t(k)] = now[size_t(k)];
-			events.push_back({k, now[size_t(k)]});
+			events[eventCount++] = {k, now[size_t(k)]};
 		}
 	m_scan = now;
 
@@ -174,7 +180,8 @@ void Firmware::pass(Board &b)
 		m_seqIndex = -1;
 	}
 
-	for (const auto &[k, down] : events) {
+	for (size_t e = 0; e < eventCount; ++e) {
+		const auto [k, down] = events[e];
 		if (down)
 			keyDown(b, k);
 		else
@@ -274,12 +281,12 @@ void Firmware::pollT1(Board &b)
 		gateOff(b);
 }
 
-std::vector<int> Firmware::arpNotes() const
+Firmware::Notes Firmware::arpNotes() const
 {
-	std::vector<int> notes;
+	Notes notes;
 	for (int k = 0; k < Board::kKeys; ++k)
 		if (m_held[size_t(k)] || (m_latched && std::find(m_latch.begin(), m_latch.end(), k) != m_latch.end()))
-			notes.push_back(k);
+			notes.key[size_t(notes.count++)] = k;
 	return notes;
 }
 
@@ -369,10 +376,17 @@ void Firmware::setSequence(int i, const std::vector<uint8_t> &notes)
 
 std::vector<uint8_t> Firmware::saveRam() const
 {
-	std::vector<uint8_t> r{1, uint8_t(m_seq1.size()), uint8_t(m_seq2.size()), uint8_t(m_transpose + 12)};
+	std::vector<uint8_t> r;
+	saveRam(r);
+	return r;
+}
+
+void Firmware::saveRam(std::vector<uint8_t> &r) const
+{
+	r.reserve(4 + 2 * kSeqMemory);
+	r.assign({1, uint8_t(m_seq1.size()), uint8_t(m_seq2.size()), uint8_t(m_transpose + 12)});
 	r.insert(r.end(), m_seq1.begin(), m_seq1.end());
 	r.insert(r.end(), m_seq2.begin(), m_seq2.end());
-	return r;
 }
 
 bool Firmware::loadRam(const std::vector<uint8_t> &r)

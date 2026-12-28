@@ -1046,6 +1046,10 @@ int main(int argc, char **argv)
 	if (argc >= 2 && std::string(argv[1]) == "--voices")
 		return voices(argc, argv);
 	juce::ScopedJuceInitialiser_GUI gui;
+	if (argc > 1 && argv[1][0] == '-') { // not a folder's name
+		std::fprintf(stderr, "unknown option %s\n", argv[1]);
+		return 2;
+	}
 	const juce::File dir = argc > 1 ? juce::File::getCurrentWorkingDirectory().getChildFile(argv[1]) : juce::File();
 	if (dir != juce::File())
 		dir.createDirectory();

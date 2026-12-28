@@ -15,12 +15,12 @@
 // comparator, P3.5 the piezo's; P3.0/P3.1 MIDI; P3.2 tape out, P3.3 tape in.
 #pragma once
 
+#include "byte_fifo.h"
 #include "dm3ag.h"
 #include "i8031.h"
 
 #include <array>
 #include <cstdint>
-#include <deque>
 #include <string>
 #include <vector>
 
@@ -126,6 +126,14 @@ public:
 	void midiIn(uint8_t byte) { m_midiIn.push_back(byte); }
 	bool midiInIdle() const { return m_rxBits == 0 && m_midiIn.empty(); }
 	std::vector<uint8_t> takeMidiOut();
+	// The same, for the audio thread: f(bytes, count), and the room is kept, so nothing allocates.
+	template <typename F> void takeMidiOut(F &&f)
+	{
+		if (m_midiOut.empty())
+			return;
+		f(m_midiOut.data(), m_midiOut.size());
+		m_midiOut.clear();
+	}
 
 	// Tools: every write below 8000h (address, data) since the last call.
 	struct IoWrite {
@@ -140,6 +148,8 @@ public:
 	void saveState(std::vector<uint8_t> &into) const;
 	bool loadState(const uint8_t *data, size_t size);
 	static size_t stateSize();
+	// The SRAM inside a saved state (saveState), or null.
+	static const uint8_t *ramIn(const std::vector<uint8_t> &state);
 
 private:
 	uint8_t xread(uint16_t addr) override;
@@ -159,7 +169,7 @@ private:
 	std::vector<uint8_t> m_rom; // 64 KB: the EPROM mirrored (A15 is not decoded for code)
 	std::vector<uint8_t> m_sound;
 	bool m_hasProgram = false;
-	std::deque<uint8_t> m_midiIn;
+	lemus::ByteFifo m_midiIn;
 	std::vector<uint8_t> m_midiOut;
 	std::vector<IoWrite> m_ioLog;
 

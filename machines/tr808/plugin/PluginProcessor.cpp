@@ -207,12 +207,12 @@ bool TR808Processor::outputOn(tr808::Voice v) const
 	return bus != nullptr && bus->isEnabled();
 }
 
-void TR808Processor::prepareToPlay(double sampleRate, int)
+void TR808Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
 	m_rate = sampleRate;
 	m_lastControls = currentControls();
 	m_board.setControls(m_lastControls);
-	m_board.prepare(sampleRate);
+	m_board.prepare(sampleRate, samplesPerBlock);
 	m_asleep = false;
 	m_cpuPulse = m_midiPulse = 0;
 	m_pulseLevel = false;
@@ -221,6 +221,8 @@ void TR808Processor::prepareToPlay(double sampleRate, int)
 	m_samples = 0;
 	m_latency = juce::roundToInt(kLatencySeconds * sampleRate);
 	setLatencySamples(m_latency);
+	m_follow.prepare(sampleRate);
+	m_clocks.prepare(sampleRate, kSyncDelay * sampleRate);
 }
 
 tr808::Controls TR808Processor::currentControls() const
@@ -568,35 +570,14 @@ void TR808Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	}
 	m_wasPowered = power;
 
-	// Transport: with SYNC on and the host playing, the host is the DIN sync source.
-	bool hostPlaying = false;
+	// Transport: with SYNC on and the host playing, the host is the DIN sync source (host/DinClock.h).
 	const double knobBpm = m_tm2AtTrim ? tempoBpm(m_tempo->load(), m_fine->load()) : tr808::TempoClock::bpm(m_tempo->load(), m_fine->load(), m_tm2);
-	double ppq = 0, bpm = knobBpm;
 	const bool syncOn = m_sync->load() > 0.5f;
-	if (auto *ph = getPlayHead())
-		if (auto pos = ph->getPosition()) {
-			hostPlaying = pos->getIsPlaying();
-			if (auto p = pos->getPpqPosition())
-				ppq = *p;
-			if (auto b = pos->getBpm(); b && syncOn)
-				bpm = *b;
-		}
-	const bool synced = power && syncOn && hostPlaying;
-	const double perSample = bpm / 60.0 / m_rate; // quarters
-	const int syncGap = int(std::ceil(kSyncGap * m_rate));
-	if (synced && !m_hostWasPlaying) {
-		m_internalRun = false; // the host takes over; START/STOP runs the unit again afterwards
-		m_syncClock = m_syncLine = false;
-		m_syncSinceRun = 0;
-		m_syncLineFor = 1 << 20;
-	} else if (synced) {
-		// the host moved (a loop, a jump): the clocks are counted on from the new place
-		const double moved = ppq - m_syncExpected;
-		if (std::abs(moved) > 0.01)
-			m_syncNext += std::llround(moved * 24);
-	}
-	m_syncExpected = ppq + n * perSample;
-	m_hostWasPlaying = synced;
+	m_follow.block(getPlayHead(), n, power && syncOn, isNonRealtime());
+	m_clocks.block(getPlayHead(), n, power && syncOn, isNonRealtime());
+	// (above 312 BPM 0.4 of a clock, or it would fall behind)
+	const int syncGap = int(std::ceil(juce::jlimit(kPoll, kSyncGap, 1.0 / juce::jmax(1.0, m_follow.bpm(knobBpm))) * m_rate));
+	const lemus::DinClock::Times syncTimes{0, 0, syncGap, false};
 
 	// Panel events
 	{
@@ -607,7 +588,7 @@ void TR808Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			else if (e.key == Clear)
 				m_machine.setClearKey(e.down);
 			else if (e.key == StartStop) {
-				if (e.down && !synced && m_romOk && power)
+				if (e.down && !m_follow.playing() && m_romOk && power)
 					m_internalRun = !m_internalRun;
 			} else if (e.key == Tap)
 				m_tapDown = e.down;
@@ -615,7 +596,6 @@ void TR808Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		m_queue.clear();
 	}
 	applyPanelSwitches();
-	const bool run = synced || m_internalRun;
 	{ // notes from the panel or a tool (playNote)
 		const juce::SpinLock::ScopedLockType lock(m_uiNoteLock);
 		if (power)
@@ -648,6 +628,10 @@ void TR808Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	const int monoSamples = std::max(1, int(0.0012 * m_rate));
 	for (int i = 0; i < n; ++i) {
 		while (midiIt != midi.cend() && (*midiIt).samplePosition <= i) {
+			if ((*midiIt).numBytes > 3) { // a SysEx is none of its own, and a MidiMessage of one takes memory
+				++midiIt;
+				continue;
+			}
 			const auto m = (*midiIt).getMessage();
 			if (m.isNoteOn() && m_heldCount < int(m_held.size())) {
 				// held back by the latency, as the CPU's steps are late (kLatencySeconds)
@@ -666,41 +650,22 @@ void TR808Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 				handleMidi(juce::MidiMessage::noteOn(10, h.note, h.velocity), i);
 		}
 		// The 24 ppqn clock: the internal one runs while stopped too; with SYNC, the host's.
-		bool clock = power && m_clock.advance(1.0 / m_rate, knobBpm, m_internalRun);
-		const bool tempoClock = clock; // TP3
-		if (synced) {
-			// The host's 24 ppqn, its rising edges 2 ms after the grid: the firmware steps on the
-			// first rising edge it sees after the run line goes up, so the downbeat's edge comes
-			// just after the start (the steps then land about 4.5 ms after the grid).
-			const double phase = (ppq + i * perSample) * 24.0 - 0.002 * bpm / 60.0 * 24.0;
-			const auto songClock = int64_t(std::floor(phase)); // the host's clock now
-			const bool high = phase - std::floor(phase) < 0.5;
-			if (!m_syncClock) {
-				// the first clock: that of the 16th the song is in, unless it is in its last clock
-				const int64_t first = int64_t(std::floor(phase / 6.0)) * 6;
-				if (m_syncSinceRun >= syncGap && songClock - first < kSyncLate) {
-					m_syncClock = true;
-					m_syncNext = first;
-				}
-				++m_syncSinceRun;
-			}
-			if (m_syncClock) {
-				m_syncLineFor = std::min(m_syncLineFor + 1, 1 << 20);
-				if (!m_syncLine && m_syncNext <= songClock && m_syncLineFor >= syncGap) {
-					m_syncLine = true;
-					m_syncLineFor = 0;
-					++m_syncNext;
-				} else if (m_syncLine && m_syncLineFor >= syncGap && (!high || songClock != m_syncNext - 1)) {
-					m_syncLine = false;
-					m_syncLineFor = 0;
-				}
-			}
-			clock = m_syncClock && m_syncLine;
-		}
+		const bool hadHost = m_follow.playing();
+		bool again = false; // it stopped and plays again at once: the run line is low between the two
+		while (m_follow.turns(i))
+			again = again || (hadHost && m_follow.now().came == lemus::Follow::Came::Play);
+		const bool synced = m_follow.playing();
+		m_runFor = synced && !again ? std::min(m_runFor + 1, 1 << 30) : 0;
+		m_din.next(m_clocks, i, syncTimes, 1 << 20, m_runFor > int(kSyncDelay * m_rate)); // (Play a little past a 16th: both began before this block)
+		if (synced && !hadHost)
+			m_internalRun = false; // the host takes over; START/STOP runs the unit again afterwards
+		const bool tempoClock = power && m_clock.advance(1.0 / m_rate, knobBpm, m_internalRun); // TP3
 		bool edge = false;
 		if (m_romOk && power) {
-			m_machine.setRun(run);
-			m_machine.setClock(clock);
+			m_machine.setRun(synced ? !again : m_internalRun);
+			// SYNC on with the host stopped: the plug is in the DIN jack and its master sends no clock (one of the unit's
+			// own just as RUN goes down played one more step).
+			m_machine.setClock(synced ? m_din.clock() : tempoClock && (!syncOn || m_internalRun));
 			m_machine.setFillIn(m_tapDown);
 			m_machine.tick(m_rate);
 			if (m_machine.stepPulses() != m_lastPulses) {
@@ -778,6 +743,7 @@ void TR808Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			jack.copyFrom(1, 0, jack, 0, 0, n);
 		}
 
+	const bool synced = m_follow.playing(), run = synced || m_internalRun;
 	Snapshot s;
 	for (int k = 0; k < 16; ++k)
 		s.steps[size_t(k)] = m_romOk && power ? m_machine.stepLed(k) : 0.0f;
@@ -788,7 +754,7 @@ void TR808Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	s.running = run && power;
 	s.power = power;
 	s.synced = synced;
-	s.bpm = bpm;
+	s.bpm = m_follow.bpm(knobBpm);
 	const juce::SpinLock::ScopedLockType lock(m_snapLock);
 	m_snap = s;
 }

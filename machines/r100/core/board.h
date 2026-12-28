@@ -92,6 +92,14 @@ public:
 		out.insert(out.end(), m_midiOut.begin(), m_midiOut.end());
 		m_midiOut.clear();
 	}
+	// The same, for the audio thread: f(bytes, count), and the room is kept, so nothing allocates.
+	template <typename F> void takeMidiOutTo(F &&f)
+	{
+		if (m_midiOut.empty())
+			return;
+		f(m_midiOut.data(), m_midiOut.size());
+		m_midiOut.clear();
+	}
 	bool midiLoop = false; // MIDI OUT wired to MIDI IN (tools)
 
 	Hd44780 &lcd() { return m_lcd; }
@@ -111,6 +119,8 @@ public:
 	// this build; the unit is left as it was).
 	void saveState(std::vector<uint8_t> &out) const;
 	bool loadState(const uint8_t *data, size_t size);
+	// The SRAM inside a saved state (saveState), or null.
+	static const uint8_t *ramIn(const uint8_t *data, size_t size);
 	void io(StateIo &s);
 
 private:

@@ -211,7 +211,10 @@ def main():
     geo["selector"] = rect(near(bs, 693, 1101))
     geo["volume"] = rect(near(bs, 805, 1101))
     geo["data"] = rect(near(bs, 896, 1103))
-    geo["wheel_housing"] = rect(near(bs, 502, 1086))
+    # the wheel's cut-out in the case and the cheek either side of it: the drawing's lines run into the
+    # wheel's, so no closed outline to find (px read off the drawing)
+    geo["wheel_recess"] = rect((542, 1087, 90, 234))
+    geo["wheel_humps"] = [rect((503, 1144, 39, 120)), rect((632, 1144, 19, 120))]
     geo["wheel"] = rect(near(bs, 544, 1128))
     geo["lcd_bezel"] = [mm(1002, X0), mm(838, Y0), round((1722 - 1002) / PX, 2), round((1006 - 838) / PX, 2)]
     geo["lcd_window"] = [mm(1167, X0), mm(879, Y0), round((1555 - 1167) / PX, 2), round((965 - 879) / PX, 2)]

@@ -10,10 +10,10 @@
 #pragma once
 
 #include "emu.h"
+#include "byte_fifo.h"
 
 #include <array>
 #include <cstring>
-#include <deque>
 #include <functional>
 #include <vector>
 
@@ -520,7 +520,7 @@ private:
 	devcb_write8 m_uart_tx_byte_cb;
 	u8 m_uart_tx_byte = 0;
 	emu_timer *m_rx_line_timer = nullptr;
-	std::deque<u8> m_rx_queue;
+	lemus::ByteFifo m_rx_queue;
 	u8 m_rx_line_byte = 0;
 	u8 m_rx_line_bit = 0;
 };

@@ -1,7 +1,10 @@
 # E-mu Proteus/1 XR: research
 
 Target: the Proteus/1 XR (model 9010 with the XR's 32 K x 8 RAMs), firmware v2.30, the stock
-4 MB Pop/Rock wave ROMs, no expansion. The plain Proteus/1 (v2.05, 8 K x 8 RAMs) runs the same
+4 MB Pop/Rock wave ROMs, and the ProtoLogic expansion's 4 MB (InVision; words 0x200000 on, MAME's
+`proteusxrpl`) if the user has it: v2.30 is the program of a unit with it fitted and lists its 70
+instruments (126-195) and presets (384-511) either way. MIDI's bank select takes 0-2 only, so 384-511
+come up by DATA. The plain Proteus/1 (v2.05, 8 K x 8 RAMs) runs the same
 waves and could be a switch later.
 
 Page references: SCH = proteus1_schematics.pdf page, TM = tech_manual.pdf page, OM =

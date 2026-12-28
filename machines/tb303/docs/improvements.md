@@ -699,6 +699,12 @@ Waits on data:
 
 ## Done
 
+- 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`, `host/DinClock.h`), as
+  every machine with it; its own version is gone. Each block it takes the DAW's place
+  as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since
+  at once. No latency comes with it. Round a loop it goes with the DAW, also with one that does so inside a block (Bitwig and GarageBand do; Live and
+  Reaper end a block there); a render plays straight through it, as theirs do. What those four told a plugin, recorded (`tests/daws`), is played to the unit.
+  The sound is the same, to the sample. `tests/follow.cpp`, `lemustest_tb303`.
 - 2026-12-25, accuracy (unreleased): **UNIT's KT gets its owner's own TM3 and FULL CUT OFF.** 2.491 -> 2.35 ms and
   2429 -> 2300 Hz, asked for by the owner after setting them by ear against the unit. CUT OFF 3-5's resonant peak 97, 92
   and 165 cents dark -> 3, 24 and 64; CUT OFF 6-7 25 and 68 bright -> 112 and 133, the clips at CUT OFF 2 8-13 -> 44-61

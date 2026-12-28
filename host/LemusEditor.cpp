@@ -3,6 +3,7 @@
 #include "Style.h"
 #include "Updates.h"
 #include "KeyPlace.h"
+#include "StayLoaded.h"
 
 #include <algorithm>
 
@@ -1957,6 +1958,7 @@ static void deleteMachineEditor(std::unique_ptr<juce::AudioProcessorEditor> &edi
 
 LemusEditor::LemusEditor(LemusProcessor &p) : AudioProcessorEditor(&p), m_proc(p)
 {
+	lemus::stayLoaded();
 	lemus::panel::useKeyboardLayout();
 	setConstrainer(&m_constrainer);
 	m_proc.addChangeListener(this);
@@ -1971,6 +1973,12 @@ LemusEditor::~LemusEditor()
 	if (m_inner != nullptr)
 		m_inner->removeComponentListener(this);
 	deleteMachineEditor(m_inner);
+}
+
+void LemusEditor::parentHierarchyChanged()
+{
+	if (auto *window = findParentComponentOfClass<juce::TopLevelWindow>()) // the app's: a DAW's isn't JUCE's here
+		window->setUsingWindowsMultiTouch(true);
 }
 
 void LemusEditor::changeListenerCallback(juce::ChangeBroadcaster *)

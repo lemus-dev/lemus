@@ -112,7 +112,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout TR909Processor::createLayout
 		ParameterID{"tempo", 1}, "Tempo", NormalisableRange<float>(0.0f, 1.0f, 0.0f), float(tempoRotation(120.0)),
 		AudioParameterFloatAttributes()
 			.withStringFromValueFunction([](float v, int) { return String(tempoBpm(v), 1) + " BPM"; })
-			.withValueFromStringFunction([number](const String &t) { return float(tempoRotation(number(t))); })));
+			.withValueFromStringFunction([number](const String &t) { return float(tempoRotation(number(t) - 0.051)); }))); // (shown to a tenth)
 	p.push_back(std::make_unique<AudioParameterBool>(ParameterID{"sync", 1}, "Sync to Host", false));
 	// TM, the clap's trimmer on the voicing board (SERVICE): the travel of its wiper from the -15 V
 	// end; by default the calibrated unit's trim, not the notes' 2 Vp-p (README, SERVICE)
@@ -171,6 +171,7 @@ TR909Processor::TR909Processor(const juce::MemoryBlock *firmware, const juce::Me
 	warmStart(); // a new instance is a 909 that is on (the board at its operating points: prepare)
 	m_queue.reserve(64);
 	m_uiMidi.reserve(256);
+	m_uiMidiTaken.reserve(256);
 }
 
 bool TR909Processor::sampleRomLoaded(Voice v) const
@@ -219,9 +220,12 @@ tr909::Controls TR909Processor::currentControls() const
 
 double TR909Processor::factoryTm()
 {
-	const auto cal = tr909::unitCalibration();
-	const auto it = cal.parts.find("hc.tm");
-	return it != cal.parts.end() ? it->second : 0.255;
+	static const double tm = [] { // once: a control's move asks for it on the audio thread
+		const auto cal = tr909::unitCalibration();
+		const auto it = cal.parts.find("hc.tm");
+		return it != cal.parts.end() ? it->second : 0.255;
+	}();
+	return tm;
 }
 
 tr909::Calibration TR909Processor::calibration(int serial, double bdPitchHz)
@@ -252,11 +256,17 @@ void TR909Processor::prepareToPlay(double sampleRate, int)
 	m_asleep = false;
 	m_voiceTrig.fill(0);
 	m_trigSamples = std::max(1, int(std::lround(0.002 * sampleRate)));
-	m_heldMidi.clear();
-	m_heldMidi.reserve(256);
+	m_heldMidi.prepare();
+	m_events.ensureSize(1 << 20); // their most (all that m_heldMidi holds and the block's own), kept: nothing in processBlock takes memory
+	m_ownEvents.ensureSize(1 << 17);
 	m_samples = 0;
 	m_latency = juce::roundToInt(kLatencySeconds * sampleRate);
+	lemus::MidiClock::Times times;
+	times.gap = kStopGap;
+	times.ahead = true;
+	times.tail = kTailClocks;
 	setLatencySamples(m_latency);
+	m_clock.prepare(sampleRate, times);
 }
 
 void TR909Processor::setPower(bool on)
@@ -307,7 +317,7 @@ void TR909Processor::warmStart()
 		m_machine.setKey(Key::Shift, false);
 		hold(150);
 	}
-	m_machine.takeMidiOutTimed();
+	m_machine.takeMidiOutTimed([](const auto &) {}); // dropped, the room kept for the audio thread
 	syncFresh(false);
 }
 
@@ -317,14 +327,19 @@ void TR909Processor::warmStart()
 void TR909Processor::syncFresh(bool running)
 {
 	m_running = running;
+	if (m_syncMacro > 0) { // the keys it holds (runSync's steps): they would stay down
+		if (m_syncMacroStep >= 1 && m_syncMacroStep <= 3)
+			m_machine.setKey(Key::Shift, false);
+		if (m_syncMacroStep == 2)
+			m_machine.setKey(Key::TapeSync, false);
+		if (m_syncMacroStep == 10)
+			m_machine.setKey(Key::StopCont, false);
+	}
 	m_syncMacro = 0;
 	m_syncMacroStep = 0;
-	m_startClock = -1;
-	m_stopDue = -1;
-	m_held = false;
-	m_hostWasPlaying = m_startSent = running && (m_machine.iram(kSyncModeAddr) & 3) == 1;
-	m_nextClock = -1e9;
-	m_tailClocks = 0;
+	m_loaded = running;
+	m_clock.restart(running && (m_machine.iram(kSyncModeAddr) & 3) == 1);
+	m_wrapClocks = 0;
 	m_sppAt = -1;
 }
 
@@ -412,12 +427,6 @@ void TR909Processor::handleMidi(const juce::MidiMessage &m)
 		return;
 	if (m.isActiveSense())
 		return;
-	// System exclusive the 909 has no use for (all but Roland's, its bank dump) stays out of the
-	// firmware: Logic and GarageBand send an instrument a master fine tuning and a MIDI tuning dump
-	// (about 420 bytes) at each Play, and at MIDI's 0.32 ms a byte they held the start and the first
-	// clocks back about 130 ms (forum t/67). The firmware ignores them.
-	if (m.isSysEx() && (m.getSysExDataSize() < 1 || m.getSysExData()[0] != 0x41))
-		return;
 	if (!m_romOk) {
 		if (m.isNoteOn())
 			voiceModeNote(m.getNoteNumber(), m.getVelocity());
@@ -426,60 +435,53 @@ void TR909Processor::handleMidi(const juce::MidiMessage &m)
 	m_machine.midiIn(m.getRawData(), size_t(m.getRawDataSize()));
 }
 
-// A start at the host's clock count `clock` (24 ppqn): on the 16th it falls in, that much late,
-// the clocks since sent at once (the firmware counts them as they come, 0.3 ms a byte) so the next
-// step is on the grid; in a 16th's last clock, on the next 16th. Never before the top: FA there at
-// the top, otherwise the song position F2 (in 16ths) and continue FB, then the clock from there,
-// as a sequencer's MIDI clock out starts a 909. Pattern play ignores F2 and goes on from where it
-// stopped (docs/firmware.md, "In"). A host that compensates the latency of the 909, and of any
-// plugin after it, runs the track that far ahead (Logic's Plug-in Latency Compensation): a start
-// from the top comes in a block past it, and waiting for the next 16th started the pattern a 16th
-// late (forum t/67).
-void TR909Processor::planStart(double clock)
-{
-	const int s = int(std::min(16383.0, std::max(0.0, std::ceil((clock - kStartLate + 1e-6) / 6.0))));
-	m_startClock = 6.0 * s;
-	m_lastClock = m_startClock - 1;
-	m_sppAt = -1;
-	if (s == 0)
-		m_startMsg = {0xfa};
-	else
-		m_startMsg = {0xf2, uint8_t(s & 127), uint8_t((s >> 7) & 127), 0xfb};
-	m_sppGap = s == 0 ? 0.0 : locateSeconds(s);
-}
+bool TR909Processor::trackPlay() const { return (m_machine.iram(kSyncModeAddr) & 0x80) != 0; }
 
 // The firmware takes a song position only in track play, stopped (VV:63 bit 7, 16FE), and finds it
 // in its main loop (1A6E): from the track's first measure (VV:75/76) a measure at a time, 0.27 ms a
 // measure, each counted as its pattern's last step in 16ths (a 32nd measure of 16 steps counts 16:
 // track 1 of the factory set, tr909plugintest --trackplay). A continue that comes before it has
 // done starts the track where it stopped, or a 16th or two behind.
-double TR909Processor::locateSeconds(int s) const
+TR909Processor::Locate TR909Processor::locate(int s) const
 {
-	if ((m_machine.iram(kSyncModeAddr) & 0x80) == 0)
-		return 0.0;
 	const auto &ram = m_machine.ram();
 	int addr = m_machine.iram(0x75) | m_machine.iram(0x76) << 8;
 	const int bank = addr & 0xf000;
-	int measures = 0;
-	for (int sixteenths = 0; sixteenths < s && measures < 896; ++measures, ++addr) {
-		if (bank < 0x2000 || bank > 0x3000 || (addr & 0xfff) < 0xc00 || (addr & 0xfff) > 0xf7f)
+	int end = 0xf7f; // the track's last measure: the tracks follow each other from C00, an empty one with no measures
+	if (bank >= 0x2000 && bank <= 0x3000) {
+		int first = 0xc00;
+		for (int t = 0; t < 4; ++t) {
+			const size_t at = size_t(bank - 0x2000 + 0xf86 + 0x10 * t);
+			const int last = ram[at] | ram[at + 1] << 8;
+			if (first == (addr & 0xfff) && last >= first) {
+				end = std::min(end, last);
+				break;
+			}
+			first = last + 1;
+		}
+	}
+	int measures = 0, sixteenths = 0;
+	for (; sixteenths < s && measures < 896; ++measures, ++addr) {
+		if (bank < 0x2000 || bank > 0x3000 || (addr & 0xfff) < 0xc00 || (addr & 0xfff) > end)
 			break; // (a cartridge, or past the measures)
 		const uint8_t m = ram[size_t(addr - 0x2000)];
 		sixteenths += (ram[size_t(bank - 0x2000 + 0xf80 + 8 * (m >> 4) + 2 * ((m >> 2) & 3))] & 15) + 1;
 	}
-	return kSppGap + kLocatePerMeasure * measures;
+	const bool past = bank >= 0x2000 && bank <= 0x3000 && (addr & 0xfff) > end && sixteenths <= s;
+	return {kSppGap + kLocatePerMeasure * measures, past && m_machine.ledLevel(tr909::Machine::Led::Cycle) < 0.25f};
 }
 
-// The host's transport as the 909's MIDI clock in SYNC. A jump of the playhead while playing (a
-// loop's wrap, a click on the timeline) is a stop and a start at the new place, as a sequencer
-// sends it. The firmware takes a start or stop at its next panel scan (2 ms): one sent before
-// the last has been taken mixes with it (a start right after a stop plays one step and stops, and
-// so does every start after a stop right after a start), so each comes kStopGap after the last. A
-// loop's end, when the host tells its loop points, is stopped that long before it and restarts on
-// the wrap, in time; a jump not seen coming (a click, a loop without its points told) restarts
-// that much late.
-void TR909Processor::runSync(const Transport &t, int n, std::vector<std::pair<int, std::vector<uint8_t>>> &events)
+// The host's transport as the 909's MIDI clock in SYNC (host/MidiClock.h). In track play a start inside
+// the song is the song position F2 (in 16ths) and, once the firmware has found it, a continue FB, as a
+// sequencer's MIDI clock out starts a 909. Pattern play ignores F2 and goes on from where it stopped
+// (docs/firmware.md, "In"), off the host's steps: there the start is always FA, the pattern from its
+// step 1, on the host's bar line. Past the end of a track that doesn't CYCLE there is no start: one left
+// the firmware playing a step and stopping at every start after it.
+void TR909Processor::runSync(int n, juce::MidiBuffer &events)
 {
+	if (n == 0) // nothing plays: a key pressed or a start sent now can wait
+		return;
+	const auto send = [&](int at, std::initializer_list<uint8_t> bytes) { events.addEvent(bytes.begin(), int(bytes.size()), at); };
 	const bool wantMidiSync = m_sync->load() > 0.5f && m_romOk;
 	const int mode = m_machine.iram(kSyncModeAddr) & 3;
 	// Step the firmware's sync mode with SHIFT + TEMPO MODE until it matches (MIDI with SYNC on, INT
@@ -489,12 +491,13 @@ void TR909Processor::runSync(const Transport &t, int n, std::vector<std::pair<in
 	if (m_toInt && mode == 0 && m_syncMacro <= 0)
 		m_toInt = false;
 	const bool own = standalone() && !wantMidiSync && !m_toInt;
+	int ran = std::exchange(m_syncRan, n); // with the keys as they are: this block hasn't yet
 	if (m_romOk && !own && m_syncMacro <= 0 && mode != target && !m_running) {
 		m_syncMacroStep = 0;
-		m_syncMacro = 1;
+		m_syncMacro = ran = 1; // at once
 	}
 	if (m_syncMacro > 0) {
-		m_syncMacro -= n;
+		m_syncMacro -= ran;
 		if (m_syncMacro <= 0) {
 			const double ms = m_rate / 1000.0;
 			switch (m_syncMacroStep++) {
@@ -502,128 +505,83 @@ void TR909Processor::runSync(const Transport &t, int n, std::vector<std::pair<in
 			case 1: m_machine.setKey(Key::TapeSync, true); m_syncMacro = int(60 * ms); break;
 			case 2: m_machine.setKey(Key::TapeSync, false); m_syncMacro = int(40 * ms); break;
 			case 3: m_machine.setKey(Key::Shift, false); m_syncMacro = int(150 * ms); break;
+			case 10: m_machine.setKey(Key::StopCont, false); m_syncMacro = int(150 * ms); break;
 			default: m_syncMacro = 0; break;
 			}
 		}
 	}
+	// a session saved playing on its own clock with SYNC on: stopped, or it would play on past the DAW's Stop
+	if (std::exchange(m_loaded, false) && wantMidiSync && mode != target && m_running) {
+		m_machine.setKey(Key::StopCont, true);
+		m_syncMacroStep = 10;
+		m_syncMacro = int(0.06 * m_rate);
+	}
 	const int64_t blockStart = m_syncSamples;
 	m_syncSamples += n;
-	const int gap = int(std::ceil(kStopGap * m_rate));
-	auto stopNow = [&](int at) {
-		events.push_back({at, {0xfc}});
-		m_transportAt = blockStart + at;
-		m_stopDue = -1;
-		m_startSent = false;
-	};
-	// a stop at `at`, or kStopGap after the last start or stop (in a later block if need be). None
-	// unless a start went out since the last stop: a stop with no start before it (Play and Stop
-	// inside the 16th the start waits for) left every later start playing one step and stopping.
-	auto stop = [&](int at) {
-		if (!m_startSent)
-			return;
-		const int64_t due = std::max(blockStart + at, m_transportAt + gap);
-		if (due < blockStart + n)
-			stopNow(int(due - blockStart));
-		else
-			m_stopDue = due;
-	};
-	if (m_stopDue >= 0 && m_stopDue < blockStart + n)
-		stopNow(int(std::max<int64_t>(0, m_stopDue - blockStart)));
-	// in sync once the macro is over: the mode changes 40 ms into it, but a start while it still
-	// holds SHIFT spoils the start after it
-	const bool synced = wantMidiSync && t.playing && mode == 1 && m_syncMacro <= 0;
-	if (!synced) {
-		if (m_hostWasPlaying) {
-			const bool started = m_startSent;
-			stop(0);
-			if (started && m_lastF8At >= 0 && m_samplesPerClock > 0 && m_samplesPerClock < m_rate) {
-				m_tailClocks = kTailClocks;
-				m_tailNext = m_lastF8At + int64_t(std::ceil(m_samplesPerClock));
-			}
-		}
-		// the clock after the stop, on the host's grid, each after the stop itself
-		while (m_tailClocks > 0 && mode == 1) {
-			const int64_t due = std::max(m_tailNext, std::max(m_transportAt, m_stopDue));
+	// Track play: the clocks that finish a stop (see kTailClocks) when a start follows it at once, a
+	// loop's wrap: between the two, or the song position is ignored and the track plays on.
+	const auto finishStop = [&] {
+		for (; m_wrapClocks > 0; --m_wrapClocks) {
+			const int64_t due = m_stopAt + int64_t(std::ceil((kWrapClock + 0.0008 * (kTailClocks - m_wrapClocks)) * m_rate));
 			if (due >= blockStart + n)
 				break;
-			events.push_back({int(std::max<int64_t>(0, due - blockStart)), {0xf8}});
-			m_lastF8At = due;
-			m_tailNext = due + int64_t(std::ceil(m_samplesPerClock));
-			--m_tailClocks;
+			send(int(std::max<int64_t>(0, due - blockStart)), {0xf8});
 		}
-		m_hostWasPlaying = m_held = false;
-		m_startClock = -1;
-		m_sppAt = -1;
-		return;
-	}
-	m_tailClocks = 0;
-	const double perSample = t.bpm / 60.0 / m_rate * 24.0;
-	m_samplesPerClock = 1.0 / perSample;
-	double base = t.ppq * 24.0; // the host's clock count at this block's first sample
-	const double loopStart = t.loopStart * 24.0, loopEnd = t.loopEnd * 24.0;
-	const bool looping = t.looping && loopEnd > loopStart + 1.0;
-	if (!m_hostWasPlaying)
-		planStart(base);
-	else if (std::abs(base - m_nextClock) > 1.0) { // the playhead jumped (a wrap, if stopped for it)
-		if (!m_held)
-			stop(0);
-		m_held = false;
-		planStart(base);
-	} else if (m_held && !(looping && base < loopEnd)) { // stopped for a loop's end that didn't come
-		m_held = false;
-		planStart(base);
-	}
-	m_hostWasPlaying = true;
-	auto sample = [&](double c) { return std::clamp(int(std::ceil((c - base) / perSample - 1e-9)), 0, n - 1); };
-	int floor = 0; // the sample of the last event sent
-	for (int wraps = 0;; ++wraps) {
-		const double end = base + perSample * n;
-		// a wrap inside this block (one that ends on the loop's end is seen at the next block)
-		const bool wrap = looping && wraps < 64 && base < loopEnd && end > loopEnd + 1e-6;
-		const double until = wrap ? loopEnd : end;
-		for (double c = m_lastClock + 1; c < until - 1e-9; c += 1) {
-			int at = std::max(floor, sample(c));
-			if (m_startClock >= 0 && std::abs(c - m_startClock) < 0.5) {
-				at = int(std::max<int64_t>(at, std::max(m_transportAt, m_stopDue) + gap - blockStart));
+	};
+	// in sync once the macro is over: the mode changes 40 ms into it, but a start while it still
+	// holds SHIFT spoils the start after it
+	m_clock.block(getPlayHead(), n, wantMidiSync && mode == 1 && m_syncMacro <= 0, isNonRealtime());
+	const bool track = trackPlay();
+	for (int at = 0; const auto e = m_clock.next(at, track);) {
+		at = e.at;
+		if (e.what == lemus::MidiClock::Event::Stop) {
+			if (track) {
+				at = int(std::max<int64_t>(at, m_lastClock + int64_t(std::ceil(kStopAfter * m_clock.each())) - blockStart));
 				if (at >= n)
 					break; // at the next block
-				if (m_startMsg.size() > 1 && m_sppGap > 0) { // track play: the song position, then the continue once it is found
-					if (m_sppAt < 0) {
-						events.push_back({at, {m_startMsg.begin(), m_startMsg.end() - 1}});
-						m_sppAt = blockStart + at;
-					}
-					at = int(std::max<int64_t>(at, m_sppAt + int64_t(std::ceil(m_sppGap * m_rate)) - blockStart));
-					if (at >= n)
-						break; // at the next block
-					events.push_back({at, {m_startMsg.back()}});
-					m_sppAt = -1;
-				} else {
-					events.push_back({at, m_startMsg});
-				}
-				m_transportAt = blockStart + at;
-				m_startClock = -1;
-				m_startSent = true;
 			}
-			events.push_back({at, {0xf8}});
-			m_lastClock = c;
-			m_lastF8At = blockStart + at;
-			floor = at;
+			send(at, {0xfc});
+			m_stopAt = blockStart + at;
+			m_wrapClocks = track ? kTailClocks : 0;
+		} else if (e.what == lemus::MidiClock::Event::Start) {
+			const int song = track ? int(std::min<int64_t>(16383, e.sixteenth)) : 0;
+			if (song > 0) { // the song position, then the continue once it is found
+				if (m_sppAt < 0 || song != m_spp) {
+					const auto [seconds, pastEnd] = locate(song);
+					if (pastEnd) { // the track has ended there: no start
+						m_sppAt = -1;
+						m_clock.skip(e, at);
+						continue;
+					}
+					finishStop();
+					m_wrapClocks = 0;
+					send(at, {0xf2, uint8_t(song & 127), uint8_t((song >> 7) & 127)});
+					m_sppAt = blockStart + at;
+					m_spp = song;
+					m_sppGap = seconds;
+				}
+				at = int(std::max<int64_t>(at, m_sppAt + int64_t(std::ceil(m_sppGap * m_rate)) - blockStart));
+				if (at >= n)
+					break; // at the next block
+				send(at, {0xfb});
+				m_sppAt = -1;
+			} else {
+				finishStop();
+				m_wrapClocks = 0; // (after the start they would count as the pattern's)
+				m_sppAt = -1;     // (one under way when the DAW jumped to the top)
+				send(at, {0xfa});
+			}
+		} else {
+			send(at, {0xf8});
+			m_lastClock = blockStart + at;
 		}
-		// the loop's end coming: stopped kStopGap before it, after the clocks before it
-		const double stopClock = loopEnd - kStopGap * m_rate * perSample;
-		if (looping && !m_held && m_startClock < 0 && base < loopEnd && stopClock < std::min(end, until + 1e-9)) {
-			stop(std::max(floor, sample(std::max(base, stopClock))));
-			m_held = true;
-		}
-		if (!wrap)
-			break;
-		if (!m_held)
-			stop(std::max(floor, sample(loopEnd)));
-		m_held = false;
-		base -= loopEnd - loopStart;
-		planStart(loopStart);
+		m_clock.sent(e, at);
 	}
-	m_nextClock = base + perSample * n;
+	if (!m_clock.playing()) { // (it finishes that stop itself)
+		m_sppAt = -1;
+		m_wrapClocks = 0;
+	}
+	finishStop();
 }
 
 void TR909Processor::renderBoard(float *l, float *r, int n, int offset)
@@ -840,58 +798,54 @@ void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		m_board.powerOn();
 		m_asleep = false;
 	}
-	std::vector<uint8_t> uiMidi;
+	m_uiMidiTaken.clear();
 	{
 		const juce::SpinLock::ScopedLockType lock(m_queueLock);
 		for (const auto &e : m_queue)
 			m_machine.setKey(e.key, e.down);
 		m_queue.clear();
-		uiMidi.swap(m_uiMidi);
+		m_uiMidiTaken.swap(m_uiMidi);
 	}
 
-	// Transport
-	Transport transport;
-	if (auto *ph = getPlayHead())
-		if (auto pos = ph->getPosition()) {
-			transport.playing = pos->getIsPlaying();
-			if (auto p = pos->getPpqPosition())
-				transport.ppq = *p;
-			if (auto b = pos->getBpm())
-				transport.bpm = *b;
-			if (auto loop = pos->getLoopPoints(); loop && pos->getIsLooping()) {
-				transport.looping = true;
-				transport.loopStart = loop->ppqStart;
-				transport.loopEnd = loop->ppqEnd;
-			}
-		}
-	std::vector<std::pair<int, std::vector<uint8_t>>> events;
-	runSync(transport, n, events);
-	for (size_t k = 0; k + 2 < uiMidi.size(); k += 3)
-		events.push_back({0, {uiMidi[k], uiMidi[k + 1], uiMidi[k + 2]}});
+	auto &events = m_events; // what the CPU's MIDI IN gets this block, in order
+	events.clear();
+	m_ownEvents.clear();
+	runSync(n, m_ownEvents);
+	for (size_t k = 0; k + 2 < m_uiMidiTaken.size(); k += 3)
+		m_ownEvents.addEvent(&m_uiMidiTaken[k], 3, 0);
 	{
 		// the host's MIDI, held back until due: the latency less the firmware's own lag on a note
 		// (all of the latency in voice mode), so notes land where the steps do
 		const int hold = m_romOk ? m_latency - juce::roundToInt(kFirmwareNoteSeconds * m_rate) : m_latency;
+		// SYNC's and the panel's go first where they meet
+		auto own = m_ownEvents.cbegin();
+		const auto ownTo = [&](int at) {
+			for (; own != m_ownEvents.cend() && (*own).samplePosition <= at; ++own)
+				lemus::appendMidi(events, (*own).data, (*own).numBytes, (*own).samplePosition);
+		};
+		while (!m_heldMidi.empty() && m_heldMidi.due() < m_samples + n) {
+			const int at = int(std::max<int64_t>(0, m_heldMidi.due() - m_samples));
+			ownTo(at);
+			m_heldMidi.pop(events, at);
+		}
 		for (const auto meta : midi) {
-			const auto m = meta.getMessage();
-			m_heldMidi.push_back({m_samples + meta.samplePosition + hold, std::vector<uint8_t>(m.getRawData(), m.getRawData() + m.getRawDataSize())});
+			const int at = meta.samplePosition + hold;
+			if (at >= n) {
+				m_heldMidi.push(m_samples + at, meta.data, meta.numBytes);
+				continue;
+			}
+			ownTo(at);
+			lemus::appendMidi(events, meta.data, meta.numBytes, at);
 		}
-		size_t due = 0;
-		while (due < m_heldMidi.size() && m_heldMidi[due].due < m_samples + n) {
-			events.push_back({int(std::max<int64_t>(0, m_heldMidi[due].due - m_samples)), std::move(m_heldMidi[due].bytes)});
-			++due;
-		}
-		m_heldMidi.erase(m_heldMidi.begin(), m_heldMidi.begin() + std::ptrdiff_t(due));
+		ownTo(n);
 	}
-	std::stable_sort(events.begin(), events.end(), [](const auto &a, const auto &b) { return a.first < b.first; });
-	juce::MidiBuffer midiOut;
+	midi.clear(); // out: the MIDI OUT jack's messages, not the input
 
 	auto *left = buffer.getWritePointer(0);
 	auto *right = channels > 1 ? buffer.getWritePointer(1) : nullptr;
-	std::vector<float> scratch;
 	if (right == nullptr) {
-		scratch.assign(size_t(n), 0.0f);
-		right = scratch.data();
+		m_monoRight.assign(size_t(n), 0.0f);
+		right = m_monoRight.data();
 	}
 	for (int v = 0; v < tr909::kVoices; ++v) {
 		// a cable in the MULTI OUT jack takes the voice out of the mix, to its output if the host
@@ -914,7 +868,8 @@ void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	// The block in segments between events: each segment runs the CPU board for its states, and its
 	// writes to the latches reach the board at their own samples; the board renders up to each event
 	// and each write.
-	size_t ei = 0;
+	auto ev = events.cbegin();
+	const auto evEnd = events.cend();
 	int done = 0; // the board has rendered up to here
 	auto renderTo = [&](int at) {
 		if (at > done) {
@@ -935,20 +890,26 @@ void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		m_asleep = false;
 	};
 	for (int pos = 0; pos < n;) {
-		if (ei < events.size() && events[ei].first <= pos)
+		if (ev != evEnd && (*ev).samplePosition <= pos)
 			renderTo(pos); // what the events write takes effect from here
-		while (ei < events.size() && events[ei].first <= pos) {
-			const auto &bytes = events[ei].second;
-			if (!bytes.empty() && bytes[0] >= 0xf2 && bytes[0] != 0xf7) { // the sync's own clock and song position
+		for (; ev != evEnd && (*ev).samplePosition <= pos; ++ev) {
+			const auto e = *ev;
+			if (e.numBytes > 0 && e.data[0] >= 0xf2 && e.data[0] != 0xf7) { // the sync's own clock and song position
 				if (m_romOk)
-					m_machine.midiIn(bytes.data(), bytes.size());
-			} else if (!bytes.empty()) {
-				handleMidi(juce::MidiMessage(bytes.data(), int(bytes.size())));
+					m_machine.midiIn(e.data, size_t(e.numBytes));
+			} else if (e.numBytes > 0 && e.data[0] == 0xf0) {
+				// System exclusive the 909 has no use for (all but Roland's, its bank dump) stays out of the
+				// firmware: Logic and GarageBand send an instrument a master fine tuning and a MIDI tuning
+				// dump (about 420 bytes) at each Play, and at MIDI's 0.32 ms a byte they held the start and
+				// the first clocks back about 130 ms (forum t/67). The firmware ignores them.
+				if (m_romOk && e.numBytes > 1 && e.data[1] == 0x41)
+					m_machine.midiIn(e.data, size_t(e.numBytes));
+			} else if (e.numBytes > 0) {
+				handleMidi(juce::MidiMessage(e.data, e.numBytes));
 			}
-			++ei;
 		}
 		// to the next event, or the end of a voice-mode trigger
-		int next = ei < events.size() ? std::min(n, events[ei].first) : n;
+		int next = ev != evEnd ? std::min(n, (*ev).samplePosition) : n;
 		for (const int t : m_voiceTrig)
 			if (t > 0)
 				next = std::min(next, pos + t);
@@ -962,8 +923,9 @@ void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			m_machine.run(states);
 			for (const auto &w : m_machine.writes())
 				latch(pos + std::min(len - 1, int(double(w.state) * m_rate / Machine::kStateHz)), w.reg, w.value);
-			for (const auto &b : m_machine.takeMidiOutTimed())
-				midiOutByte(b.data, pos + std::min(len - 1, int(double(b.state - start) * m_rate / Machine::kStateHz)), midiOut);
+			m_machine.takeMidiOutTimed([&](const auto &b) {
+				midiOutByte(b.data, pos + std::min(len - 1, int(double(b.state - start) * m_rate / Machine::kStateHz)), midi);
+			});
 		}
 		// voice mode's triggers, high for one panel scan
 		for (int v = 0; v < tr909::kVoices; ++v) {
@@ -983,7 +945,6 @@ void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	// once the knobs stop: what their move left the circuits to build, a little each block, before
 	// a trigger's edge would build it in its own (bit for bit the same)
 	m_board.spare(std::max(1, n / 64));
-	midi.swapWith(midiOut); // out: the MIDI OUT jack's messages, not the input
 	if (!m_asleep && !m_probing && m_board.asleep())
 		m_asleep = true;
 	const int mainChannels = getBus(false, 0) ? getBus(false, 0)->getNumberOfChannels() : channels;
@@ -1010,7 +971,7 @@ void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	}
 	for (int v = 0; v < tr909::kVoices; ++v)
 		s.voices[size_t(v)] = m_asleep ? 0.0f : float(std::abs(m_board.voiceOut(Voice(v))));
-	s.synced = m_hostWasPlaying;
+	s.synced = m_clock.playing();
 	s.running = m_running;
 	const juce::SpinLock::ScopedLockType lock(m_snapLock);
 	m_snap = s;
@@ -1037,18 +998,17 @@ void TR909Processor::getStateInformation(juce::MemoryBlock &destData)
 			cables.add(kJackNames[v]);
 	state.setProperty("cables", cables.joinIntoString(","), nullptr);
 	state.setProperty("serial", m_serial, nullptr);
-	const auto &ram = m_machine.ram();
-	state.setProperty("ram", juce::Base64::toBase64(ram.data(), ram.size()), nullptr); // what 0.2.9 and before read
 	// The whole board (Machine::saveState), so a session reopens the 909 as it was: its mode,
 	// pattern or track, sync mode and MIDI channels are in the CPU's own RAM (GitHub #4). Without
 	// the firmware the CPU doesn't run: the board as it was loaded.
-	if (m_romOk) {
-		const auto board = m_machine.saveState();
-		state.setProperty("board", juce::Base64::toBase64(board.data(), board.size()), nullptr);
-		state.setProperty("running", m_running, nullptr);
-	} else if (m_loadedBoard.isNotEmpty()) {
-		state.setProperty("board", m_loadedBoard, nullptr);
-		state.setProperty("running", m_loadedRunning, nullptr);
+	const auto [ram, board, loaded, running] = [this] {
+		const juce::ScopedLock sl(getCallbackLock()); // between blocks: not a CPU half way through an instruction
+		return std::tuple(m_machine.ram(), m_romOk ? m_machine.saveState() : std::vector<uint8_t>{}, m_loadedBoard, m_romOk ? m_running : m_loadedRunning);
+	}();
+	state.setProperty("ram", juce::Base64::toBase64(ram.data(), ram.size()), nullptr); // what 0.2.9 and before read
+	if (m_romOk || loaded.isNotEmpty()) {
+		state.setProperty("board", m_romOk ? juce::Base64::toBase64(board.data(), board.size()) : loaded, nullptr);
+		state.setProperty("running", running, nullptr);
 	}
 	if (auto xml = state.createXml())
 		copyXmlToBinary(*xml, destData);

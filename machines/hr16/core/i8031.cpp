@@ -4,6 +4,9 @@
 // (src/devices/cpu/mcs51/i8051.cpp, i80c51.cpp), as machines/virusc/core/c515.cpp ports them.
 #include "i8031.h"
 
+#include <algorithm>
+#include <cstring>
+
 // The peripherals run every machine cycle: always inlined into burn_cycles (CPU round 1).
 #if defined(_MSC_VER)
 #define LEMUS_HR16_INLINE __forceinline
@@ -379,6 +382,19 @@ void I8031::burn_cycles(int cycles)
 		if (!cycles)
 			m_irq_delayed |= pending_irqs() & ~before;
 	}
+}
+
+void I8031::loaded()
+{
+	m_inst_cycles = std::clamp(m_inst_cycles, 0, 8);
+	m_cur_irq_prio = std::clamp(m_cur_irq_prio, -1, 1);
+	m_uart.smod_div &= 1;
+	m_uart.rx_clk &= 31;
+	m_uart.tx_clk &= 31;
+	u8 pins[2]; // (a flag read as the byte it was saved as)
+	std::memcpy(pins, m_intPin, sizeof pins);
+	m_intPin[0] = pins[0] != 0;
+	m_intPin[1] = pins[1] != 0;
 }
 
 int I8031::run(int machineCycles)

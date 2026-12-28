@@ -181,6 +181,14 @@ bool Machine::loadState(const std::vector<uint8_t> &state)
 	m_analog.load(an);
 	m_resampler.reset();
 	m_resampler.setPhase(ph); // the same output instants as before (its history starts empty)
+	// a damaged state: the analog side from rest, or a value that isn't a number would stay in it
+	constexpr size_t kFloats = (sizeof(an) + sizeof(m_steps)) / sizeof(float);
+	std::array<float, kFloats> v;
+	std::memcpy(v.data(), state.data() + at - sizeof(m_steps) - sizeof(an), sizeof(v));
+	if (std::any_of(v.begin(), v.end(), [](float x) { return !(std::fabs(x) < 1e6f); })) {
+		m_analog.reset();
+		std::memset(m_steps, 0, sizeof(m_steps));
+	}
 	m_stepRead = std::clamp(int(read), 0, kAnalogOversample);
 	m_asleep = asleep;
 	m_quietFrames = 0;

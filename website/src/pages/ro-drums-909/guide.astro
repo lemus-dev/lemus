@@ -238,7 +238,7 @@ const toc: Entry[] = [
 <h3 id="first-sound">Your first sound</h3>
 <ul>
 <li><span class="k">From MIDI</span>, in both modes: see <a href="#midi-notes">MIDI notes</a>.</li>
-<li><span class="k">From the sequencer</span>, with the program ROM: with the factory patterns, START plays track 1. Without them the memory is empty, as on a new unit with version 4.0: <a href="#write">write a pattern</a> first. With SYNC: HOST the DAW's transport runs it, and START only sets the pattern back to step 1 for the DAW's next Play.</li>
+<li><span class="k">From the sequencer</span>, with the program ROM: with the factory patterns, START plays track 1. Without them the memory is empty, as on a new unit with version 4.0: <a href="#write">write a pattern</a> first. With SYNC: HOST the DAW's transport runs it, and START doesn't.</li>
 </ul>
 
 </section>
@@ -559,7 +559,8 @@ const toc: Entry[] = [
 <ul>
 <li><span class="k">SYNC: OFF</span> (the default): START, STOP/CONT and TEMPO run the 909's own clock.</li>
 <li><span class="k">SYNC: HOST:</span> the 909 goes into its MIDI sync mode, as SHIFT with TEMPO MODE puts it, once the sequencer is stopped. The DAW's transport is sent to it as MIDI clock, start, stop and continue: play starts it at the DAW's tempo, stop stops it. START and STOP/CONT don't run it.</li>
-<li>Started from the top of the song, the DAW sends start; from anywhere else, the song position and continue. In track play the 909 goes to that sixteenth of the track, counting each measure at its pattern's length (last step and scale), and plays on from there. In pattern play it ignores the song position and goes on from where the pattern stopped, as a real 909 does. To start the pattern from step 1 anywhere else, press START while it's stopped, and the DAW's next Play starts it there.</li>
+<li>In track play you can start the DAW anywhere. The 909 goes to that sixteenth of the track, counting each measure at its pattern's length (last step and scale), and plays on from there.</li>
+<li>In pattern play the pattern always starts from step 1, on the DAW's next bar line, so if you press Play in the middle of a bar you'll hear nothing until the next one. If the DAW starts just past a bar line, within the bar's first 16th, the pattern starts at once. If the DAW loops a part with no bar line in it, the pattern starts on the next 16th instead.</li>
 <li>The standalone app has no SYNC, because there's no DAW for it to follow. Set TEMPO MODE to MIDI (SHIFT with TEMPO MODE) and the 909 follows the clock from your MIDI input.</li>
 </ul>
 

@@ -23,12 +23,12 @@
 // P64-P66 tempo source (internal, DIN SYNC, TAPE SYNC), P67 RIM TRIG OUT (inverted).
 #pragma once
 
+#include "byte_fifo.h"
 #include "hd6303x.h"
 #include "hd61602.h"
 
 #include <array>
 #include <cstdint>
-#include <deque>
 #include <vector>
 
 namespace tr707 {
@@ -158,6 +158,14 @@ public:
 	void midiIn(uint8_t byte) { m_midiIn.push_back(byte); }
 	bool midiInIdle() const { return m_midiIn.empty() && m_cpu.serialRxPending() == 0; }
 	std::vector<uint8_t> takeMidiOut();
+	// The same, for the audio thread: f(bytes, count), and the room is kept, so nothing allocates.
+	template <typename F> void takeMidiOut(F &&f)
+	{
+		if (m_midiOut.empty())
+			return;
+		f(m_midiOut.data(), m_midiOut.size());
+		m_midiOut.clear();
+	}
 	bool midiLoop = false;
 
 	// Voice mode (no program ROM): the trigger, accent and select latches set directly.
@@ -198,7 +206,7 @@ private:
 
 	std::vector<uint8_t> m_program, m_voices, m_crash, m_ride;
 	bool m_hasProgram = false;
-	std::deque<uint8_t> m_midiIn;
+	lemus::ByteFifo m_midiIn;
 	std::vector<uint8_t> m_midiOut;
 	std::vector<IoWrite> m_ioLog;
 

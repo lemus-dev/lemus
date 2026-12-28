@@ -166,10 +166,10 @@ void Unit::prepare(double hostRate)
 	m_latency = latencyAt(hostRate);
 	m_fifoL.assign(size_t(m_latency), 0.0f);
 	m_fifoR.assign(size_t(m_latency), 0.0f);
-	m_bufL.clear();
-	m_bufR.clear();
-	m_wetL.clear();
-	m_wetR.clear();
+	for (auto *b : {&m_bufL, &m_bufR, &m_wetL, &m_wetR}) { // a sample's worth: the audio thread doesn't grow them
+		b->clear();
+		b->reserve(64);
+	}
 	m_heldDebt = 0;
 	m_settleSamples = int(std::ceil(kSettleSeconds * hostRate));
 }
@@ -208,6 +208,7 @@ void Unit::HissTail::prepare(double rate)
 	blockCount = 0;
 	blockLen = int(rate * 0.1);
 	levels.clear();
+	levels.reserve(17);
 	for (auto &yy : y)
 		for (auto &v : yy)
 			v = 0;
@@ -242,10 +243,18 @@ void Unit::HissTail::fit()
 {
 	const size_t n = ring[0].size();
 	for (int ch = 0; ch < 2; ++ch) {
-		double r[kOrder + 1]{};
-		for (int k = 0; k <= kOrder; ++k)
-			for (size_t i = size_t(k); i < n; ++i)
-				r[k] += double(ring[ch][(pos + i) % n]) * ring[ch][(pos + i - size_t(k)) % n];
+		// Every lag's sum in one pass over the ring, oldest first, 256 at a time laid newest first:
+		// each lag adds up in the order it always did.
+		double r[kOrder + 1]{}, w[256 + kOrder]{};
+		for (size_t i = 0; i < n;) {
+			const size_t m = std::min<size_t>(256, n - i);
+			std::memmove(w + m, w, kOrder * sizeof(double));
+			for (size_t j = m; j-- > 0; ++i)
+				w[j] = ring[ch][pos + i < n ? pos + i : pos + i - n];
+			for (size_t j = m; j-- > 0;)
+				for (int k = 0; k <= kOrder; ++k)
+					r[k] += w[j] * w[j + size_t(k)];
+		}
 		for (auto &v : a[ch])
 			v = 0;
 		a[ch][0] = 1;
@@ -439,8 +448,8 @@ void Unit::process(const float *inL, const float *inR, float *outL, float *outR,
 			m_wetR.clear();
 			m_upL->push(float(yl / kVoltsFS), m_wetL);
 			m_upR->push(float(yr / kVoltsFS), m_wetR);
-			m_fifoL.insert(m_fifoL.end(), m_wetL.begin(), m_wetL.end());
-			m_fifoR.insert(m_fifoR.end(), m_wetR.begin(), m_wetR.end());
+			m_fifoL.append(m_wetL.data(), m_wetL.size());
+			m_fifoR.append(m_wetR.data(), m_wetR.size());
 		}
 		float yl = 0, yr = 0;
 		if (!m_fifoL.empty()) {
