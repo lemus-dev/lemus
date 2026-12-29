@@ -86,7 +86,12 @@ SignPath Foundation signs the Windows zips for free, as an open-source project: 
 in the public repo, where the secrets `SIGNPATH_API_TOKEN` and `SIGNPATH_ORGANIZATION_ID` are set,
 uploads each zip, an approver approves the request on signpath.io within the hour, and the signed
 zip becomes the run's artifact. SignPath's project is `lemus`, its policy `release-signing`, its
-artifact configuration `tools/release/signpath.xml`. Their rules (https://signpath.org/terms):
+artifact configuration `tools/release/signpath.xml`. Tags are signed only while the repo variable
+`SIGNPATH_RELEASE_SIGNING` is `on`; without it they stay unsigned, as before. To check the setup
+without releasing anything, start the workflow by hand with `sign_test` set to one plugin
+(`gh workflow run release.yml -R lemus-dev/lemus -f sign_test=te-comp-2a`): it signs that plugin's
+zip with SignPath's test certificate (policy `test-signing`), which Windows doesn't trust, so the
+result is never released. Their rules (https://signpath.org/terms):
 every signed file's product name is Lemus (`host/version.rc.in`), the site publishes a code signing
 policy (`/code-signing`, linked from every page), and the team uses two-factor sign-in on GitHub
 and SignPath. The certificate is SignPath Foundation's, so Windows names it as the publisher.

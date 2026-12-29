@@ -18,13 +18,25 @@
 # the manager are built with MSVC. The 303 also runs the instruments host's checks; the effects
 # (QuadraVerb GT, RAT) the effects host's.
 #
-# Where the SignPath secrets are set (the public repo, github.com/lemus-dev/lemus), a tag's zip is
-# signed by SignPath Foundation: the exe and the VST3 in it (tools/release/signpath.xml), once a
-# person approves the request on signpath.io. Without them the zips stay unsigned.
+# Signing, by SignPath Foundation, in the public repo (github.com/lemus-dev/lemus), where the secrets
+# SIGNPATH_API_TOKEN and SIGNPATH_ORGANIZATION_ID are set: the exe and the VST3 in the zip
+# (tools/release/signpath.xml), once a person approves the request on signpath.io.
+# - A tag's zip is signed with the policy release-signing when the repo variable
+#   SIGNPATH_RELEASE_SIGNING is "on" (set it once SignPath's production certificate is in).
+#   Otherwise tag zips stay unsigned.
+# - A run started by hand with sign_test (a plugin, such as te-comp-2a) builds that plugin alone and
+#   signs its zip with SignPath's test certificate (the policy test-signing). It is a check of the
+#   setup: the zip stays the run's artifact and is never released (Windows doesn't trust that
+#   certificate). No Linux build.
 name: release
 
 on:
   workflow_dispatch:
+    inputs:
+      sign_test:
+        description: "Signing test: build this plugin alone (such as te-comp-2a) and sign it with SignPath's test certificate; leave empty for the usual run"
+        type: string
+        default: ''
   push:
     tags: ['*-v[0-9]*']
 
@@ -38,6 +50,8 @@ jobs:
     steps:
       - id: plan
         shell: bash
+        env:
+          SIGN_TEST: ${{ inputs.sign_test }}
         run: |
           all='[
             {"plugin": "ro-mono-303", "machine": "tb303", "toolset": "", "targets": "plugin_tb303_VST3 plugin_tb303_Standalone lemustest_tb303 lemustest_instrument", "tests": "lemustest_tb303 lemustest_instrument", "package": "windows"},
@@ -75,6 +89,9 @@ jobs:
           if [[ '${{ github.ref_type }}' == tag && '${{ github.ref_name }}' =~ ^(.+)-v([0-9]+\.[0-9]+\.[0-9]+)$ ]]; then
             matrix=$(jq -c --arg p "${BASH_REMATCH[1]}" '[.[] | select(.plugin == $p)]' <<<"$all")
             if [[ $matrix == '[]' ]]; then echo "the tag is ${{ github.ref_name }} but this workflow doesn't build ${BASH_REMATCH[1]}"; exit 1; fi
+          elif [[ -n $SIGN_TEST ]]; then
+            matrix=$(jq -c --arg p "$SIGN_TEST" '[.[] | select(.plugin == $p)]' <<<"$all")
+            if [[ $matrix == '[]' ]]; then echo "sign_test is $SIGN_TEST but this workflow doesn't build it"; exit 1; fi
           else
             matrix=$(jq -c . <<<"$all")
           fi
@@ -121,6 +138,9 @@ jobs:
       - name: Release
         id: version
         shell: pwsh
+        env:
+          SIGN_TEST: ${{ inputs.sign_test }}
+          RELEASE_SIGNING: ${{ vars.SIGNPATH_RELEASE_SIGNING }}
         run: |
           # A tag <plugin>-v<version> releases that plugin alone, at that version.
           if ('${{ github.ref_type }}' -eq 'tag' -and '${{ github.ref_name }}' -match '^(.+)-v([0-9]+\.[0-9]+\.[0-9]+)$') {
@@ -130,22 +150,31 @@ jobs:
             Get-ChildItem dist/*.zip | Where-Object { $_.Name -ne "$plugin-$version-windows.zip" } | Remove-Item
             "plugin=$plugin" >> $env:GITHUB_OUTPUT
             "version=$version" >> $env:GITHUB_OUTPUT
+            if ($env:RELEASE_SIGNING -eq 'on') { "policy=release-signing" >> $env:GITHUB_OUTPUT }
+          } elseif ($env:SIGN_TEST) {
+            # A signing test: the one zip the plan built, at the version its name says.
+            $zips = @(Get-ChildItem dist/*-windows.zip)
+            if ($zips.Count -ne 1) { throw "a signing test expects one zip in dist, found $($zips.Count)" }
+            if ($zips[0].Name -notmatch '^(.+)-([0-9]+\.[0-9]+\.[0-9]+)-windows\.zip$') { throw "can't read the version from $($zips[0].Name)" }
+            "plugin=$($Matches[1])" >> $env:GITHUB_OUTPUT
+            "version=$($Matches[2])" >> $env:GITHUB_OUTPUT
+            "policy=test-signing" >> $env:GITHUB_OUTPUT
           }
       - name: Upload for signing
         id: unsigned
-        if: env.SIGNPATH_API_TOKEN != '' && steps.version.outputs.version != ''
+        if: env.SIGNPATH_API_TOKEN != '' && steps.version.outputs.policy != ''
         uses: actions/upload-artifact@v4
         with:
           name: windows-${{ matrix.plugin }}-unsigned
           path: dist/*.zip
       - name: Sign
-        if: env.SIGNPATH_API_TOKEN != '' && steps.version.outputs.version != ''
+        if: env.SIGNPATH_API_TOKEN != '' && steps.version.outputs.policy != ''
         uses: signpath/github-action-submit-signing-request@v3
         with:
           api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
           organization-id: ${{ secrets.SIGNPATH_ORGANIZATION_ID }}
           project-slug: lemus
-          signing-policy-slug: release-signing
+          signing-policy-slug: ${{ steps.version.outputs.policy }}
           github-artifact-id: ${{ steps.unsigned.outputs.artifact-id }}
           wait-for-completion: true
           wait-for-completion-timeout-in-seconds: 3600
@@ -153,7 +182,7 @@ jobs:
           parameters: |
             version: "${{ steps.version.outputs.version }}"
       - name: Use the signed zip
-        if: env.SIGNPATH_API_TOKEN != '' && steps.version.outputs.version != ''
+        if: env.SIGNPATH_API_TOKEN != '' && steps.version.outputs.policy != ''
         shell: pwsh
         run: Move-Item -Force build/signed/*.zip dist/
       - uses: actions/upload-artifact@v4
@@ -167,6 +196,7 @@ jobs:
   # artifact linux-<plugin>. The tests run under Xvfb.
   linux:
     needs: plan
+    if: ${{ !inputs.sign_test }}
     name: ${{ matrix.plugin }} (Linux)
     runs-on: ubuntu-22.04
     strategy:
