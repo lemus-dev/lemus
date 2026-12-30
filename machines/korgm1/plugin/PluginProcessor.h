@@ -7,6 +7,8 @@
 #include "korgm1/core/machine.h"
 
 #include "host/Artwork.h"
+#include "host/HeldMidi.h"
+#include "host/MidiClock.h"
 #include "host/MidiOut.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -15,10 +17,11 @@
 #include <atomic>
 #include <limits>
 #include <memory>
+#include <optional>
 #include <string>
 #include <vector>
 
-class KorgM1Processor : public juce::AudioProcessor, public lemus::ArtworkUser {
+class KorgM1Processor : public juce::AudioProcessor, public lemus::ArtworkUser, private juce::Timer {
 public:
 	// os: IC32 then IC23 (64 KB each); pcm: IC36-IC43 (512 KB each); tables: IC30 (64 KB);
 	// lcdFont: the LCD's HD44780 character ROM (MAME's hd44780_a00.bin, 4 KB), which the LCD is
@@ -26,7 +29,7 @@ public:
 	KorgM1Processor(const juce::MemoryBlock *osLow, const juce::MemoryBlock *osHigh, const std::vector<const juce::MemoryBlock *> &pcm,
 	                const juce::MemoryBlock *tables, const juce::MemoryBlock *lcdFont, const juce::MemoryBlock *preload = nullptr,
 	                lemus::Artwork artwork = {});
-	~KorgM1Processor() override = default;
+	~KorgM1Processor() override { stopTimer(); }
 
 	void prepareToPlay(double sampleRate, int samplesPerBlock) override;
 	void releaseResources() override {}
@@ -71,6 +74,13 @@ public:
 		const juce::SpinLock::ScopedLockType l(m_machineLock);
 		return m_machine && m_machine->asleep();
 	}
+
+	// SYNC: the sequencer runs from the DAW's transport by MIDI clock (host/MidiClock.h), as from another sequencer on
+	// MIDI IN (docs/improvements.md, "SYNC"). The app has no transport to follow.
+	static constexpr const char *kSyncId = "sync";
+	static bool standaloneApp() { return juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone; }
+	bool synced() const { return m_sync->load() >= 0.5f && !standaloneApp(); }
+	void timerCallback() override; // SYNC's latency: a DAW may change SYNC on the audio thread, where nothing can tell it so
 
 	// the LCD's two lines, copied at the end of each block
 	std::string lcdLine(int line) const;
@@ -121,7 +131,7 @@ private:
 	std::unique_ptr<korgm1::Machine> newMachine(const std::vector<uint8_t> *ram, bool live = false) const;
 
 	juce::AudioProcessorValueTreeState m_params;
-	std::atomic<float> *m_volume = nullptr;
+	std::atomic<float> *m_volume = nullptr, *m_sync = nullptr;
 	std::atomic<bool> m_powered{true};
 	lemus::Artwork m_artwork;
 	std::vector<uint8_t> m_os, m_tables, m_lcdFont;
@@ -140,6 +150,18 @@ private:
 	juce::SpinLock m_uiMidiLock;
 	std::vector<uint8_t> m_uiMidi;
 	lemus::MidiOut m_midiOut; // the bytes at MIDI OUT made into messages (under m_machineLock)
+	// SYNC (all but the latency under m_machineLock)
+	lemus::MidiClock m_clock;
+	lemus::HeldMidi m_held;        // the host's MIDI, as late as the sequencer is
+	juce::MidiBuffer m_due;        // what of it goes in this block
+	int64_t m_samples = 0, m_lastDue = 0;
+	bool m_syncWas = false;        // SYNC at the last block
+	bool m_ownClock = false;       // it went off: back to the M1's own clock, once the sequencer has stopped
+	bool m_newUnit = true;         // another machine: switched on, or a session's
+	std::optional<bool> m_savedSync; // and that session's SYNC
+	bool m_told = false;           // the song was told its place since a key was last pressed
+	int m_settled = 0;             // samples since then
+	std::atomic<double> m_ownLatency{0};
 	// the audio thread's own buffers, sized ahead so a block allocates nothing: MIDI OUT's bytes in
 	// this block, the right side when the host gives a mono output
 	std::vector<std::pair<int, uint8_t>> m_sent;

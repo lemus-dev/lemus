@@ -19,7 +19,7 @@ const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
 const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
 const thumb = { rearShot: await small(rearShot) };
 ---
-<Base title="ob-poly-xp · Lemus" description="ob-poly-xp emulates the Oberheim Xpander: its original firmware on two emulated 6809s, and its six analog voices modelled part by part. Free for macOS and Windows." current="ob-poly-xp">
+<Base title="ob-poly-xp · Lemus" description="ob-poly-xp emulates the Oberheim Xpander: its original firmware on two emulated 6809s, and its six analog voices modelled part by part. Free for macOS, Windows and Linux." current="ob-poly-xp">
 <PluginTop machine={m}>
 <Fragment slot="data">
 <div><dt class="lbl">ROM images</dt><dd>Six EPROMs, main software 1.2 and voice software 1.4, not included</dd></div>

@@ -40,7 +40,7 @@ const Y = (db: number) => 20 + (-4 - db) * (256 / 18);
 const path = (v: number[]) => v.map((d, k) => `${k ? 'L' : 'M'}${X(k).toFixed(1)} ${Y(d).toFixed(1)}`).join(' ');
 const db = (d: number) => (d < 0 ? '−' : '') + Math.abs(d).toFixed(1) + ' dB';
 ---
-<Base title="ko-mono-20 · Lemus" description="ko-mono-20 emulates the Korg MS-20, the 1978 Rev 1 with its KORG35 filters and the later Rev 2, modelled part by part from the service manual and checked against recordings of real units. Free for macOS and Windows." current="ko-mono-20">
+<Base title="ko-mono-20 · Lemus" description="ko-mono-20 emulates the Korg MS-20, the 1978 Rev 1 with its KORG35 filters and the later Rev 2, modelled part by part from the service manual and checked against recordings of real units. Free for macOS, Windows and Linux." current="ko-mono-20">
 <PluginTop machine={m}>
 <Fragment slot="data">
 <div><dt class="lbl">Filter boards</dt><dd>Rev 1 (KORG35) and Rev 2 (KLM-307), in SERVICE</dd></div>

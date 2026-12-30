@@ -56,9 +56,9 @@ struct Place {
 	int depth;
 	long times;
 };
-constexpr int kMaxPlaces = 40;
+constexpr int kMaxPlaces = 400;
 thread_local Place t_places[kMaxPlaces];
-thread_local int t_placeCount = 0;
+thread_local int t_placeCount = 0; // (kMaxPlaces: there may have been more)
 void notePlace()
 {
 #if JUCE_MAC || JUCE_LINUX
@@ -350,8 +350,10 @@ void testSessions()
 	LemusProcessor a;
 	boot(a);
 	auto &knob = a.slot(0);
-	knob.setValueNotifyingHost(knob.getValue() < 0.5f ? 0.8f : 0.2f);
-	const float set = a.machineProcessor()->getParameters().isEmpty() ? 0.0f : knob.getValue(); // (ev-fx-3000 has none)
+	const auto &params = a.machineProcessor()->getParameters();
+	const bool toggles = !params.isEmpty() && params[0]->isBoolean(); // (a switch comes back at an end of its travel)
+	knob.setValueNotifyingHost(knob.getValue() < 0.5f ? (toggles ? 1.0f : 0.8f) : toggles ? 0.0f : 0.2f);
+	const float set = params.isEmpty() ? 0.0f : knob.getValue();
 	const auto saved = stateOf(a);
 	const auto tree = juce::ValueTree::readFromData(saved.getData(), saved.getSize());
 	check(tree.hasType("LEMUS") && tree["machine"].toString() == kId, "a session saves the machine as Lemus does, so either opens it");
@@ -837,7 +839,7 @@ void printPlaces()
 // Whether all of it was a DSP emulator compiling the chip's code as it first runs (the Virus C's).
 bool allCompiling()
 {
-	bool all = t_placeCount > 0;
+	bool all = t_placeCount > 0 && t_placeCount < kMaxPlaces;
 #if JUCE_MAC || JUCE_LINUX
 	for (int i = 0; i < t_placeCount; ++i) {
 		bool compiling = false;
@@ -888,7 +890,8 @@ void testDeclared()
 		return;
 	auto *s = r.param("sync");
 	const bool has = dynamic_cast<juce::AudioParameterBool *>(s) != nullptr;
-	check(has == kSync, has ? "it has SYNC, so SEQUENCER is sync" : "it has no SYNC, so SEQUENCER isn't sync");
+	if (LemusProcessor::kInstrument) // (an effect's SYNC only sets its delays' tempo: host/TempoClock.h)
+		check(has == kSync, has ? "it has SYNC, so SEQUENCER is sync" : "it has no SYNC, so SEQUENCER isn't sync");
 	// Bitwig ("Trust plugin", its default) and Cubase stop calling a plugin once its tail has passed with no
 	// notes in, except on the selected track, and its sequencer or arpeggiator stops for good (ro-mono-303, a
 	// user in Bitwig; ro-drums-606)
@@ -1678,6 +1681,20 @@ Fit fitOf(const std::vector<double> &ref, const std::vector<double> &x, int at, 
 	return best;
 }
 
+// Memory taken on the audio thread since it was last counted: none, but to compile a DSP's code (Hands::compiles).
+void takenMeanwhile(Rig &r)
+{
+	const auto hands = handsOn(*r.p.machineProcessor());
+	const bool compiling = hands.compiles && allCompiling();
+	const long n = r.takeAllocs();
+	if (cantTell(hands, "SYNC", n))
+		return;
+	check(n == 0 || compiling, "memory on the audio thread meanwhile: taken " + juce::String(int64_t(n)) + " times" + (compiling ? ", all to compile code the DSP hadn't run yet" : ""));
+	if (n > 0 && !compiling)
+		printPlaces();
+	t_placeCount = 0;
+}
+
 void testSync()
 {
 	if (kSequencer != "sync")
@@ -1802,6 +1819,8 @@ void testSync()
 		// Play after a stop in the middle of a step, from a bar line (bar 2001 is past the last place
 		// MIDI's Song Position can say) and from inside a bar
 		for (const double from : {0.0, 16.0, 32.0, 8000.0, 9.5, 0.125}) {
+			if (pattern.song > 0 && from >= pattern.song)
+				continue;
 			play(0, 1.625);
 			stop();
 			const bool onBar = std::fmod(from, 4.0) == 0;
@@ -1816,7 +1835,7 @@ void testSync()
 				check(before < 0.05 * after, "Play inside a bar: nothing until the next bar line (" + juce::String(100 * before / after, 1) + " % of the pattern's level)");
 			}
 			auto f = fitOf(ref, x, ms(line - from), ms(kLoop));
-			const bool anyStep = !pattern.onBars && (!onBar || !pattern.restarts); // on the DAW's 16ths, whichever step it is
+			const bool anyStep = !pattern.onBars && pattern.song == 0 && (!onBar || !pattern.restarts); // on the DAW's 16ths, whichever step it is
 			f.late = fold(f.late, anyStep ? 0.25 : pattern.beats);
 			check(std::abs(f.late) <= kLate && f.match > 0.8, "Play from bar " + juce::String(int(from / 4) + 1) + (onBar ? "" : " beat " + juce::String(std::fmod(from, 4.0) + 1, 3)) +
 			                                                    (anyStep ? ": on the DAW's 16ths (" : ": from the pattern's step 1 (") + say(f) + ")");
@@ -1850,11 +1869,11 @@ void testSync()
 		r.run(kind == 0 ? late : 2.0 - late); // (4 beats are 2 s, a whole number of blocks)
 		r.head.looping = false;
 		if (kind < 2)
-			r.head.ppq = 800;
+			r.head.ppq = pattern.song > 0 ? 400 : 800;
 		const auto x = run(kLoop * 0.5 + 0.02);
 		stop();
 		auto f = fitOf(ref120, x, kind < 2 ? 0 : juce::roundToInt(late * 1000), ms(kLoop));
-		f.late = fold(f.late, 0.25);
+		f.late = fold(f.late, pattern.song > 0 ? pattern.beats : 0.25);
 		check(std::abs(f.late) <= kLate && f.match > 0.8, juce::String(kind == 0 ? "a jump just after Play" : kind == 1 ? "a jump just before a loop's end" : "a loop switched off just before its end") +
 		                                                     ": on the DAW's 16ths (" + say(f) + ")");
 	}
@@ -2007,7 +2026,7 @@ void testSync()
 			const auto x = run((line + kLoop) * 0.5 + 0.02);
 			stop();
 			auto f = fitOf(ref120, x, ms(line), ms(kLoop));
-			f.late = fold(f.late, 0.25);
+			f.late = fold(f.late, pattern.song > 0 ? pattern.beats : 0.25);
 			if (std::abs(f.late) > kLate || f.match < 0.8)
 				off.add("to " + juce::String(clocks) + " clocks into a 16th: " + say(f));
 		}
@@ -2022,10 +2041,7 @@ void testSync()
 		f.late = fold(f.late, pattern.beats);
 		check(std::abs(f.late) <= kLate && f.match > 0.8, "in 1/32 a pattern starts on its bar line too (" + say(f) + ")");
 	}
-	const long n = r.takeAllocs();
-	check(n == 0, "memory on the audio thread meanwhile: taken " + juce::String(int64_t(n)) + " times");
-	if (n > 0)
-		printPlaces();
+	takenMeanwhile(r);
 	check(r.finite, "every sample a number");
 #endif
 }
@@ -2126,8 +2142,14 @@ void testRecordings()
 		const auto ms = [&](int64_t sample) { return double(sample) * 1000 / daw.rate; };
 		const auto placeAt = [&](double at) { return truth.place[std::min(truth.place.size() - 1, size_t(std::max(0.0, at * daw.rate / 1000)))]; };
 		std::vector<size_t> blockAt; // a sample's block
-		for (size_t k = 0; k < daw.blocks.size(); ++k)
+		std::vector<bool> settles(x.size()); // the milliseconds it takes to a new tempo
+		for (size_t k = 0; k < daw.blocks.size(); ++k) {
+			const auto at = ms(int64_t(blockAt.size()));
 			blockAt.insert(blockAt.end(), size_t(daw.blocks[k].n), k);
+			if (k > 0 && daw.blocks[k].bpm != daw.blocks[k - 1].bpm)
+				for (size_t i = size_t(at); i < std::min(settles.size(), size_t(at + pattern.settles * 60000 / daw.blocks[k].bpm)); ++i)
+					settles[i] = true;
+		}
 		juce::StringArray off;
 		int stretches = 0, shorts = 0, silent = 0;
 		double worst = 0, least = 1;
@@ -2150,21 +2172,23 @@ void testRecordings()
 			const double bar = 4.0 * told.num / told.den, late = 5.0 / 24;
 			double one = std::ceil((came.at - late - told.bar) / bar - 1e-9) * bar + told.bar;
 			const bool inLoop = told.looping && told.to && !told.offline;
-			const bool first = came.play && pattern.restarts && (c == 0 || ms(came.from - truth.came[c - 1].to) > 100); // Play starts it at its step 1 (after a shorter stop the unit may still run)
+			const bool first = came.play && pattern.restarts && pattern.song == 0 && (c == 0 || ms(came.from - truth.came[c - 1].to) > 100); // Play starts it at its step 1 (after a shorter stop the unit may still run)
 			const bool onBars = pattern.onBars && !(inLoop && std::ceil((*told.from - late - told.bar) / bar - 1e-9) * bar + told.bar > *told.to - 1e-3); // (a loop with none in it)
 			if (!onBars)
 				one = std::ceil((came.at - late) * 4 - 1e-9) / 4;
 			const auto expected = [&](double at, int step) { // the reference at a millisecond of the recording
-				const double q = placeAt(at) - one - step * 0.25;
-				if (placeAt(at) < one - 0.02)
+				const double place = placeAt(at), again = std::ceil((one - told.bar) / bar - 1e-9) * bar + told.bar; // (the next bar line)
+				const double q = pattern.toBars && place >= again ? place - again : place - one - step * 0.25;
+				if (place < one - 0.02)
 					return 0.0;
 				const double k = (q - std::floor(q / 8) * 8) * 500;
 				return ref[size_t(k) % ref.size()];
 			};
 			const auto fit = [&](double at, double length, int step, int reach, int by) {
 				std::vector<double> want;
+				const auto counts = [&](int i) { return !settles[std::min(settles.size() - 1, size_t(at + i))]; };
 				for (int i = 0; i < int(length); ++i)
-					want.push_back(expected(at + i, step));
+					want.push_back(counts(i) ? expected(at + i, step) : 0);
 				Fit best;
 				double rr = 0;
 				for (const double v : want)
@@ -2173,7 +2197,7 @@ void testRecordings()
 					const int l = (k % 2 == 0 ? k / 2 : -(k + 1) / 2) * by;
 					double rx = 0, xx = 0;
 					for (int i = 0; i < int(length); ++i)
-						if (const int64_t p = int64_t(at) + i + l; p >= 0 && p < int64_t(x.size()))
+						if (const int64_t p = int64_t(at) + i + l; counts(i) && p >= 0 && p < int64_t(x.size()))
 							rx += want[size_t(i)] * x[size_t(p)], xx += x[size_t(p)] * x[size_t(p)];
 					if (const double m = rx / std::sqrt(rr * xx + 1e-30); m > best.match + 0.005)
 						best = {double(l), m};
@@ -2191,9 +2215,11 @@ void testRecordings()
 					top = m, step = k, asOne = k == 0 ? m : asOne;
 			if (first && asOne > top - 0.1) // (nor can the 303's first note tell much)
 				step = 0;
+			const int steps = juce::roundToInt(pattern.beats * 4), due = pattern.song > 0 ? ((-juce::roundToInt(one * 4)) % steps + steps) % steps : 0;
+			const bool wrong = (onBars || first || pattern.song > 0) && step != due;
 			++stretches;
 			juce::StringArray each;
-			bool bad = (onBars || first) && step != 0;
+			bool bad = wrong;
 			for (double at = begins; at + length <= to + 1; at += length / 2) {
 				const auto [f, much] = fit(at, length, step, reach, 1);
 				if (much < 0.3 * loudest)
@@ -2208,7 +2234,7 @@ void testRecordings()
 			if (all)
 				std::printf("        %s: step %d of %s (match %.2f, step 1's %.2f), %s\n", what.toRawUTF8(), step + 1, onBars ? "bar" : "16ths", top, asOne, each.isEmpty() ? "on time" : each.joinIntoString("; ").toRawUTF8());
 			if (bad)
-				off.add(what + ((onBars || first) && step != 0 ? " from step " + juce::String(step + 1) : juce::String()) + (each.isEmpty() ? "" : " " + each.joinIntoString("; ")));
+				off.add(what + (wrong ? " from step " + juce::String(step + 1) : juce::String()) + (each.isEmpty() ? "" : " " + each.joinIntoString("; ")));
 		}
 		// and nothing goes on after a stop
 		int after = 0;
@@ -2227,14 +2253,13 @@ void testRecordings()
 			}
 		if (silent > 0)
 			off.add(juce::String(silent) + " of " + juce::String(shorts) + " short times round silent");
-		if (after > 0)
+		if (after > 0 && !pattern.playsOn)
 			off.add("plays on after " + juce::String(after) + " stops");
 		check(off.isEmpty(), juce::String(daw.name) + ": " + juce::String(stretches) + " times it came in or went round, " + juce::String(worst, 0) + " ms off at most, match " + juce::String(least, 2) + " at least" +
 		                         (off.isEmpty() ? "" : ": " + off.joinIntoString("; ")));
 	}
 	check(r.finite, "every sample a number");
-	const long n = r.takeAllocs();
-	check(n == 0, "memory on the audio thread meanwhile: taken " + juce::String(int64_t(n)) + " times");
+	takenMeanwhile(r);
 #endif
 }
 

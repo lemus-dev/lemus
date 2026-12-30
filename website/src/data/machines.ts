@@ -41,8 +41,16 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '303 bass acid sequencer roland',
     nav: true,
-    release: { version: '0.5.1', tag: 'ro-mono-303-v0.5.1', stage: 'beta', mac: 'ro-mono-303-0.5.1-mac.pkg', windows: 'ro-mono-303-0.5.1-windows.zip', linux: 'ro-mono-303-0.5.1-linux.tar.gz' },
+    release: { version: '0.5.2', tag: 'ro-mono-303-v0.5.2', stage: 'beta', mac: 'ro-mono-303-0.5.2-mac.pkg', windows: 'ro-mono-303-0.5.2-windows.zip', linux: 'ro-mono-303-0.5.2-linux.tar.gz' },
     changes: [
+      {
+        version: '0.5.2',
+        notes: [
+          'With SYNC on HOST, the pattern keeps its place when the tempo changes inside a loop. It could play some wrong steps in Reaper.',
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.5.1',
         notes: [
@@ -224,8 +232,19 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '909 drums drum machine rhythm composer roland',
     nav: true,
-    release: { version: '0.2.16', tag: 'ro-drums-909-v0.2.16', stage: 'beta', mac: 'ro-drums-909-0.2.16-mac.pkg', windows: 'ro-drums-909-0.2.16-windows.zip', linux: 'ro-drums-909-0.2.16-linux.tar.gz' },
+    release: { version: '0.2.17', tag: 'ro-drums-909-v0.2.17', stage: 'beta', mac: 'ro-drums-909-0.2.17-mac.pkg', windows: 'ro-drums-909-0.2.17-windows.zip', linux: 'ro-drums-909-0.2.17-linux.tar.gz' },
     changes: [
+      {
+        version: '0.2.17',
+        notes: [
+          "With SYNC on HOST, a pattern always starts from step 1 on your DAW's next bar, so if you press Play in the middle of a bar you'll hear nothing until the next one. It used to carry on from where it stopped, and often came in late.",
+          'In Track Play, a loop in your DAW goes back to the start of the loop. The track used to play on instead.',
+          'Playing past the end of the track no longer stops the 909 after one step at every Play that follows.',
+          'Patterns start straight away past bar 1024. The 909 was silent for up to 30 seconds there.',
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.2.16',
         notes: [
@@ -351,8 +370,16 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '808 drums drum machine rhythm composer roland',
     nav: true,
-    release: { version: '0.1.14', tag: 'ro-drums-808-v0.1.14', stage: 'beta', mac: 'ro-drums-808-0.1.14-mac.pkg', windows: 'ro-drums-808-0.1.14-windows.zip', linux: 'ro-drums-808-0.1.14-linux.tar.gz' },
+    release: { version: '0.1.15', tag: 'ro-drums-808-v0.1.15', stage: 'beta', mac: 'ro-drums-808-0.1.15-mac.pkg', windows: 'ro-drums-808-0.1.15-windows.zip', linux: 'ro-drums-808-0.1.15-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.15',
+        notes: [
+          "With SYNC on HOST, the 808 stays on your DAW's 16ths when you loop or click somewhere else in the song. It used to come in off the beat.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.14',
         notes: [
@@ -451,8 +478,19 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'virus c access virtual analog va synth dsp osirus',
     nav: true,
-    release: { version: '0.1.7', tag: 'ac-digital-vc-v0.1.7', stage: 'beta', mac: 'ac-digital-vc-0.1.7-mac.pkg', windows: 'ac-digital-vc-0.1.7-windows.zip', linux: 'ac-digital-vc-0.1.7-linux.tar.gz' },
+    release: { version: '0.1.8', tag: 'ac-digital-vc-v0.1.8', stage: 'beta', mac: 'ac-digital-vc-0.1.8-mac.pkg', windows: 'ac-digital-vc-0.1.8-windows.zip', linux: 'ac-digital-vc-0.1.8-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.8',
+        notes: [
+          'With MIDI ARPEGGIATOR SEND on, all of the arpeggio reaches your DAW. Only the first note used to, and it hung.',
+          'MIDI OUT no longer sends your DAW wrong notes when a clock lands in the middle of one.',
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+          "Windows: saving a project while the DAW's audio was off could freeze the DAW for several seconds, and that's fixed too.",
+        ],
+      },
       {
         version: '0.1.7',
         notes: [
@@ -518,8 +556,18 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'quadraverb quadgt gt alesis guitar preamp amp distortion overdrive cabinet reverb delay chorus multi effects',
     nav: true,
-    release: { version: '0.1.7', tag: 'al-fx-quadgt-v0.1.7', stage: 'beta', mac: 'al-fx-quadgt-0.1.7-mac.pkg', windows: 'al-fx-quadgt-0.1.7-windows.zip', linux: 'al-fx-quadgt-0.1.7-linux.tar.gz' },
+    release: { version: '0.1.8', tag: 'al-fx-quadgt-v0.1.8', stage: 'beta', mac: 'al-fx-quadgt-0.1.8-mac.pkg', windows: 'al-fx-quadgt-0.1.8-windows.zip', linux: 'al-fx-quadgt-0.1.8-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.8',
+        notes: [
+          'It no longer uses a burst of CPU each time the sound stops, which could crackle with a small buffer.',
+          'MIDI OUT no longer sends your DAW wrong notes when a clock lands in the middle of one.',
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+          "Windows: saving a project while the DAW's audio was off could freeze the DAW for several seconds, and that's fixed too.",
+        ],
+      },
       {
         version: '0.1.7',
         notes: [
@@ -590,8 +638,16 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: '101 sh101 sh-101 mono synth bass lead arpeggio sequencer roland',
     nav: true,
-    release: { version: '0.1.11', tag: 'ro-mono-101-v0.1.11', stage: 'beta', mac: 'ro-mono-101-0.1.11-mac.pkg', windows: 'ro-mono-101-0.1.11-windows.zip', linux: 'ro-mono-101-0.1.11-linux.tar.gz' },
+    release: { version: '0.1.12', tag: 'ro-mono-101-v0.1.12', stage: 'beta', mac: 'ro-mono-101-0.1.12-mac.pkg', windows: 'ro-mono-101-0.1.12-windows.zip', linux: 'ro-mono-101-0.1.12-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.12',
+        notes: [
+          'The panel lettering has the right size and width now, so letters no longer look stretched and labels like AUTO and OFF no longer touch.',
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.11',
         notes: [
@@ -680,8 +736,16 @@ export const machines: Machine[] = [
     standalone: false,
     keywords: 'rat proco pro co distortion pedal white face lm308 guitar 303 acid fuzz overdrive effect',
     nav: true,
-    release: { version: '0.1.4', tag: 'pr-dist-r-v0.1.4', stage: 'beta', mac: 'pr-dist-r-0.1.4-mac.pkg', windows: 'pr-dist-r-0.1.4-windows.zip', linux: 'pr-dist-r-0.1.4-linux.tar.gz' },
+    release: { version: '0.1.5', tag: 'pr-dist-r-v0.1.5', stage: 'beta', mac: 'pr-dist-r-0.1.5-mac.pkg', windows: 'pr-dist-r-0.1.5-windows.zip', linux: 'pr-dist-r-0.1.5-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.5',
+        notes: [
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.4',
         notes: [
@@ -725,8 +789,18 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'xpander oberheim matrix-12 matrix 12 poly polyphonic analog six voice module cem3372 cem3374 filter modes fm modulation',
     nav: true,
-    release: { version: '0.1.5', tag: 'ob-poly-xp-v0.1.5', stage: 'beta', mac: 'ob-poly-xp-0.1.5-mac.pkg', windows: 'ob-poly-xp-0.1.5-windows.zip', linux: 'ob-poly-xp-0.1.5-linux.tar.gz' },
+    release: { version: '0.1.6', tag: 'ob-poly-xp-v0.1.6', stage: 'beta', mac: 'ob-poly-xp-0.1.6-mac.pkg', windows: 'ob-poly-xp-0.1.6-windows.zip', linux: 'ob-poly-xp-0.1.6-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.6',
+        notes: [
+          'A project saved in the first few seconds of its very first start no longer opens silent.',
+          'Your first export no longer comes out silent if the Xpander has never run on that computer before.',
+          'The single outs play in DAWs that open them in stereo. They used to stay silent there.',
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.5',
         notes: [
@@ -777,8 +851,15 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'bass station rack novation bassstation analogue mono monophonic bass dco 24db 12db filter 1u module mn1880',
     nav: true,
-    release: { version: '0.1.5', tag: 'no-mono-bsr-v0.1.5', stage: 'beta', mac: 'no-mono-bsr-0.1.5-mac.pkg', windows: 'no-mono-bsr-0.1.5-windows.zip', linux: 'no-mono-bsr-0.1.5-linux.tar.gz' },
+    release: { version: '0.1.6', tag: 'no-mono-bsr-v0.1.6', stage: 'beta', mac: 'no-mono-bsr-0.1.6-mac.pkg', windows: 'no-mono-bsr-0.1.6-windows.zip', linux: 'no-mono-bsr-0.1.6-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.6',
+        notes: [
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.5',
         notes: [
@@ -829,8 +910,16 @@ export const machines: Machine[] = [
     withoutRom: 'not-needed',
     keywords: 'ms20 ms-20 korg korg35 klm-307 lm13600 rev 1 rev 2 semi-modular patch analogue mono monophonic filter scream esp external signal processor',
     nav: true,
-    release: { version: '0.1.6', tag: 'ko-mono-20-v0.1.6', stage: 'beta', mac: 'ko-mono-20-0.1.6-mac.pkg', windows: 'ko-mono-20-0.1.6-windows.zip', linux: 'ko-mono-20-0.1.6-linux.tar.gz' },
+    release: { version: '0.1.7', tag: 'ko-mono-20-v0.1.7', stage: 'beta', mac: 'ko-mono-20-0.1.7-mac.pkg', windows: 'ko-mono-20-0.1.7-windows.zip', linux: 'ko-mono-20-0.1.7-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.7',
+        notes: [
+          'It could keep using CPU after the last note, and now it always goes to sleep.',
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.6',
         notes: [
@@ -884,8 +973,18 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'quadraverb quadraverb plus quad qv alesis reverb delay chorus flange leslie eq ring modulator resonator sampler multi effects',
     nav: true,
-    release: { version: '0.1.4', tag: 'al-fx-quad-v0.1.4', stage: 'beta', mac: 'al-fx-quad-0.1.4-mac.pkg', windows: 'al-fx-quad-0.1.4-windows.zip', linux: 'al-fx-quad-0.1.4-linux.tar.gz' },
+    release: { version: '0.1.5', tag: 'al-fx-quad-v0.1.5', stage: 'beta', mac: 'al-fx-quad-0.1.5-mac.pkg', windows: 'al-fx-quad-0.1.5-windows.zip', linux: 'al-fx-quad-0.1.5-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.5',
+        notes: [
+          'It no longer uses a burst of CPU each time the sound stops, which could crackle with a small buffer.',
+          'MIDI OUT no longer sends your DAW wrong notes when a clock lands in the middle of one.',
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+          "Windows: saving a project while the DAW's audio was off could freeze the DAW for several seconds, and that's fixed too.",
+        ],
+      },
       {
         version: '0.1.4',
         notes: [
@@ -934,8 +1033,19 @@ export const machines: Machine[] = [
     standalone: false,
     keywords: 'quadraverb 2 quadraverb2 qv2 q2 alesis reverb delay chorus flange pitch shifter leslie eq overdrive multi effects adat',
     nav: true,
-    release: { version: '0.1.2', tag: 'al-fx-quad2-v0.1.2', stage: 'beta', mac: 'al-fx-quad2-0.1.2-mac.pkg', windows: 'al-fx-quad2-0.1.2-windows.zip', linux: 'al-fx-quad2-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'al-fx-quad2-v0.1.3', stage: 'beta', mac: 'al-fx-quad2-0.1.3-mac.pkg', windows: 'al-fx-quad2-0.1.3-windows.zip', linux: 'al-fx-quad2-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          'It no longer uses a burst of CPU each time the sound stops, which could crackle with a small buffer.',
+          'MIDI OUT no longer sends your DAW wrong notes when a clock lands in the middle of one.',
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+          "Windows: saving a project while the DAW's audio was off could freeze the DAW for several seconds, and that's fixed too.",
+        ],
+      },
       {
         version: '0.1.2',
         notes: [
@@ -963,8 +1073,18 @@ export const machines: Machine[] = [
     standalone: false,
     keywords: 'vortex lexicon audio morphing processor morph a/b delay echo tap tempo chorus flanger rotary resonator looper envelope pedal multi effects',
     nav: true,
-    release: { version: '0.1.2', tag: 'lx-fx-v-v0.1.2', stage: 'beta', mac: 'lx-fx-v-0.1.2-mac.pkg', windows: 'lx-fx-v-0.1.2-windows.zip', linux: 'lx-fx-v-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'lx-fx-v-v0.1.3', stage: 'beta', mac: 'lx-fx-v-0.1.3-mac.pkg', windows: 'lx-fx-v-0.1.3-windows.zip', linux: 'lx-fx-v-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          'It no longer uses a burst of CPU each time the sound stops, which could crackle with a small buffer.',
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+          "Windows: saving a project while the DAW's audio was off could freeze the DAW for several seconds, and that's fixed too.",
+        ],
+      },
       {
         version: '0.1.2',
         notes: [
@@ -992,8 +1112,16 @@ export const machines: Machine[] = [
     standalone: false,
     keywords: 'bbe 362 sonic maximizer exciter enhancer xr-1071 lo contour process rack effect',
     nav: true,
-    release: { version: '0.1.2', tag: 'bb-exciter-362-v0.1.2', stage: 'beta', mac: 'bb-exciter-362-0.1.2-mac.pkg', windows: 'bb-exciter-362-0.1.2-windows.zip', linux: 'bb-exciter-362-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'bb-exciter-362-v0.1.3', stage: 'beta', mac: 'bb-exciter-362-0.1.3-mac.pkg', windows: 'bb-exciter-362-0.1.3-windows.zip', linux: 'bb-exciter-362-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.2',
         notes: [
@@ -1019,8 +1147,16 @@ export const machines: Machine[] = [
     standalone: false,
     keywords: 'teletronix la-2a la2a ua urei compressor limiter optical opto leveling levelling amplifier tube valve t4 dynamics rack effect',
     nav: true,
-    release: { version: '0.1.1', tag: 'te-comp-2a-v0.1.1', stage: 'beta', mac: 'te-comp-2a-0.1.1-mac.pkg', windows: 'te-comp-2a-0.1.1-windows.zip', linux: 'te-comp-2a-0.1.1-linux.tar.gz' },
+    release: { version: '0.1.2', tag: 'te-comp-2a-v0.1.2', stage: 'beta', mac: 'te-comp-2a-0.1.2-mac.pkg', windows: 'te-comp-2a-0.1.2-windows.zip', linux: 'te-comp-2a-0.1.2-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.2',
+        notes: [
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.1',
         notes: [
@@ -1040,8 +1176,16 @@ export const machines: Machine[] = [
     standalone: false,
     keywords: 'alesis 3630 compressor limiter gate expander rms peak side chain sidechain dynamics rack effect',
     nav: true,
-    release: { version: '0.1.2', tag: 'al-comp-3630-v0.1.2', stage: 'beta', mac: 'al-comp-3630-0.1.2-mac.pkg', windows: 'al-comp-3630-0.1.2-windows.zip', linux: 'al-comp-3630-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'al-comp-3630-v0.1.3', stage: 'beta', mac: 'al-comp-3630-0.1.3-mac.pkg', windows: 'al-comp-3630-0.1.3-windows.zip', linux: 'al-comp-3630-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.2',
         notes: [
@@ -1068,8 +1212,19 @@ export const machines: Machine[] = [
     standalone: false,
     keywords: 'eventide h3000 h3000se h3000-se se ultra harmonizer ultra-harmonizer pitch shifter shift diatonic micropitch micro pitch reverse reverb delay flanger chorus multi effects rack',
     nav: true,
-    release: { version: '0.1.1', tag: 'ev-fx-3000-v0.1.1', stage: 'beta', mac: 'ev-fx-3000-0.1.1-mac.pkg', windows: 'ev-fx-3000-0.1.1-windows.zip', linux: 'ev-fx-3000-0.1.1-linux.tar.gz' },
+    release: { version: '0.1.2', tag: 'ev-fx-3000-v0.1.2', stage: 'beta', mac: 'ev-fx-3000-0.1.2-mac.pkg', windows: 'ev-fx-3000-0.1.2-windows.zip', linux: 'ev-fx-3000-0.1.2-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.2',
+        notes: [
+          'It no longer uses a burst of CPU each time the sound stops, which could crackle with a small buffer.',
+          'MIDI OUT no longer sends your DAW wrong notes when a clock lands in the middle of one.',
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+          "Windows: saving a project while the DAW's audio was off could freeze the DAW for several seconds, and that's fixed too.",
+        ],
+      },
       {
         version: '0.1.1',
         notes: [
@@ -1088,8 +1243,19 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: 'drumulator emu e-mu drum machine drums sampled 8-bit z80 ssm2044 1983',
     nav: true,
-    release: { version: '0.1.6', tag: 'em-drums-d-v0.1.6', stage: 'beta', mac: 'em-drums-d-0.1.6-mac.pkg', windows: 'em-drums-d-0.1.6-windows.zip', linux: 'em-drums-d-0.1.6-linux.tar.gz' },
+    release: { version: '0.1.7', tag: 'em-drums-d-v0.1.7', stage: 'beta', mac: 'em-drums-d-0.1.7-mac.pkg', windows: 'em-drums-d-0.1.7-windows.zip', linux: 'em-drums-d-0.1.7-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.7',
+        notes: [
+          "With SYNC on HOST, the Drumulator stays on your DAW's 16ths when you loop or start partway through a song. It used to come in off the beat.",
+          'The single outs play in DAWs that open them in stereo. They could play very loud noise there instead of the drums.',
+          'A project saved at 176.4 or 192 kHz no longer plays slowly when you open it at a lower rate.',
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.6',
         notes: [
@@ -1144,8 +1310,16 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'm1 korg workstation digital rompler pcm ai synthesis v50 mde universe piano organ 2 house 1988',
     nav: true,
-    release: { version: '0.1.4', tag: 'ko-digital-1-v0.1.4', stage: 'beta', mac: 'ko-digital-1-0.1.4-mac.pkg', windows: 'ko-digital-1-0.1.4-windows.zip', linux: 'ko-digital-1-0.1.4-linux.tar.gz' },
+    release: { version: '0.1.5', tag: 'ko-digital-1-v0.1.5', stage: 'beta', mac: 'ko-digital-1-0.1.5-mac.pkg', windows: 'ko-digital-1-0.1.5-windows.zip', linux: 'ko-digital-1-0.1.5-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.5',
+        notes: [
+          "The M1's sequencer keeps playing in DAWs that put a plugin to sleep when no notes come in. We told them it goes quiet after 12 seconds, which isn't true while a song plays.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.4',
         notes: [
@@ -1195,8 +1369,19 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'hr16 hr-16 alesis drum machine drums sampled 16-bit 80c31 dm3ag 1987',
     nav: true,
-    release: { version: '0.1.5', tag: 'al-drums-16-v0.1.5', stage: 'beta', mac: 'al-drums-16-0.1.5-mac.pkg', windows: 'al-drums-16-0.1.5-windows.zip', linux: 'al-drums-16-0.1.5-linux.tar.gz' },
+    release: { version: '0.1.6', tag: 'al-drums-16-v0.1.6', stage: 'beta', mac: 'al-drums-16-0.1.6-mac.pkg', windows: 'al-drums-16-0.1.6-windows.zip', linux: 'al-drums-16-0.1.6-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.6',
+        notes: [
+          'With SYNC on HOST, a loop in your DAW no longer goes silent after the first time round.',
+          "With SYNC on HOST, a pattern always starts from step 1 on your DAW's next bar, so if you press Play in the middle of a bar you'll hear nothing until the next one. Songs still start wherever you press Play.",
+          'MIDI OUT no longer sends your DAW wrong notes when a clock lands in the middle of one.',
+          'A project saved at 176.4 or 192 kHz no longer plays slowly when you open it at a lower rate.',
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.5',
         notes: [
@@ -1249,8 +1434,19 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'hr16b hr-16b hr-16:b alesis drum machine drums sampled 16-bit 80c31 dm3ag 1989',
     nav: true,
-    release: { version: '0.1.5', tag: 'al-drums-16b-v0.1.5', stage: 'beta', mac: 'al-drums-16b-0.1.5-mac.pkg', windows: 'al-drums-16b-0.1.5-windows.zip', linux: 'al-drums-16b-0.1.5-linux.tar.gz' },
+    release: { version: '0.1.6', tag: 'al-drums-16b-v0.1.6', stage: 'beta', mac: 'al-drums-16b-0.1.6-mac.pkg', windows: 'al-drums-16b-0.1.6-windows.zip', linux: 'al-drums-16b-0.1.6-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.6',
+        notes: [
+          'With SYNC on HOST, a loop in your DAW no longer goes silent after the first time round.',
+          "With SYNC on HOST, a pattern always starts from step 1 on your DAW's next bar, so if you press Play in the middle of a bar you'll hear nothing until the next one. Songs still start wherever you press Play.",
+          'MIDI OUT no longer sends your DAW wrong notes when a clock lands in the middle of one.',
+          'A project saved at 176.4 or 192 kHz no longer plays slowly when you open it at a lower rate.',
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.5',
         notes: [
@@ -1303,8 +1499,17 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: 'tr606 tr-606 606 drumatix roland drum machine drums analog sequencer upd650c 1981',
     nav: true,
-    release: { version: '0.1.4', tag: 'ro-drums-606-v0.1.4', stage: 'beta', mac: 'ro-drums-606-0.1.4-mac.pkg', windows: 'ro-drums-606-0.1.4-windows.zip', linux: 'ro-drums-606-0.1.4-linux.tar.gz' },
+    release: { version: '0.1.5', tag: 'ro-drums-606-v0.1.5', stage: 'beta', mac: 'ro-drums-606-0.1.5-mac.pkg', windows: 'ro-drums-606-0.1.5-windows.zip', linux: 'ro-drums-606-0.1.5-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.5',
+        notes: [
+          'With SYNC on HOST, the pattern keeps its place when the tempo changes inside a loop.',
+          'About 1 Play in 300 used to run 21 ms early until you pressed Stop, and that no longer happens.',
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.4',
         notes: [
@@ -1347,8 +1552,16 @@ export const machines: Machine[] = [
     withoutRom: 'not-needed',
     keywords: 'minimoog mini moog model d moog ladder filter analogue analog mono monophonic bass lead glide feedback overdrive external input',
     nav: true,
-    release: { version: '0.1.3', tag: 'mo-mono-mmd-v0.1.3', stage: 'beta', mac: 'mo-mono-mmd-0.1.3-mac.pkg', windows: 'mo-mono-mmd-0.1.3-windows.zip', linux: 'mo-mono-mmd-0.1.3-linux.tar.gz' },
+    release: { version: '0.1.4', tag: 'mo-mono-mmd-v0.1.4', stage: 'beta', mac: 'mo-mono-mmd-0.1.4-mac.pkg', windows: 'mo-mono-mmd-0.1.4-windows.zip', linux: 'mo-mono-mmd-0.1.4-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.4',
+        notes: [
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+          'Windows: the Minimoog no longer goes silent after it has played for about 12 hours.',
+        ],
+      },
       {
         version: '0.1.3',
         notes: [
@@ -1382,8 +1595,15 @@ export const machines: Machine[] = [
     withoutRom: 'not-needed',
     keywords: 'pro-one pro one sequential circuits sci prophet curtis cem3340 cem3320 analogue analog mono monophonic bass lead arpeggiator sequencer',
     nav: true,
-    release: { version: '0.1.3', tag: 'se-mono-p1-v0.1.3', stage: 'beta', mac: 'se-mono-p1-0.1.3-mac.pkg', windows: 'se-mono-p1-0.1.3-windows.zip', linux: 'se-mono-p1-0.1.3-linux.tar.gz' },
+    release: { version: '0.1.4', tag: 'se-mono-p1-v0.1.4', stage: 'beta', mac: 'se-mono-p1-0.1.4-mac.pkg', windows: 'se-mono-p1-0.1.4-windows.zip', linux: 'se-mono-p1-0.1.4-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.4',
+        notes: [
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.3',
         notes: [
@@ -1418,8 +1638,16 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'proteus proteus/1 proteus 1 xr emu e-mu rompler sample pcm multi-timbral 68000 rack 1u stereo piano pop rock 1989',
     nav: true,
-    release: { version: '0.1.4', tag: 'em-digital-p1-v0.1.4', stage: 'beta', mac: 'em-digital-p1-0.1.4-mac.pkg', windows: 'em-digital-p1-0.1.4-windows.zip', linux: 'em-digital-p1-0.1.4-linux.tar.gz' },
+    release: { version: '0.1.5', tag: 'em-digital-p1-v0.1.5', stage: 'beta', mac: 'em-digital-p1-0.1.5-mac.pkg', windows: 'em-digital-p1-0.1.5-windows.zip', linux: 'em-digital-p1-0.1.5-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.5',
+        notes: [
+          "Presets 384 to 511 play with the ProtoLogic expansion's eight wave ROMs, which you can now add to your ROM folder. Without them, 80 of the 128 make no sound.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.4',
         notes: ['A bank of presets sent from your DAW in one go loads whole. Past 64 KB, the last presets used to be lost.'],
@@ -1453,8 +1681,18 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'matrix-1000 matrix 1000 oberheim matrix-6 matrix 6 poly polyphonic analog six voice module rack 1u cem3396 dco 1000 patches 6809 1988',
     nav: true,
-    release: { version: '0.1.3', tag: 'ob-poly-1000-v0.1.3', stage: 'beta', mac: 'ob-poly-1000-0.1.3-mac.pkg', windows: 'ob-poly-1000-0.1.3-windows.zip', linux: 'ob-poly-1000-0.1.3-linux.tar.gz' },
+    release: { version: '0.1.4', tag: 'ob-poly-1000-v0.1.4', stage: 'beta', mac: 'ob-poly-1000-0.1.4-mac.pkg', windows: 'ob-poly-1000-0.1.4-windows.zip', linux: 'ob-poly-1000-0.1.4-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.4',
+        notes: [
+          'A project saved in the first few seconds of its very first start no longer opens silent.',
+          'Pressing POWER during that first start no longer leaves it silent.',
+          "The display's digits fit inside their window.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.3',
         notes: [
@@ -1482,8 +1720,23 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: 'sp-12 sp12 sp 12 turbo emu e-mu drum machine drums sampler sampling sampled 12-bit z80 ssm2044 hip hop boom bap 1985',
     nav: true,
-    release: { version: '0.1.3', tag: 'em-drums-12-v0.1.3', stage: 'beta', mac: 'em-drums-12-0.1.3-mac.pkg', windows: 'em-drums-12-0.1.3-windows.zip', linux: 'em-drums-12-0.1.3-linux.tar.gz' },
+    release: { version: '0.1.4', tag: 'em-drums-12-v0.1.4', stage: 'beta', mac: 'em-drums-12-0.1.4-mac.pkg', windows: 'em-drums-12-0.1.4-windows.zip', linux: 'em-drums-12-0.1.4-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.4',
+        notes: [
+          "The metronome clicks all the way through a pattern now, as on the real one. It used to go quiet whenever no drum was playing. Turn METRONOME VOLUME down if you don't want it.",
+          "Kicks and other low sounds no longer distort when you sample them. Sounds you sampled with an earlier version stay distorted, so you'll need to sample those again.",
+          'With SYNC on HOST, the SP-12 plays in a loop that has no bar line in it. It used to stay silent.',
+          'The single outs play in DAWs that open them in stereo. They used to stay silent there.',
+          'MIDI OUT no longer sends your DAW wrong notes when a clock lands in the middle of one.',
+          'MIDI notes play a little sooner in fast runs, because we were reading MIDI IN about 10 % slower than a real cable sends it.',
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+          "Windows: saving a project while the DAW's audio was off could freeze the DAW for several seconds, and that's fixed too.",
+        ],
+      },
       {
         version: '0.1.3',
         notes: [
@@ -1518,8 +1771,19 @@ export const machines: Machine[] = [
     withoutRom: 'voice',
     keywords: 'tr707 tr-707 707 rhythm composer roland drum machine drums sampled sequencer hd6303 house chicago 1985',
     nav: true,
-    release: { version: '0.1.3', tag: 'ro-drums-707-v0.1.3', stage: 'beta', mac: 'ro-drums-707-0.1.3-mac.pkg', windows: 'ro-drums-707-0.1.3-windows.zip', linux: 'ro-drums-707-0.1.3-linux.tar.gz' },
+    release: { version: '0.1.4', tag: 'ro-drums-707-v0.1.4', stage: 'beta', mac: 'ro-drums-707-0.1.4-mac.pkg', windows: 'ro-drums-707-0.1.4-windows.zip', linux: 'ro-drums-707-0.1.4-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.4',
+        notes: [
+          'The single outs play in DAWs that open them in stereo. A user found them silent in Bitwig.',
+          'With SYNC on HOST, the 707 plays in a loop that has no bar line in it. It used to stay silent.',
+          'X2 RESONATOR in SERVICE no longer clicks as you turn it.',
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.3',
         notes: [
@@ -1552,8 +1816,23 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'ry30 ry-30 ry 30 yamaha rhythm programmer drum machine drums sampled awm2 pads sequencer hd6303 1991',
     nav: true,
-    release: { version: '0.1.2', tag: 'ya-drums-30-v0.1.2', stage: 'beta', mac: 'ya-drums-30-0.1.2-mac.pkg', windows: 'ya-drums-30-0.1.2-windows.zip', linux: 'ya-drums-30-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'ya-drums-30-v0.1.3', stage: 'beta', mac: 'ya-drums-30-0.1.3-mac.pkg', windows: 'ya-drums-30-0.1.3-windows.zip', linux: 'ya-drums-30-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          "With SYNC on HOST, a pattern always starts from step 1 on your DAW's next bar, so if you press Play in the middle of a bar you'll hear nothing until the next one. It used to come in off the beat after a Stop.",
+          "SYNC: HOST sets the RY30's own SYNC CLOCK to MIDI for you.",
+          'Starting past bar 1024 no longer stops the RY30 with "MIDI Buffer Full".',
+          'Demo song 2 fades out at the end, as on a real RY30. Its last crash used to go on and on.',
+          'The single outs play in DAWs that open them in stereo. They used to stay silent there.',
+          'MIDI OUT no longer sends your DAW wrong notes while a song plays.',
+          'The panel around the wheel has the right shape.',
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.2',
         notes: [
@@ -1574,8 +1853,21 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'r100 r-100 r 100 kawai digital drum machine drums sampled 12-bit pads sequencer m50734 m60009 electronic jazz fusion kit 1987',
     nav: true,
-    release: { version: '0.1.3', tag: 'ka-drums-100-v0.1.3', stage: 'beta', mac: 'ka-drums-100-0.1.3-mac.pkg', windows: 'ka-drums-100-0.1.3-windows.zip', linux: 'ka-drums-100-0.1.3-linux.tar.gz' },
+    release: { version: '0.1.4', tag: 'ka-drums-100-v0.1.4', stage: 'beta', mac: 'ka-drums-100-0.1.4-mac.pkg', windows: 'ka-drums-100-0.1.4-windows.zip', linux: 'ka-drums-100-0.1.4-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.4',
+        notes: [
+          "SYNC: HOST sets the R-100's own SYNC to EXT for you, so it follows your DAW's tempo. It used to start with the DAW and then play at its own tempo.",
+          'With SYNC on HOST, a loop in your DAW no longer goes silent after the first time round.',
+          "With SYNC on HOST, a pattern always starts from step 1 on your DAW's next bar, so if you press Play in the middle of a bar you'll hear nothing until the next one. It used to come in late after a Stop.",
+          'MIDI OUT no longer sends your DAW wrong notes when a clock lands in the middle of one.',
+          'A project saved at 176.4 or 192 kHz no longer plays slowly when you open it at a lower rate.',
+          "The panel doesn't redraw at every mouse move any more, which used up CPU.",
+          "Windows: the plugin could crash as it loaded in a DAW that brings an old copy of a Microsoft library (MSVCP140.dll). It has its own copy now, so that can't happen.",
+          "Windows: removing the plugin could crash the DAW, so it now stays loaded until you close the DAW. That means you'll need to close your DAW before you install an update.",
+        ],
+      },
       {
         version: '0.1.3',
         notes: [

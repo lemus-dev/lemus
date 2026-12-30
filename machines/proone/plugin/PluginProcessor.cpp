@@ -107,6 +107,9 @@ Layout ProOneProcessor::layout()
 	// MASTER
 	knob(l, "volume", "Volume", float(d.volume));
 	knobCentred(l, "tune", "Master Tune", float(d.masterTune));
+	// SYNC (the bar's), as ro-mono-101's
+	toggle(l, "sync", "Sync to Host", false);
+	choice(l, "sync_clock", "Sync Clock", {"1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"}, 3);
 	return l;
 }
 
@@ -138,6 +141,8 @@ ProOneProcessor::ProOneProcessor(lemus::Artwork artwork)
 {
 	for (const char *id : pid::kNames)
 		m_raw.push_back(m_params.getRawParameterValue(id));
+	m_sync = m_params.getRawParameterValue("sync");
+	m_syncClock = m_params.getRawParameterValue("sync_clock");
 	m_queue.reserve(256);
 	m_ramCopy.reserve(m_machine.saveRam().capacity()); // its most, so no block takes memory for it
 	m_machine.setControls(controls());
@@ -246,6 +251,8 @@ void ProOneProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	m_machine.prepare(sampleRate);
 	m_settle = false;
 	m_in.assign(size_t(juce::jmax(1, samplesPerBlock)), 0.0f);
+	m_clk.assign(m_in.size(), 0);
+	m_follow.prepare(sampleRate, kClockSeconds * sampleRate);
 	setLatencySamples(juce::roundToInt(m_machine.voice().latencySamples() + kLatencySeconds * sampleRate));
 }
 
@@ -304,7 +311,7 @@ void ProOneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 	if (m_haveRam) {
 		const juce::SpinLock::ScopedTryLockType lock(m_ramLock);
 		if (lock.isLocked()) {
-			m_machine.loadRam(m_pendingRam);
+			m_machine.loadRam(m_pendingRam, m_pendingSwitches);
 			m_haveRam = false;
 		}
 	}
@@ -364,7 +371,22 @@ void ProOneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 	}
 	proone::Jacks jacks;
 	jacks.extAudio = in != nullptr;
+	jacks.clkIn = synced();
 	m_machine.setJacks(jacks);
+	m_follow.block(getPlayHead(), n, jacks.clkIn && m_powered, isNonRealtime());
+	const uint8_t *clk = nullptr;
+	if (jacks.clkIn) {
+		if (int(m_clk.size()) < n)
+			m_clk.resize(size_t(n));
+		static constexpr double kSteps[] = {1, 2, 3, 4, 6, 8}; // a quarter note, by Sync Clock's choices
+		const double steps = kSteps[juce::jlimit(0, 5, juce::roundToInt(m_syncClock->load()))];
+		for (int i = 0; i < n; ++i)
+			m_clk[size_t(i)] = m_stepClock.high(m_follow, i, steps, m_rate) ? 1 : 0;
+		clk = m_clk.data();
+	}
+	const auto render = [&](float *out, int from, int to) {
+		m_machine.render(out + from, to - from, in != nullptr ? in + from : nullptr, clk != nullptr ? clk + from : nullptr);
+	};
 
 	// MIDI at its sample positions
 	auto *out = buffer.getWritePointer(0);
@@ -372,14 +394,14 @@ void ProOneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 	for (const auto event : midi) {
 		const int at = juce::jlimit(0, n, event.samplePosition);
 		if (at > pos) {
-			m_machine.render(out + pos, at - pos, in != nullptr ? in + pos : nullptr);
+			render(out, pos, at);
 			pos = at;
 		}
 		if (event.numBytes <= 3) // (a SysEx is none of its own, and a MidiMessage of one takes memory)
 			handleMidi(event.getMessage());
 	}
 	if (pos < n)
-		m_machine.render(out + pos, n - pos, in != nullptr ? in + pos : nullptr);
+		render(out, pos, n);
 	midi.clear();
 	for (int ch = 1; ch < buffer.getNumChannels(); ++ch)
 		buffer.copyFrom(ch, 0, buffer, 0, 0, n);
@@ -447,12 +469,16 @@ void ProOneProcessor::setStateInformation(const void *data, int sizeInBytes)
 	state.removeProperty("powered", nullptr);
 	state.removeProperty("audioIn", nullptr); // the cable a click put in, before the DAW's routing did
 	state.removeProperty("model", nullptr);
+	const bool hasSync = state.getChildWithProperty("id", "sync").isValid();
 	m_params.replaceState(state);
+	if (!hasSync || standaloneApp()) // saved before it had SYNC; and the app has no transport to follow
+		m_params.getParameter("sync")->setValueNotifyingHost(0.0f);
 	setPowered(powered);
 	if (!ram.empty()) {
 		const juce::SpinLock::ScopedLockType lock(m_ramLock);
 		m_pendingRam = ram;
 		m_ramCopy = ram;
+		m_pendingSwitches = proone::Machine::switchBits(controls());
 		m_haveRam = true;
 	}
 	m_settle = true;

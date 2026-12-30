@@ -98,6 +98,9 @@ come back along with the page it was on. Only Korg's own SysEx reaches MIDI IN, 
 load (with EXCL set to ENA on GLOBAL's MIDI FILTERING page) and a DAW's tuning messages at Play
 don't hold up the first notes.
 
+With SYNC on (on the bar, off by default) the M1 plays its song along with your DAW, from the same place and at the same tempo. It
+switches the Clock Source on the GLOBAL page to EXT for you, and adds 55 ms of latency.
+
 On the computer keyboard, A W S E D F T G Y H U J K O L P ; ' play from C4 and Z and X move the
 octave. The number keys are the M1's numeric keys, the up and down arrows are UP and DOWN, and
 Page Up and Page Down are PAGE + and -. Press ? to see them all.

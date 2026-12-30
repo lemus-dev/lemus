@@ -33,8 +33,8 @@ public:
 	void setKey(int key, bool down);
 	bool key(int key) const { return m_board.key(key); }
 
-	// n host-rate samples of AUDIO OUT; audioIn: AUDIO IN's samples (nullptr: nothing plugged in).
-	void render(float *out, int n, const float *audioIn);
+	// n host-rate samples of AUDIO OUT; audioIn: AUDIO IN's samples (nullptr: nothing plugged in); clkIn: GATE/CLK IN's, 1 high.
+	void render(float *out, int n, const float *audioIn, const uint8_t *clkIn = nullptr);
 
 	// Idle: the voice has settled to silence and nothing plays it; the model is skipped and the
 	// output is exact zeros until a key, a control or the clock changes something.
@@ -44,7 +44,8 @@ public:
 	// The firmware's RAM (the sequences), for the session.
 	std::vector<uint8_t> saveRam() const { return m_firmware.saveRam(); }
 	void saveRam(std::vector<uint8_t> &r) const { m_firmware.saveRam(r); }
-	bool loadRam(const std::vector<uint8_t> &ram) { return m_firmware.loadRam(ram); }
+	bool loadRam(const std::vector<uint8_t> &ram, uint8_t switches) { return m_firmware.loadRam(ram, switches); }
+	static uint8_t switchBits(const Controls &c); // Board::SwitchBit
 
 	Board &board() { return m_board; }
 	const Board &board() const { return m_board; }
@@ -64,7 +65,6 @@ public:
 	void setSeed(uint64_t seed);
 
 private:
-	uint8_t switchBits() const;
 	bool mayHalt() const;
 	void stepDrift(double seconds);
 	void resetDrift();

@@ -16,7 +16,7 @@ const ticks = (min: number, max: number, step: number, label: (v: number) => str
   Array.from({ length: Math.round((max - min) / step) + 1 }, (_, i) => min + i * step).map((v) => ({ left: at(v, min, max), label: label(v) }));
 const cents = (v: number) => (v > 0 ? '+' : v < 0 ? '−' : '') + Math.abs(v) + ' ¢';
 ---
-<Base title="ro-mono-303 · Lemus" description="ro-mono-303 emulates the Roland TB-303 Bass Line: its original sequencer firmware on an emulated CPU, and its voice circuit modelled part by part. Free for macOS and Windows." current="ro-mono-303">
+<Base title="ro-mono-303 · Lemus" description="ro-mono-303 emulates the Roland TB-303 Bass Line: its original sequencer firmware on an emulated CPU, and its voice circuit modelled part by part. Free for macOS, Windows and Linux." current="ro-mono-303">
 <PluginTop machine={m}>
 <Fragment slot="data">
 <div><dt class="lbl">ROM image</dt><dd><span class="mono">d650c-133.ic8</span>, not included</dd></div>

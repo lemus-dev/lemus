@@ -47,6 +47,9 @@ and LINE is the bypass relay (its lamp lit when the unit is in). POWER switches 
 the relay rests and the input goes straight through, as on the unit. Switched on again, it boots in
 its own time, and the relay closes when the program is in.
 
+With SYNC on (on the bar, and on by default) we send the unit your DAW's tempo as MIDI clock, and the programs that use a clock
+follow it. When the tempo changes, the echoes take about 7 s to get there.
+
 A mono input goes to the left input only, the way a mono cable would. Most of the H3000's
 mono-in algorithms (the reverbs, the flangers, Ultra-Tap) read only the left input.
 

@@ -135,6 +135,8 @@ HardwareView::HardwareView(H3000Processor &p) : m_proc(p)
 			m_proc.setKey(key, down);
 	});
 	setWantsKeyboardFocus(true);
+	if (!H3000Processor::standaloneApp()) // the app has no transport to follow: there the unit takes MIDI clock from the MIDI input
+		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the H3000's own times. HOST: the DAW's tempo as MIDI clock, for programs like 696 MIDIPLEX");
 	setOpaque(true);
 	startTimerHz(30);
 }
@@ -150,7 +152,7 @@ HardwareView::~HardwareView()
 void HardwareView::timerCallback()
 {
 	const auto d = m_proc.display();
-	const int state = (m_proc.romLoaded() ? 1 : 0) | (m_proc.powered() ? 2 : 0) | (m_proc.booted() ? 4 : 0);
+	const int state = (m_proc.romLoaded() ? 1 : 0) | (m_proc.powered() ? 2 : 0) | (m_proc.booted() ? 4 : 0) | (m_proc.synced() ? 8 : 0);
 	if (state != m_shownState) {
 		m_shownState = state;
 		m_display = d;
@@ -513,6 +515,8 @@ void HardwareView::drawBar(juce::Graphics &g)
 {
 	lemus::panel::drawBarBackground(g, m_bar);
 	lemus::panel::drawStatus(g, m_bar.status(), status(), barMono(), m_held.anyLatched() ? lemus::panel::col::accent : lemus::panel::col::status);
+	if (m_barSync >= 0)
+		lemus::panel::drawPill(g, m_bar[m_barSync], m_proc.synced() ? "SYNC: HOST" : "SYNC: OFF", m_proc.synced(), m_hoverBar == m_barSync, barMono());
 	lemus::panel::drawPill(g, m_bar.help(), "?", m_help, m_hoverBar == lemus::panel::Bar::kHelp, barMono());
 	if (m_hoverBar != -1 && !m_help)
 		lemus::panel::drawBarTip(g, m_bar, m_hoverBar, getLocalBounds().toFloat(), barMono());
@@ -613,8 +617,15 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		return;
 	}
 	if (e.position.y >= float(kPanelHeight)) {
-		if (m_bar.hit(e.position) == lemus::panel::Bar::kHelp)
+		const int hit = m_bar.hit(e.position);
+		if (hit == lemus::panel::Bar::kHelp)
 			m_help = true;
+		else if (hit == m_barSync && m_barSync >= 0) {
+			auto *sync = m_proc.params().getParameter(H3000Processor::kSyncId);
+			sync->beginChangeGesture();
+			sync->setValueNotifyingHost(m_proc.synced() ? 0.0f : 1.0f);
+			sync->endChangeGesture();
+		}
 		repaint();
 		return;
 	}

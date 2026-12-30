@@ -53,6 +53,7 @@ public:
 	// snapshots of a UX round.
 	void hoverForTests(const juce::String &id);
 	void showHelpForTests(bool on);
+	void clickSyncForTests(bool back) { turnSync(back); }
 	// the rear's AUDIO IN jack (px), once the rear has been painted
 	juce::Point<float> audioInJackForTests() const { return m_audioInRear.getCentre() * kPxPerMm; }
 
@@ -106,7 +107,9 @@ private:
 	std::map<juce::String, lemus::Mark> m_logos;
 	lemus::panel::Keys m_held;
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
-	int m_barIn = -1, m_barRear = -1; // AUDIO IN's pill (report only in a DAW, the app's switch), REAR
+	int m_barIn = -1, m_barSync = -1, m_barRear = -1; // AUDIO IN's pill (report only in a DAW, the app's switch), SYNC (none in the app), REAR
+	void turnSync(bool back); // OFF, then HOST at each of Sync Clock's steps
+	juce::String syncText() const;
 	juce::Rectangle<float> m_powerRear; // the rear's POWER rocker, in the rear view's mm
 	juce::Rectangle<float> m_audioInRear; // the rear's AUDIO IN jack, the same (a click: the app's switch)
 	juce::Image m_wrinkle; // the cover's wrinkle paint, a tile
@@ -130,12 +133,13 @@ private:
 		bool gate = false, powered = false, audioIn = false, asleep = false, latched = false;
 		double pitch = 0, mod = 0;
 		juce::String status; // the bar's line: the keyboard's octave, latched keys
+		juce::String sync;   // SYNC's pill
 		std::vector<float> values;
 		static bool same(double a, double b) { return !(a < b) && !(a > b); }
 		bool operator!=(const Shown &o) const
 		{
 			return keys != o.keys || gate != o.gate || powered != o.powered || audioIn != o.audioIn || asleep != o.asleep
-			       || latched != o.latched || !same(pitch, o.pitch) || !same(mod, o.mod) || status != o.status
+			       || latched != o.latched || !same(pitch, o.pitch) || !same(mod, o.mod) || status != o.status || sync != o.sync
 			       || !std::equal(values.begin(), values.end(), o.values.begin(), o.values.end(), [](float a, float b) { return same(a, b); });
 		}
 	};

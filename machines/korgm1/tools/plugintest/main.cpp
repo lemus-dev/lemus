@@ -239,6 +239,164 @@ void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, 
 
 } // namespace
 
+// SYNC: the song follows the DAW by MIDI clock (docs/improvements.md, "SYNC"). The loops, jumps and recorded DAWs are in
+// the shared tests (tests/plugin.cpp).
+void testSync()
+{
+	std::printf("\nSYNC\n");
+	struct Head : juce::AudioPlayHead {
+		bool playing = false;
+		double ppq = 0;
+		juce::Optional<PositionInfo> getPosition() const override
+		{
+			PositionInfo i;
+			i.setIsPlaying(playing);
+			i.setPpqPosition(ppq);
+			i.setBpm(120);
+			return i;
+		}
+	} head;
+	// the level in each ms of `beats` from the top, by the DAW
+	const auto play = [&](KorgM1Processor &p, double beats) {
+		std::vector<double> level(size_t(beats * 500), 0.0);
+		head.playing = true;
+		juce::MidiBuffer none;
+		for (int at = 0; at < int(level.size()) * 48; at += kBlock) {
+			juce::AudioBuffer<float> b(2, kBlock);
+			head.ppq = double(at) / kRate * 2;
+			p.processBlock(b, none);
+			none.clear();
+			for (int i = 0; i < kBlock; ++i)
+				level[size_t(at + i) / 48] += std::abs(b.getSample(0, i)) + std::abs(b.getSample(1, i));
+		}
+		head.playing = false;
+		run(p, 1.0);
+		return level;
+	};
+	const auto press = [](KorgM1Processor &p, int row, int col) {
+		for (const bool down : {true, false}) {
+			p.setPanelKey(row, col, down);
+			run(p, 0.1);
+		}
+	};
+	const auto pick = [&](KorgM1Processor &p, int value) { // a song, with the VALUE slider
+		for (const int v : {value ^ 128, value}) {
+			p.setAdc(5, uint8_t(v));
+			run(p, 0.15);
+		}
+	};
+	const auto ext = [](const KorgM1Processor &p) { return int(p.ram()[0x1446] >> 1 & 1) + int(p.ram()[0x3926] >> 1 & 1); };
+	auto p = make();
+	p->setPlayHead(&head);
+	auto *sync = p->params().getParameter(KorgM1Processor::kSyncId);
+	const auto set = [&](float on) {
+		sync->setValueNotifyingHost(on);
+		p->timerCallback();
+	};
+	run(*p, 0.5);
+	const int own = p->getLatencySamples();
+	run(*p, 0.5, {{0, juce::MidiMessage::programChange(1, 1)}}); // Piano 16'
+	const auto onset = [&] {
+		const auto a = run(*p, 1.0, note(0.1, 0.5, 60));
+		run(*p, 5.0);
+		int i = 0;
+		while (i < a.getNumSamples() && std::abs(a.getSample(0, i)) < 0.002f)
+			++i;
+		return i;
+	};
+	check(!p->synced() && ext(*p) == 0, "a new unit has SYNC off and its own clock");
+	const int plain = onset();
+	set(1);
+	run(*p, 0.5);
+	const int added = p->getLatencySamples() - own, later = onset() - plain;
+	std::printf("    %.1f ms more latency, a key %.1f ms later\n", added / 48.0, later / 48.0);
+	check(ext(*p) == 2 && added == int(0.055 * kRate), "HOST puts the M1's Clock Source on EXT, and the DAW is told the latency");
+	check(std::abs(later - added) < 96, "the DAW's notes wait as long, so they stay with the song");
+	press(*p, 1, 4); // SEQ
+	press(*p, 2, 3); // the song
+	pick(*p, 63);
+	run(*p, 0.3);
+	std::printf("    LCD [%s]\n", p->lcdLine(0).c_str());
+	const auto first = play(*p, 8), second = play(*p, 8);
+	double best = -1;
+	int late = 0;
+	for (int by = -200; by <= 200; ++by) {
+		double ab = 0, a = 1e-30, b = 1e-30;
+		for (int i = 200; i < int(first.size()) - 200; ++i)
+			ab += first[size_t(i + by)] * second[size_t(i)], a += first[size_t(i + by)] * first[size_t(i + by)], b += second[size_t(i)] * second[size_t(i)];
+		if (const double c = ab / std::sqrt(a * b); c > best)
+			best = c, late = by;
+	}
+	std::printf("    the first Play %d ms after the second (match %.2f)\n", late, best);
+	check(std::abs(late) <= 10 && best > 0.8, "a song just picked starts in time the first time too, within half a clock");
+	// playing on from a bar: what the LCD shows, and the session saved there
+	juce::MemoryBlock saved;
+	const auto from = [&](int bar) {
+		juce::MidiBuffer none;
+		head.playing = true;
+		for (int at = 0; at < int(kRate); at += kBlock) {
+			juce::AudioBuffer<float> b(2, kBlock);
+			head.ppq = 4 * (bar - 1) + double(at) / kRate * 2;
+			p->processBlock(b, none);
+			none.clear();
+		}
+		p->getStateInformation(saved);
+		const auto line = p->lcdLine(1);
+		head.playing = false;
+		run(*p, 0.5);
+		return line;
+	};
+	const auto far = from(1100), hundred = from(101), ninth = from(9);
+	check(ninth.find("M009") != std::string::npos && hundred.find("M101") != std::string::npos, "Play from bar 9 or 101: the song's own");
+	check(far.find("M251") != std::string::npos, "from bar 1100, further than Song Position goes: past the song's end, not somewhere in it");
+	set(0);
+	run(*p, 0.5);
+	check(ext(*p) == 0 && p->getLatencySamples() == own, "OFF: back to its own clock, the latency gone");
+	{ // a session from before SYNC, its owner on EXT
+		const juce::MemoryBlock state = saved;
+		auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize()));
+		for (auto *e : xml->getChildWithTagNameIterator("PARAM"))
+			if (e->getStringAttribute("id") == KorgM1Processor::kSyncId)
+			{
+				xml->removeChildElement(e, true);
+				break;
+			}
+		juce::MemoryBlock old;
+		juce::AudioProcessor::copyXmlToBinary(*xml, old);
+		set(1);
+		run(*p, 0.5);
+		p->setStateInformation(old.getData(), int(old.getSize()));
+		p->timerCallback();
+		run(*p, 0.5);
+		check(!p->synced() && p->getLatencySamples() == own, "a session saved before it had SYNC loads with it off");
+		check(ext(*p) == 2 && p->ram()[0x3a44] == 0, "its clock still on EXT; its song, saved as it ran, stopped until the DAW starts it");
+	}
+	// the bar's first pill, and none in the app
+	const float x = lemus::panel::Bar::kLeft + lemus::panel::Bar::kSync / 2;
+	const auto click = [&](KorgM1Processor &u) {
+		korgm1::HardwareView view(u);
+		view.setBounds(0, 0, korgm1::HardwareView::kWidth, korgm1::HardwareView::kHeight);
+		const juce::Point<float> at(x, float(korgm1::HardwareView::kPanelHeight + korgm1::HardwareView::kHeight) / 2);
+		view.mouseDown(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, &view, &view, {}, at, {}, 1, false));
+		return u.synced();
+	};
+	const bool on = click(*p), off = !click(*p);
+	check(on && off, "a click on the bar's SYNC pill puts it on, another off");
+	set(1);
+	juce::MemoryBlock synced;
+	p->getStateInformation(synced);
+	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
+	{
+		auto app = make();
+		app->setStateInformation(synced.getData(), int(synced.getSize()));
+		run(*app, 0.5);
+		const bool still = !click(*app);
+		check(still && ext(*app) == 0 && !app->synced(), "in the app: no pill, and a DAW's session loads with SYNC off, on its own clock");
+	}
+	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
+	p->setPlayHead(nullptr);
+}
+
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI gui;
@@ -569,6 +727,7 @@ int main(int argc, char **argv)
 		std::printf("    %zu messages out; LCD [%s]\n", out.size(), a->lcdLine(0).c_str());
 		check(pc, "picking program 27 on the panel sends program change 27");
 	}
+	testSync();
 	std::printf("\nPOWER\n");
 	{
 		auto a = make();

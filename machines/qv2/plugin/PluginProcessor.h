@@ -8,6 +8,7 @@
 
 #include "host/Artwork.h"
 #include "host/MidiOut.h"
+#include "host/TempoClock.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -55,6 +56,12 @@ public:
 	static constexpr int kModelVersion = 1;
 	int modelVersion() const { return m_modelVersion; }
 	juce::AudioProcessorValueTreeState &params() { return m_params; }
+
+	// SYNC: the DAW's tempo as the unit's MIDI clock (host/TempoClock.h), for its tap tempo delays. On in a new instance; a
+	// session from before it had SYNC loads with it off, and so does the standalone app (it has no transport).
+	static constexpr const char *kSyncId = "sync";
+	static bool standaloneApp() { return juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone; }
+	bool synced() const { return m_sync->load() >= 0.5f && !standaloneApp(); }
 
 	bool romLoaded() const { return !m_rom.empty() && m_lcdFont.size() == 4096; }
 	// The HD44780's character ROM: 16 bytes a code, rows 0-7 of a 5 x 8 character in bits 4-0.
@@ -111,7 +118,8 @@ private:
 	std::vector<uint8_t> m_rom; // a copy: the host's ROM set doesn't outlive the constructor
 	lemus::Artwork m_artwork;
 	juce::AudioProcessorValueTreeState m_params;
-	std::atomic<float> *m_inputL = nullptr, *m_inputR = nullptr, *m_output = nullptr;
+	std::atomic<float> *m_inputL = nullptr, *m_inputR = nullptr, *m_output = nullptr, *m_sync = nullptr;
+	lemus::TempoClock m_clock;
 	int m_modelVersion = kModelVersion;
 
 	std::unique_ptr<qv2::Unit> m_unit;

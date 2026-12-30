@@ -175,6 +175,8 @@ void HardwareView::load()
 		m_rearLines.push_back({pointOf(l[0]), pointOf(l[1])});
 	for (const auto &l : *r["logos"].getArray())
 		m_rearLogos.push_back({l["mark"].toString(), l["label"].toString(), boxOf(l["box"])});
+	if (!KorgM1Processor::standaloneApp()) // the app has no transport to follow
+		m_barSync = m_bar.add(pf::Bar::kSync, "OFF: the M1's own clock. HOST: MIDI clock, its song (SEQ mode) run from the DAW's transport");
 	m_barWhole = m_bar.add(108, "The whole unit, with the joystick and all 61 keys (off: the close-up on the controls)");
 	m_barRear = m_bar.add(pf::Bar::kRear, "The rear panel: POWER, the LCD's CONTRAST and the jacks");
 }
@@ -718,6 +720,8 @@ void HardwareView::drawRearCables(juce::Graphics &g)
 void HardwareView::drawBar(juce::Graphics &g)
 {
 	pf::drawBarBackground(g, m_bar);
+	if (m_barSync >= 0)
+		pf::drawPill(g, m_bar[m_barSync], m_proc.synced() ? "SYNC: HOST" : "SYNC: OFF", m_proc.synced(), m_hoverBar == m_barSync, barMono());
 	pf::drawPill(g, m_bar[m_barWhole], "WHOLE UNIT", m_whole, m_hoverBar == m_barWhole, barMono());
 	pf::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, barMono());
 	pf::drawStatus(g, m_bar.status(), status(), barMono(), m_held.anyLatched() || m_notes.anyLatched() ? pf::col::accent : pf::col::status);
@@ -918,6 +922,13 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		{
 			m_rear = !m_rear;
 			m_hover = {};
+		}
+		else if (b == m_barSync && m_barSync >= 0)
+		{
+			auto *sync = m_proc.params().getParameter(KorgM1Processor::kSyncId);
+			sync->beginChangeGesture();
+			sync->setValueNotifyingHost(m_proc.synced() ? 0.0f : 1.0f);
+			sync->endChangeGesture();
 		}
 		else if (b == m_barWhole)
 		{

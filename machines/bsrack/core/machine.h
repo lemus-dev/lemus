@@ -56,6 +56,8 @@ public:
 	// A byte arriving at MIDI IN: the UART receives it at 31.25 kbaud from now (after the bytes
 	// still on the line).
 	void midiIn(uint8_t byte);
+	// The sound's LFO goes by MIDI clock (MIDI/LFO CLK isn't OF).
+	bool lfoClocked() const;
 
 	// n host-rate samples of OUTPUT; filterIn: FILTER INPUT's samples (nullptr: nothing plugged in).
 	void render(float *out, int n, const float *filterIn);

@@ -43,6 +43,7 @@ public:
 
 	// Tools and tests.
 	void timerCallbackForTests() { timerCallback(); }
+	juce::Point<float> syncPillForTests() const { return m_bar[m_barSync].getCentre(); }
 	// The pointer over a control: a pot's or switch's parameter id, or a key's panel.json id
 	// ("key1", "audition"); its tooltip shown. Empty: nothing.
 	void hoverForTests(const juce::String &id);
@@ -131,7 +132,7 @@ private:
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
 
 	int m_hoverKnob = -1, m_hoverSwitch = -1, m_hoverKey = -1, m_hoverBar = -1, m_hoverJack = -1;
-	int m_barRear = -1;
+	int m_barSync = -1, m_barRear = -1;
 	bool m_rear = false;
 	int m_dragKnob = -1, m_dragSwitch = -1, m_mouseKey = -1;
 	float m_dragStart = 0, m_dragValue = 0, m_switchFrom = 0;

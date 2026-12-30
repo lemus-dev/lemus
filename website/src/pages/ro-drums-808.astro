@@ -28,7 +28,7 @@ const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
 const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
 const thumb = {rearShot: await small(rearShot), serviceShot: await small(serviceShot), voiceModeShot: await small(voiceModeShot)};
 ---
-<Base title="ro-drums-808 · Lemus" description="ro-drums-808 emulates the Roland TR-808 Rhythm Composer: its original sequencer program on an emulated CPU, and every voice run as a circuit from the service notes. Free for macOS and Windows." current="ro-drums-808">
+<Base title="ro-drums-808 · Lemus" description="ro-drums-808 emulates the Roland TR-808 Rhythm Composer: its original sequencer program on an emulated CPU, and every voice run as a circuit from the service notes. Free for macOS, Windows and Linux." current="ro-drums-808">
 <PluginTop machine={m}>
 <Fragment slot="data">
 <div><dt class="lbl">ROM image</dt><dd><span class="mono">d650c-085.ic4</span>, not included</dd></div>

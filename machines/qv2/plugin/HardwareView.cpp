@@ -125,6 +125,8 @@ HardwareView::HardwareView(QV2Processor &p) : m_proc(p)
 		                   j.hasProperty("footswitch") ? int(j["footswitch"]) : -1, label});
 	}
 	m_held.reset(m_keys.size(), [this](int i, bool down) { m_proc.setKey(m_keys[size_t(i)].key, down); });
+	if (!QV2Processor::standaloneApp()) // the app has no transport to follow: there the unit takes MIDI clock from the MIDI input
+		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the QuadraVerb 2's own times. HOST: the DAW's tempo, for the TAP TEMPO delays");
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear, "The rear panel: click the BYPASS or ADVANCE jack to press its footswitch");
 	m_lcdArea = toView(boxOf(v["lcd"]["glass"])).getSmallestIntegerContainer().expanded(1);
 	{
@@ -151,16 +153,17 @@ void HardwareView::timerCallback()
 {
 	const auto old = m_display;
 	m_display = m_proc.display();
-	const bool rom = m_proc.romLoaded(), powered = m_proc.powered(), booted = m_proc.booted();
+	const bool rom = m_proc.romLoaded(), powered = m_proc.powered(), booted = m_proc.booted(), synced = m_proc.synced();
 	std::vector<float> knobs;
 	for (const auto &k : m_knobs)
 		knobs.push_back(k.param != nullptr ? k.param->getValue() : 0.0f);
-	const bool all = !m_ticked || rom != m_shownRom || powered != m_shownPowered || booted != m_shownBooted;
+	const bool all = !m_ticked || rom != m_shownRom || powered != m_shownPowered || booted != m_shownBooted || synced != m_shownSynced;
 	const auto oldKnobs = std::exchange(m_shownKnobs, knobs);
 	m_ticked = true;
 	m_shownRom = rom;
 	m_shownPowered = powered;
 	m_shownBooted = booted;
+	m_shownSynced = synced;
 	if (all) {
 		repaint();
 		return;
@@ -771,6 +774,8 @@ void HardwareView::drawBar(juce::Graphics &g)
 	lemus::panel::drawBarBackground(g, m_bar);
 	lemus::panel::drawStatus(g, m_bar.status(), status(), barMono(), m_held.anyLatched() ? lemus::panel::col::accent : lemus::panel::col::status);
 	lemus::panel::drawPill(g, m_bar.help(), "?", m_help, m_hoverBar == lemus::panel::Bar::kHelp, barMono());
+	if (m_barSync >= 0)
+		lemus::panel::drawPill(g, m_bar[m_barSync], m_proc.synced() ? "SYNC: HOST" : "SYNC: OFF", m_proc.synced(), m_hoverBar == m_barSync, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, barMono());
 	if (m_hoverBar != -1 && !m_help)
 		lemus::panel::drawBarTip(g, m_bar, m_hoverBar, getLocalBounds().toFloat(), barMono());
@@ -893,7 +898,12 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		const int hit = m_bar.hit(e.position);
 		if (hit == lemus::panel::Bar::kHelp)
 			m_help = true;
-		else if (hit == m_barRear) {
+		else if (hit == m_barSync && m_barSync >= 0) {
+			auto *sync = m_proc.params().getParameter(QV2Processor::kSyncId);
+			sync->beginChangeGesture();
+			sync->setValueNotifyingHost(m_proc.synced() ? 0.0f : 1.0f);
+			sync->endChangeGesture();
+		} else if (hit == m_barRear) {
 			m_rear = !m_rear;
 			setHover(e.position);
 		}

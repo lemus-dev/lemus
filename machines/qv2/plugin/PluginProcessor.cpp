@@ -10,8 +10,7 @@ namespace {
 // The knobs' rotation 0-10 (as the parameters show it) as 0-1.
 double rotation(float r) { return juce::jlimit(0.0, 1.0, double(r) / 10.0); }
 // The firmware takes a detent at a time from its timer 0 interrupt: one every 6 ms at most.
-constexpr double kDetentSeconds = 0.006;
-} // namespace
+constexpr double kDetentSeconds = 0.006;} // namespace
 
 juce::AudioProcessorValueTreeState::ParameterLayout QV2Processor::layout()
 {
@@ -24,6 +23,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout QV2Processor::layout()
 	l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("inputL", 1), "Input Level Left", juce::NormalisableRange<float>(0.0f, 10.0f), 3.33f, attrs));
 	l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("inputR", 1), "Input Level Right", juce::NormalisableRange<float>(0.0f, 10.0f), 3.33f, attrs));
 	l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("output", 1), "Output", juce::NormalisableRange<float>(0.0f, 10.0f), 5.45f, attrs));
+	l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(kSyncId, 1), "Sync", true));
 	return l;
 }
 
@@ -34,6 +34,7 @@ QV2Processor::QV2Processor(const juce::MemoryBlock *rom, const juce::MemoryBlock
 	m_inputL = m_params.getRawParameterValue("inputL");
 	m_inputR = m_params.getRawParameterValue("inputR");
 	m_output = m_params.getRawParameterValue("output");
+	m_sync = m_params.getRawParameterValue(kSyncId);
 	if (rom != nullptr) {
 		const auto *p = static_cast<const uint8_t *>(rom->getData());
 		std::vector<uint8_t> image(p, p + rom->getSize());
@@ -149,6 +150,7 @@ void QV2Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	m_rate = sampleRate;
 	m_silence.assign(size_t(juce::jmax(1, samplesPerBlock)), 0.0f);
 	m_right.assign(m_silence.size(), 0.0f);
+	m_clock.prepare(sampleRate);
 	{
 		const juce::SpinLock::ScopedLockType lock(m_audioLock);
 		if (m_unit != nullptr && m_ready.load(std::memory_order_acquire))
@@ -203,6 +205,7 @@ void QV2Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuff
 		m_ramCopy.assign(board.ram().begin(), board.ram().end());
 		m_ramAsk.store(2, std::memory_order_release);
 	}
+	m_clock.block(getPlayHead(), n, synced() && !board.selfTest()); // (which takes clocks for its MIDI loop's)
 	// The wheel's detents wait their turn (kDetentSeconds apart); the rest lands at once.
 	int &wheel = m_wheel;
 	double &sinceDetent = m_sinceDetent;
@@ -224,6 +227,8 @@ void QV2Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuff
 	for (const auto event : midi) {
 		const auto *data = event.data; // (not getMessage(): one of a SysEx takes memory)
 		const int size = event.numBytes;
+		if (synced() && (data[0] == 0xf8 || data[0] == 0xfa || data[0] == 0xfb || data[0] == 0xfc || data[0] == 0xf2))
+			continue; // (one clock is enough)
 		// System exclusive not Alesis's (F0 00 00 0E: the unit's edits, dumps and requests, service
 		// manual "System exclusive format") stays out of the firmware: Logic and GarageBand send a
 		// master fine tuning and a tuning dump (about 420 bytes) at each Play, and at MIDI's 0.32 ms a
@@ -247,14 +252,17 @@ void QV2Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuff
 	float *outL = buffer.getWritePointer(0), *outR = oneOut ? m_right.data() : buffer.getWritePointer(1);
 	const double rate = m_rate.load();
 	const int chunk = wheel != 0 ? juce::jmax(1, int(kDetentSeconds * rate)) : n;
-	for (int at = 0; at < n; at += chunk) {
+	for (int at = 0, len = 0; at < n; at += len) {
 		if (wheel != 0 && sinceDetent >= kDetentSeconds) {
 			board.turnWheel(wheel > 0 ? 1 : -1);
 			wheel += wheel > 0 ? -1 : 1;
 			sinceDetent = 0;
 			u.wake();
 		}
-		const int len = juce::jmin(chunk, n - at);
+		// the clock at its sample (not a wake: the firmware runs on while the unit sleeps)
+		for (; m_clock.next() <= at; m_clock.sent())
+			board.midiIn(0xf8);
+		len = juce::jmin(chunk, m_clock.next() - at);
 		u.process(inL + at, inR + at, outL + at, outR + at, len);
 		sinceDetent += len / rate;
 	}
@@ -342,7 +350,10 @@ void QV2Processor::setStateInformation(const void *data, int sizeInBytes)
 	const bool powered = state.getProperty("powered", true);
 	for (const auto *name : {"ram", "powered"})
 		state.removeProperty(name, nullptr);
+	const bool hasSync = state.getChildWithProperty("id", kSyncId).isValid();
 	m_params.replaceState(state);
+	if (!hasSync || standaloneApp()) // saved before it had SYNC: as it played then; and the app has no transport to follow
+		m_params.getParameter(kSyncId)->setValueNotifyingHost(0.0f);
 	if (powered) {
 		m_powered = true;
 		startBoot(ram);

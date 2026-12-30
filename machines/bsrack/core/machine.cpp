@@ -87,6 +87,8 @@ void Machine::midiIn(uint8_t byte)
 		m_board->cpu.uart_rx_byte(byte);
 }
 
+bool Machine::lfoClocked() const { return m_romLoaded && m_powered && m_board->lfoClocks() != 0; }
+
 void Machine::runSample()
 {
 	m_sampleStart = m_clock;

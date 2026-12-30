@@ -93,6 +93,20 @@ M1 keyboard, OS Rev 19, the stock 2 M-word PCM, main board KLM-1266 with DAC boa
 - The joystick's Y axis: up is the high ADC value (hypothesis; programs pick its destinations).
 - The card slot (PE3) reads as a card present (so the OS skips its card wait).
 - MIDI THRU, the pedal and damper jacks (MIDI CC 64 does the damper), PHONES.
+- **SYNC.** Known, none of them reported yet; all but the last are the OS's own:
+  - A loop back to a place late in a very full song can come a clock late (about 20 ms at 120 BPM) for that time round: the
+    OS reads the song from its top to find a place, and we wait 50 ms. The fullest of Korg's songs needs 45.
+  - A start in the middle of a bar that plays a pattern (PUT) is silent until that pattern ends.
+  - Songs chained with Next lose about 5 clocks at each change (the owner's manual: "a short break may occur"), and a start
+    then goes by the song it is on now.
+  - A song recorded in real time plays its first 2 beats a clock late when it starts inside its first 2 beats.
+  - Past the song's end it is silent or starts from its top, as MIDI clock leaves it.
+  - SEQ mode chosen while the DAW plays: the song comes in at the next Play, jump or loop.
+  - The last 62 ms before a loop's end aren't played: the stop for the start there goes then (the OS needs 50 and 12 ms). At
+    120 BPM that is the last 32nd, above 160 the last 16th triplet too.
+  - Play within 0.2 s of picking one of Korg's songs starts it 1 to 2 clocks late (see Done).
+  - A save holds the unit for 4 microseconds. A block that comes just then is silent, as before SYNC, and the song then comes in
+    anew: once in 393 saves while it played.
 
 ## Reference units
 
@@ -456,6 +470,24 @@ machines with a sequencer got the endless tail then): either with the cost, or o
   quarter), the V50 core (13 %), its interrupt update each 16-cycle slice (about 1.5 %; skipping it
   when nothing changed would need care: the core takes a pending interrupt on every call), the
   resampler (5 %), the VDF ramps (4 %).
+
+- 2026-12-29, feature (card #269, unreleased): **SYNC, the song run from the DAW's transport** (host/MidiClock.h). Off in a
+  new instance and in a session from before it had SYNC: on, Play starts the song. 55 ms of latency while it is on, and the
+  DAW's notes wait as long. With SYNC off it plays to the last bit as before.
+  - SYNC sets the unit's own Clock Source (GLOBAL) to EXT, and back to INT when it goes off, once the song has stopped: bit 1
+    of `1446h` as it runs and `3926h` as the page shows it. The OS sets INT itself as it starts up. `3A44h` is 1 while the
+    sequencer plays, in SEQ mode only.
+  - A start is always a Song Position and a Continue, on any 16th: a Start from the top takes the OS 100 ms. Measured with
+    clocks sent by hand: ready 28 ms after a Continue at the song's top and 45 in bar 17 of the fullest of Korg's songs (a
+    loop there); a step sounds 5 ms after its clock (3.5 of them the note's own message). From a stop to a start it needs
+    12 ms, else the first clock is lost and it plays a clock late. Clocks closer than 6 ms are lost.
+  - A stop 12 to 20 ms after a start, while it still looks for the place, leaves the next start steps off: 30 ms is enough.
+    GarageBand does this: on Play from another place it names the old one for a block first.
+  - The first start after a song is picked comes 1 to 2 clocks late and stays so, unless the OS was told a Song Position
+    before (`43D3h` bit 4: the place is found). So 0.2 s after the last key, VALUE or Song Select it is told place 0.
+  - Song Position ends at bar 1024. From further on it is sent that, which is past any song's end (250 bars).
+  - The shared tests' song is a bar of drums copied through 120 bars, which is all the memory left with Korg's songs in it.
+    Its program is set on TRACK PARAMETER: one set on the play page is gone at the next start (the OS goes by the stored one).
 
 ## Tried and dropped
 

@@ -316,6 +316,109 @@ void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, 
 	                                                 : "a clock and active sensing inside a SysEx or a note are left out of it, as all real time is");
 }
 
+// A DAW: its tempo, and its place as it plays.
+struct Daw final : juce::AudioPlayHead {
+	bool playing = false;
+	double ppq = 0, bpm = 120;
+	juce::Optional<PositionInfo> getPosition() const override
+	{
+		PositionInfo i;
+		i.setIsPlaying(playing);
+		i.setPpqPosition(ppq);
+		i.setBpm(bpm);
+		i.setTimeSignature(TimeSignature{4, 4});
+		return i;
+	}
+};
+
+template <typename View>
+void clickSync(View &view)
+{
+	const auto at = view.syncPillForTests();
+	const auto now = juce::Time::getCurrentTime();
+	view.mouseDown({juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, &view, &view, now, at, now, 1, false});
+}
+
+// A session as one saved before it had SYNC.
+template <typename P>
+juce::MemoryBlock withoutSync(P &p)
+{
+	juce::MemoryBlock state;
+	p.getStateInformation(state);
+	const auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize()));
+	juce::XmlElement *sync = nullptr;
+	for (auto *e : xml->getChildIterator())
+		if (e->getStringAttribute("id") == "sync")
+			sync = e;
+	check(sync != nullptr, "SYNC is saved");
+	if (sync != nullptr)
+		xml->removeChildElement(sync, true);
+	juce::AudioProcessor::copyXmlToBinary(*xml, state);
+	return state;
+}
+
+// SYNC: the DAW's tempo as MIDI clock (host/TempoClock.h), for the programs that keep time by it.
+void testSync(const Images &im)
+{
+	std::printf("SYNC\n");
+	Daw daw;
+	const auto wait = [](H3000Processor &x, double seconds) { run(x, silence(int(g_rate * seconds))); };
+	// the first echo of a click, in ms
+	const auto echo = [&](H3000Processor &x) {
+		wait(x, 4);
+		auto in = silence(int(g_rate * 2));
+		for (int i = 0; i < 40; ++i)
+			for (int ch = 0; ch < 2; ++ch)
+				in.setSample(ch, i, float(0.5 * std::sin(i * 0.6)));
+		const auto out = run(x, in);
+		const int from = x.getLatencySamples() + int(g_rate * 0.1);
+		const float peak = out.getMagnitude(0, from, out.getNumSamples() - from);
+		int at = from;
+		while (at < out.getNumSamples() - 1 && std::abs(out.getSample(0, at)) < 0.4f * peak)
+			++at;
+		return (at - x.getLatencySamples()) * 1000 / g_rate;
+	};
+	const auto is = [](double ms, double bpm) { return std::abs(ms - 60000 / bpm) < 60000 / bpm * 0.006; };
+	H3000Processor p(im.ptrs());
+	p.setPlayHead(&daw);
+	prepare(p);
+	check(p.synced(), "on in a new instance");
+	load(p, 696);
+	std::printf("    LCD |%s|\n", lcd(p, 0).toRawUTF8());
+	for (const double bpm : {120.0, 97.3, 60.0, 174.0}) {
+		daw.bpm = bpm;
+		wait(p, 12); // (it comes within 2 % in two beats, and closes in over a few seconds)
+		const double ms = echo(p);
+		check(is(ms, bpm), ("696 MIDIPLEX, the DAW at " + juce::String(bpm, 1) + " BPM: an echo at " + juce::String(ms, 1) + " ms").toRawUTF8());
+	}
+	wait(p, 45);
+	check(p.asleep(), "at a steady tempo it goes to sleep, the clock running");
+	daw.bpm = 150;
+	wait(p, 12);
+	const double woken = echo(p);
+	check(is(woken, 150), ("a new tempo reaches it asleep: " + juce::String(woken, 1) + " ms at 150 BPM").toRawUTF8());
+	p.params().getParameter("sync")->setValueNotifyingHost(0.0f);
+	daw.bpm = 90;
+	wait(p, 6);
+	double ms = echo(p);
+	check(is(ms, 150), ("with SYNC off it stays at " + juce::String(ms, 1) + " ms as the DAW goes to 90 BPM").toRawUTF8());
+	p.params().getParameter("sync")->setValueNotifyingHost(1.0f);
+	const auto before = withoutSync(p);
+	H3000Processor old(im.ptrs());
+	old.setPlayHead(&daw);
+	prepare(old, &before);
+	wait(old, 6);
+	ms = echo(old);
+	check(!old.synced() && is(ms, 150), ("a session from before it had SYNC loads with it off, its delay as it was, " + juce::String(ms, 1) + " ms").toRawUTF8());
+	{
+		HardwareView view(old);
+		clickSync(view);
+	}
+	check(old.synced(), "a click on SYNC turns it on");
+	old.setPlayHead(nullptr);
+	p.setPlayHead(nullptr);
+}
+
 } // namespace
 
 int main(int argc, char **argv)
@@ -737,6 +840,8 @@ int main(int argc, char **argv)
 			check(sysex > 0 && whole && others == 0, (juce::String(name) + ": each message reaches the host whole, F0 1C 60 00 to F7, and nothing else").toRawUTF8());
 		}
 	}
+
+	testSync(im);
 
 	std::printf("\n%s (%d failed)\n", g_failures == 0 ? "PASS" : "FAIL", g_failures);
 	return g_failures == 0 ? 0 : 1;

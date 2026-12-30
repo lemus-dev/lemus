@@ -406,6 +406,95 @@ void testSession()
 	check(diff < 1e-5, "a session loads settled at its settings, as a new instance with them starts");
 }
 
+// Recording from the panel (owner's manual 2-10): RECORD, the bank, the keys.
+void testRecording()
+{
+	std::printf("Recording\n");
+	using Notes = std::vector<uint8_t>;
+	const auto turn = [](ProOneProcessor &p, const char *id, float to) {
+		set(p, id, to);
+		run(p, int(kRate * 0.1));
+	};
+	const auto press = [](ProOneProcessor &p, int key) { run(p, int(kRate * 0.12), note(36 + key, 0.01, 0.06)); };
+	const auto open = [](ProOneProcessor &from, ProOneProcessor &to) { // no block has run in it yet
+		juce::MemoryBlock state;
+		from.getStateInformation(state);
+		prepare(to);
+		to.setStateInformation(state.getData(), int(state.getSize()));
+	};
+	const auto reopen = [&open](ProOneProcessor &from, ProOneProcessor &to) {
+		open(from, to);
+		run(to, int(kRate * 0.1));
+	};
+
+	ProOneProcessor p;
+	prepare(p);
+	const auto &seq = p.machineForTests().firmware();
+	p.machineForTests().firmware().setSequence(0, {0, 7, 12});
+	turn(p, "seq", 0); // SEQ 1 plays
+	turn(p, "seq", 1);
+	turn(p, "record", 1);
+	turn(p, "seq", 2);
+	press(p, 5);
+	press(p, 9);
+	check(seq.sequence(1) == Notes({5, 9}) && seq.sequence(0) == Notes({0, 7, 12}), "SEQ 2 recorded after SEQ 1 has played goes into SEQ 2");
+
+	ProOneProcessor q;
+	reopen(p, q);
+	const auto &again = q.machineForTests().firmware();
+	check(again.sequence(1) == Notes({5, 9}) && again.sequence(0) == Notes({0, 7, 12}), "a project saved while recording opens with both sequences");
+	press(q, 12);
+	check(again.sequence(1) == Notes({5, 9}), "with the recording over");
+	turn(q, "seq", 1);
+	turn(q, "seq", 2);
+	press(q, 4);
+	check(again.sequence(1) == Notes({4}), "until the bank is chosen anew, which starts a new one");
+
+	ProOneProcessor ended; // the recording's end, saved before its half second is up
+	{
+		ProOneProcessor going;
+		reopen(p, going);
+		set(going, "record", 0);
+		run(going, kBlock);
+		reopen(going, ended);
+	}
+	press(ended, 12);
+	check(ended.machineForTests().firmware().sequence(1) == Notes({5, 9}), "one saved as RECORD goes off opens with the recording over");
+
+	ProOneProcessor r, s;
+	prepare(r);
+	r.machineForTests().firmware().setSequence(0, {0, 7, 12});
+	turn(r, "seq", 0);
+	turn(r, "record", 1); // with the bank chosen already: no recording
+	press(r, 5);
+	reopen(r, s);
+	press(s, 5);
+	check(r.machineForTests().firmware().sequence(0) == Notes({0, 7, 12}) && s.machineForTests().firmware().sequence(0) == Notes({0, 7, 12}),
+	      "RECORD put on after the bank records nothing, nor does it when that project opens");
+
+	// switches moved while the DAW runs no blocks: before a save, and after one has opened
+	const auto memory = [](ProOneProcessor &x, int bank) { return x.machineForTests().firmware().sequence(bank); };
+	ProOneProcessor off, toTwo, start, late[2];
+	reopen(p, off); // recording SEQ 2
+	set(off, "seq", 1);
+	reopen(off, late[0]);
+	turn(late[0], "record", 0);
+	turn(late[0], "record", 1);
+	press(late[0], 5);
+	check(memory(late[0], 0) == Notes({0, 7, 12}) && memory(late[0], 1) == Notes({5, 9}), "the bank off just before the save: nothing is recorded any more");
+	open(p, toTwo);
+	set(toTwo, "seq", 0); // SEQ 1 with RECORD on: a new sequence there
+	run(toTwo, int(kRate * 0.1));
+	press(toTwo, 3);
+	check(memory(toTwo, 0) == Notes({3}) && memory(toTwo, 1) == Notes({5, 9}), "the other bank chosen before the first block starts a new one there");
+	reopen(off, late[1]); // RECORD on, the bank off
+	open(late[1], start);
+	set(start, "seq", 2);
+	run(start, int(kRate * 0.1));
+	press(start, 3);
+	check(memory(start, 1) == Notes({3}) && memory(start, 0) == Notes({0, 7, 12}), "and so does a bank chosen then with RECORD on");
+}
+
 void testSleep()
 {
 	std::printf("Sleep\n");
@@ -575,6 +664,305 @@ void testPower()
 	check(!p.machineForTests().board().gate(), "and lets go when released");
 }
 
+// SYNC: the DAW's clock in GATE/CLK IN.
+struct Transport : juce::AudioPlayHead {
+	bool playing = false;
+	double bpm = 120, ppq = 0;
+	juce::Optional<PositionInfo> getPosition() const override
+	{
+		PositionInfo i;
+		i.setIsPlaying(playing);
+		i.setBpm(bpm);
+		i.setPpqPosition(ppq);
+		i.setTimeSignature(TimeSignature{4, 4});
+		return i;
+	}
+};
+
+struct Synced {
+	ProOneProcessor p;
+	Transport head;
+	juce::MidiBuffer midi; // the next block's
+	struct Note {
+		double line; // when, in 16ths of the DAW's from where it started
+		int dac;
+	};
+	std::vector<Note> notes; // each GATE's rise and each new note under one
+	std::vector<double> offs; // and its falls
+	double at = 0;            // samples since the DAW started
+	bool gate = false;
+	explicit Synced(int arp = 1, bool sync = true) // (off)
+	{
+		p.setPlayHead(&head);
+		p.setRateAndBufferSizeDetails(kRate, 48);
+		p.prepareToPlay(kRate, 48);
+		set(p, "arp", float(arp));
+		set(p, "sync", sync);
+		go(0.1);
+	}
+	~Synced() { p.setPlayHead(nullptr); }
+	double line() const { return at / kRate * head.bpm / 60 * 4; }
+	void go(double seconds) // in blocks of 1 ms
+	{
+		juce::AudioBuffer<float> b(2, 48);
+		const int from = p.machineForTests().board().dacWrites();
+		int writes = from;
+		for (int i = 0; i < juce::roundToInt(seconds * 1000); ++i) {
+			b.clear();
+			p.processBlock(b, midi);
+			midi.clear();
+			const auto &board = p.machineForTests().board();
+			if (board.gate() && (!gate || board.dacWrites() != writes))
+				notes.push_back({line(), board.dac()});
+			else if (gate && !board.gate())
+				offs.push_back(line());
+			gate = board.gate();
+			writes = board.dacWrites();
+			if (head.playing) {
+				head.ppq += 0.001 * head.bpm / 60;
+				at += 48;
+			}
+		}
+	}
+	void play(double seconds)
+	{
+		head.playing = true;
+		at = 0;
+		notes.clear();
+		offs.clear();
+		go(seconds);
+	}
+	void keys(std::initializer_list<int> down, std::initializer_list<int> up = {})
+	{
+		for (const int n : up)
+			midi.addEvent(juce::MidiMessage::noteOff(1, n), 0);
+		for (const int n : down)
+			midi.addEvent(juce::MidiMessage::noteOn(1, n, juce::uint8(100)), 0);
+	}
+	std::vector<int> played() const // as MIDI notes
+	{
+		std::vector<int> v;
+		for (const auto &n : notes)
+			v.push_back(n.dac - 13 + 36);
+		return v;
+	}
+	void sequence(std::vector<uint8_t> keys)
+	{
+		p.machineForTests().firmware().setSequence(0, keys);
+		set(p, "seq", 0);
+		go(0.1);
+	}
+};
+
+void testSync()
+{
+	std::printf("SYNC\n");
+	const double lineMs = 125, late = ProOneProcessor::kClockSeconds * 1000 / lineMs; // a 16th at 120
+	{
+		Synced s;
+		s.sequence({0, 4, 7, 12});
+		const int before = int(s.notes.size());
+		s.go(1.0);
+		check(before == 1 && int(s.notes.size()) == 1 && !s.gate, "the DAW stopped: nothing steps the sequence (its first note comes as it is switched on)");
+		s.play(2.0);
+		const auto v = s.played();
+		check(v.size() == 16 && std::vector<int>(v.begin(), v.begin() + 5) == std::vector<int>{40, 43, 48, 36, 40},
+		      "Play: a step every 16th, on from its second note, as an outside clock does on the unit");
+		double most = 0, least = 1e9, half = 0;
+		for (size_t i = 0; i < s.notes.size(); ++i)
+			most = std::max(most, s.notes[i].line - double(i)), least = std::min(least, s.notes[i].line - double(i));
+		for (size_t i = 0; i < s.offs.size(); ++i)
+			half = std::max(half, std::abs(s.offs[i] - double(i) - 0.5 - late));
+		const double told = ProOneProcessor::kLatencySeconds * 1000;
+		std::printf("        (%.1f to %.1f ms after its line as the DAW hears it)\n", least * lineMs - told, most * lineMs - told);
+		check((least - late) * lineMs > -1.1 && (most - late) * lineMs < 2.1, "each on its line, to a millisecond");
+		check(half * lineMs < 2.1, "GATE goes off half a step later");
+		s.head.playing = false;
+		s.go(1.0);
+		const size_t n = s.notes.size();
+		check(!s.gate, "Stop: silent");
+		s.head.ppq = 0;
+		s.play(0.3);
+		check(n == 16 && s.played().front() == 40, "Play again: it goes on from the step it stopped at");
+	}
+	{
+		// GarageBand tells a place far off in the first block after Play, 3 ms, and the real one in the next (tests/daws/garageband-selected.txt)
+		bool one = true;
+		for (const double off : {134.7478515625, 134.76, 134.9, 48.255}) {
+			Synced s;
+			s.sequence({0, 4, 7, 12});
+			s.head.ppq = off;
+			s.play(0.003);
+			s.head.ppq = -0.016;
+			s.go(0.45);
+			const auto v = s.played();
+			one = one && v.size() == 4 && v[0] == 40;
+		}
+		check(one, "Play in GarageBand, a place far off in its first block: no step for that one");
+	}
+	{
+		// a chord drawn on the grid, wherever the key scan is: the unit has the line's clock before the keys, so its first note
+		// isn't stepped off at once
+		bool once = true, all = true, none = true;
+		for (int lead = 0; lead < 10; ++lead) {
+			Synced s(0); // UP
+			s.go(lead / 1000.0 + 0.0005);
+			s.play(0.5);
+			none = none && s.notes.empty();
+			s.keys({48, 52, 55});
+			s.go(0.75);
+			const auto v = s.played();
+			all = all && v.size() == 6 && std::vector<int>(v.begin(), v.begin() + 5) == std::vector<int>{48, 52, 55, 48, 52};
+			for (size_t i = 1; i < v.size(); ++i)
+				once = once && std::abs(s.notes[i].line - 4 - double(i) - late) * lineMs < 1.1;
+		}
+		check(none, "the arpeggiator with no key held: nothing");
+		check(all, "an arpeggio from a chord on a grid line: its notes in order");
+		check(once, "and from the second on each on its line");
+	}
+	{
+		// chords shorter than the step: let go before the next one, as GATE is up and as it is down
+		bool all = true;
+		for (const int ms : {50, 62, 112}) {
+			Synced s(0);
+			s.head.playing = true;
+			for (int k = 0; k < 8; ++k) {
+				s.keys({48, 52, 55});
+				s.go(ms / 1000.0);
+				s.keys({}, {48, 52, 55});
+				s.go((lineMs - ms) / 1000);
+			}
+			all = all && s.played() == std::vector<int>(8, 48);
+		}
+		check(all, "a short chord on each line: each from its first note");
+	}
+	{
+		// one that comes with the clock low: the unit's first note is over at once, as only the LFO starts over with it
+		Synced s(0);
+		s.play(lineMs * 1.84 / 1000);
+		s.keys({48, 52, 55});
+		s.go(0.2);
+		const auto v = s.played();
+		check(v.size() == 3 && v == std::vector<int>{48, 52, 55} && !s.offs.empty() && s.offs[0] - s.notes[0].line < 0.025 && std::abs(s.notes[1].line - 2 - late) * lineMs < 1.1,
+		      "a chord 20 ms before a line: its first note cut short, its second on the line");
+	}
+	{
+		// #270: with the LFO's clock too, wherever in a step the last chord was let go
+		bool once = true;
+		for (int k = 0; k < 10; ++k) {
+			Synced s(0, false);
+			s.keys({48, 52, 55});
+			s.go(1.0 + k * 0.05);
+			s.keys({}, {48, 52, 55});
+			s.go(0.05);
+			s.notes.clear();
+			s.keys({48, 52, 55});
+			s.go(0.015);
+			once = once && s.played() == std::vector<int>{48};
+		}
+		check(once, "SYNC off: the next chord starts at once, wherever in a step the last one was let go");
+	}
+	{
+		Synced s(0);
+		s.keys({48, 52, 55});
+		s.play(0.5);
+		s.keys({50, 53, 57}, {48, 52, 55});
+		s.go(0.5);
+		const auto v = s.played();
+		check(v.size() == 8 && std::vector<int>(v.begin(), v.begin() + 4) == std::vector<int>{48, 52, 55, 48}, "a chord right at Play: from its first note");
+		const auto isNew = [](int n) { return n == 50 || n == 53 || n == 57; };
+		check(v.size() == 8 && v[4] == 52 && std::all_of(v.begin() + 5, v.end(), isNew), "a chord changed on a grid line: that step is still the old one's, as the clock is there before the keys");
+	}
+	{
+		Synced s;
+		s.sequence({12, 14, 16, 17});
+		s.play(0.5); // steps 2 3 4 1
+		s.keys({48 + 5}); // C1 and a fourth: transposes
+		s.go(0.2);
+		const auto v = s.played();
+		check(v.size() == 6 && v[3] == 48 && v[4] == 50 && v[5] == 52 + 5, "a transposition on a grid line: from the next step on");
+	}
+	{
+		// each of Sync Clock's steps, and at a DAW's tempo change
+		const double perBeat[] = {1, 2, 3, 4, 6, 8};
+		bool ok = true;
+		for (int c = 0; c < 6; ++c) {
+			Synced s;
+			set(s.p, "sync_clock", float(c));
+			s.sequence({0, 4, 7, 12});
+			s.play(4.0); // 8 beats
+			ok = ok && int(s.notes.size()) == int(8 * perBeat[c]);
+		}
+		check(ok, "Sync Clock: 1/4, 1/8, 1/8T, 1/16, 1/16T, 1/32");
+	}
+	{
+		// REPEAT gates the envelopes from the clock itself
+		Synced s;
+		set(s.p, "repeat", 1);
+		s.keys({48});
+		s.head.playing = false;
+		s.go(0.3);
+		const auto level = [&] { return s.p.machineForTests().voice().probe().ampEnv; };
+		const double idle = level();
+		double top = 0, low = 1e9;
+		s.head.playing = true;
+		for (int i = 0; i < 500; ++i) {
+			s.go(0.001);
+			top = std::max(top, level());
+			if (i > 250)
+				low = std::min(low, level());
+		}
+		check(top > 2 && idle < 0.05 * top && low < 0.7 * top, "REPEAT: the DAW's clock gates the envelopes, and nothing while it is stopped");
+	}
+	{
+		// SYNC off: the transport changes nothing, sample for sample
+		const auto take = [](bool playing) {
+			ProOneProcessor p;
+			Transport h;
+			h.playing = playing;
+			p.setPlayHead(&h);
+			prepare(p);
+			set(p, "seq", 0);
+			auto x = run(p, int(kRate * 1.5));
+			p.setPlayHead(nullptr);
+			return x;
+		};
+		const auto a = take(true), b = take(false);
+		check(a == b && rmsDb(a, 0, int(a.size())) > -60, "SYNC off: the LFO steps it, and the DAW's transport changes nothing");
+	}
+	{
+		// the sequence of a session with SYNC on, and one saved before there was any
+		ProOneProcessor a;
+		check(!a.synced(), "a new instance has SYNC off");
+		set(a, "sync", 1);
+		set(a, "sync_clock", 1);
+		juce::MemoryBlock state;
+		a.getStateInformation(state);
+		ProOneProcessor b;
+		b.setStateInformation(state.getData(), int(state.getSize()));
+		check(b.synced() && b.params().getRawParameterValue("sync_clock")->load() == 1.0f, "a session keeps SYNC and its step");
+		auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize()));
+		for (const char *id : {"sync", "sync_clock"})
+			xml->removeChildElement(xml->getChildByAttribute("id", id), true);
+		juce::AudioProcessor::copyXmlToBinary(*xml, state);
+		b.setStateInformation(state.getData(), int(state.getSize()));
+		check(!b.synced(), "one from before SYNC has it off");
+	}
+	{
+		// the bar's pill
+		ProOneProcessor a;
+		std::unique_ptr<juce::AudioProcessorEditor> ed(a.createEditor());
+		auto &v = static_cast<ProOneEditor *>(ed.get())->viewForTests();
+		juce::StringArray seen;
+		for (const bool back : {false, true})
+			for (int k = 0; k < 7; ++k) {
+				v.clickSyncForTests(back);
+				seen.add(!a.synced() ? "OFF" : a.params().getParameter("sync_clock")->getCurrentValueAsText());
+			}
+		check(seen.joinIntoString(" ") == "1/16 1/8 1/4 1/32 1/16T 1/8T OFF 1/8T 1/16T 1/32 1/4 1/8 1/16 OFF", ("the bar's SYNC goes through its steps and back (" + seen.joinIntoString(" ") + ")").toRawUTF8());
+	}
+}
+
 } // namespace
 
 int main(int argc, char **argv)
@@ -588,9 +976,11 @@ int main(int argc, char **argv)
 	testStandalone();
 	testStress();
 	testSession();
+	testRecording();
 	testSleep();
 	testSeeds();
 	testPower();
+	testSync();
 	if (panel) {
 		std::printf("Panel\n");
 		ProOneProcessor p;
@@ -619,6 +1009,14 @@ int main(int argc, char **argv)
 			v.showHelpForTests(false);
 			v.showRear(true);
 			shot("rear.png");
+			// SYNC: its clock's cable in GATE/CLK IN
+			set(p, "sync", 1);
+			v.timerCallbackForTests();
+			shot("rear-sync.png");
+			v.showRear(false);
+			shot("panel-sync.png");
+			v.showRear(true);
+			set(p, "sync", 0);
 			// the DAW's side-chain playing in: its cable in AUDIO IN
 			p.releaseResources();
 			auto layout = p.getBusesLayout();

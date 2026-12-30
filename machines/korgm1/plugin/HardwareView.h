@@ -147,7 +147,7 @@ private:
 	float m_stickTravel = 9, m_blackLen = 99, m_blackW = 0.58f, m_cap = 1.9f, m_lineW = 0.4f;
 	int m_firstNote = 36;
 	bool m_rear = false, m_whole = false;
-	int m_barRear = -1, m_barWhole = -1;
+	int m_barSync = -1, m_barRear = -1, m_barWhole = -1;
 	// the close-up: MASTER VOLUME to the numeric keys and the keyboard's upper half, in the panel
 	// area's proportions (1058 x 356)
 	juce::Rectangle<float> m_closeUp{122.0f, 76.0f, 675.0f, 227.1f};

@@ -296,6 +296,12 @@ a dump request starts F0 1C 60 followed by the device number. The plugin keeps S
 Eventide's away from the OS, because a host's tuning dump (about 420 bytes at each Play in Logic
 and GarageBand) would hold program changes back for about 130 ms.
 
+**MIDI clock** sets the delays of the programs made for it (694 and 233 MIDI 3 ON 2, 696 and 235 MIDIPLEX), a program
+chosen while it runs too. After a new tempo the brain is within a few per cent in two beats, within 1 % after about 7 s,
+and has moved the last half per cent by 32 s at 60 BPM. MIDIPLEX's loop is 1400 ms at most: below 43 BPM it stays there, and
+below 26 the OS's count of a beat runs over and the time is wrong. The delay stays when the clock stops. A steady tone through it
+doesn't move with the clock.
+
 ## NVRAM
 
 8K of battery-backed RAM at page A0h. It holds the user programs and the OS's settings. A new unit

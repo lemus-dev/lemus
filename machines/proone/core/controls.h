@@ -54,9 +54,10 @@ struct Wheels {
 	double pitch = 0, mod = 0;
 };
 
-// The rear panel's inputs, as plugged in. (AUDIO IN is the plugin's side-chain.)
+// The rear panel's inputs, as plugged in. (AUDIO IN is the plugin's side-chain, GATE/CLK IN its SYNC.)
 struct Jacks {
 	bool extAudio = false; // something in AUDIO IN: its tip switch lifts the noise source
+	bool clkIn = false;    // something in GATE/CLK IN: its contact lifts the LFO's square off the clock
 };
 
 } // namespace proone

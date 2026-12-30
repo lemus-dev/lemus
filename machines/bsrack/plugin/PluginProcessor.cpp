@@ -136,6 +136,7 @@ Layout BassStationProcessor::layout()
 			items.add(pos);
 		l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(s.id, 1), s.name, items, s.def));
 	}
+	l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(BassStationProcessor::kSyncId, 1), "Sync to Host", true));
 	return l;
 }
 
@@ -156,6 +157,7 @@ BassStationProcessor::BassStationProcessor(const juce::MemoryBlock *rom, lemus::
 	  m_artwork(std::move(artwork)), m_params(*this, nullptr, "bsrack", layout()), m_machine(romBytes(rom))
 {
 	m_queue.reserve(64);
+	m_sync = m_params.getRawParameterValue(kSyncId);
 	m_machine.setControls(controls());
 }
 
@@ -183,6 +185,7 @@ bool BassStationProcessor::isBusesLayoutSupported(const BusesLayout &layouts) co
 void BassStationProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 {
 	m_machine.prepare(sampleRate);
+	m_tempo.prepare(sampleRate, {});
 	m_in.assign(size_t(juce::jmax(1, samplesPerBlock)), 0.0f);
 	m_midiOut.ensureSize(kMaxSysex + 4096);
 	m_sysex.reserve(kMaxSysex);
@@ -273,6 +276,7 @@ void BassStationProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::
 		const juce::SpinLock::ScopedTryLockType lock(m_eepromLock);
 		if (lock.isLocked()) {
 			m_machine.loadEeprom(m_pendingEeprom);
+			m_tempo.restart();
 			m_haveEeprom = false;
 		}
 	}
@@ -312,17 +316,29 @@ void BassStationProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::
 		in = m_in.data();
 	}
 
-	// MIDI bytes at their sample positions
+	// MIDI bytes at their sample positions, the DAW's clock before the notes there
 	auto *out = buffer.getWritePointer(0);
-	int pos = 0;
+	int pos = 0, clocked = 0;
+	const auto render = [&](int to) {
+		if (to > pos)
+			m_machine.render(out + pos, to - pos, in != nullptr ? in + pos : nullptr);
+		pos = juce::jmax(pos, to);
+	};
+	m_tempo.block(getPlayHead(), n, synced() && m_machine.lfoClocked(), isNonRealtime());
+	const auto play = [&](int to) { // up to sample to, its clock included
+		for (; clocked < n && clocked <= to; ++clocked)
+			m_tempo.next(clocked, [&](uint8_t b) {
+				render(clocked);
+				m_machine.midiIn(b);
+			});
+		render(to);
+	};
 	for (const auto event : midi) {
-		const int at = juce::jlimit(0, n, event.samplePosition);
-		if (at > pos) {
-			m_machine.render(out + pos, at - pos, in != nullptr ? in + pos : nullptr);
-			pos = at;
-		}
+		play(juce::jlimit(0, n, event.samplePosition));
 		const auto *data = event.data; // (not getMessage(): one of a SysEx takes memory)
 		const int size = event.numBytes;
+		if (synced() && (data[0] == 0xf8 || data[0] == 0xfa || data[0] == 0xfb || data[0] == 0xfc || data[0] == 0xf2))
+			continue; // (one clock is enough)
 		// System exclusive not Novation's (00 20 29, nor a universal identity request) stays out of
 		// the firmware: Logic and GarageBand send an instrument a master fine tuning and a MIDI tuning
 		// dump (about 420 bytes) at each Play, and at MIDI's 0.32 ms a byte through the UART it held
@@ -337,8 +353,7 @@ void BassStationProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::
 		for (int i = 0; i < size; ++i)
 			m_machine.midiIn(data[i]);
 	}
-	if (pos < n)
-		m_machine.render(out + pos, n - pos, in != nullptr ? in + pos : nullptr);
+	play(n);
 	// MIDI OUT: the bytes the firmware sent, each at the sample it left in; the input taken out
 	m_midiOut.clear();
 	for (int got; (got = m_machine.takeMidiOut(m_outBytes.data(), int(m_outBytes.size()), m_outAt.data())) > 0;)
@@ -406,12 +421,17 @@ void BassStationProcessor::setStateInformation(const void *data, int sizeInBytes
 	}
 	for (const char *prop : {"eeprom", "board", "filterIn", "model"}) // filterIn: the old bar switch
 		state.removeProperty(prop, nullptr);
+	const auto sync = state.getChildWithProperty("id", kSyncId);
+	const bool hasSync = sync.isValid();
 	m_params.replaceState(state);
+	if (!hasSync || standaloneApp()) // saved before it had SYNC: as it played then; and the app has no transport to follow
+		m_params.getParameter(kSyncId)->setValueNotifyingHost(0.0f);
 	// The unit as the session left it; a session without one (or from another firmware) boots from
 	// its EEPROM. Hosts load a state while playing: not in the middle of a block.
 	if (!board.empty()) {
 		const juce::ScopedLock sl(getCallbackLock());
 		if (m_machine.restore(board)) {
+			m_tempo.restart();
 			const juce::SpinLock::ScopedLockType lock(m_eepromLock);
 			m_haveEeprom = false;
 			return;

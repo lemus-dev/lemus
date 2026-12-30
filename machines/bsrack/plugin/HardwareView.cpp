@@ -223,6 +223,8 @@ HardwareView::HardwareView(BassStationProcessor &p) : m_proc(p)
 	const int in = m_bar.add(lemus::panel::inputPillWidth("FILTER INPUT"), filterInputTip(m_proc));
 	jassert(in == kBarIn);
 	juce::ignoreUnused(in);
+	if (!BassStationProcessor::standaloneApp()) // the app has no transport to follow: there the unit takes MIDI clock from the MIDI input
+		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the LFO at its own speed. HOST: MIDI clock from the DAW, for sounds with MIDI/LFO CLK on");
 	m_barRear = m_bar.add(64, m_proc.standalone() ? "REAR: turns the unit round to its jacks (FILTER's EXTERNAL AUDIO INPUT takes your audio input)"
 	                                              : "REAR: turns the unit round to its jacks (FILTER's EXTERNAL AUDIO INPUT is the side-chain)");
 	buildStatic();
@@ -501,7 +503,7 @@ uint64_t HardwareView::signature() const
 		if (s.param != nullptr)
 			mix(uint64_t(s.param->getValue() * 65536.0f));
 	mix(uint64_t(m_proc.filterInPlugged()) | uint64_t(m_proc.asleep()) << 1 | uint64_t(m_proc.romLoaded()) << 2 |
-	    uint64_t(m_proc.standaloneInputError().isNotEmpty()) << 3);
+	    uint64_t(m_proc.standaloneInputError().isNotEmpty()) << 3 | uint64_t(m_proc.synced()) << 4);
 	const auto &marks = m_proc.artwork().marks();
 	mix(marks.size());
 	for (const auto &m : marks)
@@ -741,6 +743,8 @@ void HardwareView::drawBar(juce::Graphics &g)
 	lemus::panel::drawInputPill(g, m_bar[kBarIn], "FILTER INPUT",
 	                            !m_proc.standalone() ? lemus::panel::kDawSideChain : m_proc.standaloneInputOn() ? "ON" : "OFF", m_proc.filterInPlugged(),
 	                            m_hoverBar == kBarIn, barMono());
+	if (m_barSync >= 0)
+		lemus::panel::drawPill(g, m_bar[m_barSync], m_proc.synced() ? "SYNC: HOST" : "SYNC: OFF", m_proc.synced(), m_hoverBar == m_barSync, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, barMono());
 	lemus::panel::drawStatus(g, m_bar.status(), status(), barMono(), m_held.anyLatched() ? lemus::panel::col::accent : lemus::panel::col::status);
 	lemus::panel::drawPill(g, m_bar.help(), "?", m_help, m_hoverBar == lemus::panel::Bar::kHelp, barMono());
@@ -1058,7 +1062,12 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 			m_help = true;
 		else if (hit == kBarIn) // the standalone app's switch (nothing in a DAW: the DAW routes it)
 			m_proc.setStandaloneInput(!m_proc.standaloneInputOn());
-		else if (hit == m_barRear)
+		else if (hit == m_barSync && m_barSync >= 0) {
+			auto *sync = m_proc.params().getParameter(BassStationProcessor::kSyncId);
+			sync->beginChangeGesture();
+			sync->setValueNotifyingHost(m_proc.synced() ? 0.0f : 1.0f);
+			sync->endChangeGesture();
+		} else if (hit == m_barRear)
 			showRear(!m_rear);
 		repaint();
 		return;

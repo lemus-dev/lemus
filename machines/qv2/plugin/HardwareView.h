@@ -41,6 +41,7 @@ public:
 
 	// Tools and tests.
 	void timerCallbackForTests() { timerCallback(); }
+	juce::Point<float> syncPillForTests() const { return m_bar[m_barSync].getCentre(); }
 	void hoverForTests(juce::Point<float> at) { setHover(at); }
 	void showHelpForTests() { m_help = true; }
 	void showRearForTests() { m_rear = true; }
@@ -95,7 +96,7 @@ private:
 	lemus::panel::Keys m_held;
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
 
-	int m_hoverKnob = -1, m_hoverKey = -1, m_hoverBar = -1, m_hoverJack = -1, m_barRear = -1;
+	int m_hoverKnob = -1, m_hoverKey = -1, m_hoverBar = -1, m_hoverJack = -1, m_barSync = -1, m_barRear = -1;
 	int m_dragKnob = -1, m_mouseKey = -1, m_footswitch = -1;
 	bool m_hoverWheel = false, m_hoverPower = false;
 	bool m_wheelDown = false, m_wheelTurned = false; // the mouse on the wheel: turned (drag) or pushed (click)
@@ -105,7 +106,7 @@ private:
 	QV2Processor::Display m_display;
 	// What the last tick showed, so that a tick repaints only what changed: the LCD, the meter, a
 	// key's LED, a knob turned by the host; the whole view when the power, the boot or the ROMs change.
-	bool m_ticked = false, m_shownRom = false, m_shownPowered = false, m_shownBooted = false;
+	bool m_ticked = false, m_shownRom = false, m_shownPowered = false, m_shownBooted = false, m_shownSynced = false;
 	std::vector<float> m_shownKnobs;
 	juce::Rectangle<int> m_lcdArea, m_meterArea;
 

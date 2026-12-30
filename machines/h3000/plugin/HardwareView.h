@@ -39,6 +39,7 @@ public:
 
 	// Tools and tests.
 	void timerCallbackForTests() { timerCallback(); }
+	juce::Point<float> syncPillForTests() const { return m_bar[m_barSync].getCentre(); }
 	void hoverForTests(juce::Point<float> at) { setHover(at); }
 	void showHelpForTests() { m_help = true; }
 
@@ -74,13 +75,13 @@ private:
 	lemus::panel::Keys m_held;
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
 
-	int m_hoverKey = -1, m_hoverBar = -1, m_mouseKey = -1;
+	int m_hoverKey = -1, m_hoverBar = -1, m_barSync = -1, m_mouseKey = -1;
 	bool m_hoverKnob = false, m_hoverPower = false, m_knobDown = false;
 	float m_dragStart = 0, m_knobAccum = 0;
 	float m_knobAngle = 0; // the knob's drawn rotation, radians
 	bool m_help = false;
 	H3000Processor::Display m_display;
-	int m_shownState = -1; // romLoaded | powered << 1 | booted << 2, as last drawn
+	int m_shownState = -1; // romLoaded | powered << 1 | booted << 2 | synced << 3, as last drawn
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(HardwareView)
 };

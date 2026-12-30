@@ -213,6 +213,9 @@ HardwareView::HardwareView(ProOneProcessor &p) : m_proc(p)
 		m_logos[mark.id] = mark;
 	m_held.reset(Board::kKeys, [this](int i, bool down) { m_proc.setKey(i, down); });
 	m_barIn = m_bar.add(lemus::panel::inputPillWidth("AUDIO IN"), inputTip());
+	if (!ProOneProcessor::standaloneApp()) // the app has no transport to follow
+		m_barSync = m_bar.add(160, "OFF: the LFO clocks the sequencer, arpeggiator and REPEAT. HOST: the DAW's tempo does (GATE/CLK IN), "
+		                           "a step per 1/16, 1/8, 1/4, 1/32 or triplet (click: next, shift-click: back)");
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear,
 	                      m_proc.standalone() ? "The rear panel: POWER, and AUDIO IN (click it for your audio input): a plug there replaces the noise, and its gate clocks the sequencer and arpeggiator"
 	                                          : "The rear panel: POWER, and AUDIO IN, where the DAW's side-chain plugs in once it plays: it replaces the noise, and its gate clocks the sequencer and arpeggiator");
@@ -283,6 +286,7 @@ void HardwareView::timerCallback()
 	now.asleep = m_proc.asleep();
 	now.latched = m_held.anyLatched();
 	now.status = status();
+	now.sync = syncText();
 	now.values.reserve(m_controls.size());
 	for (const auto &c : m_controls)
 		now.values.push_back(c.param != nullptr ? c.param->getValue() : 0.0f);
@@ -597,6 +601,13 @@ void HardwareView::paintRear(juce::Graphics &g)
 	drawWood(g, view(juce::Rectangle<float>(0, oy - 6, 12.7f, h + 12)), 5, false);
 	drawWood(g, view(juce::Rectangle<float>(653.0f - 12.7f, oy - 6, 12.7f, h + 12)), 23, false);
 	const auto white = colour("print_white");
+	// the jacks' link lines (GATE OUT with CV OUT, GATE/CLK IN with CV IN)
+	for (const auto &i : *rear["items"].getArray())
+		if (i["type"].toString() == "line" && i["x"].isArray()) {
+			const float a = 653.0f - num(i["x"][1]), b = 653.0f - num(i["x"][0]), z = oy + num(i["z"]);
+			g.setColour(white);
+			g.drawLine(a * kPx, z * kPx, b * kPx, z * kPx, 0.5f * kPx);
+		}
 	for (const auto &i : *rear["items"].getArray()) {
 		const auto type = i["type"].toString();
 		// x as seen from behind
@@ -613,7 +624,7 @@ void HardwareView::paintRear(juce::Graphics &g)
 			const float d = num(i["d_nut"], 9.5f);
 			const auto jackMm = juce::Rectangle<float>(d, d).withCentre({xs.getStart(), oy + xr(i, "z")});
 			const auto r = view(jackMm);
-			const bool audioIn = i["id"].toString() == "rear_jack_audio_in";
+			const bool audioIn = i["id"].toString() == "rear_jack_audio_in", clkIn = i["id"].toString() == "rear_jack_gate_clk_in";
 			if (audioIn)
 				m_audioInRear = jackMm;
 			g.setColour(juce::Colour(0xff8e8e92));
@@ -624,15 +635,15 @@ void HardwareView::paintRear(juce::Graphics &g)
 			const auto text = l["text"].toString();
 			const float cap = num(l["cap_h"], 2.4f);
 			drawLegend(g, text, juce::Rectangle<float>(cap * 0.8f * float(text.length()), cap).withCentre({xs.getStart(), oy + num(l["z"])}), white, 0.1f);
-			if (audioIn && m_proc.audioInPlugged()) {
-				// the DAW's cable: the plug's moulded body end on over the nut, the cable leaving to the
+			if ((audioIn && m_proc.audioInPlugged()) || (clkIn && m_proc.synced())) {
+				// the DAW's cable (its side-chain, or SYNC's clock): the plug's moulded body end on over the nut, the cable leaving to the
 				// right and dropping clear of the legend, out of the view
-				const float d2 = r.getWidth();
+				const float d2 = r.getWidth(), drop = (clkIn ? 1.75f : 1.35f) * d2;
 				juce::Path cable;
 				cable.startNewSubPath(r.getCentreX(), r.getCentreY());
 				cable.lineTo(r.getCentreX() + 0.9f * d2, r.getCentreY());
-				cable.quadraticTo(r.getCentreX() + 1.35f * d2, r.getCentreY(), r.getCentreX() + 1.35f * d2, r.getCentreY() + 0.5f * d2);
-				cable.lineTo(r.getCentreX() + 1.35f * d2, float(kPanelHeight) + 10);
+				cable.quadraticTo(r.getCentreX() + drop, r.getCentreY(), r.getCentreX() + drop, r.getCentreY() + 0.5f * d2);
+				cable.lineTo(r.getCentreX() + drop, float(kPanelHeight) + 10);
 				g.setColour(juce::Colour(0xff0d0d0e));
 				g.strokePath(cable, juce::PathStrokeType(4.5f * kPx, juce::PathStrokeType::curved, juce::PathStrokeType::rounded));
 				const auto body = r.withSizeKeepingCentre(d2 * 1.2f, d2 * 1.2f);
@@ -707,13 +718,6 @@ void HardwareView::paintRear(juce::Graphics &g)
 			g.fillEllipse(r);
 		}
 	}
-	// the jacks' link lines (GATE OUT with CV OUT, GATE/CLK IN with CV IN)
-	for (const auto &i : *rear["items"].getArray())
-		if (i["type"].toString() == "line" && i["x"].isArray()) {
-			const float a = 653.0f - num(i["x"][1]), b = 653.0f - num(i["x"][0]), z = oy + num(i["z"]);
-			g.setColour(white);
-			g.drawLine(a * kPx, z * kPx, b * kPx, z * kPx, 0.5f * kPx);
-		}
 }
 
 // ------------------------------------------------------------------------------------- the bar
@@ -757,12 +761,39 @@ void HardwareView::drawControlTip(juce::Graphics &g)
 	lemus::panel::drawTooltip(g, text, {c.c.x * kPx, below * kPx + 6}, getLocalBounds().toFloat().withTrimmedBottom(kBarHeight), barMono());
 }
 
+juce::String HardwareView::syncText() const
+{
+	auto *step = dynamic_cast<juce::AudioParameterChoice *>(m_proc.params().getParameter("sync_clock"));
+	return m_proc.synced() && step != nullptr ? "SYNC: HOST " + step->getCurrentChoiceName() : juce::String("SYNC: OFF");
+}
+
+// OFF -> HOST 1/16 -> 1/8 -> 1/4 -> 1/32 -> 1/16T -> 1/8T -> OFF, as on ro-mono-101. The steps are Sync Clock's choices.
+void HardwareView::turnSync(bool back)
+{
+	auto *sync = m_proc.params().getParameter("sync");
+	auto *step = dynamic_cast<juce::AudioParameterChoice *>(m_proc.params().getParameter("sync_clock"));
+	if (sync == nullptr || step == nullptr)
+		return;
+	static constexpr int kOrder[] = {-1, 3, 1, 0, 5, 4, 2}; // (-1: OFF)
+	constexpr int n = int(std::size(kOrder));
+	int at = 0;
+	for (int k = 1; m_proc.synced() && k < n; ++k)
+		if (kOrder[k] == step->getIndex())
+			at = k;
+	const int next = kOrder[(at + (back ? n - 1 : 1)) % n];
+	if (next >= 0)
+		step->setValueNotifyingHost(step->convertTo0to1(float(next)));
+	sync->setValueNotifyingHost(next >= 0 ? 1.0f : 0.0f);
+}
+
 void HardwareView::drawBar(juce::Graphics &g)
 {
 	lemus::panel::drawBarBackground(g, m_bar);
 	m_bar.setTip(m_barIn, inputTip());
 	lemus::panel::drawInputPill(g, m_bar[m_barIn], "AUDIO IN", !m_proc.standalone() ? lemus::panel::kDawSideChain : m_proc.standaloneInputOn() ? "ON" : "OFF",
 	                            m_proc.audioInPlugged(), m_hoverBar == m_barIn, barMono());
+	if (m_barSync >= 0)
+		lemus::panel::drawPill(g, m_bar[m_barSync], syncText(), m_proc.synced(), m_hoverBar == m_barSync, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, barMono());
 	lemus::panel::drawPill(g, m_bar.help(), "?", m_help, m_hoverBar == lemus::panel::Bar::kHelp, barMono());
 	const bool latched = m_held.anyLatched();
@@ -861,6 +892,8 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 			m_help = true;
 		else if (hit == m_barIn) // the standalone app's switch (nothing in a DAW: the DAW routes it)
 			m_proc.setStandaloneInput(!m_proc.standaloneInputOn());
+		else if (hit == m_barSync && hit >= 0)
+			turnSync(e.mods.isRightButtonDown() || e.mods.isShiftDown());
 		else if (hit == m_barRear)
 			m_rear = !m_rear;
 		repaint();

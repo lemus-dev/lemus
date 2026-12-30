@@ -150,5 +150,5 @@ streams for the drift and the noise sources (`Machine::setSeed`); the tools use 
 
 - The CEM chips' internals beyond their data sheets (above all the 3320's large-signal behaviour).
 - Warm-up after power-on; component tolerances beyond the fitted parameters.
-- J3 GATE/CLK IN, J6 FILTER CV IN, J2 CV IN as inputs (no plugin jacks for them).
+- J6 FILTER CV IN, J2 CV IN as inputs (no plugin jacks for them). J3 GATE/CLK IN takes only SYNC's clock.
 - The VCA's offset (trimmed out), power-supply ripple, hum.

@@ -5,6 +5,7 @@
 #include <chrono>
 #include <cmath>
 #include <cstring>
+#include <utility>
 
 namespace h3000 {
 
@@ -16,12 +17,24 @@ std::vector<uint8_t> bytes(const juce::MemoryBlock *b)
 	const auto *p = static_cast<const uint8_t *>(b->getData());
 	return {p, p + b->getSize()};
 }
+
+// SYNC: the brain moves a delay to a new tempo over up to half a minute, and the PELs take it only as they run: asleep, they
+// missed it, and an echo stayed at 495 ms with the display at 618. So the unit stays awake as long after a change.
+constexpr double kMovingSeconds = 40;
 } // namespace
+
+juce::AudioProcessorValueTreeState::ParameterLayout H3000Processor::layout()
+{
+	juce::AudioProcessorValueTreeState::ParameterLayout l;
+	l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(kSyncId, 1), "Sync", true));
+	return l;
+}
 
 H3000Processor::H3000Processor(Images images, lemus::Artwork artwork)
 	: AudioProcessor(BusesProperties().withInput("Input", juce::AudioChannelSet::stereo(), true).withOutput("Output", juce::AudioChannelSet::stereo(), true)),
-	  m_artwork(std::move(artwork)), m_params(*this, nullptr, "h3000", {})
+	  m_artwork(std::move(artwork)), m_params(*this, nullptr, "h3000", layout())
 {
+	m_sync = m_params.getRawParameterValue(kSyncId);
 	if (auto os = bytes(images.os); Board::checkOs(os))
 		m_roms.os = std::move(os);
 	m_roms.app[0] = bytes(images.app1);
@@ -86,6 +99,7 @@ void H3000Processor::startBoot(const std::vector<uint8_t> &nvram, bool live)
 			u.prepare(rate);
 			const juce::SpinLock::ScopedLockType lock(m_audioLock);
 			if (rate == m_rate.load()) {
+				m_changed = true;
 				m_ready.store(true, std::memory_order_release);
 				break;
 			}
@@ -112,6 +126,7 @@ bool H3000Processor::restoreBoard(const std::vector<uint8_t> &board, const std::
 	if (m_rate.load() != rate)
 		m_unit->prepare(m_rate.load());
 	m_bootRam = nvram;
+	m_changed = true;
 	m_ready.store(true, std::memory_order_release);
 	return true;
 }
@@ -155,6 +170,7 @@ void H3000Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	m_rate = sampleRate;
 	m_silence.assign(size_t(juce::jmax(1, samplesPerBlock)), 0.0f);
 	m_right.assign(m_silence.size(), 0.0f);
+	m_clock.prepare(sampleRate);
 	const int latency = Unit::latencyAt(sampleRate);
 	for (auto &l : m_bypassLine)
 		l.assign(size_t(latency + 1), 0.0f);
@@ -259,11 +275,16 @@ void H3000Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			}
 			m_inputs.clear();
 			u.wake();
+			m_changed = true;
 		}
 	}
+	if (m_clock.block(getPlayHead(), n, synced()))
+		m_changed = true;
 	for (const auto event : midi) {
 		const auto *data = event.data; // (not getMessage(): one of a SysEx takes memory)
 		const int size = event.numBytes;
+		if (synced() && (data[0] == 0xf8 || data[0] == 0xfa || data[0] == 0xfb || data[0] == 0xfc || data[0] == 0xf2))
+			continue; // (one clock is enough)
 		// System exclusive not Eventide's (F0 1C) stays out of the OS: Logic and GarageBand send a
 		// master fine tuning and a tuning dump (about 420 bytes) at each Play, and at MIDI's 0.32 ms a
 		// byte they would hold a program change back about 130 ms (as the TR-909's, forum t/67).
@@ -272,6 +293,14 @@ void H3000Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		for (int b = 0; b < size; ++b)
 			board.midiIn(data[b]);
 		u.wake();
+		m_changed = true;
+	}
+	if (std::exchange(m_changed, false))
+		m_moving = int64_t(kMovingSeconds * m_rate.load());
+	if (m_moving > 0) {
+		m_moving -= n;
+		if (m_clock.runs())
+			u.wake();
 	}
 
 	if (int(m_silence.size()) < n) {
@@ -286,7 +315,12 @@ void H3000Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	if (inChannels < 2)
 		std::fill(m_silence.begin(), m_silence.begin() + n, 0.0f);
 	float *outL = buffer.getWritePointer(0), *outR = oneOut ? m_right.data() : buffer.getWritePointer(1);
-	u.process(inL, inR, outL, outR, n);
+	for (int at = 0, len = 0; at < n; at += len) {
+		for (; m_clock.next() <= at; m_clock.sent())
+			board.midiIn(0xf8);
+		len = m_clock.next() - at;
+		u.process(inL + at, inR + at, outL + at, outR + at, len);
+	}
 	if (oneOut)
 		for (int i = 0; i < n; ++i)
 			outL[i] = 0.5f * (outL[i] + outR[i]);
@@ -389,7 +423,10 @@ void H3000Processor::setStateInformation(const void *data, int sizeInBytes)
 	const bool powered = state.getProperty("powered", true);
 	for (const auto *name : {"nvram", "board", "powered"})
 		state.removeProperty(name, nullptr);
+	const bool hasSync = state.getChildWithProperty("id", kSyncId).isValid();
 	m_params.replaceState(state);
+	if (!hasSync || standaloneApp()) // saved before it had SYNC: as it played then; and the app has no transport to follow
+		m_params.getParameter(kSyncId)->setValueNotifyingHost(0.0f);
 	if (powered) {
 		m_powered = true;
 		// the whole board as it was; a board from another format boots from its NVRAM

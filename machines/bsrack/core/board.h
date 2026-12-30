@@ -96,6 +96,8 @@ public:
 	bool potScanLockFixed() const { return m_potScanFix; }
 	void reset() { cpu.reset(); }
 	void run(int cycles) { cpu.run(cycles); }
+	// The sound's MIDI/LFO CLK: MIDI clocks an LFO cycle, 0 with the LFO on its own.
+	int lfoClocks() const { return cpu.ram(0xdf); }
 
 	// controls.h's switch `sw` to position `pos`
 	void setSwitch(int sw, int pos);

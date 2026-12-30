@@ -88,7 +88,9 @@ programs may hold other values than the SE's.
 - **PEL boot PROMs:** nobody has dumped the six S288s, so the PELs boot from our own 14-word loader
   (`docs/firmware.md`). An owner's dump would replace it.
 
-- **No host parameters.** The unit's only controls are the keys and the knob, an encoder the OS
+- **SYNC (host/TempoClock.h).** After a new tempo the echoes take about 7 s to be within 1 % of it, as the OS moves
+  them. The unit stays awake for 40 s after a change (of the tempo, or on the unit) while the clock runs.
+- **No host parameters but SYNC.** The unit's only controls are the keys and the knob, an encoder the OS
   reads, so a DAW has nothing to automate on the plugin itself. The unit is automated over MIDI, as
   the manual has it: program changes (by ID as reinitialized, or through the program change map)
   and MIDI controllers patched to parameters (FUNCTION, Modulation of Parameters).
@@ -141,6 +143,12 @@ real unit's knob counts per turn and meter release.
 
 ## Done
 
+- 2026-12-29, feature (card #269, unreleased): **SYNC, the DAW's tempo as the unit's MIDI clock** (host/TempoClock.h),
+  for the programs that keep time by it. On in a new instance; a session from before it had SYNC loads with it off. The
+  clock runs as the DAW does or doesn't play, with no START or STOP. Other programs sound as without it: two takes with
+  and without the clock differ as two do whose keys were pressed 10 ms apart.
+  - **Asleep it missed a new tempo for good:** the brain runs on and moves the delay, but the PELs, which take it, stand
+    still. The display said 618 ms and the echo stayed at 495. So it stays awake for 40 s after a change.
 - 2026-12-03, accuracy round 1: the drum set as a second reference (`reference/tools/vd_drums.py`,
   A/B scenes vd-drums). The page's dry take is another take there too (an FIR explains 6-8 dB), so
   the effect is the clip less the other programs' mean. (Its "levels agree within 1 dB on four

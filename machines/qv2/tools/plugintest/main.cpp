@@ -55,6 +55,8 @@ juce::AudioBuffer<float> silence(int samples)
 	return b;
 }
 
+int s_ccEvery = 0; // samples between controllers the unit has no use for (CC 85), 0 none
+
 juce::AudioBuffer<float> run(QV2Processor &p, const juce::AudioBuffer<float> &in, int extra = 0)
 {
 	const int n = in.getNumSamples() + extra;
@@ -63,6 +65,8 @@ juce::AudioBuffer<float> run(QV2Processor &p, const juce::AudioBuffer<float> &in
 	juce::MidiBuffer midi;
 	for (int at = 0; at < n; at += kBlock) {
 		midi.clear();
+		if (s_ccEvery > 0 && at / s_ccEvery != (at + kBlock) / s_ccEvery)
+			midi.addEvent(juce::MidiMessage::controllerEvent(1, 85, 1), 0);
 		const int len = std::min(kBlock, n - at);
 		juce::AudioBuffer<float> block(2, len);
 		for (int ch = 0; ch < 2; ++ch)
@@ -325,6 +329,204 @@ void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, 
 	got = feedMidiOut(feed, bytes, 5);
 	check(got == want, realTime == RealTimeOut::Sent ? "a clock and active sensing inside a SysEx or a note go out on their own, ahead of it, and both come whole"
 	                                                 : "a clock and active sensing inside a SysEx or a note are left out of it, as all real time is");
+}
+
+// A DAW: its tempo, and its place as it plays.
+struct Daw final : juce::AudioPlayHead {
+	bool playing = false;
+	double ppq = 0, bpm = 120;
+	juce::Optional<PositionInfo> getPosition() const override
+	{
+		PositionInfo i;
+		i.setIsPlaying(playing);
+		i.setPpqPosition(ppq);
+		i.setBpm(bpm);
+		i.setTimeSignature(TimeSignature{4, 4});
+		return i;
+	}
+};
+
+template <typename View>
+void clickSync(View &view)
+{
+	const auto at = view.syncPillForTests();
+	const auto now = juce::Time::getCurrentTime();
+	view.mouseDown({juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, &view, &view, now, at, now, 1, false});
+}
+
+// A session as one saved before it had SYNC.
+template <typename P>
+juce::MemoryBlock withoutSync(P &p)
+{
+	juce::MemoryBlock state;
+	p.getStateInformation(state);
+	const auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize()));
+	juce::XmlElement *sync = nullptr;
+	for (auto *e : xml->getChildIterator())
+		if (e->getStringAttribute("id") == "sync")
+			sync = e;
+	check(sync != nullptr, "SYNC is saved");
+	if (sync != nullptr)
+		xml->removeChildElement(sync, true);
+	juce::AudioProcessor::copyXmlToBinary(*xml, state);
+	return state;
+}
+
+// SYNC: the DAW's tempo as MIDI clock (host/TempoClock.h), for the tap tempo delays.
+void testSync(const juce::MemoryBlock &rom, const juce::MemoryBlock &font)
+{
+	std::printf("SYNC\n");
+	Daw daw;
+	const auto wait = [](QV2Processor &x, double seconds) { run(x, silence(int(kRate * seconds))); };
+	// the first echo of a click, in ms
+	const auto echo = [&](QV2Processor &x) {
+		wait(x, 3);
+		auto in = silence(int(kRate * 2));
+		for (int i = 0; i < 40; ++i)
+			for (int ch = 0; ch < 2; ++ch)
+				in.setSample(ch, i, float(0.5 * std::sin(i * 0.6)));
+		const auto out = run(x, in);
+		const int from = x.getLatencySamples() + int(kRate * 0.02);
+		const float peak = out.getMagnitude(0, from, out.getNumSamples() - from);
+		int at = from;
+		while (at < out.getNumSamples() - 1 && std::abs(out.getSample(0, at)) < 0.4f * peak)
+			++at;
+		return (at - x.getLatencySamples()) * 1000 / kRate;
+	};
+	const auto is = [](double ms, double bpm) { return std::abs(ms - 60000 / bpm) < 60000 / bpm * 0.006; }; // (it takes a tempo in whole BPM)
+	// a tap tempo delay chosen by hand on the TYPE pages, its time a quarter
+	const auto choose = [&](QV2Processor &x) {
+		const auto turn = [&](int n) {
+			for (int i = 0; i < std::abs(n); ++i) {
+				x.turnWheel(n > 0 ? 1 : -1);
+				wait(x, 0.05);
+			}
+			wait(x, 0.2);
+		};
+		const auto push = [&] {
+			x.pushWheel(true);
+			wait(x, 0.15);
+			x.pushWheel(false);
+			wait(x, 0.3);
+		};
+		press(x, 8);
+		turn(-1);
+		push();
+		press(x, 4);
+		wait(x, 2); // (it says it is converting the program's stereo routes)
+		for (int i = 0; i < 10 && !lcd(x).contains("TAP TEMPO MONO"); ++i) {
+			turn(1);
+			wait(x, 0.3);
+			for (int k = 0; k < 20 && lcd(x).trimEnd().endsWith("TYPE:"); ++k) // (it blinks)
+				wait(x, 0.05);
+		}
+		check(lcd(x).contains("TAP TEMPO MONO"), "TAP TEMPO MONO DELAY is one of the types");
+		push();
+		wait(x, 1);
+		press(x, 10);
+	};
+	QV2Processor p(&rom, &font);
+	p.setPlayHead(&daw);
+	prepare(p);
+	check(p.synced(), "on in a new instance");
+	wait(p, 8); // (256 clocks go by before the first beat it counts)
+	choose(p);
+	// as the unit does it (docs/firmware.md, "MIDI clock"): the delay gets a tempo as that is taken, and only then
+	double ms = echo(p);
+	check(std::abs(ms - 150) < 2, ("a tap tempo delay chosen after the tempo was taken keeps its own time: " + juce::String(ms, 1) + " ms at 120 BPM").toRawUTF8());
+	const std::pair<double, double> tempos[] = {{122, 122}, {121, 122}, {97.3, 97.3}, {40, 40}, {200, 200}, {198, 200}, {60, 60}};
+	for (const auto &[bpm, taken] : tempos) {
+		daw.bpm = bpm;
+		s_ccEvery = bpm == taken ? 0 : int(kRate / 4); // (something else on the MIDI line doesn't have it taken either)
+		wait(p, 180 / bpm); // three beats
+		ms = echo(p);
+		s_ccEvery = 0;
+		check(is(ms, taken), ("the DAW at " + juce::String(bpm, 1) + " BPM: " + juce::String(ms, 1) + " ms" + (bpm == taken ? "" : ", too near the last tempo to be taken")).toRawUTF8());
+	}
+	// and with something else on the MIDI line all the time, four times a second
+	s_ccEvery = int(kRate / 4);
+	daw.bpm = 120;
+	wait(p, 4);
+	ms = echo(p);
+	check(is(ms, 120), ("the DAW at 120 BPM, controllers coming all the while: " + juce::String(ms, 1) + " ms").toRawUTF8());
+	s_ccEvery = 0;
+	// a steady tone through it doesn't move as the clock runs, the DAW playing or not
+	juce::AudioBuffer<float> tone(2, int(kRate * 8));
+	for (int i = 0; i < tone.getNumSamples(); ++i)
+		for (int ch = 0; ch < 2; ++ch)
+			tone.setSample(ch, i, 0.2f * float(std::sin(2 * juce::MathConstants<double>::pi * 1000 * i / kRate)));
+	daw.playing = true;
+	const auto held = run(p, tone);
+	daw.playing = false;
+	float moved = 0;
+	for (int i = int(kRate * 5); i < held.getNumSamples(); ++i)
+		moved = std::max(moved, std::abs(held.getSample(0, i) - held.getSample(0, i - 48 * 250)));
+	check(rmsDb(held, int(kRate * 5), int(kRate * 8)) > -40 && moved < 0.002f, ("a steady tone through it stays as it is, " + juce::String(moved, 5) + " at most").toRawUTF8());
+
+	// SYNC off: the delay stays as it is; and saved, it takes the tempo of the DAW it opens in
+	p.params().getParameter("sync")->setValueNotifyingHost(0.0f);
+	daw.bpm = 90;
+	wait(p, 3);
+	ms = echo(p);
+	check(is(ms, 120), ("with SYNC off it stays at " + juce::String(ms, 1) + " ms as the DAW goes to 90 BPM").toRawUTF8());
+	p.params().getParameter("sync")->setValueNotifyingHost(1.0f);
+	wait(p, 4);
+	juce::MemoryBlock state;
+	p.getStateInformation(state);
+	daw.bpm = 75;
+	{
+		QV2Processor again(&rom, &font);
+		again.setPlayHead(&daw);
+		prepare(again, &state);
+		wait(again, 4);
+		ms = echo(again);
+		check(again.synced() && is(ms, 75), ("a session opened at 75 BPM: " + juce::String(ms, 1) + " ms").toRawUTF8());
+		again.setPlayHead(nullptr);
+	}
+	const auto before = withoutSync(p);
+	QV2Processor old(&rom, &font);
+	old.setPlayHead(&daw);
+	prepare(old, &before);
+	wait(old, 4);
+	ms = echo(old);
+	check(!old.synced() && is(ms, 90), ("a session from before it had SYNC loads with it off, its delay as it was, " + juce::String(ms, 1) + " ms").toRawUTF8());
+	{
+		qv2::HardwareView view(old);
+		clickSync(view);
+	}
+	check(old.synced(), "a click on SYNC turns it on");
+	old.setPlayHead(nullptr);
+
+	// the self-test as the DAW's tempo comes in: it took the clock for its MIDI loop, and cleared the MIDI program table
+	daw.bpm = 300;
+	const auto table = [&] { const auto &ram = p.unitForTests().board().ram(); return std::vector<uint8_t>(ram.begin() + 0x8c00, ram.begin() + 0x8c80); };
+	const auto was = table();
+	const auto pair = [&](bool down) {
+		p.setKey(qv2::Board::kKeyProgram, down);
+		p.setKey(qv2::Board::kKeyBlockRight, down);
+	};
+	p.setPowered(false);
+	pair(true);
+	powerOn(p);
+	pair(false);
+	wait(p, 1);
+	juce::StringArray screens;
+	for (int i = 0; i < 10 && !lcd(p).startsWith("PROG:"); ++i) {
+		pair(true);
+		wait(p, 0.2);
+		pair(false);
+		wait(p, 2.5);
+		screens.add(lcd(p).trim());
+	}
+	check(screens.contains("CHECKSUM OK") && was == table(), "the self-test runs as without a clock, and leaves the MIDI program table");
+	press(p, qv2::Board::kKeyProgram);
+	wait(p, 1);
+	choose(p);
+	daw.bpm = 240;
+	wait(p, 4);
+	ms = echo(p);
+	check(is(ms, 240), ("and after it the clock is back: " + juce::String(ms, 1) + " ms at 240 BPM").toRawUTF8());
+	p.setPlayHead(nullptr);
 }
 
 } // namespace
@@ -805,6 +1007,8 @@ int main(int argc, char **argv)
 		std::printf("  %zu events, the first %zu bytes\n", out.size(), out.empty() ? size_t(0) : out[0].size());
 		check(one, "a program dump request is answered with one SysEx, F0 00 00 0E 0F 02 00, 301 bytes to F7, and nothing else");
 	}
+
+	testSync(rom, font);
 
 	std::printf(g_failures ? "\n%d FAILED\n" : "\nAll passed.\n", g_failures);
 	return g_failures ? 1 : 0;

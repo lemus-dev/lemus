@@ -47,6 +47,15 @@ firmware 2.01 unless it says otherwise.
   BAD and OPTICAL BAD, as a unit without loop cables would: the plugin's MIDI out doesn't come back
   to its MIDI in, and the optical I/O isn't emulated.
 
+- **SYNC (host/TempoClock.h).** The DAW's tempo comes in as MIDI clock, and what the delay makes of it is the firmware's
+  (`firmware.md`, "MIDI clock"), as on the unit:
+  - A new tempo is taken when a beat is 5 ms longer or shorter than the last one taken: from 120 BPM, 121 isn't and 122 is.
+  - A tap tempo delay gets the tempo only as it is taken. One chosen after that keeps its own time until the DAW's tempo moves
+    that far.
+  - It is taken in whole BPM: at 97.3 the delay is 97's, 2 ms a beat off. At 91.5 it is 102's and at 152.5 it is 183's, a slip in
+    the firmware's sums.
+  - All of a block's MIDI goes in at its start, as before SYNC: a lot of it can hold a clock there back a few ms.
+
 ### UX
 
 - **The panel's measurements** come from 800-pixel listing photos (+-0.6 mm, `panel.json`); better
@@ -88,6 +97,14 @@ EPROM dump or factory preset bank, or a 2.x unit recorded on Concert Hall with a
 
 ## Done
 
+- 2026-12-29, feature (card #269, unreleased): **SYNC, the DAW's tempo as the unit's MIDI clock** (host/TempoClock.h),
+  for its tap tempo delays. On in a new instance; a session from before it had SYNC loads with it off. The clock runs
+  as the DAW does or doesn't play, with no START or STOP, so an echo never jumps at Play.
+  - The clock waits while the self-test is on (`Board::selfTest`): the test took it for its MIDI loop, and left the MIDI
+    program table at zeros (8C00h-8C7Fh).
+  - It first had the firmware take the tempo anew after every change, by writing to its RAM, so that the delay always had the
+    DAW's. A real one doesn't do that, and at some tempos the delay jumped while a controller moved. Taken out (Chris: as
+    realistic as possible).
 - 2026-12-16, ux: **the LCD's dots even.** At 1x each dot's edges were rounded to whole pixels on
   their own, so dots came out one pixel here and two there and the same letter differed with its
   place; at 1.25x to 2x the dots were even but the spaces between characters varied

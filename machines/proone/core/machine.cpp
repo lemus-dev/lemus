@@ -25,7 +25,7 @@ void Machine::powerOn()
 {
 	m_powered = true;
 	m_board.reset();
-	m_board.setSwitches(switchBits());
+	m_board.setSwitches(switchBits(m_controls));
 	m_firmware.powerOn(m_board);
 	m_voice.reset();
 	resetDrift(); // tuned at power-on (the warm-up isn't modelled)
@@ -77,9 +77,8 @@ void Machine::powerOff()
 	m_voice.reset();
 }
 
-uint8_t Machine::switchBits() const
+uint8_t Machine::switchBits(const Controls &c)
 {
-	const auto &c = m_controls;
 	uint8_t b = 0;
 	if (c.seq == SeqBank::Seq1)
 		b |= Board::kSeq1;
@@ -102,7 +101,7 @@ void Machine::setControls(const Controls &c)
 	if (std::memcmp(&c, &m_controls, sizeof(Controls)) != 0)
 		wake();
 	m_controls = c;
-	m_board.setSwitches(switchBits());
+	m_board.setSwitches(switchBits(m_controls));
 	m_voice.setControls(c);
 }
 
@@ -116,7 +115,7 @@ void Machine::setWheels(const Wheels &w)
 
 void Machine::setJacks(const Jacks &j)
 {
-	if (j.extAudio != m_jacks.extAudio)
+	if (j.extAudio != m_jacks.extAudio || j.clkIn != m_jacks.clkIn)
 		wake();
 	m_jacks = j;
 	m_voice.setJacks(j);
@@ -150,7 +149,7 @@ bool Machine::mayHalt() const
 	return true;
 }
 
-void Machine::render(float *out, int n, const float *audioIn)
+void Machine::render(float *out, int n, const float *audioIn, const uint8_t *clkIn)
 {
 	if (!m_powered) {
 		std::fill(out, out + n, 0.0f);
@@ -164,7 +163,7 @@ void Machine::render(float *out, int n, const float *audioIn)
 			m_firmware.tick(m_board, dt);
 			if (m_board.gate() || !mayHalt()) {
 				wake();
-				render(out + i, n - i, audioIn != nullptr ? audioIn + i : nullptr);
+				render(out + i, n - i, audioIn != nullptr ? audioIn + i : nullptr, clkIn != nullptr ? clkIn + i : nullptr);
 				return;
 			}
 			out[i] = 0.0f;
@@ -175,7 +174,7 @@ void Machine::render(float *out, int n, const float *audioIn)
 	for (int i = 0; i < n; ++i) {
 		m_firmware.tick(m_board, dt);
 		const double in = audioIn != nullptr ? double(audioIn[i]) * kInputVolts : 0.0;
-		out[i] = m_voice.tick(m_board, in);
+		out[i] = m_voice.tick(m_board, in, clkIn != nullptr && clkIn[i] != 0);
 	}
 	// asleep after 100 ms settled with nothing to play it
 	if (audioIn == nullptr && m_voice.quiet() && mayHalt()) {

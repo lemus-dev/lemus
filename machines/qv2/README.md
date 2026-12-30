@@ -39,6 +39,10 @@ computer keys. Keys held with a right-click stay down through POWER on: PROGRAM 
 the service manual's self-test (the two together step to each next test), PROGRAM, COMPARE and BLOCK
 left for its reinitialization (every program and setting back to the factory's).
 
+With SYNC on (on the bar, and on by default) we send the unit your DAW's tempo as MIDI clock, so the tap tempo delays follow it.
+The real unit ignores small changes, so from 120 BPM you have to go to 122 before the delay moves. A delay you pick while the
+clock is running also keeps its own time until the tempo changes, and that's how the unit does it too.
+
 ## Code from other projects
 
 - `core/i8031.*`: MAME's mcs51 core (BSD-3-Clause, Steve Ellenoff, Manuel Abadia, Couriersud), as

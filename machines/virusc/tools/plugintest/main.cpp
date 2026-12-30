@@ -3,6 +3,7 @@
 #include "PluginProcessor.h"
 
 #include <algorithm>
+#include <array>
 #include <chrono>
 #include <cmath>
 #include <thread>
@@ -1105,6 +1106,165 @@ int main()
 		                 std::all_of(out[0].begin() + 1, out[0].end() - 1, [](uint8_t b) { return b < 0x80; });
 		std::printf("    %zu events, the first %zu bytes\n", out.size(), out.empty() ? size_t(0) : out[0].size());
 		check(one, "MIDI DUMP TX: the single dump reaches the host whole, F0 00 20 33 01 00 10 00 7F, 256 data bytes, checksum, F7, and nothing else");
+	}
+
+	{
+		// SYNC: the DAW as MIDI clock (host/TempoSync.h). The arpeggiator's steps at MIDI OUT, a chord a beat, each
+		// pressed as the last is let go.
+		struct Daw final : juce::AudioPlayHead {
+			bool playing = false;
+			double ppq = 0, bpm = 97;
+			juce::Optional<PositionInfo> getPosition() const override
+			{
+				PositionInfo i;
+				i.setIsPlaying(playing);
+				i.setPpqPosition(ppq);
+				i.setBpm(bpm);
+				i.setTimeSignature(TimeSignature{4, 4});
+				return i;
+			}
+		} daw;
+		VirusCProcessor p(&rom);
+		p.setPlayHead(&daw);
+		p.prepareToPlay(48000.0, 64);
+		p.waitForBoot();
+		check(p.synced() && p.getLatencySamples() == 557, "SYNC is on in a new instance, with 11.6 ms of latency: " + juce::String(p.getLatencySamples()));
+		struct Step {
+			double at; // ms since the count began
+			int note;
+		};
+		std::vector<Step> steps;
+		int64_t count = 0;
+		std::map<int64_t, std::vector<juce::MidiMessage>> due;
+		auto run = [&](double seconds) {
+			juce::AudioBuffer<float> buffer(2, 64);
+			for (int b = 0; b < int(seconds * 750); ++b, count += 64) {
+				buffer.clear();
+				juce::MidiBuffer m;
+				for (auto e = due.lower_bound(count); e != due.end() && e->first < count + 64; ++e)
+					for (const auto &msg : e->second)
+						m.addEvent(msg, int(e->first - count));
+				p.processBlock(buffer, m);
+				for (const auto e : m)
+					if (const auto msg = e.getMessage(); msg.isNoteOn())
+						steps.push_back({double(count + e.samplePosition) / 48, msg.getNoteNumber()});
+				if (daw.playing)
+					daw.ppq += 64 * daw.bpm / 60 / 48000;
+			}
+		};
+		for (const auto &[page, number, value] : {std::array<int, 3>{0x72, 96, 1}, {0x71, 1, 1}, {0x71, 2, 0}, {0x71, 4, 0}, {0x71, 16, 38}, {0x71, 17, 3}}) { // sent at MIDI OUT; up, plain, no HOLD, 101 BPM, 16ths
+			render(p, 1, sysex(page, page == 0x71 ? 0x40 : 0, number, value));
+			render(p, 5);
+		}
+		auto play = [&](double bpm, double from, int beats, int keys, double past = 0, double tolerance = 15) { // how many steps were wrong, and the latest; the DAW starts so many ms past there
+			daw.playing = false;
+			daw.bpm = bpm;
+			run(0.6);
+			steps.clear();
+			due.clear();
+			daw.playing = true;
+			const double beat = 60 / bpm;
+			daw.ppq = from + past / 1000 / beat;
+			const auto base = count, grid = base - int64_t(std::llround(past * 48));
+			const auto on = [&](double seconds) { return std::max(base, grid + int64_t(std::llround(seconds * 48000))); };
+			for (int b = 0; b <= beats; ++b)
+				for (int k = 0; k < keys; ++k) {
+					auto &at = due[on(b * beat)];
+					if (b > 0)
+						at.push_back(juce::MidiMessage::noteOff(1, 40 + (b - 1) % 5 + 4 * k));
+				}
+			for (int b = 0; b < beats; ++b)
+				for (int k = 0; k < keys; ++k)
+					due[on(b * beat)].push_back(juce::MidiMessage::noteOn(1, 40 + b % 5 + 4 * k, uint8_t(100)));
+			run(beats * beat + 0.02);
+			daw.playing = false;
+			run(0.3);
+			int wrong = 0;
+			double late = 0;
+			std::vector<bool> used(steps.size());
+			for (int s = 0; s < beats * 4; ++s) {
+				const double at = double(on(s * beat / 4)) / 48;
+				size_t found = steps.size();
+				for (size_t i = 0; i < steps.size() && found == steps.size(); ++i)
+					if (!used[i] && steps[i].note == 40 + (s / 4) % 5 + 4 * (s % 4 % keys) && steps[i].at > at && steps[i].at < at + tolerance)
+						found = i;
+				if (found == steps.size())
+					++wrong;
+				else
+					used[found] = true, late = std::max(late, steps[found].at - at);
+			}
+			for (const bool u : used)
+				wrong += u ? 0 : 1;
+			return std::pair(wrong, late);
+		};
+		for (const int keys : {1, 3})
+			for (const double bpm : {97.0, 174.0, 63.0}) {
+				int wrong = 0;
+				double late = 0;
+				for (const double from : {0.0, 16.0, 64.0}) {
+					const auto [w, l] = play(bpm, from, 8, keys);
+					wrong += w, late = std::max(late, l);
+				}
+				check(wrong == 0, "SYNC at " + juce::String(bpm, 0) + " BPM from Play on, a chord of " + juce::String(keys) + " a beat: " + juce::String(wrong) + " of 96 steps missing, early, late or too many (the latest " +
+				                      juce::String(late, 1) + " ms after the DAW)");
+			}
+		// Play a little off the bar: a DAW that makes up for the latency starts past it (Logic), GarageBand 8 ms before it
+		for (const double past : {11.6, 30.0, -8.0}) {
+			int wrong = 0;
+			double late = 0;
+			for (int k = 0; k < 8; ++k) {
+				run(0.0071 * k);
+				const auto [w, l] = play(120, 16, 4, 1 + k % 2, past, past > 20 ? 20 : 15); // (the second step catches up)
+				wrong += w, late = std::max(late, l);
+			}
+			// (more than a clock past, its first beat runs up to 9 ms early: a step of a chord that ends then may still come)
+			check(wrong <= (past > 20 ? 8 : 0), "Play " + juce::String(std::abs(past), 1) + " ms " + (past > 0 ? "past" : "before") + " a bar line, 8 times: " + juce::String(wrong) + " of 128 steps missing, early, late or too many (the latest " + juce::String(late, 1) + " ms after the DAW)");
+		}
+		// the DAW stopped: it plays on, at the DAW's tempo
+		daw.bpm = 140;
+		run(0.6);
+		steps.clear();
+		due.clear();
+		due[count].push_back(juce::MidiMessage::noteOn(1, 48, uint8_t(100)));
+		run(1.0);
+		const double each = steps.size() > 4 ? (steps.back().at - steps[1].at) / double(steps.size() - 2) : 0; // (the first comes with the key)
+		check(std::abs(each - 60000.0 / 140 / 4) < 2.5, "with the DAW stopped the arpeggiator plays at its tempo: a step each " + juce::String(each, 1) + " ms at 140 BPM");
+		due[count].push_back(juce::MidiMessage::noteOff(1, 48));
+		run(12.0);
+		check(p.asleep(), "and it goes to sleep");
+		const auto cost = [&](bool playing) { // the share of a core with no note playing
+			daw.playing = playing;
+			run(1.0);
+			const auto from = std::chrono::steady_clock::now();
+			run(10.0);
+			daw.playing = false;
+			return std::chrono::duration<double>(std::chrono::steady_clock::now() - from).count() * 10;
+		};
+		const double stopped = cost(false), playing = cost(true);
+		std::printf("    no note playing: %.1f %% of a core with the DAW stopped, %.1f %% as it plays (the clock keeps it awake)\n", stopped, playing);
+		// a session from before it had SYNC
+		juce::MemoryBlock state;
+		p.getStateInformation(state);
+		auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize()));
+		juce::XmlElement *sync = nullptr;
+		for (auto *e : xml->getChildIterator())
+			if (e->getStringAttribute("id") == "sync")
+				sync = e;
+		check(sync != nullptr, "SYNC is saved");
+		xml->removeChildElement(sync, true);
+		juce::AudioProcessor::copyXmlToBinary(*xml, state);
+		VirusCProcessor old(&rom);
+		old.setStateInformation(state.getData(), int(state.getSize()));
+		old.prepareToPlay(48000.0, 64);
+		check(!old.synced() && old.getLatencySamples() == 0, "a session from before it had SYNC loads with it off, and no latency");
+		old.waitForBoot();
+		virusc::HardwareView view(old);
+		const auto now = juce::Time::getCurrentTime();
+		const auto at = view.syncPillForTests();
+		view.mouseDown({juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, &view, &view, now, at, now, 1, false});
+		old.timerCallback(); // (no messages run here)
+		check(old.synced() && old.getLatencySamples() == 557, "a click on SYNC turns it on, and the latency with it");
+		p.setPlayHead(nullptr);
 	}
 
 	std::printf(g_failures ? "%d FAILED\n" : "All passed\n", g_failures);

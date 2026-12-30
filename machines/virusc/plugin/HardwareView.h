@@ -52,6 +52,7 @@ public:
 
 	// Tools and tests.
 	void timerCallbackForTests() { timerCallback(); }
+	juce::Point<float> syncPillForTests() const { return m_bar[m_barSync].getCentre(); }
 	void showRear(bool on) { m_rear = on; repaint(); }
 	juce::Point<float> rearJackForTests(const juce::String &id) const; // a rear jack's centre (px), by its panel.json id
 	int keyCount() const { return int(m_keys.size()); }
@@ -108,7 +109,7 @@ private:
 	float m_dragStart = 0, m_dragValue = 0;
 	bool m_help = false;
 	bool m_rear = false;    // the rear panel instead of the top (the bar's REAR)
-	int m_barIn = -1, m_barRear = -1; // EXT IN (the side-chain), REAR
+	int m_barIn = -1, m_barSync = -1, m_barRear = -1; // EXT IN (the side-chain), SYNC, REAR
 	bool m_hoverSwitch = false;
 
 	float m_ledLevels[Machine::kLedColumns][Machine::kLedLines]{};

@@ -8,6 +8,7 @@
 
 #include "host/Artwork.h"
 #include "host/StandaloneInput.h"
+#include "host/TempoSync.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -54,6 +55,12 @@ public:
 	int modelVersion() const { return m_modelVersion; }
 	juce::AudioProcessorValueTreeState &params() { return m_params; }
 
+	// SYNC: the DAW as the unit's MIDI clock (host/TempoSync.h), for a sound whose LFO goes by it (MIDI/LFO CLK). On in a new
+	// instance; a session from before it had SYNC loads with it off, and so does the standalone app (it has no transport).
+	static constexpr const char *kSyncId = "host_sync"; // ("sync" is the panel's OSC 1-2 SYNC)
+	static bool standaloneApp() { return juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone; }
+	bool synced() const { return m_sync->load() >= 0.5f && !standaloneApp(); }
+
 	bool romLoaded() const { return m_machine.romLoaded(); }
 	bool asleep() const { return m_asleep.load(std::memory_order_relaxed); }
 
@@ -97,6 +104,8 @@ private:
 	juce::AudioProcessorValueTreeState m_params;
 	int m_modelVersion = kModelVersion;
 	bsrack::Machine m_machine;
+	std::atomic<float> *m_sync = nullptr;
+	lemus::TempoSync m_tempo;
 	std::atomic<bool> m_asleep{true}, m_filterIn{false}, m_filterHeard{false}; // the side-chain on; sound has come in on it
 	std::vector<float> m_in;
 

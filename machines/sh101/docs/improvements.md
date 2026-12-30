@@ -335,6 +335,9 @@ Waits on data:
 
 ## Done
 
+- 2026-12-29, change (card #269, unreleased): SYNC's square is in `host/StepClock.h`, shared with se-mono-p1. The same code: the
+  bench's renders and the plugin test's numbers are identical. One rule more: no step on a line the DAW leaves within 5 ms, where it is known by then
+  (here only a loop's end inside a block: a step due less than 5 ms before that comes at the end instead, and none is lost).
 - 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`), as
   every machine with it; its own version is gone. Each block it takes the DAW's place
   as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since

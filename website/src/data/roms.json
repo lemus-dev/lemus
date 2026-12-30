@@ -403,6 +403,86 @@
           "optional": true,
           "without": "the user presets start as the firmware's Initialize leaves them",
           "extra": true
+        },
+        {
+          "name": "ip705.bin",
+          "size": 524288,
+          "sha1": "35c2ee0fafa9bf99643a34a610a8ab0b32a0f42d",
+          "crc32": "9291ac91",
+          "what": "Expansion waves 1 (high)",
+          "optional": true,
+          "without": "most of presets 384 to 511 make no sound",
+          "extra": true
+        },
+        {
+          "name": "ip505.bin",
+          "size": 524288,
+          "sha1": "e7c587010713bd911b9805c8616e1e920c4307e1",
+          "crc32": "26c3cbc5",
+          "what": "Expansion waves 1 (low)",
+          "optional": true,
+          "without": "most of presets 384 to 511 make no sound",
+          "extra": true
+        },
+        {
+          "name": "ip706.bin",
+          "size": 524288,
+          "sha1": "f02a46f2bbfa928356a0c4521b021f9fa38049b1",
+          "crc32": "e23d5890",
+          "what": "Expansion waves 2 (high)",
+          "optional": true,
+          "without": "most of presets 384 to 511 make no sound",
+          "extra": true
+        },
+        {
+          "name": "ip506.bin",
+          "size": 524288,
+          "sha1": "4eb67d722c064d66ab1604ffb9ffe02b039dfcd9",
+          "crc32": "a316d1c7",
+          "what": "Expansion waves 2 (low)",
+          "optional": true,
+          "without": "most of presets 384 to 511 make no sound",
+          "extra": true
+        },
+        {
+          "name": "ip707.bin",
+          "size": 524288,
+          "sha1": "1d10905cad823d340cfa5ceec1b3ade323f2bc31",
+          "crc32": "94b926ed",
+          "what": "Expansion waves 3 (high)",
+          "optional": true,
+          "without": "most of presets 384 to 511 make no sound",
+          "extra": true
+        },
+        {
+          "name": "ip507.bin",
+          "size": 524288,
+          "sha1": "316df7f76b48f17b49b4397268a9c7021c84ed12",
+          "crc32": "e0fc7a84",
+          "what": "Expansion waves 3 (low)",
+          "optional": true,
+          "without": "most of presets 384 to 511 make no sound",
+          "extra": true
+        },
+        {
+          "name": "ip708.bin",
+          "size": 524288,
+          "sha1": "18fc57153bf69e854efa0c48f4fcec0b62c73654",
+          "crc32": "6235247e",
+          "what": "Expansion waves 4 (high)",
+          "optional": true,
+          "without": "most of presets 384 to 511 make no sound",
+          "extra": true
+        },
+        {
+          "name": "ip508.bin",
+          "size": 524288,
+          "sha1": "54571ee9b4c1992172a94557cf8e9c4b74fef0d4",
+          "crc32": "5d48b113",
+          "what": "Expansion waves 4 (low)",
+          "optional": true,
+          "without": "most of presets 384 to 511 make no sound",
+          "extra": true
         }
       ],
       "artwork": "proteus.svg",

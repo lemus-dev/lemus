@@ -315,6 +315,8 @@ HardwareView::HardwareView(VirusCProcessor &p) : m_proc(p)
 		repaint();
 	});
 	m_barIn = m_bar.add(lemus::panel::inputPillWidth("EXT IN"), inputTip());
+	if (!VirusCProcessor::standaloneApp()) // the app has no transport to follow: there the unit takes MIDI clock from the MIDI input
+		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the Virus C's own tempo. HOST: MIDI clock from the DAW, for the arpeggiator, the LFOs and the delay");
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear, m_proc.standalone() ? "The rear panel: the jacks (click EXT IN L or R for your audio input) and the ON/OFF switch"
 	                                                                    : "The rear panel: the jacks and the ON/OFF switch");
 	setWantsKeyboardFocus(true);
@@ -658,6 +660,8 @@ void HardwareView::drawBar(juce::Graphics &g)
 	lemus::panel::drawInputPill(g, m_bar[m_barIn], "EXT IN",
 	                            !m_proc.standalone() ? lemus::panel::kDawSideChain : m_proc.standaloneInputOn() ? "ON" : "OFF", m_proc.inputPlugged(),
 	                            m_hoverBar == m_barIn, barMono());
+	if (m_barSync >= 0)
+		lemus::panel::drawPill(g, m_bar[m_barSync], m_proc.synced() ? "SYNC: HOST" : "SYNC: OFF", m_proc.synced(), m_hoverBar == m_barSync, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, barMono());
 	lemus::panel::drawPill(g, m_bar.help(), "?", m_help, m_hoverBar == lemus::panel::Bar::kHelp, barMono());
 	if (m_hoverBar >= 0 || m_hoverBar == lemus::panel::Bar::kHelp)
@@ -921,7 +925,12 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 			m_help = true;
 		else if (hit == m_barIn) // the standalone app's switch (nothing in a DAW: the DAW routes it)
 			m_proc.setStandaloneInput(!m_proc.standaloneInputOn());
-		else if (hit == m_barRear && m_barRear >= 0)
+		else if (hit == m_barSync && m_barSync >= 0) {
+			auto *sync = m_proc.params().getParameter(VirusCProcessor::kSyncId);
+			sync->beginChangeGesture();
+			sync->setValueNotifyingHost(m_proc.synced() ? 0.0f : 1.0f);
+			sync->endChangeGesture();
+		} else if (hit == m_barRear && m_barRear >= 0)
 			m_rear = !m_rear;
 		repaint();
 		return;

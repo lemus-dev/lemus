@@ -68,6 +68,19 @@ its tick (a timeout there switches to the internal clock with "BAD SAMPLE CLOCK"
 
 Program changes are ignored with the blank SRAM's globals (not looked into yet).
 
+**MIDI clock** sets the tap tempo delays (TAP TEMPO MONO and the like; Alesis's notes for 1.05 say so). The handler
+is at BA72, its variables in the second bank (8270h-8278h of the board's RAM):
+- 0278h counts the clocks down from 24 to a beat. It starts at 0, so the first beat takes 256.
+- 0274h-0275h is the last beat's length, in 256 us. A tempo is taken when two beats in a row agree within 20
+  (5 ms), and it is 20 away from the last one taken (0276h-0277h): from 120, 121 isn't taken and 122 is.
+- It is rounded to a whole BPM, and set in the delay **only as it is taken**. So a tap tempo delay chosen after that
+  keeps its stored time as the clock goes on.
+- A beat of 256 k + 1 of those 256 us is read as 256 short: BB4C stores 0101h less the beat, and 6C33 takes the low byte's
+  00h as no borrow. So 91.5 BPM (0A01h) sets 102.0, on the LCD too, and 152.5 sets 183. Of the tempos from 40 to 240 in
+  steps of 0.5 only those two do it.
+- START, STOP and the end of the clock change nothing. A steady tone through the delay doesn't move with the clock.
+- No other delay follows it: the factory presets sound the same with a clock and without.
+
 ## The glass
 
 Line 2 of the LCD shows CGRAM characters 0-7 at fixed places (DDRAM 43h-5Fh: 0 0 1 1 1 1 1 1 2 2 3

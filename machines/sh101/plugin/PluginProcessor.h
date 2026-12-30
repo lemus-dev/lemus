@@ -7,7 +7,7 @@
 #include "sh101/core/voice_keys.h"
 
 #include "host/Artwork.h"
-#include "host/Follow.h"
+#include "host/StepClock.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
@@ -194,6 +194,7 @@ private:
 	sh101::Performance m_lastPerf;
 
 	lemus::Follow m_follow; // SYNC: where the host is
+	lemus::StepClock m_stepClock; // its clock in EXT CLK IN
 	// The host's MIDI, held back until it is due (kLatencySeconds, kFirmwareNoteSeconds).
 	struct HeldMidi {
 		int64_t due; // in samples since prepareToPlay
@@ -203,8 +204,6 @@ private:
 	std::array<HeldMidi, 512> m_held{};
 	int m_heldFirst = 0, m_heldCount = 0;
 	int64_t m_samples = 0; // since prepareToPlay, at the block's start
-	double m_syncLine = 0;         // the grid line the host's clock last went up on, in quarter notes
-	bool m_syncHigh = false;
 	double m_midiBend = 0, m_midiMod = 0;
 	std::atomic<double> m_uiBend{0}, m_uiMod{0};
 	std::atomic<bool> m_uiBendActive{false};

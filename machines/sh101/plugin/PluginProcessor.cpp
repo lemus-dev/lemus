@@ -381,34 +381,8 @@ void SH101Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 
 		const auto lfo = m_lfo.tick();
 		m_mod[size_t(i)] = {lfo.tri, lfo.square};
-		bool clock = lfo.square;
-		while (m_follow.turns(i)) {
-			// The first clock edge is on the grid line the transport starts in (or jumps to), if it starts in
-			// that step's first half with 5 ms of it left (the square is high then, so the CPU steps at once: a
-			// host that compensates latency runs the track ahead of its timeline, and a start from a bar comes a
-			// few ms past it; waiting for the next line played every step a step late). Otherwise on the next
-			// line.
-			const auto &s = m_follow.now();
-			if (s.came == lemus::Follow::Came::On)
-				continue;
-			const double steps = s.in / 24.0 * cpb, line = std::floor(steps + 1e-6), into = steps - line;
-			const bool inIt = into < 0.5 && (0.5 - into) / cpb >= 0.005 * m_rate * s.per;
-			m_syncLine = ((inIt ? line : std::ceil(steps - 1e-6)) - 0.5) / cpb;
-			m_syncHigh = false;
-		}
-		if (syncOn) {
-			// up on each line once (a DAW whose tempo changed can step back a little), down half a step later
-			const double steps = m_follow.clock(m_follow.now(), i) / 24.0 * cpb, line = std::floor(steps + 1e-9);
-			if (!m_follow.now().playing)
-				m_syncHigh = false;
-			else if (steps - line < 0.5 && line / cpb > m_syncLine + 1e-9) {
-				m_syncLine = line / cpb;
-				m_syncHigh = true;
-			} else if (const double since = steps - m_syncLine * cpb; since >= 0.5 || (since >= 0 && steps - line >= 0.5)) // (the latter: at another division since)
-				m_syncHigh = false;
-			clock = m_syncHigh;
-		}
-		m_machine.setClock(clock);
+		const bool dawClock = m_stepClock.high(m_follow, i, cpb, m_rate);
+		m_machine.setClock(syncOn ? dawClock : lfo.square);
 		if (m_romOk ? m_machine.tick(m_rate) : m_voiceKeys.tick(rangeSwitch, controls.trigger, panelTranspose)) {
 			if (i > done) {
 				renderVoice(out + done, i - done, m_mod.data() + done);

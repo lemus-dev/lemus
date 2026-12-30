@@ -1,7 +1,7 @@
 // The Pro-One as a plugin: the machine (core/machine.h) at the host's rate, every panel control a
 // parameter, MIDI playing its keyboard (notes C2-C5 are its 37 keys, others folded into them by
 // octaves), pitch bend and CC 1 its wheels, the side-chain a cable in AUDIO IN (in the standalone app, the
-// bar's switch: lemus::StandaloneInputUser). The sequences the firmware holds are saved with the session: a
+// bar's switch: lemus::StandaloneInputUser), SYNC the DAW's clock in GATE/CLK IN. The sequences the firmware holds are saved with the session: a
 // plugin load is not a power-on; the rear's POWER is.
 #pragma once
 
@@ -9,6 +9,7 @@
 
 #include "host/Artwork.h"
 #include "host/StandaloneInput.h"
+#include "host/StepClock.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -75,6 +76,10 @@ public:
 	// clock is AGATE.
 	bool audioInPlugged() const { return standalone() ? standaloneInputOn() : m_audioIn.load(); }
 	bool asleep() const { return m_asleep.load(std::memory_order_relaxed); }
+	// SYNC: the DAW's clock in the rear's GATE/CLK IN, a square at Sync Clock's step while it plays.
+	// The LFO's square is cut off, as by any plug there. The app has no transport to follow.
+	static bool standaloneApp() { return juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone; }
+	bool synced() const { return m_sync->load() >= 0.5f && !standaloneApp(); }
 
 	// What the panel shows, copied at the end of each block.
 	struct Display {
@@ -92,6 +97,10 @@ public:
 	// on average: reported with the voice's own latency, so a host puts its notes on the grid on
 	// average (within the scan's +-2.5 ms, as the unit), as the SH-101 reports its key scan's.
 	static constexpr double kLatencySeconds = 0.0075;
+	// SYNC's clock goes this much after the DAW, which is before the firmware sees any key that goes
+	// down with it, as on a unit that gets both at once: T1 is polled each ms, the keys take 5 to
+	// 10. The latency taken off, a step comes 3 to 4 ms before its line.
+	static constexpr double kClockSeconds = 0.0035;
 	// Each instance its own unit: its own noise and drift (Machine::setSeed). fixedSeeds(true) or
 	// PROONE_SEED=0 (the tools, the host test, lemus-render): the fixed streams, so renders repeat.
 	static void fixedSeeds(bool on) { s_fixedSeeds = on; }
@@ -121,10 +130,15 @@ private:
 	double m_rate = 0;
 	std::atomic<bool> m_powered{true}, m_powerChange{false}, m_asleep{false}, m_audioIn{false}; // m_audioIn: the DAW's cable
 	std::vector<float> m_in;
+	std::atomic<float> *m_sync = nullptr, *m_syncClock = nullptr;
+	lemus::Follow m_follow;
+	lemus::StepClock m_stepClock;
+	std::vector<uint8_t> m_clk; // a block of it, 1 high
 
 	juce::SpinLock m_queueLock;
 	std::vector<KeyEvent> m_queue;
 	std::vector<uint8_t> m_pendingRam;
+	uint8_t m_pendingSwitches = 0; // the session's, with it
 	std::atomic<bool> m_haveRam{false};
 	juce::SpinLock m_ramLock;
 	std::vector<uint8_t> m_ramCopy;

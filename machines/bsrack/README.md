@@ -33,8 +33,12 @@ from the one real unit we could hear play them.
 - **Soft takeover** - a knob only acts once you move it, so a program keeps its own settings until
   you touch the panel.
 - **The v1.5 lock-up** - if every knob gets turned within a few seconds (or a host moves every
-  parameter at once), v1.5 hangs and ignores notes. The real unit stays like that until you switch it
-  off, and the plugin until you use Reset in the State menu.
+  parameter at once), v1.5 hangs and ignores notes. Pressing Stop in your DAW can do it too, about 1 time in 40, but only
+  with SYNC on and a sound that has MIDI/LFO CLK on. The real unit stays like that until you pull the plug, and here you can
+  reopen your project as you last saved it. If you saved it after the freeze it opens frozen, and then you'll need Reset in the
+  State menu, which brings the factory sounds back and wipes your own.
+- **MIDI clock** - with SYNC on (on the bar, and on by default) the LFO follows your DAW's tempo, but only in sounds that have
+  MIDI/LFO CLK on. None of the factory sounds do.
 - **FILTER INPUT** - route a track to the plugin's side-chain and it goes through the filter, as the
   rear's EXTERNAL AUDIO INPUT does. REAR in the bar turns the unit round.
 

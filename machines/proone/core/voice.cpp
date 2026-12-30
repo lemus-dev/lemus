@@ -221,7 +221,7 @@ struct Voice::Impl {
 
 	void calibrate();
 	double pitchWheelCurrent();
-	double step(Board &board, double audioIn);
+	double step(Board &board, double audioIn, bool clkIn);
 };
 
 void Voice::Impl::calibrate()
@@ -270,14 +270,14 @@ double Voice::Impl::pitchWheelCurrent()
 	return (v < 0 ? -i : i) / 2;
 }
 
-double Voice::Impl::step(Board &board, double audioIn)
+double Voice::Impl::step(Board &board, double audioIn, bool clkIn)
 {
 	const Controls &k = c;
 
 	// ------------------------------------------------------------ clock and gate logic (env.md 2)
 	const bool lfoSquare = lfo.pulse() > 0.5;
-	// J7 plugged: the clock is the audio gate alone; else the LFO's square (J3 isn't modelled) or it
-	const bool clock = j.extAudio ? agate : (lfoSquare || agate);
+	// J7 plugged: the clock is the audio gate alone; else J3's cable, or with none the LFO's square, or it
+	const bool clock = j.extAudio ? agate : ((j.clkIn ? clkIn : lfoSquare) || agate);
 	board.setT1(clock);
 	const bool p22 = board.gate();
 	const bool gateDriver = k.repeat ? clock : p22;     // U114-10
@@ -632,12 +632,12 @@ void Voice::setDrift(double centsA, double centsB, double kelvin)
 	m->vcf.setTemperature(kelvin);
 }
 
-float Voice::tick(Board &board, double audioIn)
+float Voice::tick(Board &board, double audioIn, bool clkIn)
 {
 	auto &s = *m;
 	const int n = 1 << kStages;
 	for (int i = 0; i < n; ++i)
-		s.block[i] = float(s.step(board, audioIn));
+		s.block[i] = float(s.step(board, audioIn, clkIn));
 	const double y = s.dec.process(s.block);
 	s.lastOut = y;
 	if (std::fabs(y * kOutputScale) < 1e-6 && s.envA.phase() == Env3310::Phase::Idle)

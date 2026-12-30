@@ -16,6 +16,7 @@
 #include "host/Artwork.h"
 #include "host/MidiOut.h"
 #include "host/StandaloneInput.h"
+#include "host/TempoSync.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -25,7 +26,7 @@
 #include <thread>
 #include <vector>
 
-class VirusCProcessor : public juce::AudioProcessor, public lemus::ArtworkUser, public lemus::StandaloneInputUser {
+class VirusCProcessor : public juce::AudioProcessor, public lemus::ArtworkUser, public lemus::StandaloneInputUser, private juce::Timer {
 public:
 	explicit VirusCProcessor(const juce::MemoryBlock *rom, lemus::Artwork artwork = {});
 	~VirusCProcessor() override;
@@ -61,6 +62,13 @@ public:
 	static constexpr int kModelVersion = 1;
 	int modelVersion() const { return m_modelVersion; }
 	juce::AudioProcessorValueTreeState &params() { return m_params; }
+
+	// SYNC: the DAW as the unit's MIDI clock (host/TempoSync.h), for its arpeggiator, clocked LFOs and delay. On in a new
+	// instance; a session from before it had SYNC loads with it off, and so does the standalone app (it has no transport).
+	static constexpr const char *kSyncId = "sync";
+	static bool standaloneApp() { return juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone; }
+	bool synced() const { return m_sync->load() >= 0.5f && !standaloneApp(); }
+	void timerCallback() override; // SYNC's latency: a DAW may change SYNC on the audio thread, where nothing can tell it so
 
 	bool romLoaded() const { return !m_rom.isEmpty(); }
 	bool booted() const { return m_ready.load(std::memory_order_acquire); }
@@ -145,6 +153,9 @@ private:
 	juce::AudioProcessorValueTreeState m_params;
 	std::array<std::atomic<float> *, virusc::kKnobs> m_knobParams{};
 	std::array<int, virusc::kKnobs> m_knobSent{};
+	std::atomic<float> *m_sync = nullptr;
+	lemus::TempoSync m_tempo;
+	std::atomic<bool> m_newBoard{true}; // booted since the last block: it has had no clock yet
 	int m_modelVersion = kModelVersion;
 
 	std::unique_ptr<virusc::Machine> m_machine;

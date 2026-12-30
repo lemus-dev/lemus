@@ -9,6 +9,15 @@
 namespace {
 constexpr int kRamSize = 0x10000;
 
+// The OS's sequencer in the battery RAM (Rev 19; docs/improvements.md, "SYNC")
+constexpr size_t kClockLive = 0x1446, kClockSet = 0x3926; // GLOBAL's Clock Source, as it runs and as the page shows it: bit 1 EXT
+constexpr size_t kSequencer = 0x3a44;                     // 1: it plays
+constexpr size_t kSongFound = 0x43d3;                     // bit 4: the song's place is found
+constexpr uint8_t kExt = 0x02, kFound = 0x10;
+// From a Song Position and a Continue the OS takes 28 ms and more until it can play, and a step sounds 5 ms after its clock.
+constexpr double kFindSeconds = 0.050, kStepLagSeconds = 0.005, kSyncLatencySeconds = kFindSeconds + kStepLagSeconds;
+constexpr double kSettleSeconds = 0.2; // after a key or VALUE, before the song is told its place
+
 // Korg's dump as a unit's battery RAM: the OS takes it in once (about 0.2 s), then every instance in
 // the process has it.
 std::vector<uint8_t> factoryRam(const std::vector<uint8_t> &os, const juce::MemoryBlock &dump)
@@ -40,6 +49,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout KorgM1Processor::layout()
 	                                                      .withAutomatable(false)
 	                                                      .withStringFromValueFunction([](float v, int) { return juce::String(v * 10.0f, 2); })
 	                                                      .withValueFromStringFunction([](const juce::String &t) { return t.getFloatValue() / 10.0f; })));
+	l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(kSyncId, 1), "Sync to Host", false));
 	return l;
 }
 
@@ -53,6 +63,10 @@ KorgM1Processor::KorgM1Processor(const juce::MemoryBlock *osLow, const juce::Mem
 	  m_params(*this, nullptr, "KORGM1", layout()), m_artwork(std::move(artwork))
 {
 	m_volume = m_params.getRawParameterValue("volume");
+	m_sync = m_params.getRawParameterValue(kSyncId);
+	m_held.prepare();
+	m_due.ensureSize(1 << 20); // more than m_held holds: nothing in processBlock takes memory
+	startTimerHz(10);
 	m_sent.reserve(4096);
 	m_scratch.resize(4096);
 	for (auto &s : m_switches)
@@ -128,9 +142,22 @@ void KorgM1Processor::prepareToPlay(double sampleRate, int maxBlock)
 	if (m_machine)
 	{
 		m_machine->prepare(sampleRate);
-		setLatencySamples(juce::roundToInt(m_machine->latencySamples()));
+		m_ownLatency = m_machine->latencySamples();
 	}
+	// The clock goes as late as the OS takes to find a place, so a start comes in time: it reads the song from its top, and
+	// a loop in the fullest of Korg's songs takes 45 ms (docs/improvements.md). A place it finds later plays a clock late
+	// until the next start. It also drops clocks closer than 6 ms.
+	lemus::MidiClock::Times times;
+	times.lead = times.leadLeast = times.delay = kFindSeconds;
+	times.gap = 0.012;
+	times.hold = 0.030; // (stopped 12 to 20 ms after a start, while it still looks for the place, it plays the next start from steps off)
+	times.clockGap = 0.006;
+	times.ahead = true;
+	m_clock.prepare(sampleRate, times);
+	timerCallback();
 }
+
+void KorgM1Processor::timerCallback() { setLatencySamples(juce::roundToInt(m_ownLatency.load() + (synced() ? kSyncLatencySeconds * m_rate : 0.0))); }
 
 void KorgM1Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
 {
@@ -146,12 +173,48 @@ void KorgM1Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 	}
 	auto &m = *m_machine;
 	m.setVolume(m_volume->load() / 10.0f);
+	auto &ram = m.board().ram();
+	const auto onMidi = [&] { return (ram[kClockLive] & ram[kClockSet] & kExt) != 0; };
+	const auto running = [&] { return ram[kSequencer] == 1; };
+	if (std::exchange(m_newUnit, false))
+	{
+		m_held.clear();
+		m_lastDue = 0;
+		m_told = false;
+		m_clock.restart(running() && onMidi()); // (saved playing from the DAW: it stops, and the DAW starts it)
+		if (m_savedSync)
+		{
+			m_syncWas = *m_savedSync; // as saved: with SYNC off there too the session's own Clock Source stays
+			m_ownClock = false;
+			m_savedSync.reset();
+		}
+	}
+	// SYNC sets the unit's own Clock Source once its sequencer has stopped: HOST to EXT, OFF back to INT. (The OS sets it
+	// to INT itself as it starts up.)
+	const bool sync = synced();
+	if (sync != std::exchange(m_syncWas, sync))
+		m_ownClock = !sync;
+	if ((sync ? !onMidi() : m_ownClock) && !running())
+	{
+		for (const size_t at : {kClockLive, kClockSet})
+			ram[at] = uint8_t(sync ? ram[at] | kExt : ram[at] & ~kExt);
+		m_ownClock = false;
+	}
 	// the panel: switches, analog inputs, the panel keyboard's notes
 	for (size_t r = 0; r < 8; ++r)
-		m.board().switches[r] = m_switches[r].load();
+		if (const uint8_t now = m_switches[r].load(); now != m.board().switches[r])
+		{
+			m.board().switches[r] = now;
+			m_told = false;
+			m_settled = 0;
+		}
 	for (size_t c = 0; c < 8; ++c)
 		if (const int v = m_adcSet[c].exchange(-1); v >= 0)
+		{
 			m.board().adc[c] = uint8_t(v);
+			m_told = false; // (VALUE picks a song too)
+			m_settled = 0;
+		}
 	{
 		const juce::SpinLock::ScopedTryLockType ml(m_uiMidiLock);
 		if (ml.isLocked())
@@ -181,28 +244,69 @@ void KorgM1Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 		for (const auto &[at, b] : m.takeMidiOut())
 			m_sent.push_back({offset + at, b});
 	};
+	const auto runTo = [&](int to) {
+		if (to <= pos)
+			return;
+		m.process(left + pos, right + pos, to - pos, jack[0] ? jack[0] + pos : nullptr, jack[1] ? jack[1] + pos : nullptr);
+		collect(pos);
+		pos = to;
+	};
+	// the host's MIDI, with SYNC as late as the sequencer
+	const int hold = sync ? juce::roundToInt(kSyncLatencySeconds * m_rate) : 0;
 	for (const auto meta : midi)
 	{
-		const int to = juce::jlimit(0, n, meta.samplePosition);
-		if (to > pos)
-		{
-			m.process(left + pos, right + pos, to - pos, jack[0] ? jack[0] + pos : nullptr, jack[1] ? jack[1] + pos : nullptr);
-			collect(pos);
-			pos = to;
-		}
 		// system exclusive only if it is Korg's (0x42): Logic and GarageBand send about 420 bytes of
 		// tuning at every Play, 134 ms of MIDI IN ahead of the first notes
 		const auto *d = meta.data;
 		if (meta.numBytes > 1 && d[0] == 0xf0 && d[1] != 0x42)
 			continue;
-		for (int i = 0; i < meta.numBytes; i++)
-			m.midiIn(d[i]);
+		if (sync && (d[0] == 0xf8 || d[0] == 0xfa || d[0] == 0xfb || d[0] == 0xfc || d[0] == 0xf2))
+			continue; // (one clock is enough)
+		m_lastDue = std::max(m_lastDue, m_samples + juce::jlimit(0, n, meta.samplePosition) + hold);
+		m_held.push(m_lastDue, d, meta.numBytes);
 	}
-	if (n > pos)
+	m_due.clear();
+	while (!m_held.empty() && m_held.due() < m_samples + n)
+		m_held.pop(m_due, int(std::max<int64_t>(0, m_held.due() - m_samples)));
+	m_samples += n;
+	// The first start of a song that was picked since takes the OS 100 ms, unless it was told a place before.
+	if (sync && onMidi() && !running() && !m_told && (m_settled += n) >= int(kSettleSeconds * m_rate))
 	{
-		m.process(left + pos, right + pos, n - pos, jack[0] ? jack[0] + pos : nullptr, jack[1] ? jack[1] + pos : nullptr);
-		collect(pos);
+		m_told = true;
+		if ((ram[kSongFound] & kFound) == 0)
+			for (const int b : {0xf2, 0, 0})
+				m.midiIn(uint8_t(b));
 	}
+	// in time order: the host's MIDI and the transport's, rendering up to each. A start is always a Song Position and a
+	// Continue: from the top a Start takes the OS 100 ms, these 28 at the least.
+	m_clock.block(getPlayHead(), n, sync && onMidi(), isNonRealtime());
+	for (auto it = m_due.cbegin();;)
+	{
+		using Sync = lemus::MidiClock::Event;
+		const auto e = m_clock.next(pos, true);
+		if (it != m_due.cend() && (*it).samplePosition <= (e ? e.at : n))
+		{
+			const auto meta = *it;
+			++it;
+			runTo(meta.samplePosition);
+			for (int i = 0; i < meta.numBytes; i++)
+				m.midiIn(meta.data[i]);
+			if (meta.data[0] == 0xf3) // a song picked
+				m_told = false, m_settled = 0;
+			continue;
+		}
+		if (!e)
+			break;
+		runTo(e.at);
+		if (e.what == Sync::Start) {
+			const int to = int(std::min<int64_t>(e.sixteenth, 0x3fff)); // (Song Position ends at bar 1024, long past any song's end)
+			for (const int b : {0xf2, to & 0x7f, to >> 7, 0xfb})
+				m.midiIn(uint8_t(b));
+		} else
+			m.midiIn(e.what == Sync::Stop ? 0xfc : 0xf8);
+		m_clock.sent(e, pos);
+	}
+	runTo(n);
 	if (mainChannels == 1)
 		for (int i = 0; i < n; i++)
 			left[i] = 0.5f * (left[i] + right[i]);
@@ -266,6 +370,7 @@ void KorgM1Processor::setPower(bool on)
 		auto next = newMachine(r.size() == 0x10000 ? &r : nullptr, true);
 		const juce::SpinLock::ScopedLockType l(m_machineLock);
 		m_machine = std::move(next);
+		m_newUnit = true;
 		m_midiOut.reset(); // a message half sent went with the power
 	}
 	m_powered = on;
@@ -321,6 +426,7 @@ void KorgM1Processor::setRam(const std::vector<uint8_t> &ram)
 	auto next = newMachine(&ram);
 	const juce::SpinLock::ScopedLockType l(m_machineLock);
 	m_machine = std::move(next);
+	m_newUnit = true;
 }
 
 std::vector<uint8_t> KorgM1Processor::boardState() const
@@ -342,6 +448,7 @@ bool KorgM1Processor::restoreBoard(const std::vector<uint8_t> &state)
 	m->prepare(m_rate);
 	const juce::SpinLock::ScopedLockType l(m_machineLock);
 	m_machine = std::move(m);
+	m_newUnit = true;
 	return true;
 }
 
@@ -370,15 +477,26 @@ void KorgM1Processor::setStateInformation(const void *data, int sizeInBytes)
 	auto state = juce::ValueTree::fromXml(*xml);
 	m_modelVersion = juce::jlimit(1, kModelVersion, int(state.getProperty("modelVersion", 1)));
 	m_powered = bool(state.getProperty("power", true));
-	state.removeProperty("power", nullptr);
 	juce::MemoryOutputStream boardBytes, ramBytes;
+	const auto board = state.getProperty("board").toString(), battery = state.getProperty("ram").toString();
+	for (const char *own : {"power", "board", "ram"})
+		state.removeProperty(own, nullptr);
+	const auto savedSync = state.getChildWithProperty("id", kSyncId);
+	const bool wasSynced = double(savedSync.getProperty("value", 0.0)) >= 0.5;
+	m_params.replaceState(state);
+	if (!savedSync.isValid() || standaloneApp()) // saved before it had SYNC; and the app has no transport to follow
+		m_params.getParameter(kSyncId)->setValueNotifyingHost(0.0f);
+	{
+		const juce::SpinLock::ScopedLockType l(m_machineLock);
+		m_savedSync = wasSynced;
+	}
 	bool restored = false;
-	if (juce::Base64::convertFromBase64(boardBytes, state.getProperty("board").toString()) && boardBytes.getDataSize() > 0)
+	if (juce::Base64::convertFromBase64(boardBytes, board) && boardBytes.getDataSize() > 0)
 	{
 		const auto *p = static_cast<const uint8_t *>(boardBytes.getData());
 		restored = restoreBoard(std::vector<uint8_t>(p, p + boardBytes.getDataSize()));
 	}
-	if (!restored && juce::Base64::convertFromBase64(ramBytes, state.getProperty("ram").toString()) && ramBytes.getDataSize() == size_t(kRamSize))
+	if (!restored && juce::Base64::convertFromBase64(ramBytes, battery) && ramBytes.getDataSize() == size_t(kRamSize))
 	{
 		const auto *p = static_cast<const uint8_t *>(ramBytes.getData());
 		setRam(std::vector<uint8_t>(p, p + kRamSize));
@@ -391,9 +509,6 @@ void KorgM1Processor::setStateInformation(const void *data, int sizeInBytes)
 		if (m_machine)
 			m_machine->setModel(m_modelVersion);
 	}
-	state.removeProperty("board", nullptr);
-	state.removeProperty("ram", nullptr);
-	m_params.replaceState(state);
 }
 
 juce::AudioProcessorEditor *KorgM1Processor::createEditor()

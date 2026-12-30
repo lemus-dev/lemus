@@ -113,6 +113,16 @@ unit, and what is planned. "Real" means the unit in polynominal.com's recordings
   - Lemus's patch for it stays in the board for the tools (`bsrackseq --potstorm --patched`). The
     machine doesn't use it (`docs/firmware.md`, "A lock-up in v1.5").
 
+- **SYNC (host/TempoSync.h).** Known, none of them reported yet:
+  - The LFO is 1 to 5 ms after the DAW's beat: the firmware takes a clock in its 4 ms round.
+  - Played from inside a bar, the LFO starts on the 16th and again on the next bar line.
+  - The DAW's Stop can hang a sound with MIDI/LFO CLK on, as v1.5 does, about 1 time in 40 (`docs/firmware.md`, "A STOP can hang
+    v1.5"). A session saved while it hangs reopens hanging, as with the pot scan's lock-up.
+  - A session saved as the DAW played opens with its LFO waiting for the clock, as on a unit whose clock cable was pulled. The next
+    Play starts it, but not with SYNC off or in the app: there it takes a MIDI clock's START, or MIDI/LFO CLK turned off.
+  - Reset, the way out of a hang, brings the factory EEPROM back, where pulling the plug on a real one keeps it (card #276).
+  - A sound with its clock on, picked as the DAW plays, starts its clock with the next block.
+
 ### UX
 
 - **The rear** (REAR in the bar) is measured from a 1032×104 image (2.339 px/mm, about ±0.5 mm). Its
@@ -203,6 +213,15 @@ Waits on data:
 
 ## Done
 
+- 2026-12-29, feature (card #269, unreleased): **SYNC, the DAW as the unit's MIDI clock** (host/TempoSync.h), for a
+  sound whose LFO goes by it (MIDI/LFO CLK). On in a new instance; a session from before it had SYNC loads with it off.
+  The parameter is "host_sync": "sync" is the panel's OSC 1-2 SYNC. No latency.
+  - A sound with MIDI/LFO CLK off gets no clock, and plays to the last bit as without SYNC. All the factory ones are so.
+  - With no STOP the first beat after a Play rushed and then waited; with one the LFO goes back to its own speed while
+    the DAW is stopped, as the unit's does, and is in step from the Start on.
+  - v1.5's STOP can hang it (`docs/firmware.md`). It first waited for a moment when it couldn't, and a session saved as the DAW
+    played got a STOP as it opened. A real one has neither, so both are out (Chris: "Freeze like a real one").
+  - The test steps 47 samples at a time: with 48 every STOP fell at the same places of the 4 ms round, and none hung it.
 - 2026-12-04, behaviour, for the next version: SysEx not Novation's (00 20 29), nor a universal identity
   request, stays out of the firmware (RULES.md). Logic and GarageBand send about 420 bytes of tuning
   SysEx at each Play; through the UART at MIDI speed it delayed the first note from 33.7 ms to 155.6 ms

@@ -33,7 +33,8 @@ public:
 	// What the unit keeps while powered (the session saves it; power-off clears it).
 	std::vector<uint8_t> saveRam() const;
 	void saveRam(std::vector<uint8_t> &r) const; // into r, which takes no memory once it has held one
-	bool loadRam(const std::vector<uint8_t> &ram);
+	// With the session's switches (Board::SwitchBit), which none has moved from: RECORD on in it starts no new recording.
+	bool loadRam(const std::vector<uint8_t> &ram, uint8_t switches);
 
 	// For tests and the panel.
 	const std::vector<uint8_t> &sequence(int bank) const { return bank == 0 ? m_seq1 : m_seq2; }

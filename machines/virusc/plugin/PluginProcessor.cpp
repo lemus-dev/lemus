@@ -18,6 +18,15 @@ juce::String knobId(int i) { return "knob" + juce::String(i); }
 constexpr float kSilence = 1e-6f;              // -120 dB
 constexpr int kDacFlush = 64;                  // frames of muted DACs that flush the resamplers (2 x 25 taps)
 constexpr int kSleepFrames = int(virusc::kSampleRate / 10);
+
+// SYNC (docs/improvements.md, "SYNC"). The firmware works out the arpeggiator's steps between two clocks ahead of time:
+// where a chord changes on a step, clocks sent with the notes had it play the last chord's next note too, at 46 of 48
+// changes; 6 ms after them, at 2.
+constexpr double kClockLate = 0.006;
+constexpr int kClocksToLearn = 24;  // it has a tempo within 1 % from 24 clocks; with none before Play, two beats up to 25 ms off
+constexpr int kHoldBytes = 8;      // 2.6 ms: from 6, a key that comes with a Start no longer plays its first step twice
+// A note sounds 8.6 ms after its message, a step 8.5 ms after its clock: the latency told is halfway between the two.
+constexpr double kSyncLatency = 0.0086 + kClockLate / 2;
 } // namespace
 
 juce::AudioProcessorValueTreeState::ParameterLayout VirusCProcessor::layout()
@@ -25,6 +34,7 @@ juce::AudioProcessorValueTreeState::ParameterLayout VirusCProcessor::layout()
 	juce::AudioProcessorValueTreeState::ParameterLayout l;
 	for (int i = 0; i < virusc::kKnobs; ++i)
 		l.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID(knobId(i), 1), kKnobNames[i], 0, 127, i == 2 ? 127 : 64));
+	l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(kSyncId, 1), "Sync", true));
 	return l;
 }
 
@@ -42,10 +52,18 @@ VirusCProcessor::VirusCProcessor(const juce::MemoryBlock *rom, lemus::Artwork ar
 		m_knobParams[size_t(i)] = m_params.getRawParameterValue(knobId(i));
 		m_knobSent[size_t(i)] = i == 2 ? 127 : 64;
 	}
+	m_sync = m_params.getRawParameterValue(kSyncId);
+	startTimerHz(10);
 	startBoot({});
 }
 
-VirusCProcessor::~VirusCProcessor() { stopBoot(); }
+VirusCProcessor::~VirusCProcessor()
+{
+	stopTimer();
+	stopBoot();
+}
+
+void VirusCProcessor::timerCallback() { setLatencySamples(synced() ? juce::roundToInt(kSyncLatency * m_rate) : 0); }
 
 void VirusCProcessor::setPowered(bool on)
 {
@@ -164,8 +182,10 @@ void VirusCProcessor::startBoot(const std::vector<uint8_t> &ram, const std::vect
 			m.powerOn(*rehearsedEngine(previous.get(), rehearsal, ram, flash));
 			keptCode = true;
 		}
-		if (bootBoard(m, keptCode))
+		if (bootBoard(m, keptCode)) {
+			m_newBoard.store(true, std::memory_order_release);
 			m_ready.store(true, std::memory_order_release);
+		}
 		m_booting.store(false, std::memory_order_release);
 	});
 }
@@ -256,6 +276,7 @@ void VirusCProcessor::powerOnBoot(std::unique_ptr<virusc::Machine> previous)
 			m.keptCodeSettled();
 		}
 		m_livePacing.store(false, std::memory_order_release);
+		m_newBoard.store(true, std::memory_order_release);
 		m_ready.store(true, std::memory_order_release); // the audio thread's from here
 		m_live.store(false, std::memory_order_release);
 	}
@@ -345,7 +366,8 @@ void VirusCProcessor::prepareToPlay(double sampleRate, int)
 	for (auto &r : m_inRes)
 		r.setup(sampleRate, virusc::kSampleRate);
 	resetInput();
-	setLatencySamples(0);
+	m_tempo.prepare(sampleRate, {kClockLate, kClocksToLearn});
+	timerCallback();
 }
 
 void VirusCProcessor::resetInput()
@@ -546,8 +568,20 @@ void VirusCProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 			}
 		}
 
+	if (m_newBoard.exchange(false))
+		m_tempo.restart();
+	m_tempo.block(getPlayHead(), n, synced(), isNonRealtime());
+	const auto clockIn = [&](uint8_t b) {
+		m.midiIn(b);
+		m_silentFrames = 0;
+		m_asleep = false;
+	};
+
 	auto event = midi.begin();
 	for (int s = 0; s < n; ++s) {
+		if (m_tempo.next(s, clockIn))
+			for (int k = 0; k < kHoldBytes; ++k) // a status byte MIDI leaves undefined, which the firmware ignores
+				clockIn(0xfd);
 		if (inL != nullptr) {
 			const float l = inL[s], r = inR[s];
 			if (std::abs(l) >= kSilence || std::abs(r) >= kSilence) {
@@ -564,6 +598,8 @@ void VirusCProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 		for (; event != midi.end() && (*event).samplePosition <= s; ++event) {
 			const auto *data = (*event).data; // (not getMessage(): one of a SysEx takes memory)
 			const int size = (*event).numBytes;
+			if (synced() && (data[0] == 0xf8 || data[0] == 0xfa || data[0] == 0xfb || data[0] == 0xfc || data[0] == 0xf2))
+				continue; // (one clock is enough)
 			// System exclusive not Access's (00 20 33, nor a universal identity request) stays out of
 			// the firmware: Logic and GarageBand send an instrument a master fine tuning and a MIDI
 			// tuning dump (about 420 bytes) at each Play, and at MIDI's 0.32 ms a byte it held the
@@ -632,7 +668,7 @@ void VirusCProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 				silent = silent && std::abs(m.out(j)) < kSilence;
 			pushDac(&m);
 			if (silent) {
-				if (++m_silentFrames >= kSleepFrames && m_notesHeld == 0) {
+				if (++m_silentFrames >= kSleepFrames && m_notesHeld == 0 && !m_tempo.playing()) {
 					m_asleep = true;
 					m_heldAccesses = m.hostAccesses();
 					m_heldDebt = 0;
@@ -721,7 +757,10 @@ void VirusCProcessor::setStateInformation(const void *data, int sizeInBytes)
 	}
 	state.removeProperty("ram", nullptr);
 	state.removeProperty("flash", nullptr);
+	const bool hasSync = state.getChildWithProperty("id", kSyncId).isValid();
 	m_params.replaceState(state);
+	if (!hasSync || standaloneApp()) // saved before it had SYNC: as it played then; and the app has no transport to follow
+		m_params.getParameter(kSyncId)->setValueNotifyingHost(0.0f);
 	for (int i = 0; i < virusc::kKnobs; ++i)
 		m_knobSent[size_t(i)] = juce::roundToInt(m_knobParams[size_t(i)]->load());
 	m_powered = true;

@@ -774,6 +774,27 @@ apart. It then checks that a note and AUDITION open the VCA, and exits 0 on PASS
 - At GAP 60 it reaches 17 active pots: as v1.5 it locks (FAIL, v1.5's own behaviour); with
   `--patched` it passes.
 
+## A STOP can hang v1.5
+
+A MIDI STOP (FC) can hang the unit for good: no notes, no LFO, until power-off. Only with a sound whose
+MIDI/LFO CLK is on ((x'DF') not 0, off in every factory sound). [found on the emulated board, not checked on
+hardware]
+
+- The receive interrupt (5654) handles STOP at once, at 588D. It sets the LFO back to its own speed, and calls
+  7071 and 7149 for that, which use XP and other registers it hasn't saved. The interrupted main loop goes on with
+  those, and runs wild.
+- It depends on where in its 4 ms round the main loop is. 2,000 STOPs at any moment: 102 hangs, in nearly every
+  factory sound with its clock turned on. 12,000 while the loop waits at 5277: none.
+- START, CONTINUE and the clock are safe. With (x'DF') at 0 STOP does nothing.
+
+- It doesn't hang on our CPU's account, whose interrupts are partly guessed: v1.5 saves registers by hand wherever else it needs
+  to, so the chip doesn't. The same handler pushes XP, (x'AA') and (x'AB') for a data byte (5665) and XP, YP and (x'F2') for a clock
+  (582C), and timer 3's pushes all four (77F9). Only STOP's way, 588D to 7149, writes XP, (x'AA') and (x'6F') with no push.
+
+**The machine is faithful to it** (Chris, 2026-12-29: "Freeze like a real one"), as to the pot scan's. With SYNC on, the DAW's Stop
+hangs it once in 8 to 160 Stops (12 runs with notes and the mod wheel, 38 on average), until the State pop-up's Reset, which
+brings the factory EEPROM back (a way out that keeps the sounds: card #276). The released plugin does the same with MIDI clock sent to it.
+
 ## Open questions
 
 - **The crystal:** 8 MHz fits everything; a check against the factory demo's pitch is still to do.

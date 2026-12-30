@@ -67,6 +67,26 @@ reference, and none with isolated notes has been found yet.
   clang-cl (`windows-machine.yml`), and the host test passes there, but without the ROM, which the
   runner doesn't have: the Virus's own checks haven't run on Windows.
 
+- **Its tests on an overloaded Mac.** Rendering offline, a block waits for the boot, 20 s at most. A boot takes 7 s on
+  the Mac, more than 20 with several other tests running. Then `lemustest_virusc` can say "a block never came back" (its
+  limit is 20 s too: `LEMUS_HANG_MS`) or that Reset doesn't make a new instance (the first of three boots wasn't
+  waited out, the others were). Both made to happen on 2026-12-30: load, not faults.
+- **SYNC (host/TempoSync.h).** Known, none of them reported yet:
+  - While the DAW plays the unit stays awake with no note playing (3.6 % of a core instead of 1.1 %): the
+    firmware tells the DSP of every clock, and a held DSP would lose its LFOs' place in the bar.
+  - A new tempo in the middle of a song takes the firmware up to a beat: where a Start comes with it, one
+    step is up to 55 ms off. The same at the first Play after a load, in a DAW that doesn't run a plugin
+    before that (Reaper).
+  - More than a clock past a 16th at Play (a track run ahead for other plugins' latency too), the first
+    beat runs up to 9 ms early: where a chord ends then, a step of it may still come.
+  - A chord held over a bar line where another Start goes out can play a step twice, 3 ms apart.
+  - GarageBand's wrong first place after Play is put right within the 6 ms the clocks go late: at its 128
+    samples a block, as recorded. In blocks longer than that the steps might be up to a clock late.
+  - In bars that aren't whole 16ths (7/32), or a loop off the 16ths' grid, a Start can come inside a step.
+  - The test that plays the DAWs' recordings doesn't listen inside a tempo ramp.
+  - An Access dump sent as the DAW plays holds the clocks behind it back, as on one MIDI cable: 85 ms for a
+    single.
+
 ### Reference data
 
 | Unit | Where | What it has | Known settings |
@@ -146,6 +166,33 @@ None yet.
 
 ## Done
 
+- 2026-12-29, feature (card #269, unreleased): **SYNC, the DAW as the unit's MIDI clock**, for its
+  arpeggiator, clocked LFOs and delay (host/TempoSync.h). On in a new instance: a clock starts no note
+  here. A session from before it had SYNC loads with it off, as it played then. Measured on the
+  firmware first (`private/midi-clock`), and each of these is a constant in `PluginProcessor.cpp`:
+  - **The clocks go 6 ms after the notes.** The firmware works out the steps between two clocks ahead of
+    time. With both sent together, a chord changing on a step had the last chord's next note played too:
+    46 of 48 changes with 3 keys, 30 at 2 ms, 5 at 4 ms, 2 from 5 ms, 5 keys from 6 ms.
+  - **24 clocks at the DAW's tempo before Play**, whenever it is a new one: with none, the first two beats
+    were up to 25 ms off, and from 24 it has the tempo within 1 %. So the arpeggiator plays at the DAW's
+    tempo while the DAW is stopped too, and the unit can go back to sleep.
+  - **At Play the Start and its clock go at once, ahead of the notes, wherever in a 16th that is,** and hold
+    the line for 2.6 ms (eight FD bytes, undefined in MIDI, which the firmware ignores). A key already down
+    when a Start comes plays its first step twice, 3 ms apart; so, 0 of 20. The clocks since the 16th
+    follow, and from 1 clock before it to 2.5 after it no step is lost or doubled. (Tried first: a Start on
+    the next 16th. A DAW that makes up for the latency starts a little past the bar, as Logic did on
+    ro-drums-909, and then the arpeggio ran a 16th late for a bar; and in GarageBand, which starts 8 ms
+    before the bar, half the Plays had the first step twice.)
+  - **No Start round a loop of whole bars:** the clocks go on evenly. A Start there plays an old step 3 ms
+    before the first, at 30 of 50 loops.
+  - **No Start again with no clock in between:** it left the arpeggiator half a clock or a whole one late for
+    good. GarageBand tells a wrong place in the first block after Play; the clocks go on from the right one.
+  - A note sounds 8.6 ms after its message, a step 8.5 ms after its clock: with SYNC on 11.6 ms of latency
+    are reported, halfway, so notes come 3 ms early and steps 3 ms late. With SYNC off none, as before. A
+    timer tells the DAW, as it may change SYNC on the audio thread.
+  - In the DAWs recorded (`lemustest_virusc --daws`) the steps are within 3 ms of that, but for the first
+    beat of a new tempo.
+  - The arpeggiator only looks at Song Position and Continue at the next bar: Start it is.
 - 2026-12-16, ux: **the LCD's dots even.** Each dot's edges were rounded to whole pixels on their
   own, so at 1x, 1.5x and 2x the dots came out 1-2, 2-3 and 3-4 pixels wide in turn, and at 2x the
   spaces between characters varied (common_gotchas.md, "Uneven LCD dots"). Drawn by area now at 1x

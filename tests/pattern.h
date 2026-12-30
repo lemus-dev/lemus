@@ -11,6 +11,10 @@ struct Pattern {
 	double beats = 4;     // its length; a loop of 2 bars holds it a whole number of times
 	bool restarts = true; // Play starts it from its step 1 (false: a bare clock input, which only steps it on)
 	bool onBars = false;  // and only on a bar line: Play inside a bar waits for the next
+	bool playsOn = false; // the DAW's Stop doesn't stop it (an arpeggiator on HOLD)
+	double settles = 0;   // beats it takes to a new tempo: its steps may be off so long
+	bool toBars = false;  // started inside a bar, it starts again on the next bar line (host/TempoSync.h)
+	double song = 0;      // beats of a song it is all through: its steps follow the DAW's place (a Song Position), and nothing starts past its end
 };
 
 // Leaves SYNC on and the pattern waiting for the DAW, which is stopped; run(seconds) lets time pass.

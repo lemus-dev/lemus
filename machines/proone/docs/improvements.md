@@ -60,7 +60,26 @@ other people made (below).
   return to the newest held key, the transposition lasting while the sequence plays, SEQ 1's
   power-up notes (SEQ 2's are measured), the 10 ms scan and 1 ms T1 poll.
 - **AUDIO IN's cable is the DAW's side-chain**: it goes in when the host has the bus on and sound first comes in, and stays in through silence until the host turns the bus off; in, the side-chain feeds the jack and the noise is cut off, as J7's switch does, and AGATE is the clock. The bus being on isn't enough, since AU hosts (Logic, GarageBand) keep it on with nothing routed. REAR draws the cable in the jack.
-- **Not emulated:** J3 GATE/CLK IN, J6 FILTER CV IN and J2 CV IN as inputs; CV OUT and GATE OUT as
+- **SYNC is the DAW's clock in J3 GATE/CLK IN.** Known, none of it reported:
+  - The clock and the DAW's notes come as they are. The firmware reads the clock each millisecond and the keys every 5 to 10, so
+    on a grid line the clock is there first: an arpeggio's chord drawn on the grid plays its notes in order, but where it changes
+    to another chord, or a sequence is transposed, that line's step is still the old one's. For the same reason a chord that ends
+    on a line plays its next note too, for about 5 ms.
+  - Its steps come 3 to 4 ms before the DAW's grid. The reported latency stays the notes' 7.5 ms, so turning SYNC on moves
+    nothing in the DAW.
+  - A sequence starts with its second note when Play is pressed after SEQ 1 or SEQ 2 is chosen, and later goes on from the
+    step it stopped at. The first note comes as the switch is turned, before any clock, and is over within a millisecond while
+    the DAW is stopped. A real one does this: stepped from an MC-4, Vince Clarke's never played the first note
+    (One Two Testing, November 1982). An arpeggio held before Play does the same.
+  - The LFO starts over with an arpeggio's first note, an outside clock doesn't. So a chord played by hand while the clock is low
+    has its first note cut to a millisecond, and the next line plays its second.
+  - With a plug in AUDIO IN its gate is the clock, SYNC or not, as on the unit.
+  - A chord that comes in the last few ms before the clock falls plays its first note only that long. The ones after it are on
+    the grid.
+  - In a loop shorter than half of Sync Clock's step (a 16th at 1/4) the clock never falls, so it stays on one step.
+  - GarageBand tells a place far off for a block after Play, 3 ms as recorded. There is no step for that (`host/StepClock.h`): a line the DAW
+    leaves within 3.5 ms, as far ahead as the clock sees, isn't one. With a first block longer than that it would be a step too many (not recorded).
+- **Not emulated:** J6 FILTER CV IN and J2 CV IN as inputs; CV OUT and GATE OUT as
   outputs; the digital interface (TM100A 5-4); power-on transients; warm-up from cold.
 - **Panel:** the legends use Michroma (OFL) squeezed into each measured ink box, a stand-in for
   the panel's Eurostile Heavy. The keys' depth is ±3 mm (`docs/panel.md`).
@@ -141,6 +160,22 @@ clear view at each setting would settle each.
 
 ## Done
 
+- 2026-12-29, fix (card #272, unreleased): **recording a sequence goes where it should, and a project keeps it.** Recording went into
+  the bank that last played, not the one just chosen. A project saved with RECORD on opened with that bank empty: our firmware took
+  the switches, as it found them, for a new recording, and that begins by emptying the bank. Now none counts as moved when a session
+  opens, so nothing is emptied, and a recording that was going on is over. It first went on, with the switches saved a second time beside
+  the sequences: wherever those two differed (a switch the DAW moved as it saved), opening emptied a bank again.
+  Tests in `prooneplugintest`, "Recording". The renders are the same.
+- 2026-12-29, fix (card #270, unreleased): **the arpeggiator notices every time the keys come up.** Our firmware only did so while
+  GATE was high. With the keys up between two notes, the next chord waited up to a step and went on where the last one had got to, and
+  with SYNC on, chords shorter than a step fell silent after the first. The renders are the same (`proonebench check`).
+- 2026-12-29, feature (card #269, unreleased): **SYNC, the DAW's clock in GATE/CLK IN**, as ro-mono-101 has it: a square at
+  1/4 to 1/32 while the DAW plays, which steps the sequencer and the arpeggiator and gates REPEAT/EXT in the LFO's place. Off
+  in a new instance and in a session from before it; none in the app. REAR shows the cable. With SYNC off it plays to the last
+  bit as before (`proonebench check`, and 12 renders of the sequencer, arpeggiator, REPEAT and AUDIO IN). The square's code
+  is ro-mono-101's, moved to `host/StepClock.h`. `lemustest_proone` plays the nine recorded DAWs to it, `prooneplugintest`
+  chords and transpositions on the grid. It first held the clock up under an arpeggio's first note, and back until the keys
+  were in, so that chords always came out tidy. A real one's jack doesn't do that. Taken out (Chris: as realistic as possible).
 - 2026-12-09, ux: the panel repaints only when something it shows has moved (the keys, GATE, the
   wheels, POWER, AUDIO IN, IDLE, the status line, a control's value); it repainted the whole panel
   30 times a second at rest, which costs CPU on Linux (GitHub #9). Mouse and keyboard still

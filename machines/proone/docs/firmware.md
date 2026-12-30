@@ -75,7 +75,8 @@ So a key reaches GATE 5-10 ms after it goes down.
   PLAY [D].
 - Playback: the bank in PLAY plays it at the clock, looping until the bank is OFF; every step the
   same length; a rest takes a step [D]. The first step plays at once (its GATE resets the LFO,
-  S125B) [C: at once].
+  S125B) [C: at once]. An outside clock then never plays it, as Vince Clarke found stepping a Pro-One
+  from an MC-4 (One Two Testing, November 1982).
 - Transposition: in playback, C0-C2 transpose by their interval from C1 [D]. It lasts until the
   sequence stops [C].
 - The arpeggiator must be off to record [D]. With a bank in PLAY and the arpeggiator on, the
@@ -85,7 +86,7 @@ So a key reaches GATE 5-10 ms after it goes down.
   clock: C, B, A♯ … F, twenty steps, looping; the keys' octave taken from OCTAVE 0) [measured].
   SEQ 1 holds the same notes upwards [C].
 - Power-off loses the sequences and the transposition [D]. A session saves them, as the unit keeps
-  them while it stays on.
+  them while it stays on. A recording that was going on is over when it opens [C].
 
 ## Not modelled
 

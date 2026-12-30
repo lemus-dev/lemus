@@ -37,7 +37,7 @@ public:
 
 	// One host-rate sample: reads the board's DAC code, GATE and TRIG; puts the clock on its T1;
 	// takes AUDIO IN's voltage; returns the AUDIO OUT jack's voltage times kOutputScale.
-	float tick(Board &board, double audioIn);
+	float tick(Board &board, double audioIn, bool clkIn = false); // clkIn: GATE/CLK IN is high
 
 	// AUDIO OUT volts to sample value [chosen: no recording gives the unit's absolute level]: 0 dBFS
 	// = 7 V peak, the Lemus level for a monophonic instrument (RULES.md): a note of the default sound

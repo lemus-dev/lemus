@@ -23,7 +23,7 @@ const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
 const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
 const thumb = {rearShot: await small(rearShot)};
 ---
-<Base title="ko-digital-1 · Lemus" description="ko-digital-1 emulates the Korg M1: its own operating system on an emulated NEC V50, the custom tone generator, filter and effects chips rebuilt from what that OS tells them to do, and the DAC board from the schematic. Free for macOS and Windows." current="ko-digital-1">
+<Base title="ko-digital-1 · Lemus" description="ko-digital-1 emulates the Korg M1: its own operating system on an emulated NEC V50, the custom tone generator, filter and effects chips rebuilt from what that OS tells them to do, and the DAC board from the schematic. Free for macOS, Windows and Linux." current="ko-digital-1">
 <PluginTop machine={m}>
 <Fragment slot="data">
 <div><dt class="lbl">ROM images</dt><dd>the OS, the PCM, <span class="mono">ic30.bin</span> and the LCD's character ROM, not included</dd></div>

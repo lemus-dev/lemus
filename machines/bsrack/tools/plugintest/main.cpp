@@ -833,6 +833,201 @@ void testSaveAllOut()
 	check(save && sysex == 1 && size > 4096 && size >= 2 * eeprom.size() && others == 0, "SAVE, Ar, +: the Save All reaches the host as one SysEx, past 4 KB, with nothing else");
 }
 
+// A DAW: its tempo, and its place as it plays.
+struct Daw final : juce::AudioPlayHead {
+	bool playing = false;
+	double ppq = 0, bpm = 120;
+	juce::Optional<PositionInfo> getPosition() const override
+	{
+		PositionInfo i;
+		i.setIsPlaying(playing);
+		i.setPpqPosition(ppq);
+		i.setBpm(bpm);
+		i.setTimeSignature(TimeSignature{4, 4});
+		return i;
+	}
+};
+
+template <typename View>
+void clickSync(View &view)
+{
+	const auto at = view.syncPillForTests();
+	const auto now = juce::Time::getCurrentTime();
+	view.mouseDown({juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier, 1.0f, 0, 0, 0, 0, &view, &view, now, at, now, 1, false});
+}
+
+// A session as one saved before it had SYNC.
+template <typename P>
+juce::MemoryBlock withoutSync(P &p)
+{
+	juce::MemoryBlock state;
+	p.getStateInformation(state);
+	const auto xml = juce::AudioProcessor::getXmlFromBinary(state.getData(), int(state.getSize()));
+	juce::XmlElement *sync = nullptr;
+	for (auto *e : xml->getChildIterator())
+		if (e->getStringAttribute("id") == "host_sync")
+			sync = e;
+	check(sync != nullptr, "SYNC is saved");
+	if (sync != nullptr)
+		xml->removeChildElement(sync, true);
+	juce::AudioProcessor::copyXmlToBinary(*xml, state);
+	return state;
+}
+
+// SYNC: the DAW as MIDI clock (host/TempoSync.h), for a sound whose LFO goes by it.
+void testSync()
+{
+	std::printf("SYNC\n");
+	auto p = unit();
+	check(p->synced() && p->getLatencySamples() == 0, "on in a new instance, and no latency");
+	Daw daw;
+	p->setPlayHead(&daw);
+	int64_t count = 0;
+	bool lit = false;
+	std::vector<double> flashes, times; // the LFO SPEED LED's changes, one an LFO cycle, in the DAW's beats and in seconds
+	auto play = [&](BassStationProcessor &x, double seconds, juce::MidiBuffer first = {}) {
+		constexpr int kStep = 47; // (48 would go with the firmware's 4 ms round, and every STOP land at the same places in it)
+		std::vector<float> out;
+		for (int b = 0; b < int(seconds * kRate / kStep); ++b, count += kStep) {
+			juce::AudioBuffer<float> block(2, kStep);
+			block.clear();
+			juce::MidiBuffer midi;
+			if (b == 0)
+				midi = first;
+			x.processBlock(block, midi);
+			out.insert(out.end(), block.getReadPointer(0), block.getReadPointer(0) + kStep);
+			if (daw.playing)
+				daw.ppq += kStep / kRate * daw.bpm / 60;
+			const bool now = x.display().lfo;
+			if (now != lit) {
+				flashes.push_back(daw.ppq);
+				times.push_back(double(count + kStep) / kRate);
+			}
+			lit = now;
+		}
+		return out;
+	};
+	const auto midi = [](std::initializer_list<juce::MidiMessage> all) {
+		juce::MidiBuffer b;
+		for (const auto &m : all)
+			b.addEvent(m, 0);
+		return b;
+	};
+	// a sound with MIDI/LFO CLK off, as every factory one, is played as without SYNC
+	const auto plain = [&](bool synced) {
+		auto x = unit();
+		set(*x, "host_sync", synced ? 1.0f : 0.0f);
+		x->setPlayHead(&daw);
+		daw.playing = true, daw.ppq = 0;
+		auto out = play(*x, 1.0, midi({juce::MidiMessage::noteOn(1, 40, uint8_t(100))}));
+		daw.playing = false;
+		const auto more = play(*x, 0.5);
+		out.insert(out.end(), more.begin(), more.end());
+		x->setPlayHead(nullptr);
+		return out;
+	};
+	check(plain(true) == plain(false), "a sound with MIDI/LFO CLK off plays as it does without SYNC, to the last bit");
+
+	// program 40 with MIDI/LFO CLK at 24, the LFO on the filter
+	auto eeprom = p->machineForTests().saveEeprom();
+	eeprom[11] = 0xff;
+	eeprom[31] = 24;
+	eeprom[0x7fd] = 40;
+	p->machineForTests().loadEeprom(eeprom);
+	run(*p, int(kRate));
+	for (const double bpm : {120.0, 174.0, 63.0}) {
+		daw.bpm = bpm;
+		daw.playing = true;
+		daw.ppq = 8.3; // (inside a bar: the LFO starts on the 16th, and again on the next bar line)
+		play(*p, 3.9 * 60 / bpm);
+		flashes.clear();
+		play(*p, 8 * 60 / bpm);
+		daw.playing = false;
+		double least = 1e9, most = -1e9;
+		for (const double f : flashes) {
+			const double ms = (f - std::round(f)) * 60000 / bpm;
+			least = std::min(least, ms), most = std::max(most, ms);
+		}
+		std::printf("    %.0f BPM: %zu LFO cycles in 8 beats, %.1f to %.1f ms after the beat\n", bpm, flashes.size(), least, most);
+		check(flashes.size() == 8 && least > -2 && most < 8, "an LFO cycle a beat, on the beat");
+		play(*p, 0.5);
+		times.clear();
+		play(*p, 6);
+		const double each = times.size() > 2 ? (times.back() - times.front()) / double(times.size() - 1) : 0;
+		check(each > 0 && std::abs(each - 60 / bpm) > 0.02, ("with the DAW stopped the LFO runs at its own speed, " + juce::String(each, 2) + " s a cycle").toRawUTF8());
+	}
+
+	// a session saved as the DAW played: the LFO waits for the next clock, as with the cable pulled, and goes on with it
+	{
+		daw.playing = true;
+		play(*p, 1);
+		juce::MemoryBlock state;
+		p->getStateInformation(state);
+		daw.playing = false;
+		play(*p, 0.5);
+		BassStationProcessor again(&g_rom);
+		again.setPlayHead(&daw);
+		again.setStateInformation(state.getData(), int(state.getSize()));
+		again.prepareToPlay(kRate, 48);
+		times.clear();
+		play(again, 5);
+		check(again.synced() && times.size() <= 1, "a session saved as the DAW played opens with its LFO waiting for the clock");
+		daw.playing = true;
+		play(again, 5);
+		daw.playing = false;
+		check(times.size() > 4, "and it runs from the next Play on");
+		again.setPlayHead(nullptr);
+	}
+
+	// v1.5 hangs at 1 STOP in 20 or so with the LFO on MIDI clock (docs/firmware.md, "A STOP can hang v1.5"), and so does this:
+	// from the DAW's transport as from a MIDI clock that comes in
+	juce::MemoryBlock whole;
+	p->getStateInformation(whole);
+	for (const bool synced : {true, false}) {
+		BassStationProcessor q(&g_rom);
+		q.setPlayHead(&daw);
+		q.setStateInformation(whole.getData(), int(whole.getSize()));
+		q.prepareToPlay(kRate, 48);
+		set(q, "host_sync", synced ? 1.0f : 0.0f);
+		std::mt19937 random(1);
+		const auto some = [&](int from, int to) { return from + int(random() % uint32_t(to - from + 1)); };
+		int stops = 0;
+		for (bool plays = true; plays && stops < 400;) {
+			const int note = some(36, 84);
+			const auto on = juce::MidiMessage::noteOn(1, note, uint8_t(100)), wheel = juce::MidiMessage::controllerEvent(1, 1, some(36, 84));
+			daw.playing = true;
+			if (synced)
+				play(q, some(100, 300) / 1000.0, midi({on, wheel}));
+			else {
+				play(q, 0.021, midi({on, wheel, juce::MidiMessage::midiStart(), juce::MidiMessage::midiClock()}));
+				for (int c = 0; c < 8; ++c)
+					play(q, some(100, 300) / 8000.0, midi({juce::MidiMessage::midiClock()}));
+			}
+			daw.playing = false;
+			play(q, 0.02, synced ? juce::MidiBuffer() : midi({juce::MidiMessage::midiStop()}));
+			play(q, 0.05, midi({juce::MidiMessage::noteOff(1, note)}));
+			++stops;
+			times.clear();
+			const auto out = play(q, 0.4, midi({juce::MidiMessage::noteOn(1, 48, uint8_t(100))}));
+			plays = rmsDb(out, int(0.2 * kRate), int(out.size())) > -40 && times.size() > 1; // (it may hang with a note on)
+			play(q, 0.05, midi({juce::MidiMessage::noteOff(1, 48)}));
+		}
+		std::printf("    %d Stops until it hung\n", stops);
+		check(stops > 1 && stops < 400, synced ? "the DAW's Stop can hang it, as v1.5 does" : "and so can a STOP on MIDI, with SYNC off");
+		q.setPlayHead(nullptr);
+	}
+
+	const auto before = withoutSync(*p);
+	BassStationProcessor old(&g_rom);
+	old.prepareToPlay(kRate, kBlock);
+	old.setStateInformation(before.getData(), int(before.getSize()));
+	check(!old.synced(), "a session from before it had SYNC loads with it off");
+	bsrack::HardwareView view(old);
+	clickSync(view);
+	check(old.synced(), "a click on SYNC turns it on");
+	p->setPlayHead(nullptr);
+}
+
 } // namespace
 
 int main(int argc, char **argv)
@@ -861,6 +1056,7 @@ int main(int argc, char **argv)
 	testSleep();
 	testLong();
 	testStress();
+	testSync();
 	if (panel) {
 		// --panel [DIR] [--artwork FOLDER]
 		juce::String dirName = "bsrack-panel";

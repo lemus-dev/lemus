@@ -23,6 +23,9 @@ panel when you switch it on are held from the start, so the unit's power-up comb
 DELAY EDIT and EFFECTS SELECT) clears the RAM as it does on the unit. Loading the plugin or a session
 isn't a power-on, so it comes up ready to play.
 
+With SYNC on (on the bar, and on by default) we send the unit your DAW's tempo as MIDI clock, so the arpeggiator, the clocked LFOs
+and the delay follow it.
+
 ## ROMs
 
 `virus_c_660x368.bin`, MAME's `virusc` set, BIOS v6.6 (524288 bytes, SHA1

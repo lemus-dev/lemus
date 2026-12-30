@@ -9,6 +9,7 @@
 
 #include "host/Artwork.h"
 #include "host/MidiOut.h"
+#include "host/TempoClock.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -63,6 +64,12 @@ public:
 	int modelVersion() const { return m_modelVersion; }
 	juce::AudioProcessorValueTreeState &params() { return m_params; }
 
+	// SYNC: the DAW's tempo as the unit's MIDI clock (host/TempoClock.h), for the programs that keep time by it. On in a new
+	// instance; a session from before it had SYNC loads with it off, and so does the standalone app (it has no transport).
+	static constexpr const char *kSyncId = "sync";
+	static bool standaloneApp() { return juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone; }
+	bool synced() const { return m_sync->load() >= 0.5f && !standaloneApp(); }
+
 	bool romLoaded() const { return m_roms.os.size() == 0x10000 && !m_roms.app[0].empty() && !m_roms.app[1].empty() && m_lcdFont.size() == 4096; }
 	bool hasPresetsRom() const { return !m_roms.app[2].empty(); }
 	// The HD44780's character ROM: 16 bytes a code, rows 0-7 of a 5 x 8 character in bits 4-0.
@@ -108,6 +115,7 @@ private:
 		bool down;
 	};
 	void queue(Input in);
+	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
 	void startBoot(const std::vector<uint8_t> &nvram, bool live = false);
 	// A session's whole board, carried on from where it was saved (no boot); false if it doesn't
 	// restore (another format), and nothing changed.
@@ -122,6 +130,10 @@ private:
 	Board::Roms m_roms; // copies: the host's ROM set doesn't outlive the constructor
 	lemus::Artwork m_artwork;
 	juce::AudioProcessorValueTreeState m_params;
+	std::atomic<float> *m_sync = nullptr;
+	lemus::TempoClock m_clock;
+	bool m_changed = true;  // the unit or something on it, since the last block (under m_audioLock)
+	int64_t m_moving = 0;   // samples left that the brain may still be moving a delay to the tempo in
 	int m_modelVersion = kModelVersion;
 
 	std::unique_ptr<Unit> m_unit;

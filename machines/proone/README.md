@@ -47,6 +47,12 @@ moves the PITCH wheel and CC 1 the MOD wheel.
 Route a side-chain into the plugin and it plays into AUDIO IN, as a cable in the rear's jack would.
 It takes the noise's place in the mixer, and its gate clocks the sequencer and arpeggiator.
 
+SYNC on the bar (off by default) is the DAW's clock as a cable in GATE/CLK IN. The sequencer and
+arpeggiator take a step per 1/16 while the DAW plays (clicking SYNC goes on to 1/8, 1/4, 1/32, 1/16T,
+1/8T and OFF; shift-click goes back), and with REPEAT/EXT on it gates the envelopes. The LFO no longer
+clocks them, as with any plug in that jack, and while the DAW is stopped nothing does. As on a real one,
+the sequence goes on from the step it stopped at, and the first time it starts with its second note.
+
 ## Status
 
 Beta, 0.1.0 (2026-12-12). It passes all 26 of TM100A's service checks, its filter and noise preamp agree with
@@ -102,7 +108,7 @@ are under "Known differences" below, and `docs/improvements.md` has the full lis
 
 ### Not emulated
 
-- On the rear, AUDIO OUT is the plugin's output and AUDIO IN its side-chain, but GATE/CLK IN,
+- On the rear, AUDIO OUT is the plugin's output, AUDIO IN its side-chain and GATE/CLK IN its SYNC, but
   FILTER CV IN, CV IN, CV OUT and GATE OUT are drawn and not wired.
 - The digital interface that TM100A's section 5-4 describes.
 - The power rails are ideal, so there's no ripple or hum, and the unit doesn't warm up from cold.

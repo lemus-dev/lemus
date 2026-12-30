@@ -189,10 +189,10 @@ void Firmware::pass(Board &b)
 	}
 	if (m_play == Play::Keys)
 		keysLogic(b);
-	else if (m_play == Play::Arp && arpNotes().empty() && m_gate) {
+	else if (m_play == Play::Arp && m_arpIndex >= 0 && arpNotes().empty()) { // (between two notes GATE is down already)
 		m_gate = false;
 		b.setGate(false);
-		m_arpIndex = -1;
+		m_arpIndex = -1; // the next key starts anew
 	}
 }
 
@@ -351,7 +351,7 @@ void Firmware::step(Board &b)
 
 void Firmware::record(Board &, uint8_t note)
 {
-	auto &mine = bank(m_seqBank >= 0 ? m_seqBank : ((m_switches & Board::kSeq2) ? 1 : 0));
+	auto &mine = bank((m_switches & Board::kSeq2) ? 1 : 0);
 	auto &other = (&mine == &m_seq1) ? m_seq2 : m_seq1;
 	if (note == kRest && mine.empty())
 		return; // a sequence can't start with a rest
@@ -389,13 +389,16 @@ void Firmware::saveRam(std::vector<uint8_t> &r) const
 	r.insert(r.end(), m_seq2.begin(), m_seq2.end());
 }
 
-bool Firmware::loadRam(const std::vector<uint8_t> &r)
+bool Firmware::loadRam(const std::vector<uint8_t> &r, uint8_t switches)
 {
 	if (r.size() < 4 || r[0] != 1 || r.size() != size_t(4 + r[1] + r[2]) || r[1] + r[2] > kSeqMemory)
 		return false;
 	m_seq1.assign(r.begin() + 4, r.begin() + 4 + r[1]);
 	m_seq2.assign(r.begin() + 4 + r[1], r.end());
 	m_transpose = std::clamp(int(r[3]) - 12, -12, 12);
+	m_switches = switches;
+	m_recording = false;
+	m_restArmed = false;
 	return true;
 }
 

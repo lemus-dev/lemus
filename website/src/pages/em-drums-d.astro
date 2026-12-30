@@ -28,7 +28,7 @@ const rear = await getImage({ src: rearShot, format: 'webp', quality: 85 });
 const small = (src: ImageMetadata) => getImage({ src, format: 'webp', width: 320, quality: 80 }).then((i) => i.src);
 const thumb = {panelShot: await small(panelShot), rearShot: await small(rearShot), serviceShot: await small(serviceShot)};
 ---
-<Base title="em-drums-d · Lemus" description="em-drums-d emulates the E-mu Drumulator: its own operating system on an emulated Z-80, the sound generator reading its twelve 8-bit sounds, and the analog board from the service manual. Free for macOS and Windows." current="em-drums-d">
+<Base title="em-drums-d · Lemus" description="em-drums-d emulates the E-mu Drumulator: its own operating system on an emulated Z-80, the sound generator reading its twelve 8-bit sounds, and the analog board from the service manual. Free for macOS, Windows and Linux." current="em-drums-d">
 <PluginTop machine={m}>
 <Fragment slot="data">
 <div><dt class="lbl">ROM images</dt><dd>the four sound ROMs, and <span class="mono">drumulator_os_v3.00.12k</span> for the whole unit, not included</dd></div>
