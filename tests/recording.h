@@ -2,11 +2,13 @@
 // follows the DAW. A line is a block: samples, quarter notes, playing, offline, looping, tempo, time signature, last bar
 // line, loop from, loop to ("-": not told). "+ 340 8.0123": then 340 more of the same samples and as told, the first
 // from there and played straight on. "@ 44100 15360": the sample rate, and that the DAW rounds its place to 1/15360 of a quarter note.
+// In notes/ a block ends with the MIDI messages it brought, "M136,144,25,100": the sample, then the message.
 #pragma once
 
 #include <juce_audio_basics/juce_audio_basics.h>
 
 #include <cmath>
+#include <cstdio>
 #include <fstream>
 #include <optional>
 #include <sstream>
@@ -25,6 +27,7 @@ struct Recording {
 		int num = 4, den = 4;
 		double bar = 0;
 		std::optional<double> from, to; // its loop
+		std::vector<std::pair<int, juce::MidiMessage>> midi; // at its samples
 	};
 	std::string name;
 	double rate = 44100, grain = 0;
@@ -45,7 +48,8 @@ struct Recording {
 				int more = 0;
 				double ppq = 0;
 				s.ignore(1), s >> more >> ppq;
-				const Block was = r.blocks.back();
+				Block was = r.blocks.back();
+				was.midi.clear();
 				for (int k = 0; k < more; ++k) {
 					Block b = was;
 					b.ppq = rounded(ppq + (b.playing ? k * b.n * b.bpm / 60 / r.rate : 0));
@@ -60,6 +64,10 @@ struct Recording {
 				s >> b.n >> b.ppq >> b.playing >> b.offline >> b.looping >> b.bpm >> b.num >> slash >> b.den >> b.bar >> from >> to;
 				if (from != "-" && to != "-")
 					b.from = std::stod(from), b.to = std::stod(to);
+				int at = 0, status = 0, first = 0, second = 0;
+				for (std::string m; s >> m;)
+					if (std::sscanf(m.c_str(), "M%d,%d,%d,%d", &at, &status, &first, &second) == 4)
+						b.midi.emplace_back(at, juce::MidiMessage(status, first, second));
 				r.blocks.push_back(b);
 			}
 		}

@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "host/PanelFrame.h"
+#include "host/SyncList.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -124,11 +125,12 @@ private:
 	DrumulatorProcessor &m_proc;
 	std::vector<PanelKey> m_keys;
 	std::vector<Knob> m_knobs;
-	juce::RangedAudioParameter *m_slider = nullptr, *m_sync = nullptr;
+	juce::RangedAudioParameter *m_slider = nullptr, *m_sync = nullptr, *m_patterns = nullptr;
 	juce::var m_panel;
 	std::map<juce::String, lemus::Mark> m_logos;
 	lemus::panel::Keys m_held;
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
+	lemus::panel::SyncList m_syncList;
 	int m_barSync = -1, m_barRear = -1, m_barService = -1;
 	bool m_service = false;
 	int m_hoverService = -1, m_dragService = -1;

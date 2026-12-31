@@ -155,6 +155,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout TB303Processor::createLayout
 		units.add(tb303::unitDef(tb303::Unit(u)).name);
 	p.push_back(std::make_unique<AudioParameterChoice>(ParameterID{"unit", 1}, "Unit", units, 0,
 	                                                   AudioParameterChoiceAttributes().withAutomatable(false)));
+	// SYNC: PATTERN, the pill's third setting ("sync" is HOST, and stays the switch it was). Not automatable: it changes the
+	// latency.
+	p.push_back(std::make_unique<AudioParameterBool>(ParameterID{"patterns", 1}, "Notes Play Patterns", false, AudioParameterBoolAttributes().withAutomatable(false)));
 	return {p.begin(), p.end()};
 }
 
@@ -175,6 +178,7 @@ TB303Processor::TB303Processor(const juce::MemoryBlock *rom, lemus::Artwork artw
 	m_mode = get(kModeId);
 	m_track = get(kTrackId);
 	m_sync = get("sync");
+	m_patterns = get("patterns");
 	for (size_t i = 0; i < m_trims.size(); ++i)
 		m_trims[i] = get(kTrimIds[i]);
 	m_fullCutOff = get("fullcutoff");
@@ -187,6 +191,7 @@ TB303Processor::TB303Processor(const juce::MemoryBlock *rom, lemus::Artwork artw
 	m_machine.clearPatterns(); // no factory patterns: a new unit starts with every pattern cleared
 	m_machine.powerOn();
 	m_queue.reserve(64);
+	startTimerHz(10);
 }
 
 void TB303Processor::renderVoice(float *out, int n, int at)
@@ -296,8 +301,21 @@ void TB303Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	m_heldFirst = m_heldCount = 0;
 	m_samples = 0;
 	m_latency = juce::roundToInt(kLatencySeconds * sampleRate);
-	setLatencySamples(m_latency);
+	m_patternLate = tb303::PatternPlayer::late(sampleRate);
+	timerCallback();
 	m_follow.prepare(sampleRate);
+	m_notes.prepare(sampleRate, m_patternLate);
+	resetPatterns();
+}
+
+void TB303Processor::timerCallback() { setLatencySamples(m_latency + (patterns() ? m_patternLate : 0)); }
+
+// Nothing plays from a note, and the panel is the user's.
+void TB303Processor::resetPatterns()
+{
+	m_notes.reset();
+	m_player.reset();
+	m_player.drive(m_machine, m_panel, false, -1);
 }
 
 bool TB303Processor::calibrationChanged()
@@ -326,6 +344,7 @@ void TB303Processor::applyCalibration()
 	c.cutoffTaperMid = model >= 2 && std::abs(top - kUnitTopHz) < 0.5f ? 0.0 : potMidForTop(top, model);
 	m_voice.setCalibration(c);
 	m_machine.setIrqSeconds(tb303::trims::irqSeconds(t.tm2));
+	m_player.prepare(m_rate, tb303::trims::irqSeconds(t.tm2));
 }
 
 std::array<double, 4> TB303Processor::unitTrims(tb303::Unit u)
@@ -393,6 +412,8 @@ void TB303Processor::writePattern(int group, int section, int pattern, const std
 
 void TB303Processor::handleMidi(const juce::MidiMessage &m)
 {
+	if (m_byNotes && (m.isNoteOnOrOff() || m.isAllNotesOff() || m.isAllSoundOff()))
+		return; // (one held back from before SYNC was set to PATTERN)
 	if (m.isNoteOn())
 		m_midi.noteOn(m.getNoteNumber(), m.getVelocity());
 	else if (m.isNoteOff())
@@ -457,6 +478,7 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			m_machine.switchOn();
 		} else {
 			m_internalRun = false;
+			resetPatterns();
 			m_midi.allNotesOff();
 			m_midiActive = false;
 			auto lines = m_machine.lines();
@@ -479,24 +501,40 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		return;
 	}
 
+	if (patterns() != m_byNotes) {
+		m_byNotes = !m_byNotes;
+		resetPatterns();
+		m_midi.allNotesOff();
+		m_linesStale = true;
+	}
+
 	// Panel events
 	{
 		const juce::SpinLock::ScopedLockType lock(m_queueLock);
 		for (const auto &e : m_queue) {
 			if (e.key < 0)
-				m_internalRun = !m_internalRun;
+				m_internalRun = !m_player.playing() && !m_internalRun; // (a note's pattern stops with the note)
 			else
+				m_panel.keys[size_t(e.key)] = e.down;
+			if (e.key >= 0 && !m_byNotes)
 				m_machine.setKey(tb303::Machine::Key(e.key), e.down);
 		}
 		m_queue.clear();
 	}
-	m_machine.setMode(tb303::Machine::Mode(juce::jlimit(0, 3, int(m_mode->load()))));
-	m_machine.setTrack(juce::jlimit(0, 6, int(m_track->load())));
+	m_panel.mode = tb303::Machine::Mode(juce::jlimit(0, 3, int(m_mode->load())));
+	m_panel.track = juce::jlimit(0, 6, int(m_track->load()));
+	if (!m_byNotes) { // (else m_player turns them)
+		m_machine.setMode(m_panel.mode);
+		m_machine.setTrack(m_panel.track);
+	}
 
-	// Transport: with SYNC on and the host playing, the host is the DIN sync source (host/DinClock.h).
-	const bool syncOn = m_sync->load() > 0.5f;
+	// Transport: with SYNC on HOST and the host playing, the host is the DIN sync source (host/DinClock.h).
+	const bool syncOn = m_sync->load() > 0.5f && !m_byNotes;
 	const double knobBpm = tempoBpm(m_tempo->load(), tb303::trims::tempoRScale(trims().tm1));
 	m_follow.block(getPlayHead(), n, syncOn, isNonRealtime());
+	if (m_byNotes)
+		m_notes.block(getPlayHead(), n, isNonRealtime(), knobBpm);
+	const int hold = m_latency + (m_byNotes ? m_patternLate : 0); // MIDI, held back by as much as the steps are late
 	const double irqSamples = tb303::trims::irqSeconds(trims().tm2) * m_rate; // TM2: the firmware's polling
 	const int syncGap = int(std::ceil(kSyncGap * irqSamples));
 	const lemus::DinClock::Times syncTimes{int(kSyncStop * irqSamples), syncGap, syncGap, true};
@@ -504,9 +542,9 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	auto *out = buffer.getWritePointer(0);
 	auto midiIt = midi.cbegin();
 	int done = 0;
-	bool linesDirty = std::exchange(m_linesStale, false); // a loaded board's lines to the voice
+	bool linesDirty = n > 0 && std::exchange(m_linesStale, false); // a loaded board's lines to the voice
 	for (int i = 0; i < n; ++i) {
-		// MIDI at this sample, held back by the latency (the CPU's steps are as late, kLatencySeconds)
+		// MIDI at this sample, held back by the latency (the CPU's steps are as late, kLatencySeconds), but for a pattern's notes
 		while (midiIt != midi.cend() && (*midiIt).samplePosition <= i) {
 			if ((*midiIt).numBytes > 3) { // a SysEx is none of its own, and a MidiMessage of one takes memory
 				linesDirty = true;
@@ -514,9 +552,19 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 				continue;
 			}
 			const auto m = (*midiIt).getMessage();
+			if (m_byNotes && (m.isNoteOnOrOff() || m.isAllNotesOff() || m.isAllSoundOff())) {
+				if (!m.isNoteOnOrOff())
+					m_notes.allOff();
+				else if (m.isNoteOff())
+					m_notes.off(m.getNoteNumber());
+				else if (!m_machine.inReset())
+					m_notes.on(m.getNoteNumber());
+				++midiIt;
+				continue;
+			}
 			if (m_heldCount < int(m_held.size())) {
 				auto &h = m_held[size_t((m_heldFirst + m_heldCount++) % int(m_held.size()))];
-				h.due = m_samples + i + m_latency;
+				h.due = m_samples + i + hold;
 				h.size = uint8_t(m.getRawDataSize());
 				std::copy_n(m.getRawData(), h.size, h.data);
 			} else {
@@ -540,10 +588,24 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		const bool synced = m_follow.playing();
 		if (synced && !hadHost)
 			m_internalRun = false; // the host takes over; RUN/STOP resumes its own state afterwards
+		if (m_byNotes) {
+			using Do = lemus::PatternNotes::Do;
+			const auto what = m_notes.next(i);
+			if (what == Do::Stop)
+				m_player.stop(m_notes.place());
+			else if (what != Do::Nothing) {
+				m_internalRun = false; // the note takes over from RUN/STOP, as the host does
+				if (m_player.play(m_machine, m_panel, m_notes.pattern(), what == Do::Change, m_notes.place(), m_notes.per()))
+					m_notes.starts();
+			}
+			m_panel.run = m_internalRun;
+			m_player.drive(m_machine, m_panel, m_notes.dawPlays(), m_notes.place());
+		}
+		const bool played = m_byNotes && m_player.playing();
 		const bool internalClock = m_clock.advance(1.0 / m_rate, knobBpm, m_internalRun);
 		// SYNC on with the host stopped: the plug is in the DIN jack and its master sends no clock.
-		const bool clock = synced ? m_din.clock() : internalClock && (!syncOn || m_internalRun);
-		const bool runLine = synced ? m_din.run() : m_internalRun;
+		const bool clock = played ? m_player.clock() : synced ? m_din.clock() : internalClock && (!syncOn || m_internalRun);
+		const bool runLine = played ? m_player.run() : synced ? m_din.run() : m_internalRun;
 		m_runLowSamples = runLine ? 0 : std::min(m_runLowSamples + 1, 1 << 20);
 		m_machine.setRun(runLine);
 		m_machine.setClock(clock);
@@ -587,9 +649,11 @@ void TB303Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	for (size_t l = 0; l < s.leds.size(); ++l)
 		s.leds[l] = m_machine.led(tb303::Machine::Led(l));
 	s.synced = m_follow.playing();
-	s.running = s.synced || m_internalRun;
+	const bool played = m_byNotes && m_player.playing();
+	s.pattern = played ? m_player.pattern() : -1;
+	s.running = s.synced || played || m_internalRun;
 	s.leds[size_t(tb303::Machine::Led::Run)] = s.running ? 1.0f : 0.0f;
-	s.bpm = m_follow.bpm(knobBpm);
+	s.bpm = played ? m_notes.bpm() : m_follow.bpm(knobBpm);
 	s.lines = m_midiActive ? m_midi.lines() : m_machine.lines();
 	s.probe = m_voice.probe();
 	s.cvRef = tb303::trims::cvRef(trims().tm6);
@@ -674,8 +738,14 @@ void TB303Processor::setStateInformation(const void *data, int sizeInBytes)
 			if (juce::roundToInt(double(unit.getProperty("value", 0))) == int(tb303::Unit::Factory))
 				unit.setProperty("value", int(tb303::factoryOfModel(model)), nullptr);
 		}
+		if (!tree.getChildWithProperty("id", "patterns").isValid()) { // from before SYNC: PATTERN
+			juce::ValueTree off("PARAM");
+			off.setProperty("id", "patterns", nullptr);
+			off.setProperty("value", 0, nullptr);
+			tree.appendChild(off, nullptr);
+		}
 		m_params.replaceState(tree);
-		if (juce::PluginHostType::getPluginLoadedAs() == wrapperType_Standalone) // the app has no transport to follow: no SYNC
+		if (juce::PluginHostType::getPluginLoadedAs() == wrapperType_Standalone) // the app has no transport to follow: no SYNC: HOST
 			m_params.getParameter("sync")->setValueNotifyingHost(0.0f);
 		// A session loads switched on, as a 303 that has been on a while: the board as it was
 		// saved, CPU included, so it keeps its selected pattern. Only the POWER switch runs the
@@ -684,11 +754,16 @@ void TB303Processor::setStateInformation(const void *data, int sizeInBytes)
 		if (machine.isNotEmpty() && juce::Base64::convertFromBase64(mo, machine)) {
 			const auto *p = static_cast<const uint8_t *>(mo.getData());
 			const juce::ScopedLock sl(getCallbackLock());
+			m_panel.mode = tb303::Machine::Mode(juce::jlimit(0, 3, int(m_mode->load())));
+			m_panel.track = juce::jlimit(0, 6, int(m_track->load()));
+			resetPatterns();
 			m_machine.loadState(std::vector<uint8_t>(p, p + mo.getDataSize()));
+			m_machine.lightLeds(); // (PATTERN reads the mode the board is in from them)
 			m_internalRun = false;
 			m_linesStale = true;
 			if (m_volume->load() >= PowerSwitch::kOnFrom)
 				m_powered = true;
 		}
+		timerCallback(); // the latency with SYNC as loaded
 	}
 }

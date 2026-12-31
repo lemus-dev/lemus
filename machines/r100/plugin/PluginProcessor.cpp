@@ -48,6 +48,9 @@ Layout R100Processor::layout()
 	l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(kMetronomeId, 1), "Metronome Volume", juce::NormalisableRange<float>(0.0f, 10.0f), 5.0f, attrs));
 	l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(kSyncId, 1), "Sync", false));
 	l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(kKitId, 1), "Kit", juce::StringArray{"Stock", "Electronic", "Jazz/Fusion"}, 0));
+	// SYNC: PATTERN, the pill's third setting ("sync" is HOST, and stays the switch it was). Not automatable: it changes the
+	// latency.
+	l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(kPatternsId, 1), "Notes Play Patterns", false, juce::AudioParameterBoolAttributes().withAutomatable(false)));
 	return l;
 }
 
@@ -65,6 +68,7 @@ R100Processor::R100Processor(const juce::MemoryBlock *u18, const juce::MemoryBlo
 	m_metronome = m_params.getRawParameterValue(kMetronomeId);
 	m_sync = m_params.getRawParameterValue(kSyncId);
 	m_kit = m_params.getRawParameterValue(kKitId);
+	m_patterns = m_params.getRawParameterValue(kPatternsId);
 	auto prog = bytes(u18);
 	const auto hi = bytes(u16);
 	if (prog.size() == 0x8000 && hi.size() == 0x8000)
@@ -87,6 +91,7 @@ R100Processor::R100Processor(const juce::MemoryBlock *u18, const juce::MemoryBlo
 		m_machine->loadState(factoryFor(prog, sound, r100::Machine::factoryDump(bytes(factory))));
 	m_queue.reserve(256);
 	applyControls();
+	startTimerHz(10);
 }
 
 bool R100Processor::isBusesLayoutSupported(const BusesLayout &layouts) const
@@ -142,8 +147,66 @@ void R100Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	times.gap = 0.010;
 	times.clockGap = 0.006;
 	times.fastGap = 0.004;
-	setLatencySamples(juce::roundToInt(m_machine->latencySamples()));
+	m_latency = juce::roundToInt(m_machine->latencySamples());
+	m_patternLate = r100::PatternPlayer::late(sampleRate);
+	timerCallback();
 	m_clock.prepare(sampleRate, times);
+	m_player.prepare(sampleRate);
+	m_notes.prepare(sampleRate, m_patternLate);
+	if (m_byNotes) // what a note played is over
+		m_player.ready(patterns() || synced());
+}
+
+void R100Processor::timerCallback() { setLatencySamples(m_latency + (patterns() ? m_patternLate : 0)); }
+
+// The unit just switched on or loaded: nothing plays from a note.
+void R100Processor::patternsFresh()
+{
+	m_notes.reset();
+	m_player.reset();
+	m_byNotes = m_leaving = false; // (this block starts it, with SYNC on PATTERN)
+}
+
+// SYNC set to PATTERN, or from it: once a block. m_player has the panel's keys and MIDI IN then, until the unit is stopped again: on
+// MIDI clock still for HOST, on its own for OFF.
+void R100Processor::patternsOnOff(bool on)
+{
+	if (!m_byNotes) {
+		if (on) {
+			m_clock.restart(false);
+			m_notes.reset();
+			m_player.reset();
+			m_player.ready(true);
+			m_byNotes = true;
+			m_leaving = false;
+		}
+	} else if (on) {
+		if (m_leaving) // (back again)
+			m_player.ready(true);
+		m_leaving = false;
+	} else if (!m_leaving || m_leavesTo != synced()) {
+		m_notes.reset();
+		m_leavesTo = synced();
+		m_player.ready(m_leavesTo);
+		m_leaving = true;
+	} else if (m_player.idle()) {
+		m_syncWas = m_leavesTo; // (the unit's own SYNC is set to that already)
+		m_ownClock = false;
+		m_byNotes = m_leaving = false;
+	}
+}
+
+// Before each sample while m_player has the unit: what the notes ask for.
+void R100Processor::playPatterns(int at)
+{
+	using Do = lemus::PatternNotes::Do;
+	auto &b = m_machine->board();
+	const auto what = m_notes.next(at);
+	if (what == Do::Stop)
+		m_player.stop(m_notes.place());
+	else if (what != Do::Nothing && m_player.play(b, m_notes.pattern(), what == Do::Change, m_notes.place(), m_notes.per(), m_notes.tail()))
+		m_notes.starts();
+	m_player.drive(b, m_users, m_notes.place());
 }
 
 void R100Processor::setKey(int key, bool down, float velocity)
@@ -194,8 +257,7 @@ void R100Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 	juce::ScopedNoDenormals noDenormals;
 	const int n = buffer.getNumSamples();
 	auto &board = m_machine->board();
-	auto &unitSync = board.ram()[kSyncAddr];
-	const auto onMidi = [&] { return (unitSync & (kExt | 0x0f)) == kExtMidi; };
+	const auto onMidi = [&] { return board.midiSync(); };
 	const auto running = [&] { return (board.portPins(2) & 0x06) != 0; }; // PLAY BACK or REC.
 	if (m_powerChange.exchange(false)) {
 		if (m_powered)
@@ -203,6 +265,11 @@ void R100Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 		else
 			m_machine->powerOff();
 		m_midiOut.reset(); // a message half sent went with the power
+		if (m_byNotes) { // (as m_player had it: its keys down)
+			m_player.reset();
+			m_player.drive(board, m_users, -1);
+		}
+		patternsFresh();
 	}
 	applyKit(); // before a session's state, whose sounds then play on
 	if (m_haveState) {
@@ -217,9 +284,10 @@ void R100Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 			m_syncWas = m_pendingSync; // as saved: with SYNC off there too the session's own SYNC setting stays
 			m_ownClock = false;
 			m_clock.restart(false);
+			patternsFresh();
 			// Saved playing on the other clock (its own with SYNC on, or the DAW's and SYNC now off): stopped, as it
 			// changes only then, and it would play on past the DAW's Stop or wait for a clock that doesn't come.
-			if (running() && (synced() ? !onMidi() : m_pendingSync && onMidi()))
+			if (running() && !patterns() && (synced() ? !onMidi() : m_pendingSync && onMidi()))
 				board.midiIn(0xfc);
 		}
 	}
@@ -229,8 +297,12 @@ void R100Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 			for (const auto &e : m_queue) {
 				if (e.key >= kPadBase)
 					board.setPad(e.key - kPadBase, e.down, e.velocity);
-				else
+				else {
 					board.setKey(e.key, e.down);
+					if (e.key >= 0 && e.key < r100::kKeyCount)
+						m_users[size_t(e.key)] = e.down;
+					m_player.touched(); // (with SYNC on PATTERN the keys are its to press)
+				}
 			}
 			m_queue.clear();
 		}
@@ -252,20 +324,39 @@ void R100Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 
 	// SYNC sets the unit's own SYNC once its sequencer has stopped (PLAY BACK and REC. out): HOST puts it
 	// on EXT and MIDI, turning it OFF back on INT
-	const bool sync = synced();
-	if (sync != std::exchange(m_syncWas, sync))
+	const bool byNotes = patterns(); // (what the host's notes do)
+	patternsOnOff(byNotes);
+	const bool sync = synced() && !m_byNotes;
+	if (!m_byNotes && sync != std::exchange(m_syncWas, sync))
 		m_ownClock = !sync;
-	if ((sync ? !onMidi() : m_ownClock) && !running()) {
-		unitSync = uint8_t(sync ? (unitSync & 0x70) | kExtMidi : unitSync & ~kExt);
+	if (!m_byNotes && (sync ? !onMidi() : m_ownClock) && !running()) {
+		board.setMidiSync(sync);
 		m_ownClock = false;
 	}
+	const bool hand = m_byNotes && m_machine->powered();
+	if (hand)
+		m_notes.block(getPlayHead(), n, isNonRealtime(), r100::PatternPlayer::bpm(board));
 	auto render = [&](int from, int to) {
-		if (to <= from)
-			return;
-		float *o[r100::Machine::kOutputs];
-		for (int k = 0; k < r100::Machine::kOutputs; ++k)
-			o[k] = outs[k] != nullptr ? outs[k] + from : nullptr;
-		m_machine->render(o, to - from);
+		while (from < to) {
+			const int len = hand ? 1 : to - from; // (m_player's a sample at a time)
+			if (hand)
+				playPatterns(from);
+			float *o[r100::Machine::kOutputs];
+			for (int k = 0; k < r100::Machine::kOutputs; ++k)
+				o[k] = outs[k] != nullptr ? outs[k] + from : nullptr;
+			m_machine->render(o, len);
+			from += len;
+		}
+	};
+	// The notes pick patterns as they come, and nothing else is for the unit.
+	const auto noteIn = [&](const juce::MidiMessageMetadata &m) {
+		const int kind = hand && m.numBytes > 2 ? m.data[0] & 0xf0 : 0;
+		if (kind == 0x90 && m.data[2] > 0)
+			m_notes.on(m.data[1]);
+		else if (kind == 0x90 || kind == 0x80)
+			m_notes.off(m.data[1]);
+		else if (kind == 0xb0 && (m.data[1] == 120 || m.data[1] == 123))
+			m_notes.allOff();
 	};
 	auto sendByte = [&](uint8_t b) {
 		board.midiIn(b);
@@ -286,11 +377,14 @@ void R100Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 	// in time order: the host's MIDI and the sync messages, rendering up to each
 	for (;;) {
 		const bool song = (board.portPins(1) & 0x06) != 0; // the SONG and CHAIN LEDs
-		const auto e = m_clock.next(pos, song);
+		const auto e = m_byNotes ? Sync{} : m_clock.next(pos, song);
 		const int nextClock = e ? e.at : n;
 		if (it != midi.cend() && juce::jlimit(0, n, (*it).samplePosition) <= nextClock) {
 			runTo(juce::jlimit(0, n, (*it).samplePosition));
-			midiIn(*it);
+			if (byNotes)
+				noteIn(*it);
+			else
+				midiIn(*it);
 			++it;
 			continue;
 		}
@@ -350,6 +444,8 @@ void R100Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 		m_display.ports[4] = m_machine->powered() ? board.latch4300() : uint8_t(0);
 		for (int k = 0; k < r100::kKeyCount; ++k)
 			m_display.keys[size_t(k)] = board.key(k);
+		m_display.pattern = hand && m_player.playing() ? m_player.pattern(board) : -1;
+		m_display.bpm = hand && m_player.playing() ? m_notes.bpm() : 0;
 	}
 }
 
@@ -421,7 +517,14 @@ void R100Processor::setStateInformation(const void *data, int sizeInBytes)
 	}
 	for (const char *k : {"unit", "ram", "powered", "metronomeCable", "model"})
 		state.removeProperty(k, nullptr);
+	if (!state.getChildWithProperty("id", kPatternsId).isValid()) { // from before SYNC: PATTERN
+		juce::ValueTree off("PARAM");
+		off.setProperty("id", kPatternsId, nullptr);
+		off.setProperty("value", 0, nullptr);
+		state.appendChild(off, nullptr);
+	}
 	m_params.replaceState(state);
+	timerCallback(); // the latency with SYNC as loaded
 	const bool savedSync = synced();
 	if (standaloneApp()) // the app has no transport for SYNC to follow: a state from a DAW loads with it off
 		if (auto *sync = m_params.getParameter(kSyncId))

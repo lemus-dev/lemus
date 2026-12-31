@@ -143,7 +143,7 @@ const toc: Entry[] = [
 <ul>
 <li>Play audio through the track: a new instance is on program 00, GUITARBYALESIS.</li>
 <li>Turn INPUT <Num n="1" /> until the −6 dB LED lights on the loudest notes, as the owner's manual sets it. INPUT is the unit's own knob: it drives the preamp, so it changes the sound, not only the level.</li>
-<li>With the display <Num n="2" /> showing a program, VALUE <Num n="3" /> steps through them; PROG <Num n="4" /> goes back to the program from an edit page. From a DAW, a program change does the same.</li>
+<li>With the display <Num n="2" /> showing a program, VALUE <Num n="3" /> steps through them; PROG <Num n="4" /> goes back to the program from an edit page. From a DAW, a program change does the same, though not in the VST3.</li>
 <li>The edit keys open their pages (REVERB, DELAY, PITCH, EQ, MIDI, CONFIG, MIX, NAME/MOD, PRE-AMP), PAGE moves through a page's settings and VALUE changes them, as the manual describes.</li>
 </ul>
 </section>
@@ -225,7 +225,7 @@ const toc: Entry[] = [
 <h2>MIDI and your DAW</h2>
 
 <h3 id="midi-in">MIDI in</h3>
-<p>The DAW's MIDI goes to the firmware through the unit's MIDI IN, byte by byte, and it does with it what the unit does: program changes, controllers and sysex, on the channel its MIDI page sets. A program change picks a program, as the manual's MIDI chapter describes.</p>
+<p>The DAW's MIDI goes to the firmware through the unit's MIDI IN, byte by byte, and it does with it what the unit does: program changes, controllers and sysex, on the channel its MIDI page sets. A program change picks a program, as the manual's MIDI chapter describes. In the VST3, program changes don't get through, so pick programs on the panel.</p>
 
 <h3 id="midi-out">MIDI out</h3>
 <p>What the unit sends from MIDI OUT comes out of the plugin's MIDI output, such as the dumps its MIDI page sends. Route it to another track to record it.</p>

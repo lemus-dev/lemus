@@ -16,6 +16,8 @@ const juce::Identifier kVersion{"version"};
 const juce::Identifier kMachine{"machine"};
 const juce::Identifier kMachineState{"state"};
 const juce::Identifier kSavedBy{"savedBy"}; // the Lemus release that saved it
+const juce::Identifier kHeld{"held"};       // the notes and pedals held as it was saved, if any (addHeld)
+constexpr size_t kHeldBytes = 16 * 16 + 2;
 constexpr int kStateVersion = 1;
 
 } // namespace
@@ -283,6 +285,7 @@ void LemusProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	m_block = samplesPerBlock;
 	m_prepared = true;
 	m_inputs.setSize(juce::jmax(0, getTotalNumInputChannels() - getTotalNumOutputChannels()), juce::jmax(1, samplesPerBlock));
+	m_releaseMidi.ensureSize(1 << 16);
 	if (m_machine != nullptr) {
 		m_monoOuts = configure(*m_machine);
 		m_configured = true;
@@ -316,8 +319,7 @@ void LemusProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	if (auto *m = m_machine.get()) {
 		m->setPlayHead(m_playHead.host != nullptr ? &m_playHead : nullptr);
 		if (kInstrument) {
-			if (std::exchange(m_bypassed, false))
-				releaseHeld(midi);
+			releaseHeld(midi);
 			trackMidi(midi);
 		}
 		juce::AudioBuffer<float> view;
@@ -377,7 +379,7 @@ void LemusProcessor::processBlockBypassed(juce::AudioBuffer<float> &buffer, juce
 	m_hostCall.store(juce::Time::getMillisecondCounter(), std::memory_order_relaxed);
 	m_playHead.host = getPlayHead();
 	m_playHead.nextBlock(buffer.getNumSamples(), m_rate);
-	m_bypassed = true;
+	m_letGo = true;
 	AudioProcessor::processBlockBypassed(buffer, midi);
 }
 
@@ -416,7 +418,7 @@ double LemusProcessor::runIdle(juce::AudioBuffer<float> &buffer, juce::MidiBuffe
 	m_playHead.host = nullptr;
 	m_playHead.restart();
 	m->setPlayHead(m_playHead.hasPosition() ? &m_playHead : nullptr);
-	if (kInstrument && std::exchange(m_bypassed, false))
+	if (kInstrument)
 		releaseHeld(midi);
 	runMachine(*m, buffer, midi);
 	return 1000.0 * buffer.getNumSamples() / m_rate;
@@ -441,20 +443,69 @@ void LemusProcessor::trackMidi(const juce::MidiBuffer &midi)
 
 void LemusProcessor::releaseHeld(juce::MidiBuffer &midi)
 {
-	const bool any = m_sustained != 0 || std::any_of(m_heldNotes.begin(), m_heldNotes.end(), [](const auto &b) { return b.any(); });
-	if (!any)
+	const bool live = std::exchange(m_letGo, false), saved = std::exchange(m_letGoSaved, false);
+	if (!live && !saved)
 		return;
-	m_releaseMidi.clear();
+	auto notes = m_savedNotes;
+	uint16_t pedals = m_savedPedals;
+	m_savedNotes = {};
+	m_savedPedals = 0;
+	if (live) {
+		for (size_t ch = 0; ch < 16; ++ch)
+			notes[ch] |= m_heldNotes[ch];
+		pedals = uint16_t(pedals | m_sustained);
+		m_heldNotes = {}; // (let go of here, as the idle runner doesn't track)
+		m_sustained = 0;
+	}
+	// the releases, then the block's own MIDI after them (a note played again at sample 0 sounds), in the room the
+	// buffers already have
+	m_releaseMidi.data.clearQuick();
+	m_releaseMidi.data.addArray(midi.data);
+	midi.data.clearQuick();
 	for (int ch = 0; ch < 16; ++ch) {
 		for (int note = 0; note < 128; ++note)
-			if (m_heldNotes[size_t(ch)][size_t(note)])
-				m_releaseMidi.addEvent(juce::MidiMessage::noteOff(ch + 1, note), 0);
-		if (m_sustained >> ch & 1)
-			m_releaseMidi.addEvent(juce::MidiMessage::controllerEvent(ch + 1, 64, 0), 0);
+			if (notes[size_t(ch)][size_t(note)])
+				midi.addEvent(juce::MidiMessage::noteOff(ch + 1, note), 0);
+		if (pedals >> ch & 1)
+			midi.addEvent(juce::MidiMessage::controllerEvent(ch + 1, 64, 0), 0);
 	}
-	m_releaseMidi.addEvents(midi, 0, -1, 0); // after the releases: a note played again at sample 0 sounds
-	midi.swapWith(m_releaseMidi);
-	m_releaseMidi.clear();
+	midi.data.addArray(m_releaseMidi.data);
+	m_releaseMidi.data.clearQuick();
+}
+
+// A session's held notes and pedals: a bit for each note of each channel, then a bit for each channel's pedal.
+void LemusProcessor::addHeld(juce::MemoryBlock &to)
+{
+	if (!kInstrument)
+		return;
+	const juce::ScopedLock sl(getCallbackLock()); // (the audio thread writes them)
+	auto *bytes = static_cast<uint8_t *>(to.getData());
+	for (size_t ch = 0; ch < 16; ++ch)
+		for (size_t note = 0; note < 128; ++note)
+			if (m_heldNotes[ch][note] || m_savedNotes[ch][note])
+				bytes[ch * 16 + note / 8] |= uint8_t(1u << (note % 8));
+	const uint16_t pedals = m_sustained | m_savedPedals;
+	bytes[256] |= uint8_t(pedals & 0xff);
+	bytes[257] |= uint8_t(pedals >> 8);
+}
+
+void LemusProcessor::letGoOfSaved(const juce::var &saved)
+{
+	if (!kInstrument)
+		return;
+	const auto *block = saved.getBinaryData();
+	const auto *bytes = block != nullptr && block->getSize() == kHeldBytes ? static_cast<const uint8_t *>(block->getData()) : nullptr;
+	const juce::ScopedLock sl(getCallbackLock());
+	m_savedNotes = {};
+	m_savedPedals = 0;
+	if (bytes != nullptr) {
+		for (size_t ch = 0; ch < 16; ++ch)
+			for (size_t note = 0; note < 128; ++note)
+				if ((bytes[ch * 16 + note / 8] >> (note % 8) & 1) && !m_heldNotes[ch][note])
+					m_savedNotes[ch].set(note);
+		m_savedPedals = uint16_t((bytes[256] | bytes[257] << 8) & ~m_sustained);
+	}
+	m_letGoSaved = m_savedPedals != 0 || std::any_of(m_savedNotes.begin(), m_savedNotes.end(), [](const auto &b) { return b.any(); });
 }
 
 std::vector<lemus::RomSpec> LemusProcessor::missingRoms(const lemus::MachineInfo &info, bool extras)
@@ -641,7 +692,10 @@ void LemusProcessor::install(const lemus::MachineInfo &info, std::unique_ptr<juc
 		m_info = &info;
 		m_heldNotes = {}; // the new machine holds no notes
 		m_sustained = 0;
-		m_bypassed = false;
+		m_letGo = false;
+		m_savedNotes = {};
+		m_savedPedals = 0;
+		m_letGoSaved = false;
 		m_missingId.clear();
 		m_missingState.reset();
 	}
@@ -710,10 +764,16 @@ void LemusProcessor::getStateInformation(juce::MemoryBlock &destData)
 	state.setProperty(kVersion, kStateVersion, nullptr);
 	state.setProperty(kSavedBy, JucePlugin_VersionString, nullptr);
 	if (m_machine != nullptr) {
+		// what the DAW holds, before and after the machine's state is taken: a note either side of it is let go of
+		juce::MemoryBlock held(kHeldBytes, true);
+		addHeld(held);
 		juce::MemoryBlock machineState;
 		m_machine->getStateInformation(machineState);
+		addHeld(held);
 		state.setProperty(kMachine, m_info->id, nullptr);
 		state.setProperty(kMachineState, machineState, nullptr);
+		if (std::any_of(static_cast<const char *>(held.getData()), static_cast<const char *>(held.getData()) + held.getSize(), [](char b) { return b != 0; }))
+			state.setProperty(kHeld, held, nullptr);
 	} else if (m_missingId.isNotEmpty()) {
 		state.setProperty(kMachine, m_missingId, nullptr);
 		state.setProperty(kMachineState, m_missingState, nullptr);
@@ -736,12 +796,14 @@ void LemusProcessor::setStateInformation(const void *data, int sizeInBytes)
 
 	if (m_info != nullptr && m_info->id == id) {
 		m_machine->setStateInformation(machineState.getData(), int(machineState.getSize()));
+		letGoOfSaved(state[kHeld]);
 		return;
 	}
 	if (const auto *info = lemus::findMachine(id))
 		if (auto machine = createMachine(*info)) {
 			machine->setStateInformation(machineState.getData(), int(machineState.getSize()));
 			install(*info, std::move(machine), false);
+			letGoOfSaved(state[kHeld]);
 			return;
 		}
 	// Not in this build, or its ROMs are missing.
@@ -790,6 +852,7 @@ juce::String LemusProcessor::loadStateFrom(const juce::File &file)
 		const bool wasSuspended = isSuspended();
 		suspendProcessing(true);
 		m_machine->setStateInformation(machineState.getData(), int(machineState.getSize()));
+		letGoOfSaved(state[kHeld]);
 		suspendProcessing(wasSuspended);
 		updateHostDisplay(juce::AudioProcessorListener::ChangeDetails().withNonParameterStateChanged(true));
 		return {};
@@ -799,6 +862,7 @@ juce::String LemusProcessor::loadStateFrom(const juce::File &file)
 		return file.getFileName() + " is a state of the " + info->name + ", whose ROMs aren't in your ROM folder.";
 	machine->setStateInformation(machineState.getData(), int(machineState.getSize()));
 	install(*info, std::move(machine), true);
+	letGoOfSaved(state[kHeld]);
 	return {};
 }
 

@@ -48,10 +48,17 @@ Route a side-chain into the plugin and it plays into AUDIO IN, as a cable in the
 It takes the noise's place in the mixer, and its gate clocks the sequencer and arpeggiator.
 
 SYNC on the bar (off by default) is the DAW's clock as a cable in GATE/CLK IN. The sequencer and
-arpeggiator take a step per 1/16 while the DAW plays (clicking SYNC goes on to 1/8, 1/4, 1/32, 1/16T,
-1/8T and OFF; shift-click goes back), and with REPEAT/EXT on it gates the envelopes. The LFO no longer
-clocks them, as with any plug in that jack, and while the DAW is stopped nothing does. As on a real one,
+arpeggiator take a step per 1/16, 1/8, 1/4, 1/32, 1/16T or 1/8T while the DAW plays (the list a click
+on SYNC opens), and with REPEAT/EXT on it gates the envelopes. The LFO no longer clocks them, as with
+any plug in that jack, and while the DAW is stopped nothing does. As on a real one,
 the sequence goes on from the step it stopped at, and the first time it starts with its second note.
+
+The list's last line is PATTERN (in the app it has OFF and PATTERN): MIDI note 24 (C1) plays SEQ 1 and 25 plays SEQ 2, from the
+first step, for as long as it's held, at the DAW's tempo whether it plays or not (at the LFO's in the app). The plugin turns the
+bank switch and gives GATE/CLK IN its clock (`core/patternplayer.h`), with no more latency than a key has. A step is a 16th; the
+Sync Clock parameter sets another. A note under a held one takes over at the end of the sequence playing, and one that starts just
+as that ends goes straight on. The other notes are silent, and none presses a key: to play or record from a MIDI keyboard, set SYNC
+to OFF. The bank switch and RECORD on the panel do nothing meanwhile; the wheels and everything else work as always.
 
 ## Status
 

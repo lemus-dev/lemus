@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "host/PanelFrame.h"
+#include "host/SyncList.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -114,8 +115,9 @@ private:
 	int m_width = 0, m_panelHeight = 0;
 	lemus::panel::Keys m_held;
 	lemus::panel::Bar m_bar;
+	lemus::panel::SyncList m_syncList;
 	int m_barSync = -1, m_barRear = -1;
-	juce::RangedAudioParameter *m_sync = nullptr, *m_selector = nullptr;
+	juce::RangedAudioParameter *m_selector = nullptr;
 
 	int m_hoverKey = -1, m_hoverSlider = -1, m_hoverBar = -1, m_hoverJack = -1;
 	bool m_hoverSelector = false, m_dragSelector = false;
@@ -128,7 +130,8 @@ private:
 	// What the panel showed at the last timer tick: the timer draws again only what has changed, so
 	// a panel at rest draws nothing.
 	struct Shown {
-		bool valid = false, blinkPhase = false, powered = false, romLoaded = false, synced = false, footswitch = false;
+		bool valid = false, blinkPhase = false, powered = false, romLoaded = false, footswitch = false;
+		lemus::panel::Sync sync = lemus::panel::Sync::Off;
 		std::vector<bool> keys, indiv;
 		std::vector<float> params; // the sliders' and the selector's
 		juce::String status;

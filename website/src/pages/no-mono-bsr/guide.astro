@@ -22,6 +22,7 @@ const toc: Entry[] = [
   ] },
   { id: 'daw', title: 'MIDI and your DAW', sub: [
     { id: 'midi', title: 'MIDI' },
+    { id: 'sync', title: 'SYNC' },
     { id: 'filter-input', title: 'FILTER INPUT' },
     { id: 'automation', title: 'Automation and sessions' },
   ] },
@@ -149,6 +150,7 @@ const toc: Entry[] = [
 <h3 id="bottom-bar">The bottom bar</h3>
 <dl class="legend">
 <div><dt>FILTER INPUT</dt><dd>Lights once sound comes in from your DAW. In the standalone app it plugs in your audio input (<a href="#filter-input">FILTER INPUT</a>).</dd></div>
+<div><dt>SYNC</dt><dd>HOST gives the LFO your DAW's tempo, and OFF leaves it at its own speed (<a href="#sync">SYNC</a>).</dd></div>
 <div><dt>REAR</dt><dd>Shows the rear panel (<a href="#rear">The rear</a>).</dd></div>
 <div><dt>Status</dt><dd>IDLE while the voice sleeps, the keys you've latched, NO ROM, or on the rear whether EXTERNAL AUDIO INPUT has audio.</dd></div>
 <div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
@@ -163,11 +165,15 @@ const toc: Entry[] = [
 <h3 id="midi">MIDI</h3>
 <p>The plugin's MIDI input is the unit's MIDI IN, and its MIDI output is MIDI OUT, so turning a knob sends its controller as the unit does. A new unit receives and sends on channel 1, and the MIDI RX CH and MIDI TX CH modes change that.</p>
 
+<h3 id="sync">SYNC</h3>
+<p>SYNC: HOST, which a new instance starts with, sends your DAW's tempo into MIDI IN as MIDI clock. The LFO follows it in sounds that have the MIDI/LFO CLK mode on, and none of the factory sounds do. SYNC: OFF leaves the LFO at its own speed, and projects you saved before 0.1.7 open that way. The standalone app has no SYNC, because there's no DAW for it to follow. There the unit follows the clock from your MIDI input.</p>
+<p>Novation's v1.5 firmware has a bug that can freeze the unit when it gets a MIDI Stop, about 1 time in 40 if the sound has MIDI/LFO CLK on. You'd pull the plug on a real one. Here you can reopen your project as you last saved it. If you saved it after the freeze, use Reset in <a href="#state">State</a>, which brings the factory sounds back and wipes your own.</p>
+
 <h3 id="filter-input">FILTER INPUT</h3>
 <p>Route a track to the plugin's side-chain and it goes into the filter, as the rear's EXTERNAL AUDIO INPUT does. Turn MIX towards EXT. to hear it, and play a note to open the envelopes, as on the unit. With nothing routed, the jack is empty. In the standalone app, click FILTER INPUT on the bar (or the jack on the rear) to plug in your audio input. Audio/MIDI Settings in the Options menu picks which input.</p>
 
 <h3 id="automation">Automation and sessions</h3>
-<p>Every knob and switch can be automated. A knob your DAW moves counts as moved, so it takes over from the program at once.</p>
+<p>Every knob and switch can be automated, and so can SYNC. A knob your DAW moves counts as moved, so it takes over from the program at once.</p>
 <p>A session saves the instance as <a href="#state">State</a> does. Reopened, it carries on where it was, on the same program with the same edits.</p>
 <p>When a note has died away the voice sleeps, and the output is exact zeros. no-mono-bsr reports a 12 s tail.</p>
 </section>

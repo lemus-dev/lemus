@@ -131,6 +131,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout TR909Processor::createLayout
 			.withAutomatable(false)
 			.withStringFromValueFunction([](float hz, int) { return String(hz, 1) + " Hz"; })
 			.withValueFromStringFunction([number](const String &t) { return number(t); })));
+	// SYNC: PATTERN, the pill's third setting ("sync" is HOST, and stays the switch it was). Not automatable: it changes the
+	// latency.
+	p.push_back(std::make_unique<AudioParameterBool>(ParameterID{"patterns", 1}, "Notes Play Patterns", false, AudioParameterBoolAttributes().withAutomatable(false)));
 	return {p.begin(), p.end()};
 }
 
@@ -149,6 +152,7 @@ TR909Processor::TR909Processor(const juce::MemoryBlock *firmware, const juce::Me
 	m_tempo = m_params.getRawParameterValue("tempo");
 	m_accent = m_params.getRawParameterValue("accent");
 	m_sync = m_params.getRawParameterValue("sync");
+	m_patterns = m_params.getRawParameterValue("patterns");
 	m_tm = m_params.getRawParameterValue("tm");
 	m_bdPitch = m_params.getRawParameterValue("bdpitch");
 	m_bdPitchSet = m_bdPitch->load();
@@ -172,6 +176,7 @@ TR909Processor::TR909Processor(const juce::MemoryBlock *firmware, const juce::Me
 	m_queue.reserve(64);
 	m_uiMidi.reserve(256);
 	m_uiMidiTaken.reserve(256);
+	startTimerHz(10);
 }
 
 bool TR909Processor::sampleRomLoaded(Voice v) const
@@ -259,14 +264,55 @@ void TR909Processor::prepareToPlay(double sampleRate, int)
 	m_heldMidi.prepare();
 	m_events.ensureSize(1 << 20); // their most (all that m_heldMidi holds and the block's own), kept: nothing in processBlock takes memory
 	m_ownEvents.ensureSize(1 << 17);
+	m_noteEvents.ensureSize(1 << 17);
 	m_samples = 0;
 	m_latency = juce::roundToInt(kLatencySeconds * sampleRate);
 	lemus::MidiClock::Times times;
 	times.gap = kStopGap;
 	times.ahead = true;
 	times.tail = kTailClocks;
-	setLatencySamples(m_latency);
 	m_clock.prepare(sampleRate, times);
+	m_patternLate = tr909::PatternPlayer::late(sampleRate);
+	timerCallback();
+	m_player.prepare(sampleRate);
+	m_notes.prepare(sampleRate, m_patternLate);
+	if (m_byNotes) // what a note played is over
+		m_player.ready();
+}
+
+void TR909Processor::timerCallback() { setLatencySamples(m_latency + (patterns() ? m_patternLate : 0)); }
+
+// A firmware just booted or loaded: nothing plays from a note, and the keys are the user's.
+void TR909Processor::patternsFresh()
+{
+	m_byNotes = m_leaving = false; // (the next block starts it, with SYNC on PATTERN)
+	m_notes.reset();
+	m_player.reset();
+	m_player.drive(m_machine, m_keys, -1);
+}
+
+// SYNC set to PATTERN, or from it: once a block, first. It has the panel's keys and the 909's MIDI IN from there on, and
+// until the 909 is stopped again.
+void TR909Processor::patternsOnOff(int n, bool on)
+{
+	if (m_bootFor > 0) // (the firmware takes no keys and no MIDI yet)
+		m_bootFor -= n;
+	else if (on && !m_byNotes) {
+		syncFresh(m_running); // (HOST's keys up)
+		patternsFresh();
+		m_player.ready();
+		m_byNotes = true;
+	} else if (!on && m_byNotes && !m_leaving) {
+		m_notes.reset();
+		m_player.ready();
+		m_leaving = true;
+	} else if (on)
+		m_leaving = false;
+	else if (m_leaving && m_player.idle()) {
+		syncFresh(false);
+		patternsFresh();
+		m_toInt = standalone();
+	}
 }
 
 void TR909Processor::setPower(bool on)
@@ -278,6 +324,7 @@ void TR909Processor::setPower(bool on)
 		boot();
 	else
 		m_running = false;
+	patternsFresh();
 	m_powered = on;
 }
 
@@ -286,6 +333,7 @@ void TR909Processor::boot()
 	m_machine.powerOn();
 	m_running = false;
 	m_powerOn = true;
+	m_bootFor = int(kWarmSeconds * m_rate);
 }
 
 void TR909Processor::warmStart()
@@ -302,11 +350,11 @@ void TR909Processor::warmStart()
 	// the latches it leaves are all clear, as the board's operating points have them, and its one
 	// pulse on the HH, crash and ride trigger lines (0.4 ms of 3Ch to latch 10) isn't heard.
 	m_machine.run(int(kWarmSeconds * Machine::kStateHz));
-	// SYNC on: the sync mode stepped to MIDI in the same run, with runSync's SHIFT + TEMPO MODE
+	// SYNC on (HOST or PATTERN): the sync mode stepped to MIDI in the same run, with runSync's SHIFT + TEMPO MODE
 	// macro and its timing, so the 909 follows the host from its first block. Left to runSync, a
 	// host that doesn't process a stopped track (Logic) ran the macro during a bounce made right
 	// after a project opened, and the start came a 16th or two late (forum t/67).
-	for (int k = 0; k < 3 && m_sync->load() > 0.5f && (m_machine.iram(kSyncModeAddr) & 3) != 1; ++k) {
+	for (int k = 0; k < 3 && (m_sync->load() > 0.5f || patterns()) && (m_machine.iram(kSyncModeAddr) & 3) != 1; ++k) {
 		auto hold = [&](double ms) { m_machine.run(int(ms / 1000.0 * Machine::kStateHz)); };
 		m_machine.setKey(Key::Shift, true);
 		hold(40);
@@ -318,7 +366,9 @@ void TR909Processor::warmStart()
 		hold(150);
 	}
 	m_machine.takeMidiOutTimed([](const auto &) {}); // dropped, the room kept for the audio thread
+	m_bootFor = 0;
 	syncFresh(false);
+	patternsFresh();
 }
 
 // A firmware just booted (stopped) or loaded (running or not): no start or stop owed to it, no
@@ -783,6 +833,9 @@ void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	}
 	const int n = buffer.getNumSamples();
 	const int channels = buffer.getNumChannels();
+	const bool byNotes = patterns(); // (what the DAW's notes do, as the firmware boots too, before m_byNotes)
+	if (n > 0)
+		patternsOnOff(n, byNotes);
 	{
 		const auto c = currentControls();
 		if (std::memcmp(&c, &m_lastControls, sizeof c) != 0) {
@@ -801,8 +854,11 @@ void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	m_uiMidiTaken.clear();
 	{
 		const juce::SpinLock::ScopedLockType lock(m_queueLock);
-		for (const auto &e : m_queue)
-			m_machine.setKey(e.key, e.down);
+		for (const auto &e : m_queue) {
+			m_keys[size_t(e.key)] = e.down;
+			if (!m_byNotes) // (else m_player presses them)
+				m_machine.setKey(e.key, e.down);
+		}
 		m_queue.clear();
 		m_uiMidiTaken.swap(m_uiMidi);
 	}
@@ -810,13 +866,18 @@ void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	auto &events = m_events; // what the CPU's MIDI IN gets this block, in order
 	events.clear();
 	m_ownEvents.clear();
-	runSync(n, m_ownEvents);
+	m_noteEvents.clear();
+	if (m_byNotes)
+		m_notes.block(getPlayHead(), n, isNonRealtime(), tempoBpm(m_tempo->load()));
+	else if (!byNotes)
+		runSync(n, m_ownEvents);
 	for (size_t k = 0; k + 2 < m_uiMidiTaken.size(); k += 3)
 		m_ownEvents.addEvent(&m_uiMidiTaken[k], 3, 0);
 	{
 		// the host's MIDI, held back until due: the latency less the firmware's own lag on a note
 		// (all of the latency in voice mode), so notes land where the steps do
-		const int hold = m_romOk ? m_latency - juce::roundToInt(kFirmwareNoteSeconds * m_rate) : m_latency;
+		const int late = m_latency + (patterns() ? m_patternLate : 0);
+		const int hold = m_romOk ? late - juce::roundToInt(kFirmwareNoteSeconds * m_rate) : late;
 		// SYNC's and the panel's go first where they meet
 		auto own = m_ownEvents.cbegin();
 		const auto ownTo = [&](int at) {
@@ -829,6 +890,13 @@ void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			m_heldMidi.pop(events, at);
 		}
 		for (const auto meta : midi) {
+			if (byNotes && meta.data[0] != 0xf0) { // the notes pick patterns; the 909's clock is m_player's
+				const int kind = meta.data[0] & 0xf0;
+				if (meta.numBytes > 2 && (kind == 0x80 || kind == 0x90 || (kind == 0xb0 && (meta.data[1] == 120 || meta.data[1] == 123)))) // (all notes off)
+					lemus::appendMidi(m_noteEvents, meta.data, meta.numBytes, meta.samplePosition);
+				if (kind != 0xb0)
+					continue;
+			}
 			const int at = meta.samplePosition + hold;
 			if (at >= n) {
 				m_heldMidi.push(m_samples + at, meta.data, meta.numBytes);
@@ -889,7 +957,28 @@ void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		m_board.write(reg, value);
 		m_asleep = false;
 	};
+	auto note = m_noteEvents.cbegin();
+	const auto playPatterns = [&](int at) {
+		for (; note != m_noteEvents.cend() && (*note).samplePosition <= at; ++note) {
+			const auto *d = (*note).data;
+			if ((d[0] & 0xf0) == 0xb0)
+				m_notes.allOff();
+			else if ((d[0] & 0xf0) == 0x90 && d[2] > 0)
+				m_notes.on(d[1]);
+			else
+				m_notes.off(d[1]);
+		}
+		using Do = lemus::PatternNotes::Do;
+		const auto what = m_notes.next(at);
+		if (what == Do::Stop)
+			m_player.stop(m_notes.place());
+		else if (what != Do::Nothing && m_player.play(m_machine, m_notes.pattern(), what == Do::Change, m_notes.per()))
+			m_notes.starts();
+		m_player.drive(m_machine, m_keys, m_notes.place());
+	};
 	for (int pos = 0; pos < n;) {
+		if (m_byNotes) // (a sample at a time)
+			playPatterns(pos);
 		if (ev != evEnd && (*ev).samplePosition <= pos)
 			renderTo(pos); // what the events write takes effect from here
 		for (; ev != evEnd && (*ev).samplePosition <= pos; ++ev) {
@@ -909,7 +998,7 @@ void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			}
 		}
 		// to the next event, or the end of a voice-mode trigger
-		int next = ev != evEnd ? std::min(n, (*ev).samplePosition) : n;
+		int next = m_byNotes ? pos + 1 : ev != evEnd ? std::min(n, (*ev).samplePosition) : n;
 		for (const int t : m_voiceTrig)
 			if (t > 0)
 				next = std::min(next, pos + t);
@@ -971,6 +1060,10 @@ void TR909Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	}
 	for (int v = 0; v < tr909::kVoices; ++v)
 		s.voices[size_t(v)] = m_asleep ? 0.0f : float(std::abs(m_board.voiceOut(Voice(v))));
+	if (m_byNotes && m_player.playing()) {
+		s.pattern = tr909::PatternPlayer::pattern(m_machine);
+		s.bpm = m_notes.bpm();
+	}
 	s.synced = m_clock.playing();
 	s.running = m_running;
 	const juce::SpinLock::ScopedLockType lock(m_snapLock);
@@ -1036,8 +1129,15 @@ void TR909Processor::setStateInformation(const void *data, int sizeInBytes)
 	tree.removeProperty("serial", nullptr);
 	if (serial != m_serial)
 		setSerial(serial);
+	if (!tree.getChildWithProperty("id", "patterns").isValid()) { // from before SYNC: PATTERN
+		juce::ValueTree off("PARAM");
+		off.setProperty("id", "patterns", nullptr);
+		off.setProperty("value", 0, nullptr);
+		tree.appendChild(off, nullptr);
+	}
 	m_params.replaceState(tree);
-	// Standalone there is no transport to follow: SYNC goes off, and runSync steps the firmware back
+	timerCallback(); // the latency with SYNC as loaded
+	// Standalone there is no transport to follow: SYNC: HOST goes off, and runSync steps the firmware back
 	// from MIDI to INT.
 	const bool toInt = standalone() && m_sync->load() > 0.5f;
 	if (toInt)
@@ -1056,7 +1156,9 @@ void TR909Processor::setStateInformation(const void *data, int sizeInBytes)
 	m_toInt = toInt;
 	const auto *b = static_cast<const uint8_t *>(mb.getData());
 	if (m_romOk && hasBoard && m_machine.loadState(std::vector<uint8_t>(b, b + mb.getDataSize()))) {
+		m_bootFor = 0;
 		syncFresh(running);
+		patternsFresh();
 	} else {
 		if (hasRam)
 			m_machine.setRam(static_cast<const uint8_t *>(mo.getData()), mo.getDataSize());

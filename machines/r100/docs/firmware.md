@@ -134,9 +134,37 @@ CONT OUT (J8-5) comes from U25, not this latch.
 ### SYNC
 
 The SYNC command's setting is zero-page `$B8`: bit 7 EXT (0 INT), bits 0-3 what EXT follows, one bit
-each: MIDI, TAPE, DIN, CLOCK. It comes as `01`, INT with MIDI chosen. Setting the byte while the
-sequencer is stopped does what the command's page does: the next start follows the MIDI clock (50 sounds
-in 8 s on INT at any tempo; 38 at 90 BPM and 75 at 180 on EXT).
+each: MIDI, TAPE, DIN, CLOCK. It comes as `01`, INT with MIDI chosen. For EXT on MIDI, setting the byte while the
+sequencer is stopped is enough: the next start follows the MIDI clock (50 sounds
+in 8 s on INT at any tempo; 38 at 90 BPM and 75 at 180 on EXT). For INT it isn't. The unit's own clock is timer X's
+interrupt, which the firmware leaves off from its first tick on EXT (CEA3), and only the command's page (9E8C-9E9B) and a power-on
+turn it back on: with the byte alone START runs and nothing plays. `Board::setMidiSync` does what the page does.
+
+### Playing patterns from notes
+
+SYNC: PATTERN (`core/patternplayer.h`) does what a hand on the panel and a sequencer on MIDI IN would: CALL PATTERN, the pattern's
+digits, Stop and Start, the first clock 50 ms after the note. What the firmware needs for that, measured on it with 100 random patterns
+(one to four bars of 1/4 to 7/4, events on any tick, some empty) at 60-300 BPM, from five states of the panel (2026-12-31, revision C;
+12,500 sessions of ten notes, 1,199,000 steps right, nothing stored changed; B the same over 3,000). Addresses are revision C's, the RAM's are B's too.
+
+- **State.** `54` bit 7: it runs. `A4` bit 7: MULTI is over the page, `A6` bit 7: TEMPO; digits do nothing under either. `B9` bit 7: a clock or a
+  Start the timer hasn't dealt with. `BA`: the pattern. `C3` bits 7 and 6: a Start and a Stop the panel hasn't dealt with; `03DD` bit 6, `C1` bit 7, `B7` bit 6:
+  a Stop on its way. `CB`, `CC`: the page and what it is at (0/00 CALL PATTERN, 0/20 PLAY, 1/60 a real-time recording running, 2/50 a step recording,
+  08 on a song's, 10 on a chain's, 18-1F the functions, any/F0 ERASE READY, 08 or 10/50 the end of a song or chain); `0224`, `0225` the same once in use: a
+  message (ERASE CANCEL, END) takes no keys and no Start for 1.5 s. `02A6` bit 7: a Start is taken. `0231`: the next pattern, `0232`: a digit was
+  typed. `02AE`-`02B4`: the rows of keys as last dealt with (STOP's `030C`). `031D`: the tempo.
+- **Patterns.** A directory at `0840`, two bytes each (low, high); `09E6` where the data ends. A pattern: its number, bars, beats, their note value, a
+  bar's length (ticks, 48 a quarter note; whole notes), its quantise and a 0; then an event each sound (tick, velocity, sound, level and pan), `C1` at a
+  whole note's end inside a bar, `C2` or `C3` at a bar's, `C4` at the pattern's. Where it is: `0326`-`0328` (tick, whole notes, bar), of `0324`, `0325`
+  (a bar's length) and `032F` (bars).
+- **Keys.** A press counts the first time it is seen; two new keys in one scan are both ignored. Two digits take up to 47 ms with the Stop before them (it takes 10
+  ms, the page 7 more). As it runs digits count too, at PLAY. A second Stop or STOP starts a recording again, and a step recording takes none from MIDI,
+  only the STOP key.
+- **Clocks.** The firmware looks for them every 5 ms, so a sound comes 0.9-7.4 ms after its clock. It goes over to the next pattern as it deals with the last clock of
+  the one before; the player holds that clock back until the digits are in. An event on a whole note's last tick never plays on MIDI clock.
+- **Its own races,** each with a real sequencer too: a Stop in the few microseconds its timer reads and clears `03DD` is lost (about 1 in 600; the player sends
+  it again). A Start or a clock that comes as one tick of the timer interrupts the one before counts twice (a Start about 1 in 30,000: the pattern
+  is a clock or two early to its end). The panel misses about 1 Start in 100,000 and stays at CALL PATTERN.
 
 ### LCD
 

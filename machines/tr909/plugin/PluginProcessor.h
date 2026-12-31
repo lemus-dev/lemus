@@ -1,12 +1,14 @@
 #pragma once
 
 #include "tr909/core/machine.h"
+#include "tr909/core/patternplayer.h"
 #include "tr909/core/revisions.h"
 #include "tr909/core/voiceboard.h"
 
 #include "host/Artwork.h"
 #include "host/MidiClock.h"
 #include "host/HeldMidi.h"
+#include "host/PatternNotes.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
@@ -17,10 +19,11 @@
 // The TR-909: the original firmware (v4.0) on its CPU board model, driving the voicing board model
 // through the trigger and accent latches. MIDI goes into the firmware's own MIDI IN, as on the
 // unit: notes play the voices (velocity sets the accent), the knobs follow control changes. With
-// SYNC on, the 909 is put in its MIDI sync mode and the host transport is sent to it as MIDI clock,
-// start or song position and continue, and stop. Without the firmware ROM it is its voicing board
+// SYNC on HOST, the 909 is put in its MIDI sync mode and the host transport is sent to it as MIDI clock,
+// start or song position and continue, and stop. On PATTERN each note plays a stored pattern instead
+// (core/patternplayer.h). Without the firmware ROM it is its voicing board
 // alone, played from MIDI ("voice mode"); without a sample ROM, its voice is silent.
-class TR909Processor : public juce::AudioProcessor, public lemus::ArtworkUser {
+class TR909Processor : public juce::AudioProcessor, public lemus::ArtworkUser, private juce::Timer {
 public:
 	// firmware: the 8 KB program ROM (tr909_v4.ic609), or null for voice mode. hihat, crash, ride:
 	// the 32 KB sample ROMs, each null for none. artwork: the panel's brand marks (host/Artwork.h),
@@ -28,7 +31,7 @@ public:
 	// makes the factory patterns (core/factory.h), or null for none.
 	TR909Processor(const juce::MemoryBlock *firmware, const juce::MemoryBlock *hihat, const juce::MemoryBlock *crash,
 	               const juce::MemoryBlock *ride, lemus::Artwork artwork = {}, const juce::MemoryBlock *v1 = nullptr);
-	~TR909Processor() override = default;
+	~TR909Processor() override { stopTimer(); }
 
 	void prepareToPlay(double sampleRate, int samplesPerBlock) override;
 	void releaseResources() override {}
@@ -71,6 +74,11 @@ public:
 	// difference (by all of it in voice mode, where notes skip the firmware), so notes stay on theirs.
 	static constexpr double kLatencySeconds = 0.0032;
 	static constexpr double kFirmwareNoteSeconds = 0.0018;
+	// SYNC: PATTERN: the 96 patterns' notes, from Bank I PATTERN 1 1 up. A pattern starts later than its note, by the time the
+	// 909 takes to be stopped, set to it and started (PatternPlayer::late); that is reported as latency too, and the other
+	// MIDI held back.
+	static constexpr int kPatternNote = 24;
+	bool patterns() const { return m_romOk && m_patterns->load() > 0.5f; } // (without the ROM no pattern can play: notes stay the voices')
 	int modelVersion() const { return m_modelVersion; }
 	const lemus::Artwork &artwork() const { return m_artwork; }
 	void setArtwork(lemus::Artwork artwork) override { m_artwork = std::move(artwork); } // the view reads it when it's built
@@ -113,7 +121,7 @@ public:
 		for (size_t i = 0; i < count; ++i)
 			midiOutByte(bytes[i], 0, midi);
 	}
-	// The standalone app has no transport to follow, so no SYNC: a session's SYNC goes off as it loads
+	// The standalone app has no transport to follow, so no SYNC: HOST: a session's SYNC goes off as it loads
 	// there, and the firmware back from MIDI to INT. After that the firmware's own TEMPO MODE stays as
 	// the player sets it (MIDI: the clock from a MIDI input). The app's type, not the processor's own
 	// wrapperType: a 909 the host makes later (once ROMs are added) has none.
@@ -150,6 +158,8 @@ public:
 		bool synced = false;  // the host transport is driving the clock
 		bool running = false; // the sequencer is running (its START flag)
 		bool powered = true;  // the rear's POWER switch
+		int pattern = -1;     // the one a note plays (0-95)
+		double bpm = 0;       // and its tempo
 		int tempo = -1;       // the firmware's tempo value (VV:30) in INT sync, which it runs at; -1 none
 	};
 	Snapshot snapshot() const;
@@ -195,10 +205,13 @@ private:
 	void warmStart();
 	static constexpr double kWarmSeconds = 1.0;
 	void syncFresh(bool running); // runSync's bookkeeping for a firmware just booted or loaded
+	void patternsFresh();         // and SYNC: PATTERN's
+	void patternsOnOff(int n, bool on);
+	void timerCallback() override; // the latency: a DAW may change SYNC on the audio thread, where nothing can tell it so
 
 	juce::AudioProcessorValueTreeState m_params;
 	std::vector<std::atomic<float> *> m_knobValues;
-	std::atomic<float> *m_tempo = nullptr, *m_accent = nullptr, *m_sync = nullptr, *m_tm = nullptr;
+	std::atomic<float> *m_tempo = nullptr, *m_accent = nullptr, *m_sync = nullptr, *m_patterns = nullptr, *m_tm = nullptr;
 	std::atomic<float> *m_bdPitch = nullptr;
 	float m_bdPitchSet = 0; // BD PITCH as the board has it (under the callback lock)
 	int m_serial = tr909::kLateSerial;
@@ -233,6 +246,7 @@ private:
 	// The host's MIDI, held back until it is due (kLatencySeconds, kFirmwareNoteSeconds).
 	lemus::HeldMidi m_heldMidi;
 	juce::MidiBuffer m_events, m_ownEvents; // this block's MIDI IN: all of it, and SYNC's and the panel's alone
+	juce::MidiBuffer m_noteEvents;          // and the notes that pick patterns
 	std::vector<float> m_monoRight;                    // the right output when the host has only one
 	int64_t m_samples = 0;        // since prepareToPlay, at the block's start
 	int m_latency = 0;
@@ -266,6 +280,15 @@ private:
 	double m_sppGap = 0;  // that start's gap (s): kSppGap and kLocatePerMeasure for each measure before it
 	static constexpr double kSppGap = 0.006;            // the bytes, the main loop's pass, the locate's own start
 	static constexpr double kLocatePerMeasure = 0.0003; // the locate steps through the track a measure at a time (0.27 ms each)
+
+	// SYNC: PATTERN
+	lemus::PatternNotes m_notes{kPatternNote, tr909::PatternPlayer::kPatterns};
+	tr909::PatternPlayer m_player;
+	tr909::PatternPlayer::Keys m_keys{}; // as the user has them
+	bool m_byNotes = false;              // m_player has the 909: SYNC is on PATTERN
+	bool m_leaving = false;              // or it no longer is, and the 909 still being stopped
+	int m_bootFor = 0;                   // samples until the firmware is up after POWER
+	int m_patternLate = 0;               // samples from a note to its pattern's first clock
 
 	struct KeyEvent {
 		Key key;

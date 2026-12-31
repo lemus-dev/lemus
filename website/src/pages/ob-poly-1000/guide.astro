@@ -137,7 +137,7 @@ const toc: Entry[] = [
 <Shot src={panel} base={base} alt="The display, + and - and the number keys outlined" crop={{ x: 540, y: 0, w: 480, h: 113 }} marks={[{ ...at.display, n: 1 }, { ...at.plusMinus, n: 2 }, { ...at.numbers, n: 3 }]} />
 <ul>
 <li>Play MIDI notes on channel 1, and the patch on the display <Num n="1" /> plays.</li>
-<li>+ and - <Num n="2" /> step through the patches, and three number keys <Num n="3" /> pick one. From your DAW, program changes pick patches as the owner's manual describes, with Bank Lock or Oberheim's Set Bank SysEx for the bank.</li>
+<li>+ and - <Num n="2" /> step through the patches, and three number keys <Num n="3" /> pick one. From your DAW, program changes pick patches as the owner's manual describes, with Bank Lock or Oberheim's Set Bank SysEx for the bank. In the VST3 they don't get through.</li>
 </ul>
 </section>
 
@@ -198,7 +198,7 @@ const toc: Entry[] = [
 <h2>MIDI and your DAW</h2>
 
 <h3 id="midi-in">MIDI IN</h3>
-<p>Your DAW's MIDI goes into the Matrix-1000's MIDI IN at the real speed, and the firmware plays it as a real one does: notes, program changes, pitch bend and controllers, on the channel set in Channel mode.</p>
+<p>Your DAW's MIDI goes into the Matrix-1000's MIDI IN at the real speed, and the firmware plays it as a real one does: notes, program changes, pitch bend and controllers, on the channel set in Channel mode. In the VST3, program changes don't get through, so pick patches on the panel.</p>
 <p>Of the SysEx, only Oberheim's own reaches MIDI IN, so patch dumps and parameter edits load, and a DAW's tuning messages at Play don't hold up the first notes. The unit had no way to edit a sound on its panel, so an editor that sends Oberheim's SysEx works with ours as it does with the unit, as long as your DAW passes SysEx to plugins.</p>
 
 <h3 id="midi-out">MIDI OUT</h3>

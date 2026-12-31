@@ -238,6 +238,25 @@ agreed before it ships.
   a solve to 1e-10 of the current the golden renders differ by up to −51 dBFS, in events of 4-9
   samples as the VCA opens (RMS 79 dB under the signal). A relative tolerance changes every note's
   first samples (a sound change). Found by the solver check, 2026-11-16.
+- **What 0.5.0's voice still misses** (moved here from roadmap card #31, 31 Dec 2026; measured 22 Dec,
+  checked again 24 Dec with `unitcheck.py`). Clips closer / same / further than 0.4.1: Din Sync
+  117/27/24, Kai 51/3/4, AV-RE303 20/5/7, AV 3/0/0, Adolf 9/16/9.
+  - Kai's accents start too high and fall too soon: 70-150 cents or more high in the first 22 ms
+    at ENV MOD 0-8, too low by 45-90 ms (150 cents or more at ENV MOD 10), and about 4 dB too
+    bright at 3-6 kHz for 20 ms. Likely cause: the accent circuit, VR4-B and C62. VR4-B at its
+    printed 50k (the row has 42.8k) with C62 10 % larger helps at every RESONANCE, where five
+    refits of C13 and R72 failed (each made low RESONANCE 1-2 dB too bright), but makes ENV MOD 8-10
+    and plain notes there worse, since C62 also sets their decay. Next: fit only VR4-B, C62 and
+    DECAY's pot, scored at 2-24, 22-44 and 45-89 ms, with the RESONANCE 0-4 clips held out. Heard
+    by the listening measure: 1.1-2.0.
+  - Kai's unit at CUT OFF 3, 4 and 5: 72-166 cents low, though the filter is right (within 34
+    cents) where ENV MOD takes it to the same pitches, so it is the knob or its pot. Settles with
+    fresh clips at CUT OFF 3, 4 and 5 from Kai.
+  - Din Sync at CUT OFF 5: mean error 43 -> 64 cents, all 14 saws high (+74 cents mean); the pot's
+    law there. Below the listening measure's line (0.6-1.0), so left alone.
+  - AV-RE303: mean error 40 -> 49 cents; within 2 cents at CUT OFF 0, 5 and 10 with ENV MOD at 0,
+    97 low at 8 and 47-184 low at 2 (a replica's pot). Heard: 0.9-2.2.
+  - Never judge a refit by one average.
 
 ### Behaviour and features
 
@@ -258,6 +277,11 @@ agreed before it ships.
   but the tracks joining them are generated (`makeCopper`: each pad to its nearest neighbours of
   other parts, a spanning forest), not the board's own. Real or none (decided 2026-12-03): trace the
   tracks from the drawing, or draw none, as the TR-606's SERVICE does.
+- Known (card #273): a session saved with a key held lets go of that key after it loads, unless the DAW
+  holds it again then. This machine ignores the MIDI channel, so the note-off can stop the same note
+  held live on another channel. With the pedal down, the note-off waits for the pedal-up, which can then
+  stop a note played after the load. The bypass release does the same. Nothing done: no DAW or user
+  shows it.
 
 ### Reference data
 
@@ -303,10 +327,6 @@ No paid sets, and no real unit here to measure.
   worst block, time asleep, Mins/s and instruction counts; `tb303plugintest --panel`. The ship gate needs none of them.
 
 ## Plan, in order
-
-**Planned, not started: changing patterns from the DAW** (decided 2026-12-12, every machine with a
-sequencer). Asked on ro-mono-303 (GitHub #12): its pattern keys as host parameters, so a DAW can
-record and play back pattern changes. One way for every machine, in the host; how is not decided.
 
 1. **Baseline** (tooling): the whole check set on today's code, golden renders kept as
    `build/tb303-golden-0`, the bench re-run against the budget. Every round starts from it.
@@ -699,6 +719,25 @@ Waits on data:
 
 ## Done
 
+- 2026-12-30, UX (the board's #45; unreleased): **SYNC: PATTERN, MIDI notes play the stored patterns.** Asked for on
+  GitHub (#12) and the forum. SYNC's list has OFF, HOST, PATTERN; the app has it too, OFF and PATTERN. What it does: `README.md`;
+  what the firmware needs of it, measured: `docs/firmware.md`, "Playing patterns from notes". The notes and the DAW's
+  clock under them are shared (`host/PatternNotes.h`), the hand on the panel is the 303's own (`core/patternplayer.h`).
+  PATTERN is a new parameter, marked not automatable since it changes the latency (1.6 -> 19.7 ms); the host's slots drop
+  that mark, as they do the trimmers' (the board's #280). "sync" stays the switch it was. Without the ROM PATTERN does nothing.
+  OFF and HOST sound as before, to the sample. Known: a note while the unit was left in PITCH or TIME MODE, or within
+  0.2 s of the panel going back to a WRITE setting after one (a second after it ends, the DAW stopped), starts up to 0.1 s
+  late and catches up (0.15 s with TM2 at its slowest). A note within a few ms of another's, or let go within a few ms,
+  starts up to 18 ms late (32 with TM2 at its slowest, where every first step can be 13 ms late). One let go before its
+  pattern can start plays as long as it was held, late; but of the first two notes after PITCH or TIME MODE or a WRITE setting,
+  within ~0.12 s of each other, one let go before the other comes isn't played. A pedal or a knob's MIDI as SYNC leaves PATTERN holds the next
+  note back up to 18 ms, once. A step due within 18 ms before a note that starts another pattern isn't played. In REAPER
+  a tempo set as it plays ends the note under it, and so the pattern (it sends a note-off and no new note); Bitwig, Live
+  and GarageBand hold it. Play pressed inside a note: Live and REAPER send it, Bitwig and GarageBand don't, so it is
+  silent there until the next note. With the DAW stopped, a new tempo reaches a held pattern 18 ms early. A pattern
+  saved in PITCH or TIME MODE gets its tied steps' accents put right as the note leaves that mode, as FUNCTION does.
+  Checks: `tb303plugintest` (`--patterns` for these alone), with the notes REAPER, Bitwig, Live and GarageBand sent
+  (`tests/daws/notes`: 1,595 steps, each within 1 ms); `private/tools/pattern-change/player.cpp`, against the firmware.
 - 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`, `host/DinClock.h`), as
   every machine with it; its own version is gone. Each block it takes the DAW's place
   as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since

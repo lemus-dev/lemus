@@ -130,10 +130,30 @@ Reset.
   default. A real 808 behaves the same way (it is the firmware), so the plugin doesn't
   stretch presses.
 - DIN sync: the firmware steps on the first rising clock edge after RUN goes high. The plugin
-  feeds the host's transport as RUN and a 24 ppqn clock (SYNC on); its clock edges lag the host
+  feeds the host's transport as RUN and a 24 ppqn clock (SYNC on HOST); its clock edges lag the host
   grid by 2 ms, so steps land about 4 ms after the grid. The plugin reports 4.0 ms as its
   latency and holds MIDI note-ons back by as much (docs/sequencer.md, SYNC). Checked in
   `tr808plugintest`.
+
+## Playing patterns from notes
+
+SYNC: PATTERN (`core/patternplayer.h`) does what a hand on the panel and a DIN sync master would: RUN low, MODE on MANUAL PLAY,
+BASIC VARIATION, the BASIC RHYTHM key, RUN, the first clock 26.5 ms after the note. What the firmware needs for that, measured on
+it with random patterns of every length and PRE-SCALE at 60-300 BPM, from eleven states of the panel and with TM-1 a third off either way
+(2026-12-30; 21,000 sessions of ten notes, no pattern wrong and nothing stored changed). In addresses of the CPU's own RAM:
+
+- **State.** 10: MODE's code (MANUAL PLAY 1, bit 3 aside); 11: BASIC VARIATION's (bits 2-3: A 0, B 4); 16: the pattern picked; 17: the
+  one that plays (0-11, INTRO/FILL IN 12-15); 0C: the clocks it has had of a step, 0D: the step in its part, 0E: bit 0 the 2nd part,
+  bit 1 variation B. They change one by one, within 1 ms.
+- **Stopped**, a key is taken in 6 to 21 ms: each is looked at every 7.6 ms, now and then in vain. The player looks at 16 for it.
+  Then RUN, and the first clock 4 ms after it at the soonest.
+- **While it runs** the keys pressed are collected in 04-07, a bit each, and taken once a step, in its last clock, in an order of
+  their own: of two pressed in one step the last may lose. So the player presses one, 3 clocks before the pattern's end or 33 ms and
+  a clock, whichever is more, and turns BASIC VARIATION with it. The 808 goes over at the end.
+- **In a pattern's first beat** (24 clocks) a key takes effect at the second, so one of up to about 27 clocks can't go over at its
+  end: the next starts at once.
+- **MODE** counts as the 808 stops. Turned back to a setting that writes within 50 ms of RUN falling, it writes into the pattern; turned
+  to MANUAL PLAY as it runs in 1st PART, an INTRO starts, so RUN goes low 5 ms before.
 
 ## Verification runs
 

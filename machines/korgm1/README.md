@@ -98,8 +98,13 @@ come back along with the page it was on. Only Korg's own SysEx reaches MIDI IN, 
 load (with EXCL set to ENA on GLOBAL's MIDI FILTERING page) and a DAW's tuning messages at Play
 don't hold up the first notes.
 
-With SYNC on (on the bar, off by default) the M1 plays its song along with your DAW, from the same place and at the same tempo. It
+SYNC, on the bar, is off by default. On HOST the M1 plays its song along with your DAW, from the same place and at the same tempo. It
 switches the Clock Source on the GLOBAL page to EXT for you, and adds 55 ms of latency.
+
+On PATTERN, MIDI notes 24 to 33 (C1 to A1) play songs 0 to 9. Each plays from its start for as long as you hold the note, at your DAW's
+tempo whether the DAW plays or not (at the song's own tempo in the app). It's a hand on the panel: the M1 goes to the sequencer's first page, and a note picks
+the song and starts it. The M1 puts the song's programs and effects in before it can play, so this adds 155 ms of latency, and a song that
+follows another right away cuts off the last 150 ms of it. No note plays a sound by itself. Between notes the panel is yours.
 
 On the computer keyboard, A W S E D F T G Y H U J K O L P ; ' play from C4 and Z and X move the
 octave. The number keys are the M1's numeric keys, the up and down arrows are UP and DOWN, and
@@ -107,7 +112,7 @@ Page Up and Page Down are PAGE + and -. Press ? to see them all.
 
 ## Tools
 
-- `korgm1plugintest [--snapshot out.png [--rear | --whole]]`: the processor headless. It boots with
+- `korgm1plugintest [--patterns | --snapshot out.png [--rear | --whole] [--song N]]`: the processor headless (`--patterns`: the SYNC: PATTERN checks alone). It boots with
   the factory data, plays from MIDI, keeps a session, sleeps and wakes, and stays bounded under
   random MIDI.
 - `korgm1bench ROMDIR time | golden DIR | check DIR`: each workload's cost, and the golden renders

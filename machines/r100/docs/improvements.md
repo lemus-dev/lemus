@@ -36,6 +36,15 @@ found it, and what is planned. "Unit E" is the R-100 with the electronic kit in 
 - **SYNC:** the unit misses a clock that follows a Start or another clock too soon: 4 ms after,
   24 of 100 starts just past a bar line played a clock late; 5 ms after, none, nor of 200 at 6 ms.
   A start's first clocks go out 6 ms apart.
+- **SYNC: PATTERN** (2026-12-31; `firmware.md`, "Playing patterns from notes"). A pattern another note's follows right away loses the steps in its
+  last 50 ms, as digits count only once the unit has stopped. A note within about 50 ms of the last key's (a strummed chord, live) can start up to 15 ms late, once,
+  and one let go within 60 ms of coming that close may not sound. With the panel left at another page the first step comes up to
+  50 ms late, after an ERASE's message up to 1.5 s. About 1 start in 30,000 plays a clock or two early: the unit's own.
+  A key of the panel held down as a note begins is let go for it and pressed again after it, which the unit takes as a second press. The keys
+  that count only as POWER comes on (ALL CLEAR) do nothing with SYNC on PATTERN. A new tempo in the 50 ms before a note that comes over a held one can start
+  it up to 26 ms early, once. A project saved right after SYNC leaves PATTERN under a note, or with the plugin bypassed then, can open as the note had it (playing, on MIDI clock): SYNC to
+  PATTERN and back puts it right.
+- **SYNC: HOST:** about 1 stop in 600 is lost (the unit's own, the same place in `firmware.md`): it plays on until the DAW starts and stops again.
 - **Not emulated:** the RAM cartridge (RC-16), the tape interface, the HH and START/STOP
   footswitches, and the SYNC IN/OUT, TAPE/CLK IN, TRIG.OUT and CLK OUT jacks.
 - **Kits:** SERVICE puts Kawai's electronic (KAB) or jazz/fusion (KAC) sound ROM in U24's socket, if
@@ -72,9 +81,6 @@ found it, and what is planned. "Unit E" is the R-100 with the electronic kit in 
 
 ## Plan, in order
 
-1. Changing patterns from the DAW, once the host has it (planned for every machine with a
-   sequencer, 2026-12-12) (ux).
-
 Waits on data: the level law (hits at known LEVEL and velocity); the stereo pair's timing (the
 L/MONO jack alone, or L and R uncompressed); whether hard pan is the chip's full gain (a centred
 sound against the same sound panned, on one recording with known gain).
@@ -88,6 +94,16 @@ sound against the same sound panned, on one recording with known gain).
 
 ## Done
 
+- 2026-12-31, UX (the board's #45; unreleased): **SYNC: PATTERN, MIDI notes play the 100 stored patterns.** SYNC's list has OFF, HOST, PATTERN; the
+  app has it too, OFF and PATTERN. What it does: `README.md`; what the firmware needs of it, measured: `firmware.md`, "Playing patterns from
+  notes". The notes and the DAW's clock under them are shared (`host/PatternNotes.h`), the hand on the panel is the R-100's own
+  (`core/patternplayer.h`). PATTERN is a new parameter, "patterns", not automatable since it changes the latency (0.4 -> 50.4 ms); "sync"
+  stays the switch it was. With it off the sound is the same to the bit (14 sessions of 9 s, hashed). It costs 0.06 % of a core. The
+  checks every machine with it has are in `tests/patterns.h`. Lesson: 17,835 pages reached by up to four keys were tried, and three kinds kept the
+  hand waiting for ever (a message over the page, a step recording, START and ERASE pressed at once).
+- 2026-12-31, fix (found on the way; unreleased): **after SYNC: HOST and OFF again, START ran and nothing played** until POWER was switched off and on.
+  The plugin set only the unit's INT/EXT bit; its own clock, a timer's interrupt, stayed off. `Board::setMidiSync` now does all the
+  unit's SYNC page does.
 - 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`,
   `host/MidiClock.h`), as every machine that waits for a bar line; its own version is gone. Each block it takes the DAW's place
   as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since

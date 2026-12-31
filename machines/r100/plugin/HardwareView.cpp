@@ -172,7 +172,6 @@ HardwareView::HardwareView(R100Processor &p)
 	}
 	for (const auto &mark : p.artwork().marks())
 		m_logos[mark.id] = mark;
-	m_sync = p.params().getParameter(R100Processor::kSyncId);
 	m_kit = p.params().getParameter(R100Processor::kKitId);
 	m_held.reset(m_controls.size(), [this](int i, bool down) {
 		const auto &c = m_controls[size_t(i)];
@@ -181,8 +180,8 @@ HardwareView::HardwareView(R100Processor &p)
 		else
 			m_proc.setKey(c.key, down);
 	});
-	if (!R100Processor::standaloneApp()) // the app has no transport to follow: the unit takes MIDI clock from the MIDI input there
-		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the R-100's own clock. HOST: MIDI sync, run from the DAW's transport");
+	// (the app has no transport to follow: the unit takes MIDI clock from the MIDI input there)
+	m_barSync = m_bar.add(lemus::panel::Bar::kSyncList, lemus::panel::syncTip("the R-100", "MIDI sync, run from the DAW's transport", R100Processor::standaloneApp()));
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear, "The rear panel: POWER, the jacks and their cables");
 	m_barService = m_bar.add(lemus::panel::Bar::kService, "The main board: change the sound ROM");
 	setSize(m_width, m_panelHeight + kBarHeight);
@@ -220,14 +219,15 @@ void HardwareView::timerCallback()
 	// Repaint only what changed, so an open window at rest draws nothing: the LCD, an LED, a key, a
 	// knob the host moved and the bar on their own; the whole panel when POWER or the ROM changes.
 	const auto d = m_proc.display();
-	const bool power = m_proc.powered(), rom = m_proc.romLoaded(), synced = m_proc.synced();
+	const bool power = m_proc.powered(), rom = m_proc.romLoaded();
+	const auto sync = lemus::panel::syncOf(m_proc.synced(), m_proc.patterns());
 	int outs = m_proc.metronomeCable() ? 1 : 0;
 	for (int k = 1; k <= R100Processor::kMetroOut; ++k)
 		outs |= m_proc.outputOn(k) ? 1 << k : 0;
 	const int kit = m_proc.kit();
 	const bool all = !m_shownAny || power != m_shownPower || rom != m_shownRom || kit != m_shownKit || (m_rear && outs != m_shownOuts);
 	const bool lcd = d.on != m_display.on || std::memcmp(d.dots, m_display.dots, sizeof d.dots) != 0;
-	const bool bar = synced != m_shownSynced;
+	const bool bar = sync != m_shownSync || d.pattern != m_display.pattern || std::lround(d.bpm * 10) != std::lround(m_display.bpm * 10);
 	std::vector<juce::Rectangle<int>> areas;
 	if (onFront()) {
 		const float ld = num(panel()["led"]["d"], 3.0f);
@@ -250,7 +250,7 @@ void HardwareView::timerCallback()
 	m_shownAny = true;
 	m_shownPower = power;
 	m_shownRom = rom;
-	m_shownSynced = synced;
+	m_shownSync = sync;
 	m_shownKit = kit;
 	m_shownOuts = outs;
 	if (all) {
@@ -604,15 +604,16 @@ juce::String HardwareView::status() const
 		return juce::String("NO ") + juce::String(kKitNames[m_proc.kit()]).toUpperCase() + " ROM: playing the stock kit";
 	if (m_held.anyLatched())
 		return lemus::panel::heldStatus(m_held.latchedNames([this](int i) { return m_controls[size_t(i)].name; }));
+	if (m_display.pattern >= 0)
+		return "PATTERN " + juce::String(m_display.pattern).paddedLeft('0', 2) + "   " + juce::String(m_display.bpm, 1) + " BPM";
 	return {};
 }
 
 void HardwareView::drawBar(juce::Graphics &g)
 {
 	lemus::panel::drawBarBackground(g, m_bar);
-	const bool sync = m_proc.synced();
-	if (m_barSync >= 0)
-		lemus::panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hoverBar == m_barSync, barMono());
+	const auto sync = lemus::panel::syncOf(m_proc.synced(), m_proc.patterns());
+	lemus::panel::drawSyncPill(g, m_bar[m_barSync], lemus::panel::syncText(sync), sync != lemus::panel::Sync::Off, m_hoverBar == m_barSync, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barService], "SERVICE", m_service, m_hoverBar == m_barService, barMono());
 	lemus::panel::drawStatus(g, m_bar.status(), status(), barMono(), m_held.anyLatched() ? lemus::panel::col::accent : lemus::panel::col::status);
@@ -715,10 +716,9 @@ void HardwareView::clickBar(juce::Point<float> at)
 		show(m_rear ? View::Front : View::Rear);
 	else if (hit == m_barService)
 		show(m_service ? View::Front : View::Service);
-	else if (hit >= 0 && hit == m_barSync && m_sync != nullptr) {
-		m_sync->beginChangeGesture();
-		m_sync->setValueNotifyingHost(m_proc.synced() ? 0.0f : 1.0f);
-		m_sync->endChangeGesture();
+	else if (hit == m_barSync) {
+		m_syncList.open(*this, m_bar[m_barSync],
+		                lemus::panel::syncLines(m_proc.params().getParameter(R100Processor::kSyncId), m_proc.params().getParameter(R100Processor::kPatternsId), lemus::panel::syncOf(m_proc.synced(), m_proc.patterns()), R100Processor::standaloneApp(), true), barMono());
 	}
 }
 
@@ -879,6 +879,7 @@ std::vector<juce::String> HardwareView::helpLines()
 	        "semicolon  quote      TEMPO, TIMING",
 	        "slash                 TAP/ENTER/REPEAT",
 	        "Space                 START or STOP (standalone only)",
+	        "SYNC: PATTERN         MIDI notes 24 (C1) to 123 (D#9) play patterns 00 to 99 for as long as they're held",
 	        "REAR                  POWER; a click on METRO. plugs a cable in or pulls it out",
 	        "SERVICE               the main board: click U24 or a ROM under it to change the sounds",
 	        "SERVICE: wheel, drag  zoom, move the board; a double-click shows it all"};

@@ -137,6 +137,20 @@ public:
 	int takeMidiOut(uint8_t *dst, int max);
 	std::vector<uint8_t> takeMidiOut(); // tools
 
+	// The pattern it is at (0-199) and the one after it, and whether that was just picked. A pick is what the firmware does with a
+	// program change on the channel MIDI's JOB 02 gives PTN (DBF9-DC0B), whatever that and its table are set to: stopped the unit
+	// goes to the pattern, playing it goes over at the end of the one it plays.
+	static constexpr uint16_t kPatternAddr = 0x0945, kNextAddr = 0x0946, kPickedAddr = 0x07d0;
+	static constexpr int kNoNext = 0xff;
+	void pickPattern(int pattern)
+	{
+		m_ram[kNextAddr] = uint8_t(pattern);
+		m_ram[kPickedAddr] = 1;
+	}
+	bool picking() const { return m_ram[kPickedAddr] != 0; }
+	// The unit's own SYNC CLOCK (UTILITY, page 4, JOB 01), the byte its page writes: 0 INTERNAL, 1 MIDI.
+	static constexpr uint16_t kSyncClockAddr = 0x184b;
+
 	// Tools: every write to the I/O page since the last call.
 	struct IoWrite {
 		uint16_t addr;

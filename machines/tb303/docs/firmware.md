@@ -264,3 +264,28 @@ when the supply drops. With the 4584's typical upper threshold (2.9 V from the 5
 D7) that is 0.66 s; its limits give 0.4-1.0 s. COMPUTED, not timed on a unit. Released, the firmware
 lights its first LED 17 ms later (81 ms in PATTERN WRITE). `Machine::switchOn` does both;
 `powerOn` and a loaded session skip the wait. RUN/STOP's flip-flop and its LED work meanwhile.
+
+## Playing patterns from notes
+
+SYNC: PATTERN (`core/patternplayer.h`) works the panel as a hand would: RUN low, GROUP turned, the section's and the
+pattern's keys held, RUN high, the first clock. What the firmware takes that in, measured on it with patterns of random
+length, steps and triplets, at 60-240 BPM and TM2 at 0.6, 1 and 1.4 of its trim (2026-12-30; 178 cases, 40,300 sessions,
+no step wrong or missing). From PATTERN PLAY at the factory's TM2 every step is within 2.8 ms, but for the first of a
+note a few ms after another's, or let go within a few ms; what else starts late is in `docs/improvements.md`. In interrupt periods
+(1.8 ms); at a faster TM2 the CPU's own work counts and the times in ms stay.
+
+- **To pick a pattern while stopped:** its keys down for 6.7 periods (12 ms), then RUN; the first clock 3.35 (6 ms) after
+  that. A first clock can come 2 ms after RUN; 6 keeps step 1 as tight as the others.
+- **Between two patterns** every key has to be up for 5.6 periods (10 ms; 6 ms isn't enough), or the firmware takes both
+  keys for a range to play in turn. Where the keys before were let go sooner than they were read, half as long again.
+- **While it plays** it reads the keys once a clock: they stay down for two clocks, 40 ms at least, and up for one. A press
+  up to 4 clocks and 8 ms before the pattern's end counts; the pattern changes at its end, the slide kept. GROUP does
+  nothing while it runs.
+- **MODE turned to PATTERN PLAY** from the other three needs 2.8 periods (5 ms) before the keys. The two WRITE settings take
+  ~80 ms to come into; left again within 150 ms, the keys need 100 ms, or the first pattern picked is another.
+- **In PITCH or TIME MODE** the pattern's keys write into it: in 81 of 100 tries a stored pattern changed. The modes stay on
+  when MODE is turned. FUNCTION for 25 ms, then 75 ms, leaves them. The LEDs tell them apart, and nothing in the CPU's own
+  RAM does: FUNCTION's is lit (0.87-1.00 of the time) in every normal state, dark in those two.
+- **Leaving PITCH or TIME MODE changes accents**, by hand as well: a step that slides into one of the same pitch gets that
+  one's accent, from the last step to the first (it is a tie to the firmware, above). The rule gives the RAM afterwards in
+  600 of 600 random patterns.

@@ -22,7 +22,7 @@ set(PROONE_PLUGIN_INCLUDES ${PROONE_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHIN
 set_source_files_properties(${PROONE_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${PROONE_PLUGIN_INCLUDES}")
 
 lemus_machine(proone instrument)
-lemus_plugin(proone NAME "se-mono-p1" CODE Sp1m VERSION 0.1.5 STAGE beta STANDALONE SEQUENCER sync
+lemus_plugin(proone NAME "se-mono-p1" CODE Sp1m VERSION 0.1.6 STAGE beta STANDALONE SEQUENCER sync
   DESCRIPTION "Emulation of the Sequential Circuits Pro-One. Not affiliated with Sequential.")
 function(lemus_add_proone target)
   target_sources(${target} PRIVATE ${PROONE_DIR}/proone.cpp ${PROONE_PLUGIN_SOURCES})
@@ -49,7 +49,7 @@ target_link_libraries(proonebench PRIVATE lemus_proonecore)
 juce_add_console_app(prooneplugintest PRODUCT_NAME "prooneplugintest")
 target_sources(prooneplugintest PRIVATE ${PROONE_DIR}/tools/plugintest/main.cpp ${PROONE_PLUGIN_SOURCES})
 target_include_directories(prooneplugintest PRIVATE ${PROONE_PLUGIN_INCLUDES})
-target_compile_definitions(prooneplugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+target_compile_definitions(prooneplugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 LEMUS_ROOT_DIR="${LEMUS_ROOT_DIR}")
 target_link_libraries(prooneplugintest PRIVATE lemus_proonecore lemus_proone_fonts lemus_proone_panel
   juce::juce_audio_utils juce::juce_audio_processors juce::juce_recommended_config_flags)
 

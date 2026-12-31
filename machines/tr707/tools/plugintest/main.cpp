@@ -5,12 +5,15 @@
 // SYNC (the unit put in MIDI sync with its own keys, started on the host's bar line, stopped and
 // restarted), a long SysEx, random settings and long runs.
 //   tr707plugintest [--panel [--snapshot DIR [--scale S]... [--app]]]   (--app: as the standalone app)
+//   tr707plugintest --patterns                                          (the SYNC: PATTERN checks alone)
 // The ROMs come from the private folder (TR707_ROMS, set by machine.cmake) or $TR707_ROMS.
 // The panel draws the private artwork; TR707_NO_ARTWORK=1 leaves its places blank (shots for the site).
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
 #include "tr707/tools/romdir.h"
 #include "tests/damaged.h"
+#include "tests/patterns.h"
+#include "tests/synclist.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -574,6 +577,17 @@ void testSync()
 	check(p->display().running, "and a second Play runs it again");
 	head.playing = false;
 	run(*p, 0.3, {}, -1, nullptr, &head);
+	p->setPowered(false); // (it comes up on its own tempo)
+	run(*p, 0.3, {}, -1, nullptr, &head);
+	p->setPowered(true);
+	run(*p, 3.5, {}, -1, nullptr, &head);
+	const bool again = p->display().syncSource == 0;
+	head.ppq = 8.0;
+	head.playing = true;
+	run(*p, 0.6, {}, -1, nullptr, &head);
+	check(again && p->display().running, "after POWER off and on it is in S-M again, and Play runs it");
+	head.playing = false;
+	run(*p, 0.3, {}, -1, nullptr, &head);
 	p->params().getParameter(TR707Processor::kSyncId)->setValueNotifyingHost(0.0f);
 	run(*p, 2.0, {}, -1, nullptr, &head);
 	check(p->display().syncSource == 0x10, "SYNC off again: back on its own tempo");
@@ -949,8 +963,8 @@ void testIdlePanel()
 	                       " pixels differ)");
 }
 
-// The standalone app has no transport: no SYNC pill, a session's SYNC (the unit in S-M) goes off as
-// it loads and the unit goes back on its own tempo with its keys. Its own S-M then takes MIDI clock
+// The standalone app has no transport: no HOST on the SYNC pill, and no pill without the program, a session's SYNC (the unit
+// in S-M) goes off as it loads and the unit goes back on its own tempo with its keys. Its own S-M then takes MIDI clock
 // from a MIDI input, as on the unit. In a DAW, SYNC is as it was.
 void testStandalone()
 {
@@ -1088,8 +1102,8 @@ void testStandalone()
 	run(*p, 0.5, {{0, juce::MidiMessage::midiStop()}, {int(perClock), juce::MidiMessage::midiClock()}, {int(2 * perClock), juce::MidiMessage::midiClock()}});
 	check(ran && !p->display().running, "standalone: in S-M, Start and clock from a MIDI input run it, and Stop stops it");
 
-	// The bar: no SYNC in the app, REAR and SERVICE where they are and doing what they do; in a DAW
-	// SYNC first, and it switches. A click on the bar between pills does nothing.
+	// The bar: without the program no SYNC in the app, REAR and SERVICE where they are and doing what they do; with it SYNC
+	// first, OFF or PATTERN, and in a DAW HOST too. A click on the bar between pills does nothing.
 	using View = tr707::HardwareView;
 	auto click = [](View &v, juce::Point<float> at) {
 		const auto now = juce::Time::getCurrentTime();
@@ -1101,6 +1115,8 @@ void testStandalone()
 	using Bar = lemus::panel::Bar;
 	const float barY = View::kPanelHeight + View::kBarHeight / 2.0f;
 	{
+		p = make(false);
+		p->prepareToPlay(kRate, kBlock);
 		std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
 		auto &v = static_cast<TR707Editor *>(ed.get())->viewForTests();
 		click(v, {Bar::kLeft + Bar::kRear + Bar::kGap + Bar::kService + 30, barY}); // past SERVICE, in the status line
@@ -1112,19 +1128,19 @@ void testStandalone()
 		click(v, {Bar::kLeft + Bar::kRear + Bar::kGap + Bar::kService / 2, barY}); // SERVICE: the rear goes
 		click(v, v.jackCentreForTests("BD"));
 		check(still && rear && !p->cable(tr707::kChBass) && !p->synced(),
-		      "standalone: no SYNC on the bar; REAR in its place shows the jacks (a cable into BD), SERVICE after it");
+		      "standalone, no program: no SYNC on the bar; REAR in its place shows the jacks (a cable into BD), SERVICE after it");
 	}
-	asApp.reset();
-	{
-		auto d = make();
+	const auto list = [&](bool program, const juce::StringArray &settings) {
+		auto d = make(program);
 		d->prepareToPlay(kRate, kBlock);
 		std::unique_ptr<juce::AudioProcessorEditor> ed(d->createEditor());
 		auto &v = static_cast<TR707Editor *>(ed.get())->viewForTests();
-		click(v, {Bar::kLeft + Bar::kSync / 2, barY});
-		const bool on = d->synced();
-		click(v, {Bar::kLeft + Bar::kSync / 2, barY});
-		check(on && !d->synced(), "in a DAW: SYNC first on the bar, and it switches");
-	}
+		lemus::test::syncListChecks(*d, v, {Bar::kLeft + Bar::kSyncList / 2, barY}, settings, check);
+	};
+	list(true, {"OFF", "PATTERN"});
+	asApp.reset();
+	list(true, {"OFF", "HOST", "PATTERN"});
+	list(false, {"OFF", "HOST"}); // (without the program no pattern can play)
 }
 
 void testStress()
@@ -1252,6 +1268,331 @@ void checkLongSysExOut(Feed &&feed, size_t maxSysex, bool runningStatus = true, 
 	                                                 : "a clock and active sensing inside a SysEx or a note are left out of it, as all real time is");
 }
 
+// SYNC: PATTERN (host/PatternNotes.h, core/patternplayer.h): a 707 for the shared checks (tests/patterns.h). A step's
+// instruments (the ten trigger lines) tell whose it is.
+using lemus::test::PatternLab;
+using lemus::test::PatternStep;
+void setSwitch(TR707Processor &p, const char *id, bool on) { p.params().getParameter(id)->setValueNotifyingHost(on ? 1.0f : 0.0f); }
+lemus::test::PatternUnit patternUnit()
+{
+	auto owned = make();
+	auto *p = owned.get();
+	lemus::test::PatternUnit unit;
+	auto &board = p->machineForTests().board();
+	auto &ram = board.ram(); // from 2000h (docs/firmware.md)
+	juce::Random rnd(707);
+	unit.tunes.resize(64);
+	for (int k = 0; k < 64; ++k) {
+		const size_t group = size_t(k / 16), number = size_t(k % 16);
+		const int length = 8 + rnd.nextInt(9);
+		for (int s = 0; s < 16; ++s) {
+			const int code = 1 + rnd.nextInt(1023); // its instruments
+			if (s < length)
+				unit.tunes[size_t(k)].push_back(code);
+			const size_t at = group * 0x200 + number * 16 + size_t(s);
+			ram[at] = uint8_t(code);
+			ram[at + 0x100] = 0;
+			auto &cymbals = ram[0x800 + (group & 1) * 0x100 + number * 16 + size_t(s)]; // two groups in a byte
+			cymbals = group > 1 ? uint8_t((cymbals & 0x0f) | (code >> 8) << 6) : uint8_t((cymbals & 0xf0) | (code >> 8) << 2);
+		}
+		ram[0xe40 + size_t(k)] = uint8_t(length - 1); // SCALE 1
+		ram[0xe80 + size_t(k)] = 0;                   // no SHUFFLE
+	}
+	setSwitch(*p, TR707Processor::kPatternsId, true);
+	p->prepareToPlay(PatternLab::kRate, 512);
+	run(*p, 2.5); // set to S-M, and in PATTERN PLAY
+	board.logIo = true;
+	board.takeIoLog();
+	unit.p = std::move(owned);
+	unit.group = 64; // (GROUP and a pad: it goes over to any of them)
+	const double clock = TR707Processor::kClockDelaySeconds; // (HOST's clocks go so long after the DAW, the notes' don't)
+	unit.late = (tr707::PatternPlayer::late(PatternLab::kRate) - juce::roundToInt(clock * PatternLab::kRate)) / PatternLab::kRate;
+	unit.early = 0.002, unit.behind = 0.0062;
+	unit.cut = 0.1;
+	unit.ready = 2.5; // (it is set to S-M again)
+	unit.runs = [p] { return p->display().running; };
+	unit.keys = {[p](bool down) { p->setKey(tr707::kStart, down); }, [p](bool down) { p->setKey(tr707::kStopCont, down); }};
+	unit.steps = [p, &board, was = board.cycle(), last = 0x3ff](int n, const juce::MidiBuffer &, const auto &tell) mutable {
+		const auto now = board.cycle();
+		for (const auto &w : board.takeIoLog())
+			if ((w.addr & 0xf000) == 0x6000) {
+				const int lines = w.addr & 0x3ff;
+				if (lines != 0x3ff && last == 0x3ff)
+					tell(int(double(w.cycle - was) / double(now - was) * n + p->machineForTests().latencySamples()), ~lines & 0x3ff);
+				last = lines;
+			}
+		was = now;
+	};
+	return unit;
+}
+
+void testPatterns()
+{
+	std::printf("SYNC: PATTERN\n");
+	const auto make707 = [] { return patternUnit(); };
+	lemus::test::patternDaws(juce::File(LEMUS_ROOT_DIR "/tests/daws/notes"), make707, check);
+	lemus::test::patternChecks(make707, check);
+	constexpr double step = PatternLab::kStep;
+	const auto the707 = [](PatternLab &lab) -> TR707Processor & { return static_cast<TR707Processor &>(*lab.unit.p); };
+	const auto memory = [&](PatternLab &lab) { // the patterns and tracks
+		const auto &ram = the707(lab).machineForTests().board().ram();
+		return std::vector<uint8_t>(ram.begin(), ram.begin() + 0xf50);
+	};
+	// a note plays its pattern, on time from the first step
+	const auto plays = [&](PatternLab &lab, int pattern, double behind = 0) { // (behind: how late, when not as ever)
+		std::vector<PatternStep> want;
+		lab.plays(want, pattern, 0.1, 5);
+		const juce::ScopedValueSetter<double> late(lab.unit.behind, std::max(behind, lab.unit.behind));
+		return lab.same(lab.run({{0.1, lab.unit.first + pattern, true}, {0.1 + 4.5 * step, lab.unit.first + pattern, false}}, 1.0), want) && !lab.unit.runs();
+	};
+	const auto press = [&](PatternLab &lab, const std::vector<int> &keys) { // the last while the others are held
+		for (const int key : keys)
+			the707(lab).setKey(key, true), lab.run({}, 0.1);
+		for (const int key : keys)
+			the707(lab).setKey(key, false);
+		return lab.run({}, 0.4);
+	};
+	using namespace tr707;
+	{
+		// From every mode, a session saved in it too, stopped or as it runs: a note plays, and nothing stored changes. (The first may
+		// come late from any but PATTERN PLAY: docs/improvements.md.)
+		struct Mode {
+			const char *name;
+			std::vector<std::vector<int>> keys;
+		};
+		const Mode modes[] = {{"PATTERN PLAY", {}}, // (each a list of presses)
+		                      {"PATTERN WRITE", {{kShift, kPattern}}},
+		                      {"STEP WRITE", {{kShift, kPattern}, {kShift, kPattern}}},
+		                      {"TRACK PLAY", {{kTrack}, {kShift, kTrack}, {kPad3}, {kEnter}, {kPad5}, {kEnter}, {kEnter}, {kShift, kLastStep}, {kTrack}}}, // (a track to play)
+		                      {"TRACK WRITE", {{kTrack}, {kShift, kTrack}}}};
+		for (const auto &mode : modes)
+			for (const bool running : {false, true}) {
+				PatternLab lab(make707()), opened(make707());
+				auto &p = the707(lab);
+				for (const auto &keys : mode.keys)
+					press(lab, keys);
+				const auto shown = lcd(p);
+				const auto was = memory(lab);
+				if (running) { // at its own tempo: in S-M its START does nothing
+					setSwitch(p, TR707Processor::kPatternsId, false);
+					lab.run({}, 2.5);
+					press(lab, {kStart});
+				}
+				const bool ran = p.display().running;
+				setSwitch(p, TR707Processor::kPatternsId, true);
+				juce::MemoryBlock saved;
+				p.getStateInformation(saved);
+				setSwitch(the707(opened), TR707Processor::kPatternsId, false);
+				opened.run({}, 0.1);
+				opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+				bool ok = ran == running && opened.unit.p->getLatencySamples() == p.getLatencySamples();
+				for (auto *l : {&lab, &opened}) {
+					if (running)
+						l->run({{0.05, 24 + 20, true}, {0.05 + 6.5 * step, 24 + 20, false}}, 3.0);
+					else
+						ok = ok && plays(*l, 20, mode.keys.empty() ? 0 : 0.06);
+					const bool then = plays(*l, 37), kept = memory(*l) == was, back = lcd(the707(*l)).contains("PATTERN-PLAY");
+					if (!ok || !then || !kept || !back)
+						std::printf("      %s: ran %d, then %d, kept %d, back %d (%s), S-M %d\n", l == &lab ? "itself" : "opened", ran, then, kept, back, lcd(the707(*l)).toRawUTF8(), the707(*l).display().syncSource);
+					ok = ok && then && kept && back;
+				}
+				check(ok, "PATTERN from " + juce::String(mode.name) + (running ? ", running" : "") + " (" + shown + "), and a session saved in it: notes play their patterns, and nothing stored changes");
+			}
+	}
+	{
+		// START, and SYNC's pill from OFF over HOST to PATTERN as it runs: the next note plays its pattern.
+		PatternLab lab(make707());
+		auto &p = the707(lab);
+		setSwitch(p, TR707Processor::kPatternsId, false);
+		lab.playing = [](double) { return false; };
+		lab.run({}, 2.5);
+		press(lab, {kStart});
+		const bool ran = p.display().running;
+		setSwitch(p, TR707Processor::kSyncId, true);
+		lab.run({}, 0.3);
+		setSwitch(p, TR707Processor::kSyncId, false), setSwitch(p, TR707Processor::kPatternsId, true);
+		lab.run({}, 4.0);
+		const bool still = !p.display().running;
+		check(ran && still && plays(lab, 5), "running, SYNC from OFF over HOST to PATTERN: it stops, and a note plays its pattern");
+	}
+	{
+		// A burst of control changes under a held note, as it starts and as it plays, at 240 BPM: nothing stored changes, and it plays on.
+		int bad = 0;
+		for (int k = 0; k < 24; ++k) {
+			PatternLab lab(make707());
+			const auto was = memory(lab);
+			lab.bpmAt = [](double) { return 240.0; };
+			lab.songAt = [](double t) { return t * 4; };
+			const int64_t at = int64_t((0.05 + k * 0.021) * PatternLab::kRate) / 8 * 8;
+			lab.also = [at](int64_t s, int, juce::MidiBuffer &m) {
+				for (int c = 0; s == at && c < 80; ++c)
+					m.addEvent(juce::MidiMessage::controllerEvent(1, 20 + c % 40, c), 0);
+			};
+			const auto came = lab.run({{0.05, 24 + k, true}, {1.5, 24 + k, false}}, 2.0);
+			lab.also = nullptr;
+			const bool kept = memory(lab) == was, stops = !lab.unit.runs();
+			lab.bpmAt = [](double) { return PatternLab::kBpm; };
+			lab.songAt = [](double t) { return t * PatternLab::kBpm / 60; };
+			const bool then = plays(lab, 5);
+			if (!kept || !stops || !then)
+				std::printf("      the burst %.0f ms after the note: %zu steps, kept %d, stops %d, then %d\n", k * 21.0, came.size(), kept, stops, then);
+			bad += kept && stops && then ? 0 : 1;
+		}
+		check(bad == 0, "a burst of control changes under a note: nothing stored changes, and the next plays");
+	}
+	{
+		// A session saved at any moment as a note plays: nothing goes on, no key stays down, and nothing stored changes.
+		bool ok = true;
+		int hands = 0;
+		for (int k = 0; k < 40; ++k) {
+			PatternLab lab(make707()), opened(make707());
+			const auto was = memory(lab);
+			lab.run({{0.1, 24 + 13 + k, true}}, 0.1 + 0.003 * (k + 1));
+			juce::MemoryBlock saved;
+			lab.unit.p->getStateInformation(saved);
+			for (int key = 0; key < kKeyCount; ++key)
+				hands += the707(lab).machineForTests().board().key(key) ? 1 : 0;
+			opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+			for (int key = 0; key < kKeyCount; ++key)
+				ok = ok && !the707(opened).machineForTests().board().key(key);
+			const bool silent = opened.run({}, 1.0).empty() && !opened.unit.runs(), then = plays(opened, 3), kept = memory(opened) == was;
+			if (!silent || !then || !kept)
+				std::printf("      %d ms after the note: silent %d, then %d, kept %d\n", 3 * (k + 1), silent, then, kept);
+			ok = ok && silent && then && kept;
+		}
+		check(ok && hands > 2, "a session saved as a note plays (" + juce::String(hands) + " times with a key down for it) opens silent, no key down, and nothing stored changes");
+	}
+	{
+		// SYNC on HOST and OFF under a held key, the DAW playing: PATTERN stops, and what it is set to goes on from there.
+		PatternLab lab(make707());
+		auto &p = the707(lab);
+		for (const char *to : {"HOST", "OFF"}) {
+			const bool host = to[0] == 'H';
+			lab.run({{0.0, 24 + 11, true}}, 0.45);
+			setSwitch(p, TR707Processor::kSyncId, host);
+			setSwitch(p, TR707Processor::kPatternsId, false);
+			lab.run({}, 3.0);
+			check(p.display().running == host && p.display().syncSource == (host ? 0 : 0x10) && p.display().pattern < 0, "SYNC from PATTERN to " + juce::String(to) + " under a held key, the DAW playing");
+			setSwitch(p, TR707Processor::kPatternsId, true);
+			lab.run({}, 2.5);
+			check(!p.display().running && p.display().syncSource == 0 && plays(lab, 17), "and back on PATTERN it is silent until the next note plays");
+		}
+		setSwitch(p, TR707Processor::kSyncId, false);
+		// The panel's keys between notes. A note takes over from all of them.
+		press(lab, {kTrack});
+		const bool track = lcd(p).contains("TRACK-PLAY");
+		check(track && plays(lab, 50) && lcd(p).contains("PATTERN-PLAY"), "TRACK between notes, and the next one plays all the same");
+		p.setKey(kPad1 + 4, true); // held through a note: as if it weren't, until the note's is taken
+		check(plays(lab, 41), "a pad held as a note comes doesn't get in its way");
+		p.setKey(kPad1 + 4, false);
+		lab.run({}, 0.3);
+		check(plays(lab, 6), "nor once it is let go");
+		for (int k = 0; k < 3; ++k) // S-M to the 707's own tempo: SHIFT + TEMPO in TRACK PLAY
+			if (press(lab, {kTrack}), press(lab, {kShift, kTempo}); p.display().syncSource != 0)
+				break;
+		const bool own = p.display().syncSource != 0;
+		const bool silent = lab.run({{0.1, 24 + 9, true}, {0.4, 24 + 9, false}}, 0.8).empty() && !lab.unit.runs();
+		setSwitch(p, TR707Processor::kPatternsId, false);
+		lab.run({}, 3.0);
+		setSwitch(p, TR707Processor::kPatternsId, true);
+		lab.run({}, 3.0);
+		check(own && silent && plays(lab, 9), "taken out of S-M on its panel it plays none; SYNC off and on again puts it back");
+	}
+	{
+		// Notes don't play the voices, and POWER off and on under held keys leaves it silent until the next note.
+		PatternLab lab(make707());
+		auto &p = the707(lab);
+		lab.run({{0.0, 24 + 9, true}}, 0.45);
+		p.setPowered(false);
+		lab.run({{0.1, 24 + 10, true}, {0.2, 24 + 9, false}}, 0.3);
+		p.setPowered(true);
+		setSwitch(p, TR707Processor::kSyncId, true); // (the DAW plays: HOST would start it)
+		check(lab.run({}, 4.0).empty() && !lab.unit.runs() && plays(lab, 12), "POWER off and on under held keys: silent until the next note plays");
+		// the M-64C: its own 64 patterns, once CARTRIDGE is in
+		p.setCartridge(true);
+		lab.run({}, 0.5);
+		check(plays(lab, 30), "with the M-64C in its slot too");
+	}
+	{
+		// Without the program notes play the voices, PATTERN or not.
+		auto bare = make(false);
+		setSwitch(*bare, TR707Processor::kPatternsId, true);
+		bare->prepareToPlay(kRate, kBlock);
+		run(*bare, 1.0);
+		auto plain = make(false);
+		plain->prepareToPlay(kRate, kBlock);
+		check(peak(run(*bare, 0.3, {{0, note(36)}})) > 0.01f && !bare->patterns() && bare->getLatencySamples() == plain->getLatencySamples(), "without the program ROM PATTERN does nothing: notes play the voices");
+	}
+	{
+		// Anything at all: notes, the panel, POWER, the cartridge, SYNC, the DAW and its tempo. Afterwards it stops, and a note plays.
+		PatternLab lab(make707());
+		auto &p = the707(lab);
+		Head head;
+		p.setPlayHead(&head);
+		juce::Random rng(45);
+		bool ok = true;
+		const auto play = [&](int n, juce::MidiBuffer &midi) {
+			juce::AudioBuffer<float> buf(p.getTotalNumOutputChannels(), n);
+			buf.clear();
+			p.processBlock(buf, midi);
+			for (int i = 0; i < n; ++i)
+				ok = ok && std::isfinite(buf.getSample(0, i));
+			head.ppq += head.playing ? n / 48000.0 * head.bpm / 60 : 0;
+		};
+		for (int k = 0; k < 8000; ++k) {
+			const auto one = [&](int in) { return rng.nextInt(in) == 0; };
+			if (one(8))
+				p.setKey(rng.nextInt(kKeyCount), rng.nextBool());
+			if (one(200))
+				setSwitch(p, one(2) ? TR707Processor::kPatternsId : TR707Processor::kSyncId, rng.nextInt(4) > 0);
+			if (one(400))
+				p.setPowered(!p.powered());
+			if (one(200))
+				p.setCartridge(rng.nextBool());
+			if (one(200))
+				p.setFootswitch(rng.nextBool());
+			if (one(50))
+				head.playing = !head.playing;
+			if (one(50))
+				head.bpm = 30 + 270 * rng.nextDouble();
+			if (one(100))
+				head.ppq = 64 * rng.nextDouble();
+			const int n = 1 + rng.nextInt(one(3) ? 16 : 1024);
+			juce::MidiBuffer midi;
+			for (int m = rng.nextInt(4); m > 0; --m) {
+				const int which = 22 + rng.nextInt(68);
+				midi.addEvent(one(2) ? juce::MidiMessage::noteOn(1, which, juce::uint8(100)) : juce::MidiMessage::noteOff(1, which), rng.nextInt(n));
+			}
+			play(n, midi);
+		}
+		p.setPowered(true);
+		for (int key = 0; key < kKeyCount; ++key)
+			p.setKey(key, false);
+		p.setCartridge(false);
+		p.setFootswitch(false);
+		setSwitch(p, TR707Processor::kSyncId, false);
+		head.playing = false;
+		head.bpm = 120;
+		const auto quiet = [&](double seconds, std::initializer_list<juce::MidiMessage> first) {
+			juce::MidiBuffer midi;
+			for (const auto &m : first)
+				midi.addEvent(m, 0);
+			for (int s = 0; s < int(seconds * 48000); s += 512, midi.clear())
+				play(512, midi);
+			return p.display();
+		};
+		setSwitch(p, TR707Processor::kPatternsId, false);
+		quiet(4.0, {juce::MidiMessage::allNotesOff(1)});
+		setSwitch(p, TR707Processor::kPatternsId, true);
+		const bool stopped = !quiet(4.0, {}).running;
+		const auto on = quiet(0.5, {juce::MidiMessage::noteOn(1, 24 + 17, juce::uint8(100))});
+		const auto off = quiet(0.5, {juce::MidiMessage::noteOff(1, 24 + 17)});
+		std::printf("      %d %d (%d, %d) %d (%d) S-M %d: %s\n", stopped, on.running, on.pattern, off.pattern, off.running, off.syncing, off.syncSource, lcd(p).toRawUTF8());
+		check(ok && stopped && on.running && on.pattern == 17 && !off.running && off.pattern < 0, "8000 blocks of anything at all: afterwards it stops, and a note plays its pattern");
+		p.setPlayHead(nullptr);
+	}
+}
+
 } // namespace
 
 int main(int argc, char **argv)
@@ -1262,6 +1603,11 @@ int main(int argc, char **argv)
 	if (!tr707::tools::loadRoms(dir, g_roms.program, g_roms.voices1, g_roms.voices2, g_roms.crash, g_roms.ride)) {
 		std::printf("No ROMs in %s\n", dir.getFullPathName().toRawUTF8());
 		return 2;
+	}
+	if (argc > 1 && std::strcmp(argv[1], "--patterns") == 0) {
+		testPatterns();
+		std::printf("\n%s\n", g_failures == 0 ? "All checks passed." : "Some checks FAILED.");
+		return g_failures == 0 ? 0 : 1;
 	}
 	const bool panelOnly = argc > 1 && std::strcmp(argv[1], "--panel") == 0 && std::getenv("TR707_PANEL_ONLY") != nullptr;
 	if (!panelOnly) {
@@ -1279,6 +1625,7 @@ int main(int argc, char **argv)
 		testSyncGrid();
 		testSysExAtPlay();
 		testStandalone();
+		testPatterns();
 		{
 			// The unit's biggest message out is a DAT block, 519 bytes (a file is 15 of them, owner's
 			// manual p.55), so the long SysEx goes in as the SCI's bytes.
@@ -1337,6 +1684,17 @@ int main(int argc, char **argv)
 			v.showHelpForTests(true);
 			shot("keys.png");
 			v.showHelpForTests(false);
+			{ // SYNC: PATTERN, a note playing B-7
+				setSwitch(*p, TR707Processor::kPatternsId, true);
+				run(*p, 3.5);
+				run(*p, 0.5, {{0, juce::MidiMessage::noteOn(1, TR707Processor::kPatternNote + 22, juce::uint8(100))}});
+				v.timerCallbackForTests();
+				shot("panel-patterns.png");
+				run(*p, 0.5, {{0, juce::MidiMessage::noteOff(1, TR707Processor::kPatternNote + 22)}});
+				setSwitch(*p, TR707Processor::kPatternsId, false);
+				run(*p, 2.5);
+				v.timerCallbackForTests();
+			}
 			v.showRear(true);
 			shot("rear.png");
 			shot("rear-2x.png", 2.0f);

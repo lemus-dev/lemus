@@ -89,10 +89,16 @@ and `maker.svg` work too.
   49 crash, 51 ride, 62 perc 2, 63 tom 4, 65 perc 1, 67 perc 3 and 68 perc 4. The kick is on 35
   (B1), not 36, because the HR-16 is older than General MIDI. You can change them on the unit,
   and what the unit sends from its MIDI OUT comes out of the plugin.
-- **SYNC** (off by default) sends the host's transport to the unit as MIDI clock, with Start, Stop
+- **SYNC: HOST** (SYNC is off by default) sends the host's transport to the unit as MIDI clock, with Start, Stop
   and the song position, and the unit follows it as it comes (its clock source is MIDI & INTERNAL).
   In pattern mode it takes no song position: a start waits for the host's next bar line and plays the
   pattern from its step 1.
+- **SYNC: PATTERN**: MIDI notes 24 to 123 play patterns 00 to 99, each from its start, for as long as the note is held, at the
+  host's tempo whether it plays or not (at the unit's own TEMPO in the app). The plugin runs the unit for you
+  (`core/patternplayer.h`): on MIDI clock it stops it, sets it to the pattern and starts it. That takes 15 ms, reported to the
+  host as latency. A note that starts while another is held changes the pattern at its end, as the unit does. Too late for that,
+  the new one starts at once from its start. No note plays a drum by itself. Between the notes the panel is yours, and the unit
+  is at the pattern you left it at.
 - **Outputs.** OUT 1 is the main stereo output and OUT 2 comes after it, on when the host turns it
   on. As on the unit, each drum's output, level and pan are set on the MIX page, and VOLUME only
   turns OUT 1 up and down.

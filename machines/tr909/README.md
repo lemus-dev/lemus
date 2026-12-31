@@ -112,8 +112,8 @@ buttons as the firmware drives them, brand marks from your own artwork. Drag a k
 (shift for fine, double-click resets it, or use the wheel); hovering shows its value. Click a key
 to press it, as long as the button is held. A right-click (ctrl-click) holds a key down until it's
 clicked again, for what takes two keys at once (SHIFT or CLEAR with a step key, INSTRUMENT SELECT
-with one); Escape lets go of them all. The bar has SYNC (host sync: the 909 in MIDI sync, run from
-the DAW's transport), REAR, SERVICE (both below) and `?` (the key list). There is no memory clear,
+with one); Escape lets go of them all. The bar has SYNC (HOST: the 909 in MIDI sync, run from the DAW's
+transport; PATTERN: notes play the stored patterns), REAR, SERVICE (both below) and `?` (the key list). There is no memory clear,
 as there is none on the unit; the host's State: Reset makes the 909 a new instance, its factory
 patterns included.
 
@@ -137,7 +137,7 @@ SCALE, LAST STEP, TRACK WRITE, BANK, COPY/INS/DEL. The memory is saved with the 
   everything received but the clock (a merge), each message at the sample its last byte leaves the
   serial port. The unit never sends its own voices. Its clock, start, stop and song select stay in
   the plugin (the host has its own transport).
-- **Sync** (off by default): SYNC puts the firmware in its MIDI sync mode (SHIFT + TEMPO MODE,
+- **Sync** (off by default): SYNC on HOST puts the firmware in its MIDI sync mode (SHIFT + TEMPO MODE,
   pressed for it while the sequencer is stopped) and sends it the host transport as MIDI clock,
   start or song position and continue, and stop. The firmware's steps come about 3.2 ms after the
   host's grid (it takes each clock at its panel scan), as on a real 909 on MIDI sync; the plugin
@@ -149,6 +149,12 @@ SCALE, LAST STEP, TRACK WRITE, BANK, COPY/INS/DEL. The memory is saved with the 
   song position, it is always a start, the pattern from its step 1, on the host's bar line there or the
   next (`host/BarLine.h`). With SYNC off, START, STOP/CONT and TEMPO (36-290
   BPM, the firmware's own law) run the internal clock.
+- **SYNC: PATTERN**: MIDI notes 24 to 119 play the 96 stored patterns (Bank I: PATTERN 1 1-16, 2 1-16, 3 1-16, then Bank II),
+  each from its step 1, for as long as the note is held, at the host's tempo whether it plays or not (at TEMPO in the app).
+  The plugin works the panel and the MIDI IN for you (`core/patternplayer.h`): it stops the 909, picks the bank, the PATTERN
+  group and the number and starts it, which takes 18.5 ms, reported to the host as latency. A note that starts while another
+  of its bank is held changes the pattern at its end, as pressing its key on the unit does; one of the other bank, or too late
+  for that, starts at once from its step 1. No note plays a voice. Between the notes the panel is yours.
 - **Outputs**: the main stereo pair is the master L and R outputs, with the jack board's fixed
   panning (LT and ride left, HT and the hi-hats right, the crash a little right) and its phase
   (inverted against the MULTI OUTs), and the ten MULTI OUT jacks are outputs after it (BD, SD, LT,
@@ -224,6 +230,7 @@ the 909 can't run its own sequencer.
 | `core/circuit.*` | The circuit solver (nodal DK method, linear mode, partitions, ngspice export) |
 | `core/voiceboard.*` | The voicing board: the latches and DACs, its blocks and partitions, the sample voices' rate, sleep, the scope's probes, its parts by designator |
 | `core/revisions.h` | The production changes by serial number (SN p.7) |
+| `core/patternplayer.h` | SYNC: PATTERN: the keys, song select and clock that play a stored pattern from a note |
 | `core/noise.*`, `core/hihat.*`, `core/cymbals.*` | The noise generator, the hi-hat's and the cymbals' logic |
 | `core/netlists/` | Every circuit as a netlist (`docs/circuit.md`) |
 | `core/oversampler.*` | The half-band decimator |

@@ -182,8 +182,8 @@ HardwareView::HardwareView(TR808Processor &p) : m_proc(p)
 			m_proc.setKey(k, down);
 		repaint();
 	});
-	if (!TR808Processor::standaloneApp()) // the app has no transport to follow
-		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the 808's own clock. HOST: run from the DAW's transport (DIN sync)");
+	if (!TR808Processor::standaloneApp() || p.romLoaded()) // (the app has no transport to follow, and without the ROM no pattern can play)
+		m_barSync = m_bar.add(lemus::panel::Bar::kSyncList, lemus::panel::syncTip("the 808", "run from the DAW's transport (DIN sync)", TR808Processor::standaloneApp()));
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear, "The rear panel: the MULTI OUT jacks");
 	m_barService = m_bar.add(lemus::panel::Bar::kService);
 	m_snap = p.snapshot();
@@ -1102,6 +1102,8 @@ void HardwareView::barTexts(juce::String &status, juce::String &voices) const
 		status = "POWER OFF";
 	else if (!m_proc.romLoaded())
 		status = panel::voiceModeStatus("CPU ROM", true);
+	else if (m_snap.pattern >= 0) // BASIC RHYTHM and VARIATION
+		status << "PATT " << m_snap.pattern % 12 + 1 << (m_snap.pattern < 12 ? " A   " : " B   ") << juce::String(m_snap.bpm, 1) << " BPM";
 	else
 		status << (m_snap.synced ? "HOST " : m_snap.running ? "RUN  " : "STOP ") << juce::String(m_snap.bpm, 1) << " BPM   "
 		       << m_proc.params().getParameter(TR808Processor::kModeId)->getCurrentValueAsText().toUpperCase();
@@ -1129,9 +1131,9 @@ void HardwareView::drawBar(juce::Graphics &g)
 {
 	namespace panel = lemus::panel;
 	panel::drawBarBackground(g, m_bar);
-	const bool sync = paramValue("sync") > 0.5f;
+	const auto sync = panel::syncOf(paramValue("sync"), m_proc.patterns());
 	if (m_barSync >= 0)
-		panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hover.kind == HitKind::BarSync, kMono);
+		panel::drawSyncPill(g, m_bar[m_barSync], panel::syncText(sync), sync != panel::Sync::Off, m_hover.kind == HitKind::BarSync, kMono);
 	panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hover.kind == HitKind::BarRear, kMono);
 	panel::drawPill(g, m_bar[m_barService], "SERVICE", m_service, m_hover.kind == HitKind::BarService, kMono);
 	const bool dot = offDefault();
@@ -1171,11 +1173,12 @@ void HardwareView::drawHelp(juce::Graphics &g)
 	                           "F1-F6                         MODE: pattern clear, 1st part, 2nd part, manual play, play, compose",
 	                           "",
 	                           "TEMPO drags like a knob; click or drag the rotary switches, click the slide and lever switches.",
-	                           "MIDI notes play the voices directly (36 BD, 37 RS, 38 SD, 39 CP, 42 CH, 43 LT, 46 OH,",
-	                           "47 MT, 49 CY, 50 HT, 56 CB; congas 62-64, claves 75 and maracas 70 play their rows):",
-	                           "velocity 100 and up accents.",
 	                           TR808Processor::standaloneApp() ? "The app has no DAW transport, so the 808 runs on its own TEMPO."
 	                                                           : "SYNC: HOST runs the sequencer from the DAW transport (DIN sync: run + 24 ppqn clock).",
+	                           "SYNC: PATTERN: MIDI notes 24 (C1) to 47 (B2) play the patterns for as long as they're held: 1-12 A, 1-12 B.",
+	                           "Otherwise MIDI notes play the voices (36 BD, 37 RS, 38 SD, 39 CP, 42 CH, 43 LT, 46 OH,",
+	                           "47 MT, 49 CY, 50 HT, 56 CB; congas 62-64, claves 75 and maracas 70 play their rows):",
+	                           "velocity 100 and up accents.",
 	                           "REAR: the back panel. A cable in a MULTI OUT jack takes its voice out of the main mix to its own output.",
 	                           "SERVICE: the top panel off, every part on the boards (wheel or pinch: zoom, drag: move); the",
 	                           "six trimmers (SN p.14), BD DECAY's pot VR6 (how long the kick rings at full DECAY: units",
@@ -1343,7 +1346,8 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 	m_drag = h;
 	m_dragStart = e.position;
 	if (h.kind == HitKind::BarSync) {
-		setParamValue("sync", paramValue("sync") > 0.5f ? 0.0f : 1.0f);
+		m_syncList.open(*this, m_bar[m_barSync],
+		                lemus::panel::syncLines(m_proc.params().getParameter("sync"), m_proc.params().getParameter("patterns"), lemus::panel::syncOf(paramValue("sync"), m_proc.patterns()), TR808Processor::standaloneApp(), m_proc.romLoaded()), kMono);
 	} else if (h.kind == HitKind::BarRear) {
 		const bool rear = !m_rear;
 		if (m_service)

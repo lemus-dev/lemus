@@ -3,10 +3,12 @@
 #include "sh101/core/lfo.h"
 #include "sh101/core/machine.h"
 #include "sh101/core/midi.h"
+#include "sh101/core/patternplayer.h"
 #include "sh101/core/voice.h"
 #include "sh101/core/voice_keys.h"
 
 #include "host/Artwork.h"
+#include "host/PatternNotes.h"
 #include "host/StepClock.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -18,7 +20,9 @@
 // MIDI notes press the keyboard (the firmware does priority, arpeggio and the sequencer),
 // pitch bend moves the bender lever and the mod wheel pushes it. SYNC on is a cable in EXT CLK
 // IN: the host transport is the clock (none while it is stopped); with SYNC off the
-// MODULATOR's square clocks the arpeggio and sequencer, as with nothing plugged in.
+// MODULATOR's square clocks the arpeggio and sequencer, as with nothing plugged in. SYNC: PATTERN
+// is that cable and a finger on PLAY (core/patternplayer.h): MIDI note 24 plays the sequence from
+// its first step for as long as it is held, and no note presses a key.
 //
 // Without the CPU ROM it is in voice mode: MIDI plays the synth board directly (VoiceKeys), with
 // no sequencer or arpeggio, and the panel's keys and buttons don't respond.
@@ -26,12 +30,12 @@
 // POWER switches it off (silent, dark, the CPU stopped, the battery keeping the sequence) and on
 // (the CPU boots and jack board A mutes the output for about a second). A new instance is a unit
 // that has been on a while, past that mute; a session always loads switched on.
-class SH101Processor : public juce::AudioProcessor, public lemus::ArtworkUser {
+class SH101Processor : public juce::AudioProcessor, public lemus::ArtworkUser, private juce::Timer {
 public:
 	// rom: the CPU's 2 KB mask ROM (tmp80c49p-6-7301.ic6), or null for voice mode.
 	// artwork: the panel's brand marks (host/Artwork.h), none by default.
 	explicit SH101Processor(const juce::MemoryBlock *rom, lemus::Artwork artwork = {});
-	~SH101Processor() override = default;
+	~SH101Processor() override { stopTimer(); }
 	// With SYNC, the firmware's steps come one CPU loop or two after the host's grid: the
 	// arpeggio's about 2.2 ms (the KCV moves at the loop that sees the clock edge), the sequencer's
 	// about 4.9 ms (the gate drops for that loop, then rises with the new note). The plugin reports
@@ -71,6 +75,8 @@ public:
 
 	juce::AudioProcessorValueTreeState &params() { return m_params; }
 	bool romLoaded() const { return m_romOk; }
+	static constexpr int kFirstPattern = 24; // SYNC: PATTERN: the sequence's note
+	bool patterns() const { return m_romOk && m_patterns->load() > 0.5f; } // (without the CPU none can play: notes stay the voice's)
 	// The model version a session is saved with (the state's "model"), so old projects keep their
 	// sound: a change to the model that changes the sound bumps kModelVersion and keeps the old
 	// behaviour for sessions saved with an older version. Sessions saved before there was one are 1.
@@ -106,6 +112,13 @@ public:
 	// Tests and tools: writes a sequence into the battery-backed RAM and boots the CPU, as loading
 	// a session with it would. Not for use while the audio thread runs.
 	void writeSequence(const std::vector<sh101::Machine::Step> &steps);
+	std::vector<sh101::Machine::Step> sequence() const { return m_machine.readSequence(); }
+	// Tests: the last note the CPU began (its gate up, or a new KCV under it), in samples since prepareToPlay.
+	struct Begun {
+		int64_t at = -1;
+		int kcv = 0;
+	};
+	Begun lastBegun() const { return m_begun; }
 
 	// Machine -> UI.
 	struct Snapshot {
@@ -115,7 +128,7 @@ public:
 		sh101::Voice::Probe probe;
 		float lfo = 0;
 		bool clock = false;
-		bool synced = false;
+		bool synced = false;  // the DAW's tempo is the clock
 		double bpm = 120;
 		double bend = 0, modPush = 0;
 		float peak = 0;
@@ -139,7 +152,7 @@ public:
 		                            *portaMode = "portaMode", *bendVco = "bendVco", *bendVcf = "bendVcf",
 		                            *lfoModDepth = "lfoModDepth";
 		static constexpr const char *transpose = "transpose";
-		static constexpr const char *sync = "sync", *clockDiv = "clockDiv";
+		static constexpr const char *sync = "sync", *clockDiv = "clockDiv", *patterns = "patterns";
 	};
 
 	// The plugin plays the Real unit calibration. For tools: another one (the service notes'
@@ -151,7 +164,7 @@ public:
 		m_calDirty = true;
 	}
 
-	// Host-sync clock divisions: CLK pulses per quarter note.
+	// SYNC's clock divisions: CLK pulses per quarter note.
 	static double clocksPerBeat(int division);
 
 private:
@@ -164,6 +177,7 @@ private:
 	void switchOn();
 	void switchOff();
 	void processSwitchedOff(juce::AudioBuffer<float> &buffer, const juce::MidiBuffer &midi);
+	void timerCallback() override; // the latency: a DAW may change SYNC on the audio thread, where nothing can tell it so
 
 	juce::AudioProcessorValueTreeState m_params;
 
@@ -195,6 +209,11 @@ private:
 
 	lemus::Follow m_follow; // SYNC: where the host is
 	lemus::StepClock m_stepClock; // its clock in EXT CLK IN
+	std::atomic<float> *m_patterns = nullptr;
+	lemus::PatternNotes m_notes{kFirstPattern, sh101::PatternPlayer::kPatterns}; // SYNC: PATTERN
+	sh101::PatternPlayer m_player;
+	bool m_byNotes = false;                  // PATTERN as the audio thread last applied it
+	int m_latency = 0, m_patternLate = 0;    // what is reported, and PATTERN's more
 	// The host's MIDI, held back until it is due (kLatencySeconds, kFirmwareNoteSeconds).
 	struct HeldMidi {
 		int64_t due; // in samples since prepareToPlay
@@ -204,6 +223,7 @@ private:
 	std::array<HeldMidi, 512> m_held{};
 	int m_heldFirst = 0, m_heldCount = 0;
 	int64_t m_samples = 0; // since prepareToPlay, at the block's start
+	Begun m_begun;
 	double m_midiBend = 0, m_midiMod = 0;
 	std::atomic<double> m_uiBend{0}, m_uiMod{0};
 	std::atomic<bool> m_uiBendActive{false};

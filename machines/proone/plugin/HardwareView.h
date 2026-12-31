@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "host/PanelFrame.h"
+#include "host/SyncList.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -53,7 +54,6 @@ public:
 	// snapshots of a UX round.
 	void hoverForTests(const juce::String &id);
 	void showHelpForTests(bool on);
-	void clickSyncForTests(bool back) { turnSync(back); }
 	// the rear's AUDIO IN jack (px), once the rear has been painted
 	juce::Point<float> audioInJackForTests() const { return m_audioInRear.getCentre() * kPxPerMm; }
 
@@ -107,8 +107,8 @@ private:
 	std::map<juce::String, lemus::Mark> m_logos;
 	lemus::panel::Keys m_held;
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
-	int m_barIn = -1, m_barSync = -1, m_barRear = -1; // AUDIO IN's pill (report only in a DAW, the app's switch), SYNC (none in the app), REAR
-	void turnSync(bool back); // OFF, then HOST at each of Sync Clock's steps
+	lemus::panel::SyncList m_syncList;
+	int m_barIn = -1, m_barSync = -1, m_barRear = -1; // AUDIO IN's pill (report only in a DAW, the app's switch), SYNC, REAR
 	juce::String syncText() const;
 	juce::Rectangle<float> m_powerRear; // the rear's POWER rocker, in the rear view's mm
 	juce::Rectangle<float> m_audioInRear; // the rear's AUDIO IN jack, the same (a click: the app's switch)

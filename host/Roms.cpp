@@ -4,6 +4,7 @@
 
 #include <algorithm>
 #include <array>
+#include <filesystem>
 #include <memory>
 #include <set>
 #include <utility>
@@ -180,6 +181,72 @@ namespace romfolder {
 
 namespace {
 
+namespace fs = std::filesystem;
+
+juce::String fromPath(const fs::path &p)
+{
+#if JUCE_WINDOWS
+	return juce::String(p.c_str());
+#else
+	return juce::String::fromUTF8(p.c_str());
+#endif
+}
+
+// A file the walk below found: its name is at hand, the rest is asked of the system only if wanted.
+class FoundFile {
+public:
+	explicit FoundFile(const fs::directory_entry &e) : m_entry(e) {}
+	juce::String name() const { return fromPath(m_entry.path().filename()); }
+	juce::File file() const { return juce::File(fromPath(m_entry.path())); }
+	// A plain file, or a link to one: what may be read. A pipe or a device could hold the reader forever.
+	bool readable() const
+	{
+		std::error_code ec;
+		return m_entry.is_regular_file(ec);
+	}
+	// Its size, if it is a plain file (-1 if not)
+	juce::int64 size() const
+	{
+		if (!readable())
+			return -1;
+		std::error_code ec;
+		const auto n = m_entry.file_size(ec);
+		return ec ? -1 : juce::int64(n);
+	}
+
+private:
+	const fs::directory_entry &m_entry;
+};
+
+// Everything in the folder and its subfolders that isn't a folder, handed to `visit` until it returns false.
+// One call to the system for each folder: JUCE's walk asked about every file several times, 1.9 s for
+// 100,000 files on an M5 Max, which a start did up to four times (card #19). As JUCE's walk had it, links to
+// folders are followed, a folder that can't be read is passed over, and a link to something gone or a pipe
+// counts as there by its name (installBlankArtwork mustn't write over it); only what's `readable()` is read.
+template <typename Visit>
+void forEachFile(const juce::File &folder, Visit &&visit)
+{
+	// With its separator: JUCE keeps a drive's root as "D:", which is that drive's current folder.
+	const auto root = juce::File::addTrailingSeparator(folder.getFullPathName());
+#if JUCE_WINDOWS
+	std::vector<fs::path> folders{fs::path(root.toWideCharPointer())};
+#else
+	std::vector<fs::path> folders{fs::path(root.toRawUTF8())};
+#endif
+	while (!folders.empty()) {
+		const auto dir = std::move(folders.back());
+		folders.pop_back();
+		std::error_code ec;
+		for (fs::directory_iterator it(dir, fs::directory_options::skip_permission_denied, ec), end; !ec && it != end; it.increment(ec)) {
+			std::error_code typeError;
+			if (it->is_directory(typeError))
+				folders.push_back(it->path());
+			else if (!visit(FoundFile(*it)))
+				return;
+		}
+	}
+}
+
 juce::File g_override;
 
 juce::File lastChosen(const juce::PropertiesFile &s)
@@ -311,18 +378,18 @@ RomSet load(const juce::File &folder, const std::vector<RomSpec> &roms, std::vec
 
 	if (remaining() > 0 && folder.isDirectory()) {
 		std::vector<juce::File> zips;
-		for (const auto &entry : juce::RangedDirectoryIterator(folder, true, "*", juce::File::findFiles)) {
-			const auto file = entry.getFile();
-			if (wanted(entry.getFileSize())) {
+		forEachFile(folder, [&](const FoundFile &entry) {
+			const auto size = entry.size();
+			if (wanted(size)) {
+				const auto file = entry.file();
 				juce::MemoryBlock data;
 				if (file.loadFileAsData(data))
 					offer(data, file);
-			} else if (file.hasFileExtension("zip") && entry.getFileSize() < 256 * 1024 * 1024) {
-				zips.push_back(file);
+			} else if (size >= 0 && size < 256 * 1024 * 1024 && entry.name().endsWithIgnoreCase(".zip")) {
+				zips.push_back(entry.file());
 			}
-			if (remaining() == 0)
-				break;
-		}
+			return remaining() > 0;
+		});
 		for (size_t z = 0; z < zips.size() && remaining() > 0; ++z) {
 			juce::ZipFile zip(zips[z]);
 			for (int i = 0; i < zip.getNumEntries() && remaining() > 0; ++i)
@@ -371,19 +438,23 @@ ArtworkFile findArtwork(const juce::File &folder, const ArtworkSpec &spec)
 	const auto stem = spec.folder();
 	const auto places = placeFolder(folder, spec);
 	const auto placesZip = places.withFileExtension("zip");
-	for (const auto &entry : juce::RangedDirectoryIterator(folder, true, "*", juce::File::findFiles)) {
-		const auto file = entry.getFile();
+	forEachFile(folder, [&](const FoundFile &entry) {
+		const auto name = entry.name();
+		const bool isPack = name.equalsIgnoreCase(spec.name);
+		if ((!isPack && !(name.endsWithIgnoreCase(".zip") && name.dropLastCharacters(4).equalsIgnoreCase(stem))) || !entry.readable())
+			return true;
+		const auto file = entry.file();
 		const auto where = file.getRelativePathFrom(folder);
 		// The places' own files are never a pack (the TB-303 has a place called tb303).
 		if (!spec.places.empty() && (file.isAChildOf(places) || file == placesZip))
-			continue;
-		if (file.getFileName().equalsIgnoreCase(spec.name)) {
+			return true;
+		if (isPack) {
 			ArtworkFile a;
 			if (file.loadFileAsData(a.data) && hasMarks(a.data)) {
 				a.where = where;
 				found.push_back(std::move(a));
 			}
-		} else if (file.hasFileExtension("zip") && file.getFileNameWithoutExtension().equalsIgnoreCase(stem)) {
+		} else {
 			// An entry with the pack's name, or else the zip's only SVG.
 			juce::ZipFile zip(file);
 			int exact = -1, firstSvg = -1, svgs = 0;
@@ -404,7 +475,8 @@ ArtworkFile findArtwork(const juce::File &folder, const ArtworkSpec &spec)
 						found.push_back(std::move(a));
 				}
 		}
-	}
+		return true;
+	});
 	if (found.empty())
 		return {};
 	std::sort(found.begin(), found.end(), [](const ArtworkFile &x, const ArtworkFile &y) { return x.where < y.where; });
@@ -446,9 +518,12 @@ std::vector<PlaceFile> findPlaceFiles(const juce::File &folder, const ArtworkSpe
 	auto namedFiles = [&]() -> const juce::Array<juce::File> & {
 		if (!lookedForNamed) {
 			lookedForNamed = true;
-			for (const auto &entry : juce::RangedDirectoryIterator(folder, true, "*", juce::File::findFiles))
-				if (entry.getFile().getFileName().startsWithIgnoreCase(spec.plugin + "-"))
-					named.add(entry.getFile());
+			const auto prefix = spec.plugin + "-";
+			forEachFile(folder, [&](const FoundFile &entry) {
+				if (entry.name().startsWithIgnoreCase(prefix) && entry.readable())
+					named.add(entry.file());
+				return true;
+			});
 			named.sort();
 		}
 		return named;
@@ -499,9 +574,13 @@ bool installBlankArtwork(const juce::File &folder, const ArtworkSpec &spec)
 	// Never create a folder the user named: it may be on a drive that isn't mounted.
 	if (!folder.isDirectory() && (folder != defaultLocation() || !folder.createDirectory()))
 		return false;
-	for (const auto &entry : juce::RangedDirectoryIterator(folder, true, "*", juce::File::findFiles))
-		if (entry.getFile().getFileName().equalsIgnoreCase(spec.name))
-			return false;
+	bool there = false;
+	forEachFile(folder, [&](const FoundFile &entry) {
+		there = entry.name().equalsIgnoreCase(spec.name);
+		return !there;
+	});
+	if (there)
+		return false;
 	return folder.getChildFile(spec.name).replaceWithText(spec.blank, false, false, "\n");
 }
 

@@ -41,6 +41,8 @@ public:
 			++m_midiCount;
 		}
 	}
+	// All of it has gone in.
+	bool midiInIdle() { return m_midiCount == 0 && !m_board.cpu().scu.rx_busy(); }
 	// MIDI OUT from the last process(): each byte with the host sample (of that call) it left on,
 	// valid until the next call (two buffers swapped, so neither gives its memory back)
 	const std::vector<std::pair<int, uint8_t>> &takeMidiOut()

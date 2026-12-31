@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "host/PanelFrame.h"
+#include "host/SyncList.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <array>
@@ -30,6 +31,11 @@ public:
 	explicit HardwareView(TR808Processor &);
 	~HardwareView() override;
 
+	void showHelp(bool on) // the key list (?): tools' snapshots
+	{
+		m_showHelp = on;
+		repaint();
+	}
 	void paint(juce::Graphics &) override;
 	void mouseMove(const juce::MouseEvent &) override;
 	void mouseExit(const juce::MouseEvent &) override;
@@ -145,6 +151,7 @@ private:
 	juce::Point<float> m_dragStart;
 	lemus::panel::Keys m_held; // by element: the keys held by the mouse and the computer keyboard
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
+	lemus::panel::SyncList m_syncList;
 	int m_barSync = -1, m_barRear = -1, m_barService = -1;
 	bool m_showHelp = false;
 	bool m_rear = false; // the rear panel shown

@@ -110,6 +110,8 @@ Layout ProOneProcessor::layout()
 	// SYNC (the bar's), as ro-mono-101's
 	toggle(l, "sync", "Sync to Host", false);
 	choice(l, "sync_clock", "Sync Clock", {"1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"}, 3);
+	l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID("patterns", 1), "Notes Play Patterns", false,
+	                                                 juce::AudioParameterBoolAttributes().withAutomatable(false)));
 	return l;
 }
 
@@ -143,6 +145,7 @@ ProOneProcessor::ProOneProcessor(lemus::Artwork artwork)
 		m_raw.push_back(m_params.getRawParameterValue(id));
 	m_sync = m_params.getRawParameterValue("sync");
 	m_syncClock = m_params.getRawParameterValue("sync_clock");
+	m_patterns = m_params.getRawParameterValue("patterns");
 	m_queue.reserve(256);
 	m_ramCopy.reserve(m_machine.saveRam().capacity()); // its most, so no block takes memory for it
 	m_machine.setControls(controls());
@@ -252,6 +255,11 @@ void ProOneProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	m_settle = false;
 	m_in.assign(size_t(juce::jmax(1, samplesPerBlock)), 0.0f);
 	m_clk.assign(m_in.size(), 0);
+	m_bank.assign(m_in.size(), -1);
+	m_notes.prepare(sampleRate, proone::PatternPlayer::late(sampleRate));
+	m_player.prepare(sampleRate);
+	m_player.reset();
+	m_bankNow = -1;
 	m_follow.prepare(sampleRate, kClockSeconds * sampleRate);
 	setLatencySamples(juce::roundToInt(m_machine.voice().latencySamples() + kLatencySeconds * sampleRate));
 }
@@ -276,6 +284,16 @@ void ProOneProcessor::setPowered(bool on)
 	}
 }
 
+// Every key MIDI holds.
+void ProOneProcessor::letGo()
+{
+	for (int k = 0; k < proone::Board::kKeys; ++k) {
+		m_midiHeld[size_t(k)] = 0;
+		if (!m_panelHeld[size_t(k)])
+			m_machine.setKey(k, false);
+	}
+}
+
 void ProOneProcessor::handleMidi(const juce::MidiMessage &m)
 {
 	if (m.isNoteOn()) {
@@ -286,16 +304,51 @@ void ProOneProcessor::handleMidi(const juce::MidiMessage &m)
 		const int k = keyForNote(m.getNoteNumber());
 		if (m_midiHeld[size_t(k)] > 0 && --m_midiHeld[size_t(k)] == 0 && !m_panelHeld[size_t(k)])
 			m_machine.setKey(k, false);
-	} else if (m.isAllNotesOff() || m.isAllSoundOff()) {
-		for (int k = 0; k < proone::Board::kKeys; ++k) {
-			m_midiHeld[size_t(k)] = 0;
-			if (!m_panelHeld[size_t(k)])
-				m_machine.setKey(k, false);
-		}
-	} else if (m.isPitchWheel())
+	} else if (m.isAllNotesOff() || m.isAllSoundOff())
+		letGo();
+	else if (m.isPitchWheel())
 		m_pitchWheel = juce::jlimit(-1.0, 1.0, (m.getPitchWheelValue() - 8192) / 8191.0);
 	else if (m.isControllerOfType(1))
 		m_modWheel = m.getControllerValue() / 127.0;
+}
+
+proone::Controls ProOneProcessor::played() const
+{
+	auto c = controls();
+	if (m_byNotes)
+		c.seq = m_bankNow < 0 ? proone::SeqBank::Off : m_bankNow == 0 ? proone::SeqBank::Seq1 : proone::SeqBank::Seq2;
+	c.record = c.record && !m_byNotes && (m_leaving <= m_recordSeen || c.seq == proone::SeqBank::Off);
+	return c;
+}
+
+// SYNC: PATTERN: a block of the clock and the bank switch, from its notes.
+void ProOneProcessor::playNotes(const juce::MidiBuffer &midi, int n, double steps)
+{
+	m_notes.block(getPlayHead(), n, isNonRealtime(), std::max(0.1, m_machine.voice().probe().lfoHz) * 60 / steps);
+	auto it = midi.cbegin();
+	for (int i = 0; i < n; ++i) {
+		for (; it != midi.cend() && (*it).samplePosition <= i; ++it) {
+			if ((*it).numBytes > 3)
+				continue;
+			const auto m = (*it).getMessage();
+			if (m.isNoteOn())
+				m_notes.on(m.getNoteNumber());
+			else if (m.isNoteOff())
+				m_notes.off(m.getNoteNumber());
+			else if (m.isAllNotesOff() || m.isAllSoundOff())
+				m_notes.allOff();
+		}
+		using Do = lemus::PatternNotes::Do;
+		const auto &firmware = m_machine.firmware();
+		const auto what = m_notes.next(i);
+		if (what == Do::Stop)
+			m_player.stop(m_notes.place());
+		else if (what != Do::Nothing && m_player.play(firmware, m_notes.pattern(), what == Do::Change, m_notes.place(), m_notes.per(), m_notes.tail()))
+			m_notes.starts();
+		m_player.drive(firmware, m_notes.place(), steps);
+		m_clk[size_t(i)] = m_player.clock() ? 1 : 0;
+		m_bank[size_t(i)] = int8_t(m_player.bank());
+	}
 }
 
 void ProOneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
@@ -307,6 +360,19 @@ void ProOneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 			m_machine.powerOn();
 		else
 			m_machine.powerOff();
+		m_notes.reset();
+		m_player.reset();
+		m_bankNow = -1;
+	}
+	if (const bool byNotes = patterns(); byNotes != m_byNotes) {
+		m_byNotes = byNotes;
+		m_notes.reset();
+		m_player.reset();
+		m_bankNow = -1;
+		// A bank switched on with RECORD on clears it, so RECORD comes back once the CPU has seen the bank, and then the clock.
+		m_recordSeen = int(0.01 * m_rate);
+		m_leaving = byNotes ? 0 : 3 * m_recordSeen;
+		letGo();
 	}
 	if (m_haveRam) {
 		const juce::SpinLock::ScopedTryLockType lock(m_ramLock);
@@ -321,7 +387,10 @@ void ProOneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 		// from the old one in the first blocks (a thump where DRONE holds the VCA open). Here, in
 		// the audio thread at a block's start: the Lemus shell runs this processBlock under its own
 		// lock, not this processor's.
-		m_machine.setControls(controls());
+		m_notes.reset(); // saved while a note played a sequence: that note isn't held any more
+		m_player.reset();
+		m_bankNow = -1;
+		m_machine.setControls(played());
 		m_machine.setWheels(wheels());
 		m_machine.prepare(m_rate);
 	}
@@ -336,7 +405,10 @@ void ProOneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 			m_queue.clear();
 		}
 	}
-	m_machine.setControls(controls());
+	const bool record = controls().record;
+	const int leaving = m_leaving > 0 && record ? n : m_leaving; // (no clock until that sample; with RECORD on, in whole blocks)
+	m_machine.setControls(played());
+	m_leaving = std::max(record && m_leaving > m_recordSeen ? m_recordSeen : 0, m_leaving - n);
 	m_machine.setWheels(wheels());
 
 	// AUDIO IN: the DAW's side-chain is the cable. It goes in when the host has the bus on and
@@ -371,21 +443,38 @@ void ProOneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 	}
 	proone::Jacks jacks;
 	jacks.extAudio = in != nullptr;
-	jacks.clkIn = synced();
+	const bool synced = this->synced() && !m_byNotes;
+	jacks.clkIn = synced || m_byNotes || leaving;
 	m_machine.setJacks(jacks);
-	m_follow.block(getPlayHead(), n, jacks.clkIn && m_powered, isNonRealtime());
+	m_follow.block(getPlayHead(), n, synced && m_powered, isNonRealtime());
 	const uint8_t *clk = nullptr;
 	if (jacks.clkIn) {
-		if (int(m_clk.size()) < n)
+		if (int(m_clk.size()) < n) {
 			m_clk.resize(size_t(n));
+			m_bank.resize(size_t(n));
+		}
 		static constexpr double kSteps[] = {1, 2, 3, 4, 6, 8}; // a quarter note, by Sync Clock's choices
 		const double steps = kSteps[juce::jlimit(0, 5, juce::roundToInt(m_syncClock->load()))];
-		for (int i = 0; i < n; ++i)
-			m_clk[size_t(i)] = m_stepClock.high(m_follow, i, steps, m_rate) ? 1 : 0;
+		if (m_byNotes)
+			playNotes(midi, n, steps);
+		else // (low until the CPU has seen the switches: no step after the last note's)
+			for (int i = 0; i < n; ++i)
+				m_clk[size_t(i)] = synced && m_stepClock.high(m_follow, i, steps, m_rate) && i >= leaving ? 1 : 0;
 		clk = m_clk.data();
 	}
 	const auto render = [&](float *out, int from, int to) {
-		m_machine.render(out + from, to - from, in != nullptr ? in + from : nullptr, clk != nullptr ? clk + from : nullptr);
+		while (from < to) { // up to where the hand turns the bank switch
+			int until = to;
+			if (m_byNotes) {
+				if (m_bank[size_t(from)] != m_bankNow) {
+					m_bankNow = m_bank[size_t(from)];
+					m_machine.setControls(played());
+				}
+				until = int(std::find_if(m_bank.begin() + from, m_bank.begin() + to, [this](int8_t b) { return b != m_bankNow; }) - m_bank.begin());
+			}
+			m_machine.render(out + from, until - from, in != nullptr ? in + from : nullptr, clk != nullptr ? clk + from : nullptr);
+			from = until;
+		}
 	};
 
 	// MIDI at its sample positions
@@ -398,7 +487,8 @@ void ProOneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 			pos = at;
 		}
 		if (event.numBytes <= 3) // (a SysEx is none of its own, and a MidiMessage of one takes memory)
-			handleMidi(event.getMessage());
+			if (const auto m = event.getMessage(); !m_byNotes || !(m.isNoteOnOrOff() || m.isAllNotesOff() || m.isAllSoundOff()))
+				handleMidi(m);
 	}
 	if (pos < n)
 		render(out, pos, n);
@@ -417,6 +507,7 @@ void ProOneProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 		for (int k = 0; k < proone::Board::kKeys; ++k)
 			m_display.keys[size_t(k)] = m_machine.key(k);
 		m_display.gate = m_machine.board().gate();
+		m_display.pattern = m_bankNow;
 		m_display.probe = m_machine.voice().probe();
 	}
 }
@@ -469,8 +560,10 @@ void ProOneProcessor::setStateInformation(const void *data, int sizeInBytes)
 	state.removeProperty("powered", nullptr);
 	state.removeProperty("audioIn", nullptr); // the cable a click put in, before the DAW's routing did
 	state.removeProperty("model", nullptr);
-	const bool hasSync = state.getChildWithProperty("id", "sync").isValid();
+	const bool hasSync = state.getChildWithProperty("id", "sync").isValid(), hasPatterns = state.getChildWithProperty("id", "patterns").isValid();
 	m_params.replaceState(state);
+	if (!hasPatterns)
+		m_params.getParameter("patterns")->setValueNotifyingHost(0.0f);
 	if (!hasSync || standaloneApp()) // saved before it had SYNC; and the app has no transport to follow
 		m_params.getParameter("sync")->setValueNotifyingHost(0.0f);
 	setPowered(powered);

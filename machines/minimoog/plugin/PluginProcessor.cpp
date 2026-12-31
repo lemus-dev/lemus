@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstdlib>
 #include <random>
@@ -311,6 +312,15 @@ void MinimoogProcessor::setKey(int key, bool down)
 void MinimoogProcessor::setPitchWheel(double w) { m_uiBend = w < 0 ? -1.0 : juce::jlimit(0.0, 1.0, w); }
 void MinimoogProcessor::setModWheel(double w) { m_uiMod = w < 0 ? -1.0 : juce::jlimit(0.0, 1.0, w); }
 
+// A raw event from the DAW as a whole channel message: as many bytes as its status takes, each data byte under 128. A
+// note cut short, or with a byte over 127, made JUCE's accessors read what isn't there, and a note number over 127 went
+// past the 128 notes of m_midiHeld (card #282). A SysEx is none of its own, and a MidiMessage of one takes memory.
+static bool wholeChannelMessage(const uint8_t *d, int size)
+{
+	return size > 0 && d[0] >= 0x80 && d[0] < 0xf0 && size == juce::MidiMessage::getMessageLengthFromFirstByte(d[0]) &&
+	       std::all_of(d + 1, d + size, [](uint8_t b) { return b < 0x80; });
+}
+
 void MinimoogProcessor::handleMidi(const juce::MidiMessage &m)
 {
 	if (m.isNoteOn()) {
@@ -549,7 +559,7 @@ void MinimoogProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Mid
 		const int at = juce::jlimit(0, n, meta.samplePosition);
 		render(done, at);
 		done = std::max(done, at);
-		if (meta.numBytes <= 3) // (a SysEx is none of its own, and a MidiMessage of one takes memory)
+		if (wholeChannelMessage(meta.data, meta.numBytes))
 			handleMidi(meta.getMessage());
 		wheels();
 	}

@@ -64,6 +64,7 @@ const toc: Entry[] = [
   { id: 'midi', title: 'MIDI and your DAW', sub: [
     { id: 'midi-in', title: 'MIDI IN' },
     { id: 'midi-out', title: 'MIDI OUT' },
+    { id: 'sync', title: 'SYNC' },
     { id: 'automation', title: 'Automation and sessions' },
   ] },
   { id: 'keyboard', title: 'Keyboard and mouse', sub: [
@@ -238,6 +239,7 @@ const toc: Entry[] = [
 <h3 id="bottom-bar">The bottom bar</h3>
 <Shot src={whole} base={base} alt="The bottom bar with WHOLE UNIT and REAR outlined" crop={{ x: 0, y: 500, w: 560, h: 74 }} marks={[{ ...at.whole, n: 1 }, { ...at.rearButton, n: 2 }]} />
 <dl class="legend">
+<div><dt>SYNC</dt><dd>HOST runs the M1's song from your DAW, and OFF leaves it on its own clock (<a href="#sync">SYNC</a>).</dd></div>
 <div><dt>WHOLE UNIT</dt><dd>The whole M1 with the joystick and all 61 keys, or the close-up (<a href="#views">Close-up and whole unit</a>).</dd></div>
 <div><dt>REAR</dt><dd>The rear panel (<a href="#rear">The rear</a>).</dd></div>
 <div><dt>OCT</dt><dd>The computer keys' octave (<a href="#keys">Computer keys</a>). Without the factory reload it also says the programs are the OS's own.</dd></div>
@@ -251,14 +253,18 @@ const toc: Entry[] = [
 <h2>MIDI and your DAW</h2>
 
 <h3 id="midi-in">MIDI IN</h3>
-<p>Your DAW's MIDI goes into the M1's MIDI IN, and the operating system plays it as a real M1 does, on channel 1 unless you change it in GLOBAL. Program changes, pitch bend and controllers go in too, and CC 64 works the damper. The 61 keys on the panel go in the same way.</p>
+<p>Your DAW's MIDI goes into the M1's MIDI IN, and the operating system plays it as a real M1 does, on channel 1 unless you change it in GLOBAL. Program changes, pitch bend and controllers go in too, and CC 64 works the damper. The 61 keys on the panel go in the same way. In the VST3, program changes don't get through, so pick programs on the panel.</p>
 <p>Of the SysEx, only Korg's own reaches MIDI IN, so Korg's dumps load (with EXCL ENA on in GLOBAL) and a DAW's tuning messages at Play don't hold up the first notes.</p>
 
 <h3 id="midi-out">MIDI OUT</h3>
 <p>The M1's MIDI OUT is the plugin's MIDI output, so whatever the M1 sends there, such as a SysEx dump of its memory, reaches your DAW.</p>
 
+<h3 id="sync">SYNC</h3>
+<p>SYNC: HOST (off by default) runs the M1's song from your DAW. Pick a song in SEQ mode, and Play starts it from the same place your DAW is at and at the same tempo. The plugin switches the Clock Source on the GLOBAL page to EXT for you, and back to INT when you turn SYNC off.</p>
+<p>With SYNC on, ko-digital-1 reports 55 ms of latency, because the M1 needs that long to find its place in a song. It needs that at a loop too, so it leaves out about the last 32nd note before your DAW jumps back. The standalone app has no SYNC, because there's no DAW for it to follow. </p>
+
 <h3 id="automation">Automation and sessions</h3>
-<p>Master Volume is the one parameter that can be automated. LCD Contrast is a parameter too, so the session keeps it, but it isn't automatable. Everything else goes by the panel or MIDI.</p>
+<p>Master Volume and Sync to Host can be automated. LCD Contrast is a parameter too, so the session keeps it, but it isn't automatable. Everything else goes by the panel or MIDI.</p>
 <p>A session saves them and the whole unit, its memory, mode and LCD page included, as <a href="#state">State</a> does, and the unit carries on from there when the session opens.</p>
 <p>With nothing playing the voices and the effects chip sleep. The operating system keeps running, so the LCD and the sequencer carry on.</p>
 </section>

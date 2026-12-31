@@ -115,7 +115,7 @@ set(TR909_PLUGIN_INCLUDES ${TR909_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHINES
 set_source_files_properties(${TR909_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${TR909_PLUGIN_INCLUDES}")
 
 lemus_machine(tr909 instrument)
-lemus_plugin(tr909 NAME "ro-drums-909" CODE R909 VERSION 0.2.17 STAGE beta STANDALONE MIDI_OUT SEQUENCER sync
+lemus_plugin(tr909 NAME "ro-drums-909" CODE R909 VERSION 0.2.18 STAGE beta STANDALONE MIDI_OUT SEQUENCER sync
   DESCRIPTION "Emulation of the Roland TR-909. Not affiliated with Roland.")
 function(lemus_add_tr909 target)
   target_sources(${target} PRIVATE ${TR909_DIR}/tr909.cpp ${TR909_PLUGIN_SOURCES})
@@ -127,7 +127,8 @@ endfunction()
 juce_add_console_app(tr909plugintest PRODUCT_NAME "tr909plugintest")
 target_sources(tr909plugintest PRIVATE ${TR909_DIR}/tools/plugintest/main.cpp ${TR909_PLUGIN_SOURCES})
 target_include_directories(tr909plugintest PRIVATE ${TR909_PLUGIN_INCLUDES})
-target_compile_definitions(tr909plugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 TR909_ROM_DIR="${TR909_ROM_DIR}")
+target_compile_definitions(tr909plugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 TR909_ROM_DIR="${TR909_ROM_DIR}"
+  LEMUS_ROOT_DIR="${LEMUS_ROOT_DIR}")
 target_link_libraries(tr909plugintest PRIVATE lemus_tr909core lemus_tr909_fonts lemus_tr909_panel lemus_tr909_boards
   juce::juce_audio_utils juce::juce_audio_processors juce::juce_recommended_config_flags)
 

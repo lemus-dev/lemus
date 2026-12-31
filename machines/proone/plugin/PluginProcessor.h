@@ -1,13 +1,16 @@
 // The Pro-One as a plugin: the machine (core/machine.h) at the host's rate, every panel control a
 // parameter, MIDI playing its keyboard (notes C2-C5 are its 37 keys, others folded into them by
 // octaves), pitch bend and CC 1 its wheels, the side-chain a cable in AUDIO IN (in the standalone app, the
-// bar's switch: lemus::StandaloneInputUser), SYNC the DAW's clock in GATE/CLK IN. The sequences the firmware holds are saved with the session: a
+// bar's switch: lemus::StandaloneInputUser), SYNC the DAW's clock in GATE/CLK IN, or notes playing the sequences
+// (core/patternplayer.h). The sequences the firmware holds are saved with the session: a
 // plugin load is not a power-on; the rear's POWER is.
 #pragma once
 
 #include "proone/core/machine.h"
+#include "proone/core/patternplayer.h"
 
 #include "host/Artwork.h"
+#include "host/PatternNotes.h"
 #include "host/StandaloneInput.h"
 #include "host/StepClock.h"
 
@@ -79,13 +82,17 @@ public:
 	// SYNC: the DAW's clock in the rear's GATE/CLK IN, a square at Sync Clock's step while it plays.
 	// The LFO's square is cut off, as by any plug there. The app has no transport to follow.
 	static bool standaloneApp() { return juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone; }
-	bool synced() const { return m_sync->load() >= 0.5f && !standaloneApp(); }
+	bool synced() const { return m_sync->load() >= 0.5f && !patterns() && !standaloneApp(); }
+	// SYNC: PATTERN: notes play SEQ 1 and SEQ 2, the bank switch and RECORD theirs, that clock too, and none presses a key.
+	static constexpr int kFirstPattern = 24;
+	bool patterns() const { return m_patterns->load() >= 0.5f; }
 
 	// What the panel shows, copied at the end of each block.
 	struct Display {
 		std::array<bool, proone::Board::kKeys> keys{};
 		bool gate = false;
 		proone::Voice::Probe probe;
+		int pattern = -1; // the sequence a note plays: 0 SEQ 1, 1 SEQ 2
 	};
 	Display display() const;
 
@@ -110,6 +117,9 @@ public:
 private:
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
 	void handleMidi(const juce::MidiMessage &m);
+	void letGo();
+	proone::Controls played() const; // the controls with the hand on the sequencer's switches
+	void playNotes(const juce::MidiBuffer &midi, int n, double steps);
 
 	struct KeyEvent {
 		int key;
@@ -134,6 +144,14 @@ private:
 	lemus::Follow m_follow;
 	lemus::StepClock m_stepClock;
 	std::vector<uint8_t> m_clk; // a block of it, 1 high
+	std::atomic<float> *m_patterns = nullptr;
+	lemus::PatternNotes m_notes{kFirstPattern, proone::PatternPlayer::kPatterns}; // SYNC: PATTERN
+	proone::PatternPlayer m_player;
+	std::vector<int8_t> m_bank; // a block of the bank switch, -1 OFF
+	int m_bankNow = -1;
+	bool m_byNotes = false; // PATTERN as the audio thread last applied it
+	int m_leaving = 0;      // samples until the clock is SYNC's again, out of PATTERN; RECORD is the panel's before it, by m_recordSeen
+	int m_recordSeen = 0;
 
 	juce::SpinLock m_queueLock;
 	std::vector<KeyEvent> m_queue;

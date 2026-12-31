@@ -19,7 +19,7 @@ const lemus::panel::Mono kMono = [](float size, int weight) { return fonts::mono
 
 juce::Colour col(uint32_t argb) { return juce::Colour(argb); }
 
-// The standalone app has no transport to follow: no SYNC there (a session's goes off as it loads),
+// The standalone app has no transport to follow: no SYNC: HOST there (a session's goes off as it loads),
 // RUN/STOP and TEMPO run the 303. The app's type: a 303 the host makes later has no wrapperType.
 bool standalone() { return juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone; }
 
@@ -222,8 +222,8 @@ HardwareView::HardwareView(TB303Processor &p) : m_proc(p)
 		repaint();
 	});
 	using Bar = lemus::panel::Bar;
-	if (!standalone())
-		m_barSync = m_bar.add(Bar::kSync, "OFF: the 303's own clock. HOST: run from the DAW's transport (DIN sync)");
+	if (!standalone() || p.romLoaded()) // (without the ROM no pattern can play)
+		m_barSync = m_bar.add(Bar::kSyncList, lemus::panel::syncTip("the 303", "run from the DAW's transport (DIN sync)", standalone()));
 	m_barService = m_bar.add(Bar::kService);
 
 	auto led = [this](const char *id, Machine::Led l) { m_leds.push_back({findElement(id), l}); };
@@ -992,8 +992,9 @@ void HardwareView::drawBar(juce::Graphics &g)
 	namespace lp = lemus::panel;
 	lp::drawBarBackground(g, m_bar);
 	auto pill = [&](BarItem i, const juce::String &text, bool on, bool hover) { lp::drawPill(g, barRect(i), text, on, hover, kMono); };
+	const auto sync = lp::syncOf(paramValue("sync"), m_proc.patterns());
 	if (m_barSync >= 0)
-		pill(BarItem::Sync, paramValue("sync") > 0.5f ? "SYNC: HOST" : "SYNC: OFF", paramValue("sync") > 0.5f, m_hover.kind == HitKind::BarSync);
+		lp::drawSyncPill(g, barRect(BarItem::Sync), lp::syncText(sync), sync != lp::Sync::Off, m_hover.kind == HitKind::BarSync, kMono);
 	pill(BarItem::Service, "SERVICE", m_service, m_hover.kind == HitKind::BarService);
 	if (offFactory()) { // a measured unit, or one out of its factory trim or with the part moved: a dot on SERVICE
 		const auto r = barRect(BarItem::Service);
@@ -1011,7 +1012,12 @@ juce::String HardwareView::statusText() const
 {
 	namespace lp = lemus::panel;
 	juce::String status;
-	status << (m_snap.synced ? "HOST " : m_snap.running ? "RUN  " : "STOP ") << juce::String(m_snap.bpm, 1) << " BPM";
+	if (m_snap.pattern >= 0) { // I A 1
+		static const char *groups[] = {"I", "II", "III", "IV"};
+		status << "PATT " << groups[m_snap.pattern >> 4 & 3] << " " << (m_snap.pattern >> 3 & 1 ? "B" : "A") << ((m_snap.pattern & 7) + 1) << " ";
+	} else
+		status << (m_snap.synced ? "HOST " : m_snap.running ? "RUN  " : "STOP ");
+	status << juce::String(m_snap.bpm, 1) << " BPM";
 	const auto &l = m_snap.lines;
 	static const char *names[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
 	status << "  NOTE "<< names[l.note % 12] << (l.note / 12 - 1) << (l.gate ? "  GATE" : "      ") << (l.accent ? "  ACC" : "     ")
@@ -1052,7 +1058,8 @@ void HardwareView::drawHelp(juce::Graphics &g)
 	                           "F1 F2 F3 F4                 MODE: track write, track play, pattern play, pattern write",
 	                           "",
 	                           "FUNCTION won't end PITCH MODE while TAP is down. For TAP + ACCENT/SLIDE, latch TAP and click them.",
-	                           "MIDI notes play the voice directly: velocity >= 100 accents, overlapping notes slide (the same pitch too),",
+	                           "SYNC: PATTERN: MIDI notes 24 (C1) to 87 (D#6) play the patterns for as long as they're held: I A 1-8, I B 1-8, II A ...",
+	                           "Otherwise MIDI notes play the voice: velocity >= 100 accents, overlapping notes slide (the same pitch too),",
 	                           "and with the sustain pedal down every note slides: an accented slide into the same note.",
 	                           standalone() ? "RUN/STOP and TEMPO run the sequencer on the 303's own clock."
 	                                        : "SYNC: HOST runs the sequencer from the DAW transport (DIN sync: run + 24 ppqn clock).",
@@ -1276,8 +1283,11 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		break;
 		break;
 	case HitKind::BarSync:
-		setParamValue("sync", paramValue("sync") > 0.5f ? 0.0f : 1.0f);
+	{
+		m_syncList.open(*this, barRect(BarItem::Sync),
+		                lemus::panel::syncLines(m_proc.params().getParameter("sync"), m_proc.params().getParameter("patterns"), lemus::panel::syncOf(paramValue("sync"), m_proc.patterns()), standalone(), m_proc.romLoaded()), kMono);
 		break;
+	}
 	case HitKind::BarService:
 		setService(!m_service);
 		break;

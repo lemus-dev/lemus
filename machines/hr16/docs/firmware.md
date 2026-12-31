@@ -55,6 +55,31 @@ claps, 41 tom 3, 42 closed hat, 44 mid hat, 45 tom 2, 46 open hat, 48 tom 1, 49 
 perc 2, 63 tom 4, 65 perc 1, 67 perc 3, 68 perc 4. Channel OMNI after the first power-on; RECEIVE
 MIDI DRUM NOTES off (MIDI/UTIL page 2; the data slider picks the page).
 
+## Playing patterns from notes
+
+SYNC: PATTERN (`core/patternplayer.h`) does what a sequencer on MIDI IN would: Stop, Start, and the first clock 15 ms after the note, with
+the pattern set as the unit takes the two. Measured with random patterns at 60-300 BPM, from ten states of the panel (2026-12-31, 1,500
+sessions on each version, 1.06, 1.07, 1.09 and 2.00, and on the HR-16:B; 1,072,000 steps right, none missing, nothing stored changed). The SRAM's places
+are the same in all of them.
+
+- **State.** `84CA`: the pattern it is at, `84CB`: the one its memory is laid out for, `84CC`: the one before the songs. `84D3`: the next while one
+  plays. `84D8`: the tempo, `82DE`: the clock source, `84E2`: the LEDs, `84E3`: the page (0 patterns, 1 songs, 2-6 the others).
+  `82C6`: a program change's number, FF none. `82E3` bit 0 clear: a drum set comes with its pattern. In the CPU: `23.0` PLAY or a
+  Start, `23.1` STOP or a Stop, `2C.0` load the drum set, `2D.7` it plays, `2E.3` songs, `2E.7` MIDI clock.
+- **Why not a program change.** The free memory is kept beside the pattern it is at, so a pick on the panel or by program change moves every pattern
+  between the old one and the new: 113 to 130 ms, up to 295, and it hears no MIDI meanwhile. So does a Stop after it went over to
+  another. Only editing needs that; playing doesn't. The player sets `84CA` back to `84CB` as a Stop is taken, so nothing moves, and to the note's as a Start
+  is, with `2C.0` for its drum set. Ready in 12.4 ms at most (14.2 on 1.07 and 1.09). At the note's end the unit is at its own again. A pattern
+  with nothing stored must not be written to `84CA` at any other time: SOFTWARE ERROR 01.
+- **Patterns.** A table at `8400`, two bytes each, 100 for the patterns and one for songs. A pattern: its size (2), beats + 1 in BCD
+  (2), 48 bytes of drum set, the events, FF. An event is a delay in 96ths (bit 7 set) or a hit (velocity and pad). An `80` comes before a hit at the
+  start. Nothing stored: 8 beats, empty.
+- **Ways out.** PATT leads back to the patterns from most pages. A tape save takes no keys until it is done.
+- **SOFTWARE ERROR 01 is 2.00's own** in two places, with no notes involved: SONG and then PATT, about once in 250 (its MIDI interrupt comes between two
+  instructions that belong together; none in 800 on 1.09), and STOP or a Stop after the demo song started from the SONG page with the memory full. The
+  player leaves the songs as a program change does, which doesn't meet the first.
+- **Steps** come 0.6 to 7.8 ms after their clock, as on MIDI clock.
+
 ## Service
 
 SM 6.2: power up with ERASE + DELETE + RECORD (clear memory), QUANT + MIDI/UTIL (self test: RAM,

@@ -17,6 +17,8 @@ constexpr uint8_t kExt = 0x02, kFound = 0x10;
 // From a Song Position and a Continue the OS takes 28 ms and more until it can play, and a step sounds 5 ms after its clock.
 constexpr double kFindSeconds = 0.050, kStepLagSeconds = 0.005, kSyncLatencySeconds = kFindSeconds + kStepLagSeconds;
 constexpr double kSettleSeconds = 0.2; // after a key or VALUE, before the song is told its place
+constexpr double kStartUpSeconds = 3.0; // the OS's, from POWER on to its Program screen (2.4 s) and a little more
+double patternLatency(double rate) { return korgm1::SongPlayer::late(rate) + kStepLagSeconds * rate; } // SYNC: PATTERN's, in samples
 
 // Korg's dump as a unit's battery RAM: the OS takes it in once (about 0.2 s), then every instance in
 // the process has it.
@@ -50,6 +52,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout KorgM1Processor::layout()
 	                                                      .withStringFromValueFunction([](float v, int) { return juce::String(v * 10.0f, 2); })
 	                                                      .withValueFromStringFunction([](const juce::String &t) { return t.getFloatValue() / 10.0f; })));
 	l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(kSyncId, 1), "Sync to Host", false));
+	// SYNC: PATTERN, the pill's third setting ("sync" is HOST, and stays the switch it was). Not automatable: it changes the
+	// latency.
+	l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(kPatternsId, 1), "Notes Play Patterns", false,
+	                                                 juce::AudioParameterBoolAttributes().withAutomatable(false)));
 	return l;
 }
 
@@ -64,6 +70,7 @@ KorgM1Processor::KorgM1Processor(const juce::MemoryBlock *osLow, const juce::Mem
 {
 	m_volume = m_params.getRawParameterValue("volume");
 	m_sync = m_params.getRawParameterValue(kSyncId);
+	m_patterns = m_params.getRawParameterValue(kPatternsId);
 	m_held.prepare();
 	m_due.ensureSize(1 << 20); // more than m_held holds: nothing in processBlock takes memory
 	startTimerHz(10);
@@ -154,10 +161,57 @@ void KorgM1Processor::prepareToPlay(double sampleRate, int maxBlock)
 	times.clockGap = 0.006;
 	times.ahead = true;
 	m_clock.prepare(sampleRate, times);
+	m_notes.prepare(sampleRate, korgm1::SongPlayer::late(sampleRate));
+	m_player.prepare(sampleRate);
+	if (m_byNotes) // what a note played is over
+		m_player.ready(!m_leaving, int(m_startUp * m_rate));
 	timerCallback();
 }
 
-void KorgM1Processor::timerCallback() { setLatencySamples(juce::roundToInt(m_ownLatency.load() + (synced() ? kSyncLatencySeconds * m_rate : 0.0))); }
+void KorgM1Processor::timerCallback()
+{
+	setLatencySamples(juce::roundToInt(m_ownLatency.load() + (patterns() ? patternLatency(m_rate) : synced() ? kSyncLatencySeconds * m_rate : 0.0)));
+}
+
+// Another unit, switched on or loaded: nothing plays from a note.
+void KorgM1Processor::songsFresh()
+{
+	m_notes.reset();
+	m_player.reset();
+	m_sounding.reset();
+	m_byNotes = m_leaving = false; // (this block starts it, with SYNC on PATTERN)
+}
+
+// SYNC set to PATTERN, or from it: once a block. Either way what plays is stopped first.
+void KorgM1Processor::songsOnOff()
+{
+	const bool on = patterns();
+	if (on ? !m_byNotes || m_leaving : m_byNotes && !m_leaving)
+	{
+		m_notes.reset();
+		m_player.ready(on, int(m_startUp * m_rate));
+		m_byNotes = true;
+		m_leaving = !on;
+	}
+	else if (m_leaving && m_player.idle())
+		m_byNotes = m_leaving = false;
+}
+
+// Before each sample while m_byNotes: what the notes ask for.
+void KorgM1Processor::playSongs(int at)
+{
+	using Do = lemus::PatternNotes::Do;
+	const auto what = m_notes.next(at);
+	if (what == Do::Stop)
+		m_player.stop(m_notes.place());
+	else if (what != Do::Nothing)
+	{
+		m_player.play(m_notes.pattern());
+		m_notes.starts();
+	}
+	auto &m = *m_machine;
+	m_player.drive(m.board(), m_users, m_notes.place(), m.midiInIdle(), [&m](uint8_t b) { m.midiIn(b); });
+}
 
 void KorgM1Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuffer &midi)
 {
@@ -178,6 +232,7 @@ void KorgM1Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 	const auto running = [&] { return ram[kSequencer] == 1; };
 	if (std::exchange(m_newUnit, false))
 	{
+		songsFresh();
 		m_held.clear();
 		m_lastDue = 0;
 		m_told = false;
@@ -189,12 +244,17 @@ void KorgM1Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 			m_savedSync.reset();
 		}
 	}
+	songsOnOff();
+	m_startUp = std::max(0.0, m_startUp - n / m_rate);
+	const bool hand = m_byNotes, byNotes = hand && !m_leaving; // the unit is m_player's; the notes are
 	// SYNC sets the unit's own Clock Source once its sequencer has stopped: HOST to EXT, OFF back to INT. (The OS sets it
 	// to INT itself as it starts up.)
-	const bool sync = synced();
+	const bool sync = synced() && !hand;
 	if (sync != std::exchange(m_syncWas, sync))
 		m_ownClock = !sync;
-	if ((sync ? !onMidi() : m_ownClock) && !running())
+	if (hand) // (m_player sets it)
+		m_ownClock = false;
+	else if ((sync ? !onMidi() : m_ownClock) && !running())
 	{
 		for (const size_t at : {kClockLive, kClockSet})
 			ram[at] = uint8_t(sync ? ram[at] | kExt : ram[at] & ~kExt);
@@ -202,7 +262,7 @@ void KorgM1Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 	}
 	// the panel: switches, analog inputs, the panel keyboard's notes
 	for (size_t r = 0; r < 8; ++r)
-		if (const uint8_t now = m_switches[r].load(); now != m.board().switches[r])
+		if (const uint8_t now = m_users[r] = m_switches[r].load(); !hand && now != m.board().switches[r])
 		{
 			m.board().switches[r] = now;
 			m_told = false;
@@ -244,15 +304,40 @@ void KorgM1Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 		for (const auto &[at, b] : m.takeMidiOut())
 			m_sent.push_back({offset + at, b});
 	};
+	auto key = midi.cbegin(); // the notes that play songs
+	const auto keysTo = [&](int at) {
+		for (; key != midi.cend() && juce::jmin((*key).samplePosition, n - 1) <= at; ++key)
+		{
+			const auto *d = (*key).data; // (not getMessage(): one of a SysEx takes memory)
+			const int kind = (*key).numBytes > 2 ? d[0] & 0xf0 : 0;
+			if (kind == 0x90 && d[2] > 0)
+			{
+				if (m_startUp <= 0) // (else its OS hears none yet)
+					m_notes.on(d[1]);
+			}
+			else if (kind == 0x90 || kind == 0x80)
+				m_notes.off(d[1]);
+			else if (kind == 0xb0 && (d[1] == 120 || d[1] == 123))
+				m_notes.allOff();
+		}
+	};
+	if (hand)
+		m_notes.block(getPlayHead(), n, isNonRealtime(), korgm1::SongPlayer::bpm(m.board()));
 	const auto runTo = [&](int to) {
-		if (to <= pos)
-			return;
-		m.process(left + pos, right + pos, to - pos, jack[0] ? jack[0] + pos : nullptr, jack[1] ? jack[1] + pos : nullptr);
-		collect(pos);
-		pos = to;
+		while (pos < to)
+		{
+			const int len = hand ? 1 : to - pos; // (m_player's a sample at a time)
+			if (byNotes)
+				keysTo(pos);
+			if (hand)
+				playSongs(pos);
+			m.process(left + pos, right + pos, len, jack[0] ? jack[0] + pos : nullptr, jack[1] ? jack[1] + pos : nullptr);
+			collect(pos);
+			pos += len;
+		}
 	};
 	// the host's MIDI, with SYNC as late as the sequencer
-	const int hold = sync ? juce::roundToInt(kSyncLatencySeconds * m_rate) : 0;
+	const int hold = byNotes ? juce::roundToInt(patternLatency(m_rate)) : sync ? juce::roundToInt(kSyncLatencySeconds * m_rate) : 0;
 	for (const auto meta : midi)
 	{
 		// system exclusive only if it is Korg's (0x42): Logic and GarageBand send about 420 bytes of
@@ -260,8 +345,18 @@ void KorgM1Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 		const auto *d = meta.data;
 		if (meta.numBytes > 1 && d[0] == 0xf0 && d[1] != 0x42)
 			continue;
-		if (sync && (d[0] == 0xf8 || d[0] == 0xfa || d[0] == 0xfb || d[0] == 0xfc || d[0] == 0xf2))
+		if ((sync || byNotes) && (d[0] == 0xf8 || d[0] == 0xfa || d[0] == 0xfb || d[0] == 0xfc || d[0] == 0xf2 || (byNotes && d[0] == 0xf3)))
 			continue; // (one clock is enough)
+		if (const int kind = meta.numBytes > 2 ? d[0] & 0xf0 : 0; kind == 0x80 || kind == 0x90)
+		{
+			const auto note = size_t(d[0] & 15) * 128 + size_t(d[1] & 127);
+			const bool on = kind == 0x90 && d[2] > 0;
+			if (byNotes && (on || !m_sounding[note]))
+				continue; // (it plays a song)
+			m_sounding[note] = on;
+		}
+		else if (byNotes && kind == 0xb0 && (d[1] == 120 || d[1] == 123) && m_sounding.none())
+			continue;
 		m_lastDue = std::max(m_lastDue, m_samples + juce::jlimit(0, n, meta.samplePosition) + hold);
 		m_held.push(m_lastDue, d, meta.numBytes);
 	}
@@ -334,6 +429,8 @@ void KorgM1Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiB
 		for (int r = 0; r < 16; ++r)
 			m_panel.lamps[size_t(r)] = m.board().lampRow(r);
 		m_panel.adc = m.board().adc;
+		m_panel.song = hand ? m_player.song(m.board()) : -1;
+		m_panel.bpm = m_notes.bpm();
 	}
 }
 
@@ -371,6 +468,7 @@ void KorgM1Processor::setPower(bool on)
 		const juce::SpinLock::ScopedLockType l(m_machineLock);
 		m_machine = std::move(next);
 		m_newUnit = true;
+		m_startUp = kStartUpSeconds;
 		m_midiOut.reset(); // a message half sent went with the power
 	}
 	m_powered = on;
@@ -427,6 +525,7 @@ void KorgM1Processor::setRam(const std::vector<uint8_t> &ram)
 	const juce::SpinLock::ScopedLockType l(m_machineLock);
 	m_machine = std::move(next);
 	m_newUnit = true;
+	m_startUp = 0;
 }
 
 std::vector<uint8_t> KorgM1Processor::boardState() const
@@ -449,6 +548,7 @@ bool KorgM1Processor::restoreBoard(const std::vector<uint8_t> &state)
 	const juce::SpinLock::ScopedLockType l(m_machineLock);
 	m_machine = std::move(m);
 	m_newUnit = true;
+	m_startUp = 0;
 	return true;
 }
 
@@ -483,9 +583,17 @@ void KorgM1Processor::setStateInformation(const void *data, int sizeInBytes)
 		state.removeProperty(own, nullptr);
 	const auto savedSync = state.getChildWithProperty("id", kSyncId);
 	const bool wasSynced = double(savedSync.getProperty("value", 0.0)) >= 0.5;
+	if (!state.getChildWithProperty("id", kPatternsId).isValid()) // from before SYNC: PATTERN
+	{
+		juce::ValueTree off("PARAM");
+		off.setProperty("id", kPatternsId, nullptr);
+		off.setProperty("value", 0, nullptr);
+		state.appendChild(off, nullptr);
+	}
 	m_params.replaceState(state);
 	if (!savedSync.isValid() || standaloneApp()) // saved before it had SYNC; and the app has no transport to follow
 		m_params.getParameter(kSyncId)->setValueNotifyingHost(0.0f);
+	timerCallback(); // (its latency, before the host asks for it)
 	{
 		const juce::SpinLock::ScopedLockType l(m_machineLock);
 		m_savedSync = wasSynced;

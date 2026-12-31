@@ -3,7 +3,8 @@
 // (mono or off); sleep (exact zeros under the hiss); POWER; state round trip (the whole unit);
 // every readout typing back; Logic's SysEx at Play kept out; SYNC (clock from the host's transport);
 // random settings and long runs.
-//   ry30plugintest [--panel [--snapshot DIR [--scale S]...]]
+//   ry30plugintest [--patterns | --panel [--snapshot DIR [--scale S]...]]
+//     --patterns: the SYNC: PATTERN checks alone
 //   ry30plugintest --make-state FILE ACTION...   a session state for A/B scenes: from the factory
 //     state, each ACTION in turn (key:NAME[,NAME...] taps panel keys by their names on the panel,
 //     "SONG", "2", "START"; run:MS runs the unit), then the state into FILE as the shipped plugin
@@ -13,6 +14,8 @@
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
 #include "tests/damaged.h"
+#include "tests/patterns.h"
+#include "tests/synclist.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -580,6 +583,28 @@ void testSyncClock()
 	sync(false);
 	run(*p, 0.1);
 	check(fresh == 0 && on == 1 && clock() == 0, "HOST puts it on MIDI, OFF back on INTERNAL");
+	{ // HOST again, played by the DAW, and off (09B1: the place in the pattern)
+		Head head;
+		p->setPlayHead(&head);
+		for (const int k : {ry30::kPattern, ry30::kNum1, ry30::kNum0, ry30::kNum0})
+			tapKey(*p, k, 0.08, 0.2);
+		sync(true);
+		run(*p, 0.1);
+		head.playing = true;
+		run(*p, 1.0, {}, -1, nullptr, &head);
+		const bool played = p->display().running;
+		head.playing = false;
+		run(*p, 0.3, {}, -1, nullptr, &head);
+		sync(false);
+		run(*p, 0.1);
+		tapKey(*p, ry30::kStart);
+		std::array<int, 3> at{};
+		for (int &a : at)
+			run(*p, 0.23), a = p->machineForTests().board().ram()[0x9b2];
+		tapKey(*p, ry30::kStop);
+		check(played && at[0] != at[1] && at[1] != at[2], "and START plays then, on its own clock");
+		p->setPlayHead(nullptr);
+	}
 	// playing on its own clock: SYNC waits for it to stop
 	for (const int k : {ry30::kPattern, ry30::kNum1, ry30::kNum0, ry30::kNum0, ry30::kStart})
 		tapKey(*p, k, 0.08, 0.2);
@@ -804,14 +829,14 @@ struct RepaintSpy final : juce::CachedComponentImage {
 	void releaseResources() override {}
 };
 
-// The standalone app: no SYNC pill (the app has no transport for it), a state from a DAW with SYNC
+// The standalone app: SYNC has no HOST (the app has no transport for it), a state from a DAW with it
 // on loads with it off, REAR still clicks right, and with SYNC CLOCK set to
-// MIDI the unit follows MIDI clock from the app's MIDI input. In a DAW, SYNC is there and works.
+// MIDI the unit follows MIDI clock from the app's MIDI input. In a DAW, HOST is there and works.
 void testStandalone()
 {
 	using V = ry30::HardwareView;
 	using lemus::panel::Bar;
-	std::printf("The standalone app: no SYNC\n");
+	std::printf("The standalone app: no SYNC: HOST\n");
 	auto click = [](V &v, juce::Point<float> at) {
 		const auto now = juce::Time::getCurrentTime();
 		auto src = juce::Desktop::getInstance().getMainMouseSource();
@@ -819,7 +844,7 @@ void testStandalone()
 		v.mouseDown(e);
 		v.mouseUp(e);
 	};
-	const float syncX = Bar::kLeft + Bar::kSync / 2, rearX = Bar::kLeft + Bar::kSync + Bar::kGap + Bar::kRear / 2;
+	const float syncX = Bar::kLeft + Bar::kSyncList / 2, rearX = Bar::kLeft + Bar::kSyncList + Bar::kGap + Bar::kRear / 2;
 	juce::MemoryBlock synced; // a state saved in a DAW with SYNC on
 	{
 		auto p = make();
@@ -829,12 +854,11 @@ void testStandalone()
 		auto &v = static_cast<RY30Editor *>(ed.get())->viewForTests();
 		const float y = float(v.panelHeight()) + float(V::kBarHeight) / 2;
 		check(!RY30Processor::standaloneApp(), "in a DAW: not the app");
-		click(v, {syncX, y});
+		lemus::test::pickSync(v, {syncX, y}, "HOST");
 		v.timerCallbackForTests();
-		check(p->synced(), "in a DAW: a click on the bar's first pill, SYNC, puts it on, and it stays on");
+		check(p->synced(), "in a DAW: SYNC, the bar's first pill, goes to HOST and stays there");
 		p->getStateInformation(synced);
-		click(v, {syncX, y});
-		check(!p->synced(), "in a DAW: a second click puts SYNC off");
+		lemus::test::syncListChecks(*p, v, {syncX, y}, {"OFF", "HOST", "PATTERN"}, check);
 		click(v, {rearX, y});
 		check(v.rearShown(), "in a DAW: REAR is the pill after SYNC");
 		p->setStateInformation(synced.getData(), int(synced.getSize()));
@@ -852,10 +876,12 @@ void testStandalone()
 		const float y = float(v.panelHeight()) + float(V::kBarHeight) / 2;
 		v.timerCallbackForTests();
 		check(!p->synced(), "standalone: and it stays off with the panel open");
-		click(v, {syncX + 20, y}); // SYNC's in a DAW; here past REAR: no pill
-		check(!v.rearShown() && !p->synced(), "standalone: a click past the bar's pills does nothing");
-		click(v, {Bar::kLeft + 8, y});
-		check(v.rearShown() && !p->synced(), "standalone: the bar's first pill is REAR");
+		lemus::test::syncListChecks(*p, v, {syncX, y}, {"OFF", "PATTERN"}, check);
+		click(v, {Bar::kLeft + Bar::kSyncList + Bar::kGap / 2, y});
+		check(!v.rearShown() && !p->synced() && !p->patterns(), "standalone: a click between the bar's pills does nothing");
+		click(v, {rearX, y});
+		check(v.rearShown(), "standalone: REAR is the pill after SYNC");
+		run(*p, 0.5);
 		// SYNC CLOCK = MIDI from the panel (UTILITY, page 4 SYSTEM, ENTER, JOB 01, INC), preset
 		// pattern 100, then MIDI clock on the app's MIDI input at 120 BPM: Start and two seconds of clocks
 		tapKey(*p, ry30::kUtility);
@@ -879,6 +905,436 @@ void testStandalone()
 		      "standalone: SYNC CLOCK = MIDI, MIDI Start and clock from the MIDI input play the pattern, Stop stops it");
 	}
 	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
+}
+
+// SYNC: PATTERN (host/PatternNotes.h, core/patternplayer.h): an RY30 for the shared checks (tests/patterns.h). As a sound starts
+// the firmware's own pointer (09AF) is at its event: that tells whose step it is.
+using lemus::test::PatternLab;
+using lemus::test::PatternStep;
+constexpr int kDirectory = 0x3a6a, kFirstPattern = 0x3bfa, kPatternsEnd = 0x147e;
+void setSwitch(RY30Processor &p, const char *id, bool on) { p.params().getParameter(id)->setValueNotifyingHost(on ? 1.0f : 0.0f); }
+uint8_t &ramAt(RY30Processor &p, int a) { return p.machineForTests().board().ram()[size_t(a)]; }
+int wordAt(RY30Processor &p, int a) { return ramAt(p, a) << 8 | ramAt(p, a + 1); }
+// A pattern of so many 16ths, a sound on each of `on` of them: written at `at`, which moves on. Each one's address goes to `told`.
+void writePattern(RY30Processor &p, int number, int &at, int length, const std::vector<std::pair<int, int>> &on, const std::function<void(int)> &told = {})
+{
+	const auto put = [&](int v) { ramAt(p, at++) = uint8_t(v); };
+	int d = kDirectory + 4 * number;
+	for (const int v : {0x80 | (at - kFirstPattern) >> 8, at - kFirstPattern, 23 + length, 4})
+		ramAt(p, d++) = uint8_t(v);
+	int last = 0;
+	for (const auto &[step, sound] : on) {
+		put(0x80 | (6 * step - last));
+		last = 6 * step;
+		if (told)
+			told(at);
+		put(sound), put(50);
+	}
+	put(0x80 | (6 * length - last));
+	ramAt(p, kPatternsEnd) = uint8_t(at >> 8);
+	ramAt(p, kPatternsEnd + 1) = uint8_t(at);
+}
+// The unit looks at a pattern as it is picked: again, after one written is the one it is at.
+void pickAgain(RY30Processor &p)
+{
+	const int here = ramAt(p, ry30::Board::kPatternAddr);
+	for (const int n : {here == 99 ? 98 : 99, here})
+		p.machineForTests().board().pickPattern(n), run(p, 0.1);
+}
+lemus::test::PatternUnit patternUnit()
+{
+	auto owned = make();
+	auto *p = owned.get();
+	lemus::test::PatternUnit unit;
+	p->setRateAndBufferSizeDetails(PatternLab::kRate, 512);
+	p->prepareToPlay(PatternLab::kRate, 512);
+	run(*p, 0.3);
+	std::map<int, int> notes; // of the steps, by address
+	std::mt19937 rnd(3);
+	int at = kFirstPattern;
+	unit.tunes.resize(ry30::PatternPlayer::kPatterns);
+	for (int k = 0; k < ry30::PatternPlayer::kPatterns; ++k) {
+		const int length = 3 + int(rnd() % 14);
+		std::vector<std::pair<int, int>> on;
+		for (int s = 0; s < length; ++s)
+			on.push_back({s, int(rnd() % 96)});
+		auto &tune = unit.tunes[size_t(k)];
+		writePattern(*p, k, at, length, on, [&](int a) {
+			tune.push_back(1 + k * 16 + int(tune.size()));
+			notes[a] = tune.back();
+		});
+	}
+	pickAgain(*p);
+	setSwitch(*p, RY30Processor::kPatternsId, true);
+	p->prepareToPlay(PatternLab::kRate, 512);
+	run(*p, 0.5);
+	unit.p = std::move(owned);
+	unit.group = ry30::PatternPlayer::kPatterns;
+	unit.late = ry30::PatternPlayer::late(PatternLab::kRate) / PatternLab::kRate;
+	unit.behind = 0.0030;
+	unit.cut = 0.032;
+	unit.ready = 0.5;
+	unit.whole = true;
+	unit.runs = [p] { return ry30::PatternPlayer::running(p->machineForTests().board()); };
+	unit.keys = {[p](bool down) { p->setKey(ry30::kStart, down); }, [p](bool down) { p->setKey(ry30::kStop, down); }};
+	unit.steps = [p, notes, was = p->machineForTests().board().tg().keyOns()](int n, const juce::MidiBuffer &, const auto &tell) mutable {
+		auto &m = p->machineForTests();
+		const auto ons = m.board().tg().keyOns();
+		if (std::exchange(was, ons) >= ons) // (fewer after POWER)
+			return;
+		if (const auto it = notes.find(wordAt(*p, 0x9af)); it != notes.end())
+			tell(n + int(m.latencySamples()), it->second);
+	};
+	return unit;
+}
+
+void testPatterns()
+{
+	std::printf("SYNC: PATTERN\n");
+	const auto makeUnit = [] { return patternUnit(); };
+	const auto say = [](bool ok, const juce::String &what) { check(ok, what); };
+	lemus::test::patternDaws(juce::File(LEMUS_ROOT_DIR "/tests/daws/notes"), makeUnit, say);
+	lemus::test::patternChecks(makeUnit, say);
+	constexpr double step = PatternLab::kStep;
+	using ry30::PatternPlayer;
+	const auto unitOf = [](PatternLab &lab) -> RY30Processor & { return static_cast<RY30Processor &>(*lab.unit.p); };
+	const auto memory = [&](PatternLab &lab) { // the patterns, their directory and where they end
+		auto &p = unitOf(lab);
+		const auto &ram = p.machineForTests().board().ram();
+		std::vector<uint8_t> v(ram.begin() + kDirectory, ram.begin() + wordAt(p, kPatternsEnd));
+		v.insert(v.end(), ram.begin() + kPatternsEnd, ram.begin() + kPatternsEnd + 2);
+		return v;
+	};
+	const auto midiSync = [&](PatternLab &lab) { return ramAt(unitOf(lab), ry30::Board::kSyncClockAddr) == 1; };
+	const auto plays = [&](PatternLab &lab, int pattern) { // a note plays its pattern, on time from the first step
+		std::vector<PatternStep> want;
+		lab.plays(want, pattern, 0.1, 5);
+		return lab.same(lab.run({{0.1, lab.unit.first + pattern, true}, {0.1 + 4.5 * step, lab.unit.first + pattern, false}}, 1.0), want) && !lab.unit.runs();
+	};
+	const auto playsFrom = [&](PatternLab &lab, int pattern) { // the panel at another page: its first step comes as soon as it is back, the rest on time
+		std::vector<PatternStep> want;
+		lab.plays(want, pattern, 0.1, 5);
+		auto came = lab.run({{0.1, lab.unit.first + pattern, true}, {0.1 + 4.5 * step, lab.unit.first + pattern, false}}, 1.0);
+		const bool first = !came.empty() && came[0].note == want[0].note && came[0].t > 0.095 && came[0].t < 0.1 + 0.080;
+		if (!first)
+			std::printf("      the first step at %.1f ms\n", came.empty() ? -1.0 : came[0].t * 1000);
+		else
+			came.erase(came.begin()), want.erase(want.begin());
+		return first && lab.same(came, want) && !lab.unit.runs();
+	};
+	const auto press = [&](PatternLab &lab, int key) {
+		unitOf(lab).setKey(key, true);
+		lab.run({}, 0.06);
+		unitOf(lab).setKey(key, false);
+		return lab.run({}, 0.15);
+	};
+	const auto keysDown = [&](PatternLab &lab) {
+		int down = 0;
+		for (int key = 2 * 8; key < 7 * 8; ++key) // (the pads before them, PARAMETER after)
+			down += unitOf(lab).machineForTests().board().key(key) ? 1 : 0;
+		return down;
+	};
+	{
+		// Whatever the panel is at, a session saved in it too: a note plays, and nothing stored changes.
+		struct Mode {
+			const char *name;
+			std::vector<int> keys;
+			std::array<int, 4> there; // 0A75, 93 and 0A55: what it is at and what is over that; and whether it runs
+		};
+		using namespace ry30;
+		// (recording into 99, the last in the memory: the one recorded goes to its end)
+		const Mode modes[] = {{"the pattern page", {}, {0, 0, 0, 0}},
+		                      {"a pattern's first digit", {kPattern, kNum0}, {0, 0, 0, 0}},
+		                      {"a pattern running on its own clock", {kPattern, kNum0, kNum1, kNum2, kStart}, {3, 0, 0, 1}},
+		                      {"record standby", {kPattern, kNum0, kNum9, kNum9, kRec}, {4, 0, 0, 0}},
+		                      {"a real-time recording", {kPattern, kNum0, kNum9, kNum9, kRec, kStart}, {5, 0, 0, 1}},
+		                      {"a step recording", {kPattern, kNum0, kNum9, kNum9, kRec, kInc, kStart}, {6, 0, 0, 0}},
+		                      {"a song", {kSong}, {1, 0, 0, 0}},
+		                      {"a song playing", {kSong, kRec, kInc, kStart, kEnter, kStop, kStart}, {7, 0, 0, 1}},
+		                      {"a song being edited", {kSong, kRec, kInc, kStart}, {10, 0, 0, 0}},
+		                      {"UTILITY", {kUtility}, {2, 0, 0, 0}},
+		                      {"a job of UTILITY's", {kUtility, kPagePlus, kPagePlus, kPagePlus, kEnter}, {2, 0, 0, 0}},
+		                      {"VOICE EDIT", {kVoiceEdit}, {0, 1, 0, 0}},
+		                      {"PAD BANK", {kPadBank}, {0, 2, 0, 0}},
+		                      {"a page number asked for", {kPage}, {0, 0, 0, 0}},
+		                      {"a macro's menu", {kMacro}, {0, 0, 1, 0}},
+		                      {"a macro being recorded", {kMacroRec, kEnter}, {0, 0, 0, 0}}};
+		for (const auto &mode : modes) {
+			PatternLab lab(makeUnit()), opened(makeUnit());
+			auto &p = unitOf(lab);
+			const auto was = memory(lab);
+			setSwitch(p, RY30Processor::kPatternsId, false);
+			lab.run({}, 0.4);
+			for (const int key : mode.keys)
+				press(lab, key);
+			const std::array<int, 4> at{ramAt(p, 0xa75), p.machineForTests().board().cpu().peek(0x93), ramAt(p, 0xa55), lab.unit.runs() ? 1 : 0};
+			setSwitch(p, RY30Processor::kPatternsId, true);
+			juce::MemoryBlock saved;
+			p.getStateInformation(saved);
+			setSwitch(unitOf(opened), RY30Processor::kPatternsId, false);
+			opened.run({}, 0.1);
+			opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+			bool ok = at == mode.there && opened.unit.p->getLatencySamples() == p.getLatencySamples();
+			if (!ok)
+				std::printf("      at %d, %d, %d, %d: %s|%s\n", at[0], at[1], at[2], at[3], lcdLine(p, 0).toRawUTF8(), lcdLine(p, 1).toRawUTF8());
+			for (auto *l : {&lab, &opened}) {
+				l->run({}, 1.0);
+				const bool then = plays(*l, 20) && plays(*l, 7), kept = memory(*l) == was;
+				if (!then || !kept)
+					std::printf("      %s: then %d, kept %d\n", l == &lab ? "itself" : "opened", then, kept);
+				ok = ok && then && kept;
+			}
+			say(ok, "PATTERN from " + juce::String(mode.name) + ", and a session saved in it: notes play their patterns, and nothing stored changes");
+		}
+	}
+	{
+		// A session saved at any moment as a note plays: nothing goes on, no key stays down, and nothing stored changes.
+		bool ok = true;
+		for (int k = 0; k < 36; ++k) {
+			PatternLab lab(makeUnit()), opened(makeUnit());
+			const auto was = memory(lab);
+			lab.run({{0.1, 24 + 11 + k, true}}, 0.1 + 0.002 * (k + 1));
+			juce::MemoryBlock saved;
+			lab.unit.p->getStateInformation(saved);
+			opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+			opened.unit.steps(1, {}, [](int, int) {});
+			const auto came = opened.run({}, 1.0); // (a step the unit was already starting comes at once)
+			const double at = 0.010 - opened.unit.p->getLatencySamples() / PatternLab::kRate;
+			const bool silent = std::all_of(came.begin(), came.end(), [&](const auto &s) { return s.t < at; }) && !opened.unit.runs();
+			const bool up = keysDown(opened) == 0, then = plays(opened, 3), kept = memory(opened) == was;
+			if (!silent || !up || !then || !kept)
+				std::printf("      %d ms after the note: silent %d, keys up %d, then %d, kept %d\n", 2 * (k + 1), silent, up, then, kept);
+			ok = ok && silent && up && then && kept;
+		}
+		say(ok, "a session saved as a note plays opens silent, no key down, and nothing stored changes");
+	}
+	{
+		// The half the unit is on: the presets once one is picked on the panel, between notes and under a held one; its own again.
+		PatternLab lab(makeUnit());
+		auto &p = unitOf(lab);
+		const auto was = memory(lab);
+		const auto pick = [&](std::initializer_list<int> digits) {
+			for (const int key : digits)
+				press(lab, key);
+		};
+		const auto playing = [&](int n) { // the pattern a note plays
+			lab.run({{0.0, n, true}}, 0.4);
+			const int shown = p.display().pattern;
+			lab.run({{0.0, n, false}}, 0.4);
+			return !lab.unit.runs() && p.display().pattern < 0 ? shown : -2;
+		};
+		const int own = playing(24 + 5);
+		pick({ry30::kPattern, ry30::kNum1, ry30::kNum0, ry30::kNum0});
+		const int preset = playing(24 + 5), stays = playing(24 + 99);
+		pick({ry30::kPattern, ry30::kNum0, ry30::kNum0, ry30::kNum0});
+		check(own == 5 && preset == 105 && stays == 199 && playing(24 + 99) == 99 && plays(lab, 7), "the keys play the presets with one picked on the panel, and the unit's own patterns with one of those");
+		lab.run({{0.0, 24 + 7, true}}, 0.4);
+		pick({ry30::kNum1, ry30::kNum0, ry30::kNum0});
+		lab.run({}, 4.0);
+		const int over = p.display().pattern;
+		lab.run({{0.0, 24 + 7, false}}, 0.4);
+		check(over == 107 && playing(24 + 8) == 108 && memory(lab) == was, "one picked as a note plays: that note's own preset is next, and nothing stored changes");
+	}
+	{
+		// SYNC on HOST and OFF under a held key, the DAW playing.
+		PatternLab lab(makeUnit());
+		auto &p = unitOf(lab);
+		for (const bool host : {true, false}) {
+			lab.run({{0.0, 24 + 11, true}}, 0.45);
+			setSwitch(p, RY30Processor::kSyncId, host);
+			setSwitch(p, RY30Processor::kPatternsId, false);
+			lab.playing = [](double) { return false; }; // (HOST would start it again at the next bar)
+			lab.run({}, 0.4);
+			const bool stopped = !lab.unit.runs() && p.display().pattern < 0;
+			lab.playing = [](double) { return true; };
+			if (!host)
+				press(lab, ry30::kStart);
+			const auto runs = lab.run({}, 4.0);
+			say(stopped && midiSync(lab) == host && lab.unit.runs() && runs.size() > 12, host ? "SYNC from PATTERN to HOST under a held key: stopped, and it plays the pattern with the DAW"
+			                                                                              : "SYNC from PATTERN to OFF under a held key: stopped, on its own clock, and START plays the pattern");
+			setSwitch(p, RY30Processor::kPatternsId, true);
+			setSwitch(p, RY30Processor::kSyncId, false);
+			lab.run({}, 0.4);
+			check(!lab.unit.runs() && midiSync(lab) && plays(lab, 17), "and back on PATTERN it is silent until the next note plays");
+		}
+		// The panel's keys between notes. A note takes over from all of them.
+		press(lab, ry30::kSong);
+		check(ramAt(p, 0xa75) == 1 && playsFrom(lab, 33), "SONG between notes, and the next one plays all the same");
+		p.setKey(ry30::kTempo, true); // held through a note: as if it weren't
+		lab.run({}, 0.1);
+		check(plays(lab, 5), "a key held as a note comes doesn't get in its way");
+		p.setKey(ry30::kTempo, false);
+		p.setFootswitch(true);
+		lab.run({}, 0.3);
+		check(plays(lab, 6), "nor a footswitch");
+		p.setFootswitch(false);
+		lab.run({}, 0.3);
+		p.setKey(RY30Processor::kPadBase + ry30::kPadG, true, 1.0f);
+		const float pad = peak(run(p, 0.3));
+		p.setKey(RY30Processor::kPadBase + ry30::kPadG, false);
+		lab.unit.steps(1, {}, [](int, int) {}); // (not a pattern's)
+		check(pad > 0.003f && plays(lab, 8), "and between notes the pads play");
+		press(lab, ry30::kSong); // (PATTERN is pressed for the note then)
+		p.params().getParameter(RY30Processor::kSelectorId)->setValueNotifyingHost(1.0f);
+		p.setKey(RY30Processor::kPadBase + ry30::kPadG, true, 1.0f);
+		lab.run({}, 0.1);
+		bool stay = true;
+		lab.also = [&](int64_t, int, juce::MidiBuffer &) {
+			const auto &b = p.machineForTests().board();
+			stay = stay && b.pad(ry30::kPadG) && b.matrix(7, ry30::kSelectorPositions - 1);
+		};
+		lab.run({{0.0, 24 + 8, true}, {0.4, 24 + 8, false}}, 0.6);
+		lab.also = {};
+		p.setKey(RY30Processor::kPadBase + ry30::kPadG, false);
+		p.params().getParameter(RY30Processor::kSelectorId)->setValueNotifyingHost(0.0f);
+		check(stay, "a note leaves a held pad and PARAMETER as they are");
+	}
+	{
+		// A pattern with nothing stored is silent, with nothing before it and as the next one under a held key; the note after it plays.
+		PatternLab lab(makeUnit());
+		auto &p = unitOf(lab);
+		ramAt(p, kDirectory + 4 * 8) &= 0x7f;
+		const auto one = lab.run({{0.1, 24 + 8, true}, {0.6, 24 + 8, false}}, 0.9);
+		std::vector<PatternStep> want;
+		const int length = int(lab.unit.tunes[2].size());
+		lab.plays(want, 2, 0.1, length);
+		const bool ends = lab.same(lab.run({{0.1, 24 + 2, true}, {0.1 + step, 24 + 8, true}, {0.2 + step, 24 + 2, false}, {0.1 + (length + 4) * step, 24 + 8, false}}, 0.5 + (length + 4) * step), want);
+		check(one.empty() && ends && plays(lab, 9), "a pattern with nothing stored is silent, by itself and after another, and the next note plays");
+	}
+	{
+		// A new unit: its own patterns are empty.
+		const auto fresh = make();
+		setSwitch(*fresh, RY30Processor::kPatternsId, true);
+		fresh->prepareToPlay(kRate, kBlock);
+		run(*fresh, 0.5);
+		const auto stored = [&] {
+			const auto &ram = fresh->machineForTests().board().ram();
+			return std::vector<uint8_t>(ram.begin() + kDirectory, ram.end());
+		};
+		const auto was = stored();
+		bool ok = true;
+		for (const int n : {24, 24 + 37, 24 + 99}) {
+			ok = ok && peak(run(*fresh, 3.0, {{0, note(n)}})) < 0.002f && fresh->display().pattern == n - 24;
+			run(*fresh, 0.3, {{0, juce::MidiMessage::noteOff(10, n)}});
+			ok = ok && !PatternPlayer::running(fresh->machineForTests().board());
+		}
+		check(ok && stored() == was, "on a new unit, with no patterns of its own, a note is silent, and nothing hangs or changes");
+	}
+	{
+		// Notes don't play the voices, and POWER off and on under held keys leaves it silent until the next note.
+		PatternLab lab(makeUnit());
+		auto &p = unitOf(lab);
+		lab.run({{0.0, 24 + 9, true}}, 0.45);
+		p.setPowered(false);
+		lab.run({{0.1, 24 + 10, true}, {0.2, 24 + 9, false}}, 0.3);
+		const bool dark = p.display().pattern < 0;
+		p.setPowered(true);
+		const bool silent = lab.run({}, 4.0).empty() && !lab.unit.runs();
+		check(dark && silent && plays(lab, 12), "POWER off and on under held keys: silent until the next note plays");
+		p.setPowered(false);
+		setSwitch(p, RY30Processor::kPatternsId, false);
+		lab.run({}, 0.2);
+		p.setPowered(true);
+		lab.run({}, 4.0);
+		press(lab, ry30::kStart);
+		const auto own = lab.run({}, 2.0);
+		check(!midiSync(lab) && lab.unit.runs() && own.size() > 3, "SYNC to OFF with POWER off: on its own clock once it is back");
+	}
+	{
+		// The sound itself: a pattern of one bass drum a quarter comes out on the DAW's grid, as with HOST.
+		PatternLab lab(makeUnit());
+		auto &p = unitOf(lab);
+		int at = kFirstPattern;
+		writePattern(p, 0, at, 4, {{0, 0}});
+		pickAgain(p);
+		const auto heard = run(p, 3.0, {{int(0.5 * kRate), note(24, 100)}, {int(2.4 * kRate), juce::MidiMessage::noteOff(10, 24)}});
+		const float top = peak(heard);
+		std::vector<double> onsets;
+		for (size_t i = 0; i < heard.size(); ++i)
+			if (std::fabs(heard[i]) > 0.1f * top && (onsets.empty() || double(i) / kRate - onsets.back() > 0.3))
+				onsets.push_back(double(i) / kRate);
+		const double latency = p.getLatencySamples() / kRate;
+		bool ok = onsets.size() == 4 && top > 0.003f;
+		for (size_t k = 0; k < onsets.size(); ++k) {
+			const double off = onsets[k] - latency - 0.5 - double(k) * 60 / PatternLab::kBpm;
+			std::printf("%s%.1f", k == 0 ? "      off by, in ms: " : ", ", off * 1000);
+			ok = ok && off > -0.001 && off < 0.006;
+		}
+		std::printf("\n");
+		check(ok, "a pattern's sounds come out on time, the latency taken off");
+		run(p, 8.0);
+		check(p.asleep(), "and once they have died away it sleeps");
+	}
+	{
+		// Anything at all: notes, the panel, POWER, SYNC, the DAW and its tempo. Afterwards it stops, and a note plays.
+		PatternLab lab(makeUnit());
+		auto &p = unitOf(lab);
+		Head head;
+		p.setPlayHead(&head);
+		juce::Random rng(45);
+		bool ok = true;
+		const auto play = [&](int n, juce::MidiBuffer &midi) {
+			juce::AudioBuffer<float> buf(p.getTotalNumOutputChannels(), n);
+			buf.clear();
+			p.processBlock(buf, midi);
+			for (int i = 0; i < n; ++i)
+				ok = ok && std::isfinite(buf.getSample(0, i));
+			head.ppq += head.playing ? n / PatternLab::kRate * head.bpm / 60 : 0;
+		};
+		for (int k = 0; k < 8000; ++k) {
+			const auto one = [&](int in) { return rng.nextInt(in) == 0; };
+			if (one(8))
+				p.setKey(2 * 8 + rng.nextInt(5 * 8), rng.nextBool());
+			if (one(20))
+				p.setKey(RY30Processor::kPadBase + rng.nextInt(ry30::kPadCount), rng.nextBool(), rng.nextFloat());
+			if (one(100))
+				p.setFootswitch(rng.nextBool());
+			if (one(200))
+				setSwitch(p, one(2) ? RY30Processor::kPatternsId : RY30Processor::kSyncId, rng.nextInt(4) > 0);
+			if (one(400))
+				p.setPowered(!p.powered());
+			if (one(50))
+				head.playing = !head.playing;
+			if (one(50))
+				head.bpm = 30 + 270 * rng.nextDouble();
+			if (one(100))
+				head.ppq = 64 * rng.nextDouble();
+			const int n = 1 + rng.nextInt(one(3) ? 16 : 1024);
+			juce::MidiBuffer midi;
+			for (int m = rng.nextInt(4); m > 0; --m) {
+				const int which = 22 + rng.nextInt(104);
+				midi.addEvent(one(2) ? juce::MidiMessage::noteOn(1, which, juce::uint8(100)) : juce::MidiMessage::noteOff(1, which), rng.nextInt(n));
+			}
+			play(n, midi);
+		}
+		p.setPowered(true);
+		for (int key = 2 * 8; key < 7 * 8; ++key)
+			p.setKey(key, false);
+		for (int pad = 0; pad < ry30::kPadCount; ++pad)
+			p.setKey(RY30Processor::kPadBase + pad, false);
+		p.setFootswitch(false);
+		setSwitch(p, RY30Processor::kSyncId, false);
+		head.playing = false;
+		head.bpm = 120;
+		const auto quiet = [&](double seconds, std::initializer_list<juce::MidiMessage> first) {
+			juce::MidiBuffer midi;
+			for (const auto &m : first)
+				midi.addEvent(m, 0);
+			for (int s = 0; s < int(seconds * 48000); s += 512, midi.clear())
+				play(512, midi);
+			return p.display();
+		};
+		setSwitch(p, RY30Processor::kPatternsId, true);
+		quiet(4.0, {juce::MidiMessage::allNotesOff(1)});
+		const bool stopped = !lab.unit.runs();
+		const auto on = quiet(0.5, {juce::MidiMessage::noteOn(1, 24 + 42, juce::uint8(100))});
+		const bool ran = lab.unit.runs();
+		const auto off = quiet(0.5, {juce::MidiMessage::noteOff(1, 24 + 42)});
+		if (!(ok && stopped && ran && on.pattern % 100 == 42 && !lab.unit.runs() && off.pattern < 0))
+			std::printf("      finite %d, stopped %d, ran %d as %d: %s|%s\n", ok, stopped, ran, on.pattern, lcdLine(p, 0).toRawUTF8(), lcdLine(p, 1).toRawUTF8());
+		check(ok && stopped && ran && on.pattern % 100 == 42 && !lab.unit.runs() && off.pattern < 0, "8000 blocks of anything at all: afterwards it stops, and a note plays its pattern");
+		p.setPlayHead(nullptr);
+	}
 }
 
 void testRepaints()
@@ -1363,6 +1819,11 @@ int main(int argc, char **argv)
 	if (argc > 2 && std::strcmp(argv[1], "--make-state") == 0)
 		return makeState(argc, argv);
 	const bool panelOnly = argc > 1 && std::strcmp(argv[1], "--panel") == 0 && std::getenv("RY30_PANEL_ONLY") != nullptr;
+	if (argc > 1 && std::strcmp(argv[1], "--patterns") == 0) {
+		testPatterns();
+		std::printf("\n%s\n", g_failures == 0 ? "All checks passed." : "Some checks FAILED.");
+		return g_failures == 0 ? 0 : 1;
+	}
 	if (argc > 1 && std::strcmp(argv[1], "--sync") == 0) {
 		testSync();
 		std::printf("\n%s\n", g_failures == 0 ? "All checks passed." : "Some checks FAILED.");
@@ -1382,6 +1843,7 @@ int main(int argc, char **argv)
 		testMidiOut();
 		testSync();
 		testStandalone();
+		testPatterns();
 		testRepaints();
 		testHover();
 		testStress();
@@ -1449,6 +1911,24 @@ int main(int argc, char **argv)
 			run(*p, 0.2);
 			v.timerCallbackForTests();
 			shot("panel-off.png");
+			{ // SYNC on PATTERN, a note held on a preset pattern
+				auto n = make(std::getenv("RY30_NO_ARTWORK") != nullptr ? lemus::Artwork{} : privateArtwork());
+				n->prepareToPlay(kRate, kBlock);
+				run(*n, 0.3);
+				for (const int key : {ry30::kPattern, ry30::kNum1, ry30::kNum0, ry30::kNum0})
+					tapKey(*n, key, 0.08, 0.2);
+				setSwitch(*n, RY30Processor::kPatternsId, true);
+				run(*n, 0.5);
+				run(*n, 0.3, {{0, note(24 + 7)}});
+				std::unique_ptr<juce::AudioProcessorEditor> ne(n->createEditor());
+				auto &nv = static_cast<RY30Editor *>(ne.get())->viewForTests();
+				nv.timerCallbackForTests();
+				juce::PNGImageFormat png;
+				juce::FileOutputStream os(out.getChildFile("pattern.png"));
+				os.setPosition(0);
+				os.truncate();
+				png.writeImageToStream(nv.createComponentSnapshot(nv.getLocalBounds(), true, 1.0f), os);
+			}
 			{ // as the standalone app shows it, after a state from a DAW with SYNC on
 				juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
 				auto a = make(std::getenv("RY30_NO_ARTWORK") != nullptr ? lemus::Artwork{} : privateArtwork());

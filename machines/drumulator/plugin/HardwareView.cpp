@@ -83,6 +83,7 @@ HardwareView::HardwareView(DrumulatorProcessor &p) : m_proc(p)
 	}
 	m_slider = m_proc.params().getParameter(DrumulatorProcessor::kSliderId);
 	m_sync = m_proc.params().getParameter(DrumulatorProcessor::kSyncId);
+	m_patterns = m_proc.params().getParameter(DrumulatorProcessor::kPatternsId);
 	for (const auto &mark : p.artwork().marks())
 		m_logos[mark.id] = mark;
 	// the rear's outputs: MIX OUT and the channel jacks, by their print
@@ -94,9 +95,9 @@ HardwareView::HardwareView(DrumulatorProcessor &p) : m_proc(p)
 		if (const auto it = kJackOf.find(j["label"].toString()); it != kJackOf.end())
 			m_outJacks.push_back({it->second, it->first, pt(j["c"]), j["kind"].toString() == "phone"});
 	m_held.reset(kKeyCount, [this](int i, bool down) { m_proc.setKey(i, down); });
-	if (!DrumulatorProcessor::standaloneApp()) // the app has no transport to follow
-		m_barSync = m_bar.add(lemus::panel::Bar::kSync,
-		                      "The host's transport as a 24 ppqn clock into CLK/CASS IN: the unit follows it in its EXTERNAL CLOCK mode");
+	// (the app has no transport to follow, and without the OS ROM no segment can play)
+	if (const bool app = DrumulatorProcessor::standaloneApp(); !app || m_proc.romLoaded())
+		m_barSync = m_bar.add(lemus::panel::Bar::kSyncList, lemus::panel::syncTip("the Drumulator", "24 clocks a quarter into CLK/CASS IN, for its EXTERNAL CLOCK, from the DAW's transport", app));
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear, "The rear panel: POWER, and the jacks (a cable in each output the host has on)");
 	m_barService = m_bar.add(lemus::panel::Bar::kService, "The board's adjustments: the tom filters' IF trimmers and their test points");
 	setWantsKeyboardFocus(true);
@@ -729,7 +730,8 @@ void HardwareView::drawBar(juce::Graphics &g)
 	using namespace lemus::panel;
 	drawBarBackground(g, m_bar);
 	if (m_barSync >= 0)
-		drawPill(g, m_bar[m_barSync], "SYNC", m_proc.synced(), m_hoverBar == m_barSync, fonts::mono);
+		if (const auto sync = syncOf(m_proc.synced(), m_proc.patterns()); true)
+			drawSyncPill(g, m_bar[m_barSync], syncText(sync), sync != Sync::Off, m_hoverBar == m_barSync, fonts::mono);
 	drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, fonts::mono);
 	drawPill(g, m_bar[m_barService], "SERVICE", m_service, m_hoverBar == m_barService, fonts::mono);
 	drawPill(g, m_bar[Bar::kHelp], "?", m_help, m_hoverBar == Bar::kHelp, fonts::mono);
@@ -753,9 +755,11 @@ juce::String HardwareView::status() const
 		return lemus::panel::voiceModeStatus("OS ROM", true);
 	if (!m_proc.powered())
 		return "POWER OFF";
-	if (m_display.midiMode)
+	if (m_display.segment >= 0)
+		return "SEGMENT " + juce::String(m_display.segment / 6 + 1) + juce::String(m_display.segment % 6 + 1) + "   " + juce::String(m_display.bpm, 1) + " BPM";
+	if (m_display.midiMode && !m_proc.patterns())
 		return "MIDI mode: the host's MIDI goes into the unit's MIDI IN (ENTER leaves it)";
-	if (m_proc.synced())
+	if (m_proc.synced() && !m_proc.patterns())
 		return "SYNC: the host's transport clocks CLK/CASS IN (EXTERNAL CLOCK, then RUN/STOP)";
 	juce::StringArray on; // the channel jacks the host has on
 	for (int j = 0; j < kJacks; ++j)
@@ -893,9 +897,10 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 	}
 	const int bar = m_bar.hit(e.position);
 	if (bar != -1) {
-		if (bar >= 0 && bar == m_barSync && m_sync != nullptr)
-			m_sync->setValueNotifyingHost(m_proc.synced() ? 0.0f : 1.0f);
-		else if (bar == m_barRear) {
+		if (bar >= 0 && bar == m_barSync) {
+			m_syncList.open(*this, m_bar[m_barSync],
+			                lemus::panel::syncLines(m_sync, m_patterns, lemus::panel::syncOf(m_proc.synced(), m_proc.patterns()), DrumulatorProcessor::standaloneApp(), m_proc.romLoaded()), fonts::mono);
+		} else if (bar == m_barRear) {
 			m_rear = !m_rear;
 			m_service = false;
 		} else if (bar == m_barService) {
@@ -1100,7 +1105,8 @@ std::vector<juce::String> HardwareView::helpLines()
 	        "Q W E R T Y U I: SELECT, REPEAT, END, <, >, INSERT, DELETE, ENTER (Return: ENTER too)",
 	        "A: SONG/SEGMENT   S: PERC./DRUMS   J K L: TEMPO, ACCENT, LEVEL   O: CASSETTE   P: EXTERNAL CLOCK",
 	        "Up/Down: the slider (shift: fine)",
-	        "MIDI notes play the sounds as the unit's own MIDI mode does: 36 bass, 37 rim, 38/40 snare, 39 claps,",
+	        "SYNC: PATTERN: MIDI notes 24 (C1) to 59 (B3) play segments 11-16, 21-26 and on to 66 for as long as they're held.",
+	        "Otherwise MIDI notes play the sounds as the unit's own MIDI mode does: 36 bass, 37 rim, 38/40 snare, 39 claps,",
 	        "  41/43 low tom, 42/44 closed and 46 open hi-hat, 45/47 mid tom, 48/50 hi tom, 49/51 cymbal,",
 	        "  56 cowbell, 59 clave and 60 the metronome, at a level of the velocity / 8."};
 }

@@ -91,6 +91,23 @@ void Board::setKey(int key, bool down)
 	row = down ? uint8_t(row | bit) : uint8_t(row & ~bit);
 }
 
+void Board::setMidiSync(bool on)
+{
+	auto &sync = m_ram[kSyncAddr];
+	if (on) {
+		sync = uint8_t((sync & 0x70) | 0x81);
+		return;
+	}
+	// INT, as at 9E8C-9E9D: the bit; DIN's and CLOCK's inputs off, P3 back; and its own clock, timer X with its interrupt, which
+	// the firmware leaves off from its first tick on EXT
+	sync &= 0x7f;
+	m_cpu.changeRegister(0xee, 0x40, 0x80);
+	m_cpu.changeRegister(0xff, 0x04, 0);
+	m_cpu.changeRegister(0xfe, 0x08, 0x04);
+	m_cpu.changeRegister(0xdb, 0xff, 0);
+	m_cpu.changeRegister(0xda, 0xff, 0xd0);
+}
+
 void Board::setPad(int pad, bool down, double velocity)
 {
 	if (pad < 0 || pad >= kPads)

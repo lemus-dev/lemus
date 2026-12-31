@@ -1,10 +1,13 @@
 // Headless plugin test: runs SH101Processor without a host and checks what a host would see.
 //   plugintest [--quick] [OUT_DIR]   (writes WAVs of some runs when OUT_DIR is given)
-//   plugintest --panel OUT.png [SCALE] [off|voice|keys|held|app|app-keys] [--artwork PACK.svg]   (draws the hardware view)
+//   plugintest --patterns            (SYNC: PATTERN alone)
+//   plugintest --panel OUT.png [SCALE] [off|voice|keys|held|pattern|sync|app|app-keys] [--artwork PACK.svg]   (draws the hardware view)
 // Exits non-zero if any check fails.
 #include "HardwareView.h"
 #include "PanelData.h"
 #include "PluginProcessor.h"
+#include "tests/patterns.h"
+#include "tests/synclist.h"
 
 #include <algorithm>
 
@@ -1189,11 +1192,287 @@ void testSyncOff()
 	check(on && !p.snapshot().synced, "it follows the DAW with SYNC on, and shows its own clock with it off");
 }
 
-// The standalone app has no transport: no SYNC pill, and a session's SYNC (the DAW's tempo in EXT CLK
-// IN) goes off as it loads, so the MODULATOR clocks the arpeggio. In a DAW, SYNC is as it was.
+// ---------------------------------------------------------------------------------------------- SYNC: PATTERN
+using lemus::test::PatternLab;
+using lemus::test::PatternStep;
+using Steps = std::vector<sh101::Machine::Step>;
+
+sh101::Machine::Step step101(int note, bool rest = false, bool legato = false)
+{
+	sh101::Machine::Step s;
+	s.note = note, s.rest = rest, s.legato = legato;
+	return s;
+}
+
+lemus::test::PatternUnit patternUnit(Steps steps = {})
+{
+	if (steps.empty())
+		for (const int note : {12, 24, 19, 31, 7, 15, 36})
+			steps.push_back(step101(note));
+	auto owned = std::make_unique<SH101Processor>(&sh101Rom());
+	auto *p = owned.get();
+	p->writeSequence(steps);
+	p->settlePower();
+	setParam(*p, Id::patterns, 1);
+	p->setRateAndBufferSizeDetails(PatternLab::kRate, 512);
+	p->prepareToPlay(PatternLab::kRate, 512);
+	lemus::test::PatternUnit unit;
+	unit.tunes.resize(1);
+	for (const auto &s : steps)
+		unit.tunes[0].push_back(s.note);
+	unit.p = std::move(owned);
+	unit.late = sh101::PatternPlayer::late(PatternLab::kRate) / PatternLab::kRate + sh101::PatternPlayer::kStepSeconds - SH101Processor::kLatencySeconds;
+	unit.early = 0.0035, unit.behind = 0.002;
+	unit.runs = [p] { return p->snapshot().leds[size_t(sh101::Machine::Led::Play)] > 0.5f || p->snapshot().lines.gate; };
+	unit.keys = {[p](bool down) { p->setButton(sh101::Machine::Button::Play, down); }};
+	unit.steps = [p, now = int64_t(0), last = int64_t(-1)](int n, const juce::MidiBuffer &, const auto &tell) mutable {
+		if (const auto begun = p->lastBegun(); begun.at != last) {
+			last = begun.at;
+			tell(int(begun.at - now), begun.kcv - 5);
+		}
+		now += n;
+	};
+	return unit;
+}
+
+void testPatterns()
+{
+	std::printf("SYNC: PATTERN\n");
+	const auto is = [](bool ok, const char *what) { check(ok, what); };
+	const auto make = [] { return patternUnit(); };
+	lemus::test::patternDaws(juce::File(LEMUS_ROOT_DIR "/tests/daws/notes"), make, is);
+	lemus::test::patternChecks(make, is);
+	constexpr double step = PatternLab::kStep;
+	const auto the101 = [](PatternLab &lab) -> SH101Processor & { return static_cast<SH101Processor &>(*lab.unit.p); };
+	const auto lit = [&](PatternLab &lab, sh101::Machine::Led led) { return the101(lab).snapshot().leds[size_t(led)] > 0.5f; };
+	const auto plays = [&](PatternLab &lab) { // a note plays the sequence, on time from its first step
+		std::vector<PatternStep> want;
+		lab.plays(want, 0, 0.1, 9);
+		return lab.same(lab.run({{0.1, 24, true}, {0.1 + 8.5 * step, 24, false}}, 1.5), want) && !lab.unit.runs();
+	};
+	const auto press = [&](PatternLab &lab, Button b) {
+		for (const bool down : {true, false}) {
+			the101(lab).setButton(b, down);
+			lab.run({}, 0.05);
+		}
+	};
+	const auto sameSteps = [](const Steps &a, const Steps &b) {
+		return a.size() == b.size() && std::equal(a.begin(), a.end(), b.begin(), [](const auto &x, const auto &y) { return x.note == y.note && x.rest == y.rest && x.legato == y.legato; });
+	};
+	const char *modes[] = {"LOAD", "PLAY", "DOWN", "U&D", "UP"};
+	for (int mode = 0; mode < 5; ++mode) {
+		// From each mode, and a session saved in it.
+		PatternLab lab(make()), opened(make());
+		press(lab, Button(mode));
+		const bool in = lit(lab, sh101::Machine::Led(mode));
+		const auto was = the101(lab).sequence();
+		juce::MemoryBlock saved;
+		lab.unit.p->getStateInformation(saved);
+		opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+		bool ok = in && was.size() == 7 && opened.unit.p->getLatencySamples() == lab.unit.p->getLatencySamples();
+		for (auto *l : {&lab, &opened})
+			ok = ok && plays(*l) && plays(*l) && sameSteps(the101(*l).sequence(), was);
+		check(ok, (juce::String("PATTERN from ") + modes[mode] + ", and a session saved in it: a note plays the sequence, and leaves it as it is").toRawUTF8());
+	}
+	{
+		PatternLab lab(make()), opened(make());
+		lab.run({{0.1, 24, true}}, 0.6);
+		juce::MemoryBlock saved;
+		lab.unit.p->getStateInformation(saved);
+		opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+		check(lab.unit.runs() && opened.run({}, 1.0).empty() && !opened.unit.runs() && plays(opened), "a session saved as a note plays opens silent");
+	}
+	{
+		// SYNC on HOST and OFF under a held key, the DAW playing: the sequence stops, and PLAY is the panel's again.
+		PatternLab lab(make());
+		auto &p = the101(lab);
+		for (const bool host : {true, false}) {
+			lab.run({{0.0, 24, true}}, 0.45);
+			setParam(p, Id::sync, host ? 1 : 0);
+			setParam(p, Id::patterns, 0);
+			lab.run({}, 0.1);
+			const bool stopped = lab.run({}, 1.0).empty() && !lab.unit.runs();
+			press(lab, Button::Play);
+			const auto own = lab.run({}, 1.2);
+			check(stopped && int(own.size()) >= (host ? 9 : 3) && lab.unit.runs(), host ? "SYNC from PATTERN to HOST under a held key stops the sequence, and PLAY runs it from the DAW"
+			                                                                           : "and to OFF, where PLAY runs it from the MODULATOR");
+			setParam(p, Id::patterns, 1);
+			lab.run({}, 0.1);
+			check(lab.run({}, 0.5).empty() && !lab.unit.runs() && plays(lab), "back on PATTERN it stops, and the next note plays");
+		}
+	}
+	{
+		// PLAY pressed on the panel, between notes and under one; POWER under one.
+		PatternLab lab(make());
+		press(lab, Button::Play);
+		check(lab.run({}, 0.5).empty() && plays(lab), "PLAY pressed on the panel waits for a note's clock, and the note plays from step 1");
+		lab.run({{0.0, 24, true}}, 0.45);
+		press(lab, Button::Play);
+		const bool off = lab.run({{0.5, 24, false}}, 0.8).empty() && !lab.unit.runs();
+		check(off && plays(lab), "PLAY pressed under a note stops it until the next one");
+		lab.run({{0.0, 24, true}}, 0.45);
+		the101(lab).setPower(false);
+		lab.run({}, 0.3);
+		the101(lab).setPower(true);
+		check(lab.run({{0.3, 24, false}}, 1.5).empty() && !lab.unit.runs() && plays(lab), "POWER off and on under a note: silent until the next one");
+	}
+	{
+		PatternLab lab(patternUnit({step101(12), step101(12, true), step101(19), step101(24, false, true), step101(31)}));
+		std::vector<PatternStep> want;
+		for (const int k : {0, 2, 3, 4, 5, 7, 8, 9})
+			want.push_back({0.1 + k * step, std::vector<int>{12, 0, 19, 24, 31}[size_t(k % 5)]});
+		check(lab.same(lab.run({{0.1, 24, true}, {0.1 + 9.5 * step, 24, false}}, 1.6), want), "rests and legato steps");
+	}
+	{
+		// All 100 steps, and notes back to back as long as the sequence: one goes straight on into the next.
+		Steps steps;
+		for (int k = 0; k < 100; ++k)
+			steps.push_back(step101(k * 17 % 53));
+		PatternLab lab(patternUnit(steps));
+		std::vector<PatternStep> want;
+		lab.plays(want, 0, 0.1, 105);
+		check(lab.same(lab.run({{0.1, 24, true}, {0.1 + 104.5 * step, 24, false}}, 0.5 + 105 * step), want, true), "a sequence of 100 steps");
+		PatternLab loop(make());
+		want.clear();
+		std::vector<lemus::test::PatternNote> notes;
+		loop.plays(want, 0, 0.1, 6 * 7);
+		for (int k = 0; k < 6; ++k)
+			notes.push_back({0.1 + k * 7 * step, 24, true}), notes.push_back({0.1 + (k + 1) * 7 * step, 24, false});
+		check(loop.same(loop.run(notes, 0.5 + 42 * step), want, true), "notes as long as the sequence, back to back");
+	}
+	{
+		// Sync Clock: each step, and another under a note: on from that one's next line.
+		bool ok = true;
+		for (int div = 0; div < 6; ++div) {
+			PatternLab lab(make());
+			setParam(the101(lab), Id::clockDiv, div);
+			const double each = 60 / PatternLab::kBpm / SH101Processor::clocksPerBeat(div);
+			std::vector<PatternStep> want;
+			for (int k = 0; k < 9; ++k)
+				want.push_back({0.1 + k * each, lab.unit.tunes[0][size_t(k % 7)]});
+			ok = ok && lab.same(lab.run({{0.1, 24, true}, {0.1 + 8.6 * each, 24, false}}, 0.4 + 9 * each), want);
+		}
+		check(ok, "Sync Clock sets the steps, 1/4 to 1/32");
+		PatternLab lab(make());
+		std::vector<PatternStep> want, came = lab.run({{0.1, 24, true}}, 0.1 + 4.5 * step);
+		setParam(the101(lab), Id::clockDiv, 1); // 1/8
+		for (auto s : lab.run({{5.0 * step, 24, false}}, 1.0))
+			came.push_back({s.t + 0.1 + 4.5 * step, s.note});
+		lab.plays(want, 0, 0.1, 5);
+		for (const int k : {5, 6})
+			want.push_back({0.1 + (k - 2) * 2 * step, lab.unit.tunes[0][size_t(k)]});
+		check(lab.same(came, want), "and changed under a note it goes on from the next line");
+	}
+	{
+		// Another step right before the note's end, or PLAY pressed off under it: a note right after it still starts at step 1.
+		PatternLab lab(make());
+		std::vector<PatternStep> want;
+		lab.run({{0.1, 24, true}}, 0.1 + 6.4 * step);
+		setParam(the101(lab), Id::clockDiv, 1); // 1/8
+		lab.run({}, 7.6 * step);
+		for (int k = 0; k < 3; ++k)
+			want.push_back({k * 2 * step, lab.unit.tunes[0][size_t(k)]});
+		bool ok = lab.same(lab.run({{0.0, 24, false}, {0.0, 24, true}, {5 * step, 24, false}}, 1.0), want) && !lab.unit.runs();
+		setParam(the101(lab), Id::clockDiv, 3);
+		for (int k = 1; k < 7; ++k) {
+			lab.run({{0.1, 24, true}}, 0.1 + (k - 0.6) * step);
+			press(lab, Button::Play);
+			lab.run({}, 0.1 + 7 * step - 0.1 - (k - 0.6) * step - 0.1);
+			want.clear();
+			lab.plays(want, 0, 0, 3);
+			ok = lab.same(lab.run({{0.0, 24, false}, {0.0, 24, true}, {2.5 * step, 24, false}}, 1.0), want) && !lab.unit.runs() && ok;
+		}
+		check(ok, "Sync Clock or PLAY under a note: one right after it plays from step 1");
+	}
+	{
+		// SYNC to HOST at any moment of a step and of the DAW's: no other step before it stops.
+		int bad = 0;
+		for (int k = 0; k < 240; k += 4) {
+			const double at = (k % 5) * step / 5, song = k * 0.0005; // so far into a step, and so long before the DAW's next 16th
+			PatternLab lab(make());
+			lab.run({{0.1, 24, true}}, 0.1 + 2 * step + at);
+			lab.songAt = [=](double t) { return (t + step - song) * PatternLab::kBpm / 60; };
+			setParam(the101(lab), Id::sync, 1);
+			setParam(the101(lab), Id::patterns, 0);
+			const auto came = lab.run({}, 0.4);
+			const bool ok = !lab.unit.runs() && (came.empty() || (came.size() == 1 && std::abs(came[0].t + at) < 0.004)); // (the one that was due comes the latency later)
+			if (!ok)
+				std::printf("      %.0f ms into a step, %.1f ms before the DAW's next: %zu more, the first at %.1f ms\n", at * 1000, song * 1000, came.size(), came.empty() ? 0.0 : came[0].t * 1000);
+			bad += ok ? 0 : 1;
+		}
+		check(bad == 0, "SYNC to HOST at any moment, the DAW playing: no step more");
+	}
+	{
+		// The keyboard: notes don't press its keys, and one held as PATTERN goes on is let go. The bender moves with the steps.
+		PatternLab lab(make());
+		auto &p = the101(lab);
+		const auto keys = [&] {
+			const auto down = p.snapshot().keys;
+			return std::count(down.begin(), down.end(), true);
+		};
+		setParam(p, Id::patterns, 0);
+		lab.run({{0.0, 60, true}}, 0.2);
+		const bool held = p.snapshot().lines.gate && p.snapshot().keys[60 - 53];
+		setParam(p, Id::patterns, 1);
+		lab.run({}, 0.1);
+		const bool gone = !p.snapshot().lines.gate && keys() == 0;
+		lab.run({{0.1, 60, true}}, 0.3);
+		check(held && gone && keys() == 0 && !p.snapshot().lines.gate && lab.run({{0.0, 60, false}}, 0.2).empty(), "no note presses a key, and one held as PATTERN goes on is let go");
+		double bent = 0;
+		lab.also = [&](int64_t s, int, juce::MidiBuffer &m) {
+			if (s == 4800)
+				m.addEvent(juce::MidiMessage::pitchWheel(1, 16383), 0);
+			if (bent == 0 && p.snapshot().bend > 0.5)
+				bent = double(s) / PatternLab::kRate;
+		};
+		lab.run({}, 0.3);
+		check(std::abs(bent - 0.1 - lab.unit.p->getLatencySamples() / PatternLab::kRate) < 0.004, "the bender moves with the steps", juce::String((bent - 0.1) * 1000, 1) + " ms");
+	}
+	{
+		// With no tempo from outside it runs at the MODULATOR's.
+		auto unit = make();
+		auto &p = static_cast<SH101Processor &>(*unit.p);
+		sh101::Lfo lfo;
+		lfo.prepare(PatternLab::kRate);
+		bool ok = true;
+		for (const double rate : {0.5, 0.7}) {
+			setParam(p, Id::lfoRate, rate);
+			lfo.setRate(rate);
+			lfo.setWave(sh101::LfoWave::Triangle);
+			juce::AudioBuffer<float> buf(2, 32);
+			std::vector<double> at;
+			for (int k = 0; k < int(3 * PatternLab::kRate) / 32; ++k) {
+				juce::MidiBuffer m;
+				if (k == 100 || k == 4000)
+					m.addEvent(k == 100 ? juce::MidiMessage::noteOn(1, 24, uint8_t(100)) : juce::MidiMessage::noteOff(1, 24), 0);
+				p.processBlock(buf, m);
+				unit.steps(32, m, [&](int s, int) { at.push_back((k * 32 + s) / PatternLab::kRate); });
+			}
+			ok = ok && at.size() > 5 && std::abs((at.back() - at.front()) / double(at.size() - 1) * lfo.hz() - 1) < 0.01;
+			std::printf("      RATE %.1f: %zu steps, %.2f a second (the MODULATOR's %.2f)\n", rate, at.size(), at.size() > 1 ? double(at.size() - 1) / (at.back() - at.front()) : 0.0, lfo.hz());
+		}
+		check(ok, "with no tempo from a DAW it runs at LFO/CLK RATE's");
+	}
+	{
+		SH101Processor p(nullptr);
+		plainPatch(p);
+		Runner r(p, 48000, 64);
+		const int latency = p.getLatencySamples();
+		setParam(p, Id::patterns, 1);
+		p.prepareToPlay(48000, 64);
+		r.run(0.2, [](juce::MidiBuffer &m, double t, int) {
+			if (t == 0)
+				m.addEvent(juce::MidiMessage::noteOn(1, 24, juce::uint8(100)), 0);
+		});
+		check(p.getLatencySamples() == latency && p.snapshot().lines.gate, "without the CPU PATTERN does nothing: notes play the voice");
+	}
+}
+
+// The standalone app has no transport: SYNC is OFF or PATTERN, and a session's HOST (the DAW's tempo in
+// EXT CLK IN) goes off as it loads, so the MODULATOR clocks the arpeggio. In a DAW, SYNC is as it was.
 void testStandalone()
 {
-	std::printf("Standalone app: no SYNC\n");
+	std::printf("Standalone app: no SYNC: HOST\n");
 	juce::MemoryBlock synced; // saved in a DAW with SYNC on
 	{
 		SH101Processor a(&sh101Rom());
@@ -1234,8 +1513,9 @@ void testStandalone()
 	check(notes.size() == 3, "standalone: the arpeggio steps through the three notes on the MODULATOR's clock",
 	      juce::String(int(notes.size())) + " pitches");
 
-	// The bar: no SYNC in the app; a click on the bar (where SYNC is in a DAW, or anywhere but ?)
-	// leaves SYNC off, and ? opens the key list. In a DAW SYNC is first, and it switches.
+	// The bar: SYNC is OFF or PATTERN in the app; a click anywhere else but ? does nothing, and ?
+	// opens the key list. In a DAW it has HOST's divisions, too. Without the ROM no sequence can play:
+	// no SYNC in the app, no PATTERN in a DAW.
 	using View = sh101::HardwareView;
 	auto click = [](View &v, float x) {
 		const juce::Point<float> at(x, View::kPanelHeight + View::kBarHeight / 2.0f);
@@ -1253,37 +1533,49 @@ void testStandalone()
 					return false;
 		return true;
 	};
-	const float syncX = lemus::panel::Bar::kLeft + 80; // the middle of SYNC's pill in a DAW
+	const float syncX = lemus::panel::Bar::kLeft + 80; // in SYNC's pill
+	const juce::Point<float> button(syncX, View::kPanelHeight + View::kBarHeight / 2.0f);
+	const auto is = [](bool ok, const char *what) { check(ok, what); };
 	{
 		View v(p);
 		v.setBounds(0, 0, View::kWidth, View::kHeight);
 		const auto front = panelOf(v);
-		click(v, syncX);
 		click(v, View::kWidth / 2.0f);
-		const bool still = !syncOn(p) && same(front, panelOf(v));
+		const bool still = !p.patterns() && same(front, panelOf(v));
+		lemus::test::syncListChecks(p, v, button, {"OFF", "PATTERN"}, is);
 		click(v, View::kWidth - 10 - lemus::panel::Bar::kGripClear - 17); // ?
 		const bool help = !same(front, panelOf(v));
-		check(still && help, "standalone: no SYNC on the bar (a click where it is in a DAW, or anywhere, leaves it off); ? opens the keys");
+		check(still && help, "standalone: a click past SYNC does nothing; ? opens the keys");
+		SH101Processor bare(nullptr);
+		View w(bare);
+		w.setBounds(0, 0, View::kWidth, View::kHeight);
+		click(w, syncX);
+		check(!syncOn(bare) && bare.params().getRawParameterValue(Id::patterns)->load() == 0, "and without the ROM it isn't there");
 	}
 	asApp.reset();
 	{
 		SH101Processor d(&sh101Rom());
 		View v(d);
 		v.setBounds(0, 0, View::kWidth, View::kHeight);
-		click(v, syncX);
-		const bool on = syncOn(d);
-		for (int i = 0; i < 6; ++i) // through the divisions, back to OFF
-			click(v, syncX);
-		check(on && !syncOn(d), "in a DAW: SYNC first on the bar, and it switches");
+		const juce::StringArray hosts{"OFF", "HOST 1/32", "HOST 1/16T", "HOST 1/16", "HOST 1/8T", "HOST 1/8", "HOST 1/4"};
+		auto all = hosts;
+		all.add("PATTERN");
+		lemus::test::syncListChecks(d, v, button, all, is);
+		setParam(d, Id::clockDiv, 0);
+		check(lemus::test::pickSync(v, button, "PATTERN") && d.params().getRawParameterValue(Id::clockDiv)->load() == 3, "PATTERN starts at a step a sixteenth");
+		SH101Processor bare(nullptr);
+		View w(bare);
+		w.setBounds(0, 0, View::kWidth, View::kHeight);
+		lemus::test::syncListChecks(bare, w, button, hosts, is); // (without the ROM no sequence can play)
 	}
 }
 
 } // namespace
 
-// --panel OUT.png [SCALE] [off|voice|keys|held|app|app-keys] [--artwork PACK.svg]: draws the hardware
-// view (no window) into a PNG and quits; off: switched off; voice: without the ROM; keys: the key list
-// open; held: HOLD and a key held by a right-click; app: as the standalone app; with an artwork pack,
-// its marks.
+// --panel OUT.png [SCALE] [off|voice|keys|held|pattern|app|app-keys] [--artwork PACK.svg]: draws the
+// hardware view (no window) into a PNG and quits; off: switched off; voice: without the ROM; keys: the
+// key list open; held: HOLD and a key held by a right-click; pattern: SYNC: PATTERN 1/16T, a note
+// playing; sync: SYNC's list open; app: as the standalone app; with an artwork pack, its marks.
 int panelShot(const char *path, float scale, std::string mode, const char *artworkPath)
 {
 	if (mode.rfind("app", 0) == 0) { // as the standalone app (the plugin's type, until the tool quits)
@@ -1299,12 +1591,20 @@ int panelShot(const char *path, float scale, std::string mode, const char *artwo
 	p.setPower(!off);
 	juce::AudioBuffer<float> buf(2, 512);
 	juce::MidiBuffer midi;
-	for (int b = 0; b < 8; ++b)
+	if (mode == "pattern") {
+		p.writeSequence({step101(12), step101(24), step101(19)});
+		setParam(p, Id::patterns, 1);
+		setParam(p, Id::clockDiv, 4);
+		midi.addEvent(juce::MidiMessage::noteOn(1, 24, juce::uint8(100)), 0);
+	}
+	for (int b = 0; b < 8; ++b, midi.clear())
 		p.processBlock(buf, midi);
 	sh101::HardwareView view(p);
 	view.setBounds(0, 0, sh101::HardwareView::kWidth, sh101::HardwareView::kHeight);
 	if (mode == "keys")
 		view.keyPressed(juce::KeyPress('?', {}, '?'));
+	if (mode == "sync")
+		lemus::test::clickOn(view, {lemus::panel::Bar::kLeft + 80, sh101::HardwareView::kPanelHeight + sh101::HardwareView::kBarHeight / 2.0f});
 	if (mode == "held") {
 		// Right-clicks on HOLD and on the C4 key (key 7), at their centres.
 		for (const auto &e : sh101::panel::elements)
@@ -1393,6 +1693,11 @@ int main(int argc, char **argv)
 		const std::string mode = argc > 4 ? argv[4] : "";
 		return panelShot(argv[2], argc > 3 && argv[3][0] != '-' ? float(std::atof(argv[3])) : 1.0f, mode, art);
 	}
+	if (argc > 1 && std::string(argv[1]) == "--patterns") {
+		testPatterns();
+		std::printf("%s: %d failure(s)\n", g_failures ? "FAILED" : "PASSED", g_failures);
+		return g_failures ? 1 : 0;
+	}
 	for (int i = 1; i < argc; ++i) {
 		const juce::String a(argv[i]);
 		if (a == "--quick")
@@ -1416,6 +1721,7 @@ int main(int argc, char **argv)
 	testSyncSequencer();
 	testSyncLatency();
 	testSyncOff();
+	testPatterns();
 	testStandalone();
 	testSequence();
 	testPower();

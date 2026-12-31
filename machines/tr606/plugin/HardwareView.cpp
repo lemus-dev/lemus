@@ -343,8 +343,8 @@ HardwareView::HardwareView(TR606Processor &p) : m_proc(p)
 			m_proc.setKey(k, down);
 		repaint();
 	});
-	if (!TR606Processor::standaloneApp()) // the app has no transport to follow
-		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the 606's own clock. HOST: run from the DAW's transport (DIN sync)");
+	if (!TR606Processor::standaloneApp() || p.romLoaded()) // (the app has no transport to follow, and without the ROM no pattern can play)
+		m_barSync = m_bar.add(lemus::panel::Bar::kSyncList, lemus::panel::syncTip("the 606", "run from the DAW's transport (DIN sync)", TR606Processor::standaloneApp()));
 	m_barService = m_bar.add(lemus::panel::Bar::kService);
 	m_svc = p.service();
 	m_snap = p.snapshot();
@@ -853,6 +853,8 @@ void HardwareView::barTexts(juce::String &status, juce::String &voices) const
 		status = "POWER OFF";
 	else if (!m_proc.romLoaded())
 		status = panel::voiceModeStatus("CPU ROM", true);
+	else if (m_snap.pattern >= 0) // PATTERN GROUP and number
+		status << "PATT " << (m_snap.pattern < 16 ? "I-" : "II-") << m_snap.pattern % 16 + 1 << "   " << juce::String(m_snap.bpm, 1) << " BPM";
 	else
 		status << (m_snap.synced ? "HOST " : m_snap.running ? "RUN  " : "STOP ") << juce::String(m_snap.bpm, 1) << " BPM   "
 		       << m_proc.params().getParameter(TR606Processor::kModeId)->getCurrentValueAsText().toUpperCase();
@@ -870,9 +872,9 @@ void HardwareView::drawBar(juce::Graphics &g)
 {
 	namespace panel = lemus::panel;
 	panel::drawBarBackground(g, m_bar);
-	const bool sync = paramValue("sync") > 0.5f;
+	const auto sync = panel::syncOf(paramValue("sync"), m_proc.patterns());
 	if (m_barSync >= 0)
-		panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hover.kind == HitKind::BarSync, kMono);
+		panel::drawSyncPill(g, m_bar[m_barSync], panel::syncText(sync), sync != panel::Sync::Off, m_hover.kind == HitKind::BarSync, kMono);
 	panel::drawPill(g, m_bar[m_barService], "SERVICE", m_service, m_hover.kind == HitKind::BarService, kMono);
 	const bool dot = offDefault();
 	if (dot) { // a trimmer off the factory's trim
@@ -918,10 +920,11 @@ void HardwareView::drawHelp(juce::Graphics &g)
 	                           "",
 	                           "Drag the levels, TEMPO and VOLUME like knobs; click or drag the rotary switches and SCALE.",
 	                           "VOLUME fully anticlockwise is POWER SW OFF: the 606 off, its LEDs dark. Turn it up to switch on.",
-	                           "MIDI notes play the voices directly (36 BD, 38 SD, 43 LT, 50 HT, 49 CY, 46 OH, 42 CH):",
-	                           "velocity 100 and up accents.",
 	                           TR606Processor::standaloneApp() ? "The app has no DAW transport, so the 606 runs on its own TEMPO."
 	                                                           : "SYNC: HOST runs the sequencer from the DAW transport (DIN sync: run + 24 ppqn clock).",
+	                           "SYNC: PATTERN: MIDI notes 24 (C1) to 55 (G3) play the patterns for as long as they're held: GROUP I",
+	                           "1-16, then II. Otherwise MIDI notes play the voices (36 BD, 38 SD, 43 LT, 50 HT, 49 CY, 46 OH, 42 CH):",
+	                           "velocity 100 and up accents.",
 	                           "SERVICE: the panel off. Wheel or pinch zooms, drag moves the boards; drag a trimmer on its board",
 	                           "or its row; double-click one for the factory's trim.",
 	                       }),
@@ -1045,7 +1048,8 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 	m_drag = h;
 	m_dragStart = e.position;
 	if (h.kind == HitKind::BarSync) {
-		setParamValue("sync", paramValue("sync") > 0.5f ? 0.0f : 1.0f);
+		m_syncList.open(*this, m_bar[m_barSync],
+		                lemus::panel::syncLines(m_proc.params().getParameter("sync"), m_proc.params().getParameter("patterns"), lemus::panel::syncOf(paramValue("sync"), m_proc.patterns()), TR606Processor::standaloneApp(), m_proc.romLoaded()), kMono);
 		m_drag = {};
 	} else if (h.kind == HitKind::BarService) {
 		showService(!m_service);

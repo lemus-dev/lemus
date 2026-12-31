@@ -165,10 +165,16 @@ it says otherwise.
   normalling and which pedal reads as held (CC 64 stands in; `firmware.md`, open question 1); the
   battery (the RAM always keeps the sequence); the MGS-1 grip's own controls beyond the lever's MOD
   push.
+- **SYNC: PATTERN** (2026-12-31; `firmware.md`). A project saved right after SYNC leaves PATTERN under a note, or with the plugin
+  bypassed then, can open as the note had it, playing or with PLAY down: SYNC to PATTERN and back puts it right.
+  Where the DAW changes Sync Clock in the very block in which a held note is struck again, step 1 can come up to a step late, once.
 - **Voice mode** (no CPU ROM): no sequencer or arpeggio; the panel's keys and buttons are inert,
   as on the 303 (decided 2026-11-15); the MODULATOR's RANDOM wave holds
   still, since the firmware steps it.
 - **CPU:** `sh101bench`'s `bright` costs about 6.1 % of a core at 48 kHz (Budget).
+- Known (card #273): a session saved with a key held lets go of that key after it loads, unless the DAW
+  holds it again then. This machine ignores the MIDI channel, so the note-off can stop the same note
+  held live on another channel. The bypass release does the same. Nothing done: no DAW or user shows it.
 
 ### Reference data
 
@@ -335,6 +341,12 @@ Waits on data:
 
 ## Done
 
+- 2026-12-31, UX (the board's #45; unreleased): **SYNC: PATTERN, MIDI note 24 plays the sequence.** SYNC's list has OFF, HOST with its
+  steps, PATTERN; the app has it too, OFF and PATTERN. What it does: `README.md`; how it works the panel, and what the firmware needs for it:
+  `docs/firmware.md`, "The sequence from a note". The notes and the DAW's clock under them are shared (`host/PatternNotes.h`), the finger on
+  PLAY is the 101's own (`core/patternplayer.h`). PATTERN is a new parameter, "patterns", not automatable since it changes the
+  latency (4.3 -> 20.8 ms); "sync" stays the switch it was. With it off the sound is the same to the bit (`sh101bench`, 14 renders).
+  Known: a key held on the panel (right-click) sounds between the notes, as it does on a 101 out of PLAY.
 - 2026-12-29, change (card #269, unreleased): SYNC's square is in `host/StepClock.h`, shared with se-mono-p1. The same code: the
   bench's renders and the plugin test's numbers are identical. One rule more: no step on a line the DAW leaves within 5 ms, where it is known by then
   (here only a loop's end inside a block: a step due less than 5 ms before that comes at the end instead, and none is lost).

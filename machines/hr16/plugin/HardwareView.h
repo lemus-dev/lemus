@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "host/PanelFrame.h"
+#include "host/SyncList.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -110,8 +111,8 @@ private:
 	int m_width = 0, m_panelHeight = 0;
 	lemus::panel::Keys m_held;
 	lemus::panel::Bar m_bar{686, 832, kBarHeight};
+	lemus::panel::SyncList m_syncList;
 	int m_barSync = -1, m_barRear = -1;
-	juce::RangedAudioParameter *m_sync = nullptr;
 
 	int m_hoverKey = -1, m_hoverSlider = -1, m_hoverBar = -1, m_hoverJack = -1;
 	int m_dragSlider = -1, m_mouseKey = -1;
@@ -121,8 +122,8 @@ private:
 	Hr16Processor::Display m_display;
 	uint32_t m_blink = 0;
 	// what the panel showed at the last tick: timerCallback repaints only what changed
-	bool m_shownAny = false, m_shownPower = false, m_shownRom = false, m_shownSynced = false, m_shownOut2 = false;
-	float m_shownSync = -1;
+	bool m_shownAny = false, m_shownPower = false, m_shownRom = false, m_shownOut2 = false;
+	lemus::panel::Sync m_shownSync = lemus::panel::Sync::Off;
 	std::vector<float> m_shownSliders;
 	juce::Rectangle<int> sliderArea(const Slider &) const;
 

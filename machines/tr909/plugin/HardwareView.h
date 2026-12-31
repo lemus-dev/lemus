@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "host/PanelFrame.h"
+#include "host/SyncList.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <array>
@@ -162,13 +163,14 @@ private:
 	TR909Processor::Snapshot m_snap;
 	float m_lastPhys = 0; // the screen's scale at the last paint
 	std::vector<float> m_knobValues; // as last drawn, to repaint when the host moves one
-	bool m_syncShown = false;
+	lemus::panel::Sync m_syncShown = lemus::panel::Sync::Off;
 	float m_bdPitchShown = -1;
 	Hit m_hover, m_drag;
 	float m_dragStartValue = 0;
 	juce::Point<float> m_dragStart;
 	lemus::panel::Keys m_held; // the keys held by the mouse and the computer keyboard
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
+	lemus::panel::SyncList m_syncList;
 	int m_barSync = -1, m_barRear = -1, m_barService = -1;
 	bool m_shiftHeld = false;
 	bool m_showHelp = false;

@@ -11,6 +11,7 @@ namespace proone {
 namespace {
 
 constexpr float kPx = HardwareView::kPxPerMm;
+constexpr int kSixteenths = 3; // 1/16 among Sync Clock's choices
 constexpr float kPi = 3.14159265f;
 
 const lemus::panel::Mono &barMono()
@@ -213,9 +214,11 @@ HardwareView::HardwareView(ProOneProcessor &p) : m_proc(p)
 		m_logos[mark.id] = mark;
 	m_held.reset(Board::kKeys, [this](int i, bool down) { m_proc.setKey(i, down); });
 	m_barIn = m_bar.add(lemus::panel::inputPillWidth("AUDIO IN"), inputTip());
-	if (!ProOneProcessor::standaloneApp()) // the app has no transport to follow
-		m_barSync = m_bar.add(160, "OFF: the LFO clocks the sequencer, arpeggiator and REPEAT. HOST: the DAW's tempo does (GATE/CLK IN), "
-		                           "a step per 1/16, 1/8, 1/4, 1/32 or triplet (click: next, shift-click: back)");
+	if (ProOneProcessor::standaloneApp()) // it has no transport to follow
+		m_barSync = m_bar.add(lemus::panel::Bar::kSyncList, "OFF: the LFO clocks the sequencer, arpeggiator and REPEAT. PATTERN: MIDI notes 24 (C1) and 25 play SEQ 1 and SEQ 2");
+	else
+		m_barSync = m_bar.add(178, "OFF: the LFO clocks the sequencer, arpeggiator and REPEAT. HOST: the DAW's tempo does (GATE/CLK IN), "
+		                           "a step per 1/32, 1/16, 1/8, 1/4 or triplet. PATTERN: MIDI notes 24 (C1) and 25 play SEQ 1 and SEQ 2");
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear,
 	                      m_proc.standalone() ? "The rear panel: POWER, and AUDIO IN (click it for your audio input): a plug there replaces the noise, and its gate clocks the sequencer and arpeggiator"
 	                                          : "The rear panel: POWER, and AUDIO IN, where the DAW's side-chain plugs in once it plays: it replaces the noise, and its gate clocks the sequencer and arpeggiator");
@@ -316,6 +319,7 @@ void HardwareView::paint(juce::Graphics &g)
 			 "Switches: click above or below the lever to move it (a two-position one flips), or drag it",
 			 "OCTAVE: click to step it round (shift or right-click back), or drag the pointer; the wheel moves any control",
 			 "Wheels: drag. PITCH springs back to the centre when let go; MOD stays",
+			 "SYNC: PATTERN: MIDI notes 24 (C1) and 25 play SEQ 1 and SEQ 2 from the first step for as long as they're held",
 			 m_proc.standalone() ? "REAR: click POWER to switch the unit off and on, AUDIO IN to plug your audio input in or out"
 			                     : "REAR: click POWER to switch the unit off and on. The DAW's side-chain plugs into AUDIO IN once it plays",
 			 m_proc.standalone() ? "AUDIO IN: click for your audio input in the jack, or out (which one: Options, Audio/MIDI Settings)"
@@ -635,7 +639,7 @@ void HardwareView::paintRear(juce::Graphics &g)
 			const auto text = l["text"].toString();
 			const float cap = num(l["cap_h"], 2.4f);
 			drawLegend(g, text, juce::Rectangle<float>(cap * 0.8f * float(text.length()), cap).withCentre({xs.getStart(), oy + num(l["z"])}), white, 0.1f);
-			if ((audioIn && m_proc.audioInPlugged()) || (clkIn && m_proc.synced())) {
+			if ((audioIn && m_proc.audioInPlugged()) || (clkIn && (m_proc.synced() || m_proc.patterns()))) {
 				// the DAW's cable (its side-chain, or SYNC's clock): the plug's moulded body end on over the nut, the cable leaving to the
 				// right and dropping clear of the legend, out of the view
 				const float d2 = r.getWidth(), drop = (clkIn ? 1.75f : 1.35f) * d2;
@@ -732,6 +736,8 @@ juce::String HardwareView::status() const
 	if (m_proc.standaloneInputError().isNotEmpty())
 		return "AUDIO IN: " + m_proc.standaloneInputError();
 	juce::String s;
+	if (const int pattern = m_proc.display().pattern; pattern >= 0) // a note plays it
+		s << "SEQ " << (pattern + 1) << "   ";
 	s << "KEYS C" << (4 + m_octave) << " (Z X)";
 	if (m_proc.asleep())
 		s << "   IDLE";
@@ -763,27 +769,12 @@ void HardwareView::drawControlTip(juce::Graphics &g)
 
 juce::String HardwareView::syncText() const
 {
-	auto *step = dynamic_cast<juce::AudioParameterChoice *>(m_proc.params().getParameter("sync_clock"));
-	return m_proc.synced() && step != nullptr ? "SYNC: HOST " + step->getCurrentChoiceName() : juce::String("SYNC: OFF");
-}
-
-// OFF -> HOST 1/16 -> 1/8 -> 1/4 -> 1/32 -> 1/16T -> 1/8T -> OFF, as on ro-mono-101. The steps are Sync Clock's choices.
-void HardwareView::turnSync(bool back)
-{
-	auto *sync = m_proc.params().getParameter("sync");
-	auto *step = dynamic_cast<juce::AudioParameterChoice *>(m_proc.params().getParameter("sync_clock"));
-	if (sync == nullptr || step == nullptr)
-		return;
-	static constexpr int kOrder[] = {-1, 3, 1, 0, 5, 4, 2}; // (-1: OFF)
-	constexpr int n = int(std::size(kOrder));
-	int at = 0;
-	for (int k = 1; m_proc.synced() && k < n; ++k)
-		if (kOrder[k] == step->getIndex())
-			at = k;
-	const int next = kOrder[(at + (back ? n - 1 : 1)) % n];
-	if (next >= 0)
-		step->setValueNotifyingHost(step->convertTo0to1(float(next)));
-	sync->setValueNotifyingHost(next >= 0 ? 1.0f : 0.0f);
+	const auto sync = lemus::panel::syncOf(m_proc.synced() ? 1.0f : 0.0f, m_proc.patterns() ? 1.0f : 0.0f);
+	juce::String text = lemus::panel::syncText(sync);
+	if (auto *step = dynamic_cast<juce::AudioParameterChoice *>(m_proc.params().getParameter("sync_clock")))
+		if (m_proc.synced() || (m_proc.patterns() && step->getIndex() != kSixteenths && !ProOneProcessor::standaloneApp()))
+			text << " " << step->getCurrentChoiceName();
+	return text;
 }
 
 void HardwareView::drawBar(juce::Graphics &g)
@@ -793,7 +784,7 @@ void HardwareView::drawBar(juce::Graphics &g)
 	lemus::panel::drawInputPill(g, m_bar[m_barIn], "AUDIO IN", !m_proc.standalone() ? lemus::panel::kDawSideChain : m_proc.standaloneInputOn() ? "ON" : "OFF",
 	                            m_proc.audioInPlugged(), m_hoverBar == m_barIn, barMono());
 	if (m_barSync >= 0)
-		lemus::panel::drawPill(g, m_bar[m_barSync], syncText(), m_proc.synced(), m_hoverBar == m_barSync, barMono());
+		lemus::panel::drawSyncPill(g, m_bar[m_barSync], syncText(), m_proc.synced() || m_proc.patterns(), m_hoverBar == m_barSync, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, barMono());
 	lemus::panel::drawPill(g, m_bar.help(), "?", m_help, m_hoverBar == lemus::panel::Bar::kHelp, barMono());
 	const bool latched = m_held.anyLatched();
@@ -893,7 +884,9 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		else if (hit == m_barIn) // the standalone app's switch (nothing in a DAW: the DAW routes it)
 			m_proc.setStandaloneInput(!m_proc.standaloneInputOn());
 		else if (hit == m_barSync && hit >= 0)
-			turnSync(e.mods.isRightButtonDown() || e.mods.isShiftDown());
+			m_syncList.open(*this, m_bar[m_barSync],
+			                lemus::panel::syncLines(m_proc.params().getParameter("sync"), m_proc.params().getParameter("patterns"), lemus::panel::syncOf(m_proc.synced(), m_proc.patterns()),
+			                                        ProOneProcessor::standaloneApp(), true, dynamic_cast<juce::AudioParameterChoice *>(m_proc.params().getParameter("sync_clock")), kSixteenths), barMono());
 		else if (hit == m_barRear)
 			m_rear = !m_rear;
 		repaint();

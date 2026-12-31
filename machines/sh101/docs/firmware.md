@@ -287,6 +287,17 @@ firmware does note priority, legato, arpeggio and step entry itself:
   the host's MIDI back by 0.5 ms (3.5 in voice mode), so notes land on the grid
   (`sh101plugintest`, "Host sync latency").
 
+**The sequence from a note** (SYNC: PATTERN, `core/patternplayer.h`; 2026-12-31). A finger on PLAY and a clock in EXT CLK IN.
+- PLAY pressed sets the sequence to its start and waits for a clock; the first one plays step 1. Pressed again it leaves PLAY, and
+  the gate falls. In LOAD or an arpeggio the mode's own button has to be pressed first, to leave it. The lamps (P2) tell the mode.
+- The CPU sees a button once a main loop, so each is held for one and up for one. Out of PLAY and in again takes six loops at most:
+  4-16 ms. The first clock comes 16 ms after the note.
+- A loop is 1.6 ms, but 2.6 on GATE+TRIG once a key has been played since power-on. A step's gate rises 3.4 ms after its clock on average, 4.7
+  with those longer loops; the plugin counts on 4.0.
+- Leaving LOAD like this leaves the sequence as it is.
+- Measured over 9,000 sessions of ten notes (random sequences of 1-100 steps, 40-300 BPM, every step size, from every mode, HOLD and keys held on
+  the panel): 880,000 steps, each the right one within 0.7-8.6 ms of its clock, none between notes, the sequence unchanged.
+
 ## Phase-2 mapping (done)
 
 `tools/sh101seq` runs the ROM from scripts (keys, buttons, switches, pedal, clock, RAM pokes,

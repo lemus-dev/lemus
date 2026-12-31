@@ -65,6 +65,12 @@ the factory presets.
 - **400001.** Written 0D every main-loop pass (09 at 0x3182); nothing on the sheets found for it.
 - **MIDI MODE Omni** after Initialize, as the firmware sets it: one part on every channel.
 - **Not emulated:** the volume pot's taper (taken as linear: RT1 50 k).
+- A session saved with a key or the pedal held opened still sounding, because the board's restore
+  brings back the voices that were playing, and the DAW's note-off had gone out before the save
+  (card #273, a user's report on the Korg M1). Since then the shell saves the notes and pedals the
+  DAW holds, and lets go of them in the first block after a load, except those the DAW holds again
+  then. A project saved before the fix has no such list and still opens sounding: a note-off for that
+  key, or All Notes Off, stops it. `testHeldSession` in tests/plugin.cpp checks it.
 
 ### UX
 

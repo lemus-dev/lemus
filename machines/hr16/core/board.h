@@ -99,6 +99,9 @@ public:
 	Dm3ag &dm3ag() { return m_dm3ag; }
 	const Dm3ag &dm3ag() const { return m_dm3ag; }
 	uint8_t program(uint16_t a) const { return a < m_rom.size() ? m_rom[a] : 0xff; }
+	// Where the CPU's own RAM has the ticks left of the beat (96 to 1), then the beat and the pattern's last one plus 1, two bytes of
+	// BCD each: 56h in v2.00, 50h before it.
+	int counters() const { return m_counters; }
 
 	// The panel.
 	void setKey(int key, bool down);
@@ -169,6 +172,7 @@ private:
 	std::vector<uint8_t> m_rom; // 64 KB: the EPROM mirrored (A15 is not decoded for code)
 	std::vector<uint8_t> m_sound;
 	bool m_hasProgram = false;
+	int m_counters = 0x56;
 	lemus::ByteFifo m_midiIn;
 	std::vector<uint8_t> m_midiOut;
 	std::vector<IoWrite> m_ioLog;

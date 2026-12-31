@@ -119,6 +119,31 @@ first 20.5 ms; no register write makes it). The damp time (key off) isn't measur
   ms with 1-measure parts; a Stop just before adds 3-10 ms.
 - After Stop the firmware needs no more clocks.
 
+### Playing patterns from notes
+
+SYNC: PATTERN (`core/patternplayer.h`) does what a sequencer on MIDI IN would: Stop, a program change that picks the pattern, Start, and
+the first clock 32 ms after the note. What the firmware needs for that, measured on it with 100 random patterns (one to four bars of 1/4 to
+8/4 and 1/8 to 16/8, events on any clock, up to 760 bytes, some empty) and the presets, at 60-300 BPM, from five states of the panel
+(2026-12-31, version 1.10; 7,500 sessions of ten notes, 1,283,000 steps right, nothing stored changed).
+
+- **State.** `0942`: it runs. `0943` 1: clocks are taken (set at a Start or Continue, 0 at a Stop). `0945`: the pattern, `0946`: the next (FF none), `07D0` 1:
+  `0946` was just picked. `0A75`: what it is at (0 the pattern pages, 1 a song's, 2 UTILITY, 3 a pattern playing or just stopped, 4 record standby,
+  5 a real-time recording, 6 a step recording, 7 a song playing, 10 a song being edited), `0A76` a job, `0A77` the page. Over that: `90` a page number asked for, `93` a
+  voice's or pad bank's page or a message, `0A55` a macro's menu, `0A56` a macro being recorded. Rows 2-6 of the keys as last seen: `41`, `45`, `49`, `4D`, `51`.
+- **Picking.** A program change on the PTN channel writes the pattern to `0946` and 1 to `07D0` (DBF9-DC0B); the player writes the two itself, so that it works
+  whatever UTILITY's MIDI jobs are set to and all 200 can be reached. The main loop then goes to it, in 1 to 12 ms, or with a pattern running keeps it for that one's end.
+  It looks at a Start before it looks at a pick, so the pick has to be done first. With a pick, a Stop before it and a Start after it take 4 to 30 ms,
+  half of them under 24 (1 in 20 more, up to 60, where another note's pick was under way).
+- **Patterns.** A directory at `3A6A`, four bytes each: the data's place after `3BFA` (bit 15: there is some), the time signature's code (0-7 n/4, 8-23 n/8, from 24
+  n/16), and quantise and bars (bits 2-4 and 0-1, bars less one). The data: the clocks to the next event (bit 7 set; two bytes over 127), then
+  up to eight sounds (voice, velocity; velocity's bit 6: a byte follows that says which of five settings come after it), and so on to the pattern's exact length. `147E`: where the data
+  ends. The presets the same in ROM bank 5, at 8000 and 8190. An event's address is in `09AF` as it plays. A pattern is looked up as it is picked.
+- **Place.** `09B1`: clocks into the pattern, `09B9`: its length (24 a quarter note). It goes over to the next pattern as it deals with the last clock of the
+  one before (D3DE-D48B). `1481`: the tempo; a preset picked brings its own.
+- **Ways out.** PATTERN leads back to the pattern pages from most places; EXIT closes what is over a page, STOP ends a recording and a song's edit. A
+  tape save (CASSETTE SAVE, two minutes) and a bulk dump take no keys until they are done.
+- **Sounds.** It plays a step's sounds one after the other, 2.3 ms each, so the last of an eight-sound step comes 19 ms after its clock.
+
 ## Open
 
 - The test mode (DEC + PATTERN + PERC 2 at power on, per a repair blog): not entered yet.

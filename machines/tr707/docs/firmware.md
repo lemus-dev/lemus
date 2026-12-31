@@ -88,3 +88,28 @@ time). Over 72 phases of the firmware: all late under 2 ms, 27 at 3.0 ms, 2 at 3
 4.0 to 20 ms. A Stop (FC) 1 ms before the next Start is taken (48 phases). Clocks sent back to
 back (320 us apart on the line) are all counted: up to four after step 1's clock leave the next
 16th in time.
+
+## Playing patterns from notes
+
+SYNC: PATTERN (`core/patternplayer.h`) does what a hand on the panel and a MIDI clock master would: S-M, PATTERN PLAY, a Stop, GROUP
+if it is on another one, the pad, a Start, the first clock 100 ms after the note. What the firmware needs for that, measured on it
+with random patterns of every length, scale, SHUFFLE and tie at 60-300 BPM, from ten states of the panel (2026-12-31; 28,600 sessions of ten
+notes, 3.1 million steps: 21 sessions with a late first step, nothing else wrong, nothing stored changed). In addresses of the CPU's own RAM:
+
+- **State.** 50-53: the keys down, a bit each; 54-57: those newly down; 5D: the step; 5E: the clocks it has had of it; 60, 61, 75: the
+  group, the number and the range of tied patterns that play; 82, 83, 84: the ones picked to come next; 6D: the mode (04 PATTERN PLAY,
+  00 and 01 WRITE, 0C TRACK PLAY, 0A TRACK WRITE); 7F bit 0: it runs; 8E: the clocks SHUFFLE makes this step longer; 8F bit 3: the
+  next clock goes over to the pattern picked; A9: the cartridge's patterns; BB bit 3: it is counting a clock; C0 bits 5 and 7: a Stop
+  and a Start put off.
+- **Keys.** A row is scanned every 11.2 ms, and a key counts as down until 44.8 ms after it was last seen. The main loop looks at the
+  new ones once a pass: 0.4 ms mostly, up to 26 ms stopped and 33 ms running when it draws the LCD. A pad does nothing while another
+  key counts as down, so GROUP and pad take up to 95 ms, the pad alone 50. GROUP keeps the number. The pad has to come second: the first
+  of a row of tied patterns is looked up as it is pressed, in the group picked by then.
+- **Start, clock, Stop.** A Start while it runs is ignored. A Stop right after a Start is lost, and a Start right after a Stop only half
+  taken: it takes the count back a clock too late. The player leaves 6 ms between them.
+- **Clocks.** One sent while it still counts the last (BB bit 3) can lock the firmware up or make it write into the patterns. The player
+  waits for that bit, and at least 2 ms.
+- **SHUFFLE** makes every other step 1-4 clocks longer and the next as much shorter. Stopped in a longer one, 8E stays as it was and
+  makes the first step of the next pattern longer; the player sends those clocks at once, after the first.
+- **While it runs** a pad picks the next pattern, which starts at the end of the one that plays, or of the last one tied to it. Stopped,
+  the pattern picked is there at once. One picked as it ran is dropped by a Stop and a Start.

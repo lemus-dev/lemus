@@ -76,6 +76,12 @@ hit (first comparison, 2026-11-27).
 - SYNC (found in a review, 2026-12-25, old): about 1 jump of the playhead in 100 leaves the steps a clock (21 ms at 120
   BPM) early. Cause not looked for; the clock gap isn't it (none lost in 3000 bursts).
 
+- **SYNC: PATTERN** (2026-12-30; `firmware.md`, "Playing patterns from notes"). A note that comes within about 35 ms of the last key's (a
+  strummed chord, live) can start up to 20 ms late, once. Under a held note a pattern of one step can't go over to the next at its end, so that starts
+  at once. A step that has begun as a note lets go or another comes is cut off. More than 256 control changes within 29 ms can leave a
+  knob at an older one, and so can one sent within 29 ms of SYNC leaving PATTERN. A tempo that jumps up between a note and the end of the pattern before it
+  can cost the change its place: that pattern plays another round. With TM2 turned up in the app, patterns run at 389 BPM at most.
+
 ### UX
 
 - **SERVICE:** the boards (285 of the drawing's small parts placed where it prints their designators,
@@ -169,6 +175,13 @@ at known ACCENT settings.
 
 ## Done
 
+- 2026-12-30, UX (the board's #45; unreleased): **SYNC: PATTERN, MIDI notes play the 32 stored patterns.** SYNC's list has OFF, HOST,
+  PATTERN; the app has it too, OFF and PATTERN. What it does: `README.md`; what the firmware needs of it, measured:
+  `docs/firmware.md`, "Playing patterns from notes". The notes and the DAW's clock under them are shared (`host/PatternNotes.h`),
+  the hand on the panel is the 606's own (`core/patternplayer.h`). PATTERN is a new parameter, "patterns", not automatable since it
+  changes the latency (2.7 -> 29.2 ms); "sync" stays the switch it was. With it off the renders of `tr606plugintest` are the same to
+  the bit. The checks every machine with it has are in `tests/patterns.h`. Lesson: the 606 loses keys pressed just after another came
+  up, or just after RUN fell, so the player watches the CPU's RAM for both.
 - 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`, `host/DinClock.h`), as
   every machine with it; its own version is gone. Each block it takes the DAW's place
   as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since

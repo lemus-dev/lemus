@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "host/PanelFrame.h"
+#include "host/SyncList.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -166,8 +167,9 @@ private:
 	std::map<juce::String, lemus::Mark> m_logos;
 	lemus::panel::Keys m_held;
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
+	lemus::panel::SyncList m_syncList;
 	int m_barSync = -1, m_barRear = -1, m_barService = -1;
-	juce::RangedAudioParameter *m_sync = nullptr, *m_tempo = nullptr;
+	juce::RangedAudioParameter *m_sync = nullptr, *m_patterns = nullptr, *m_tempo = nullptr;
 
 	juce::Image m_static; // the panel's still parts, at the screen's resolution
 	float m_staticScale = 0;

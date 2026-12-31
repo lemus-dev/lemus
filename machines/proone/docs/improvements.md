@@ -79,10 +79,18 @@ other people made (below).
   - In a loop shorter than half of Sync Clock's step (a 16th at 1/4) the clock never falls, so it stays on one step.
   - GarageBand tells a place far off for a block after Play, 3 ms as recorded. There is no step for that (`host/StepClock.h`): a line the DAW
     leaves within 3.5 ms, as far ahead as the clock sees, isn't one. With a first block longer than that it would be a step too many (not recorded).
+- **SYNC: PATTERN** (2026-12-31; `firmware.md`). A bank transposed with a panel key as its note plays, and saved right then, opens
+  transposed: the first note after that plays as much higher, once.
+  Where the DAW changes Sync Clock in the very block in which a held note is struck again, step 1 can come up to a step late, once. SYNC
+  from PATTERN to HOST with RECORD on and a bank selected can open the gate for up to 1 ms, once.
 - **Not emulated:** J6 FILTER CV IN and J2 CV IN as inputs; CV OUT and GATE OUT as
   outputs; the digital interface (TM100A 5-4); power-on transients; warm-up from cold.
 - **Panel:** the legends use Michroma (OFL) squeezed into each measured ink box, a stand-in for
   the panel's Eurostile Heavy. The keys' depth is ±3 mm (`docs/panel.md`).
+- Known (card #273): a session saved with a key held lets go of that key after it loads, unless the DAW
+  holds it again then. Notes outside the keyboard fold onto its keys (24 and 36 both press the lowest),
+  so the note-off can stop a different key held live. The bypass release does the same. Nothing done: no
+  DAW or user shows it.
 
 ### Reference data
 
@@ -160,6 +168,19 @@ clear view at each setting would settle each.
 
 ## Done
 
+- 2026-12-31, UX (the board's #45; unreleased): **SYNC: PATTERN, MIDI notes 24 and 25 play SEQ 1 and SEQ 2.** SYNC's list has OFF, HOST with
+  its steps, PATTERN; the app has it too, OFF and PATTERN. What it does: `README.md`; how it works the unit: `docs/firmware.md`, "The
+  sequences from notes". The notes and the DAW's clock under them are shared (`host/PatternNotes.h`), the hand on the switch is the
+  Pro-One's own (`core/patternplayer.h`). PATTERN is a new parameter, "patterns", not automatable; "sync" stays the switch it was. The
+  latency stays 7.5 ms. With it off the sound is the same to the bit (14 renders through the processor, SYNC off and on HOST). Known: a key held on the panel transposes
+  the sequence, as on the unit; with a plug in AUDIO IN its gate is the clock, so the notes start the sequences but don't step them.
+
+- 2026-12-30, fix (card #19, unreleased, shared `host/Roms.cpp`): **a big ROM folder no longer slows the start.** The Pro-One needs no
+  ROMs, but every start looked through the whole ROM folder twice for artwork with JUCE's walk, which asks the system about every
+  file several times: 3.8-4.0 s with 100,000 files on an M5 Max, 15 s for a user. One walker on `std::filesystem` now does every
+  search of the ROM folder, every machine's: 0.07 s. What is found doesn't change. Things to know: JUCE keeps a drive's root as
+  "D:", so the walk adds the separator; a link to something gone counts as a file, as before; a folder named only with dots and
+  accented names on macOS are known differences (card #19's plan). Shared tests: testBigRomFolder, testRomFolderEdges.
 - 2026-12-29, fix (card #272, unreleased): **recording a sequence goes where it should, and a project keeps it.** Recording went into
   the bank that last played, not the one just chosen. A project saved with RECORD on opened with that bank empty: our firmware took
   the switches, as it found them, for a new recording, and that begins by emptying the bank. Now none counts as moved when a session

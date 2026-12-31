@@ -1,10 +1,12 @@
 // Headless test of the Pro-One's processor: MIDI plays it through the firmware, settings at random
 // never blow up, long runs stay finite, the session keeps the controls and the sequences, it
 // sleeps with exact zeros and wakes sounding the same, POWER, the tail, the standalone app's AUDIO IN,
-// the panel (--panel).
+// SYNC: PATTERN (alone with --patterns), the panel (--panel).
 #include "HardwareView.h"
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
+#include "tests/patterns.h"
+#include "tests/synclist.h"
 
 #include <cmath>
 #include <cstdio>
@@ -953,13 +955,246 @@ void testSync()
 		ProOneProcessor a;
 		std::unique_ptr<juce::AudioProcessorEditor> ed(a.createEditor());
 		auto &v = static_cast<ProOneEditor *>(ed.get())->viewForTests();
-		juce::StringArray seen;
-		for (const bool back : {false, true})
-			for (int k = 0; k < 7; ++k) {
-				v.clickSyncForTests(back);
-				seen.add(!a.synced() ? "OFF" : a.params().getParameter("sync_clock")->getCurrentValueAsText());
+		const juce::Point<float> button(lemus::panel::Bar::kLeft + lemus::panel::inputPillWidth("AUDIO IN") + lemus::panel::Bar::kGap + 80,
+		                                float(proone::HardwareView::kPanelHeight + proone::HardwareView::kBarHeight / 2)); // after AUDIO IN's
+		lemus::test::syncListChecks(a, v, button, {"OFF", "HOST 1/32", "HOST 1/16T", "HOST 1/16", "HOST 1/8T", "HOST 1/8", "HOST 1/4", "PATTERN"}, check);
+		set(a, "sync_clock", 0);
+		check(lemus::test::pickSync(v, button, "PATTERN") && a.params().getRawParameterValue("sync_clock")->load() == 3.0f, "PATTERN starts at a step a sixteenth");
+	}
+}
+
+// ---------------------------------------------------------------------------------------------- SYNC: PATTERN
+using lemus::test::PatternLab;
+using lemus::test::PatternStep;
+using Bank = std::vector<uint8_t>;
+
+lemus::test::PatternUnit patternUnit(Bank one = {0, 7, 3, 12, 5, 9, 1}, Bank two = {24, 30, 27, 35, 22, 33, 20, 28, 31, 25, 36})
+{
+	auto owned = std::make_unique<ProOneProcessor>();
+	auto *p = owned.get();
+	set(*p, "patterns", 1);
+	auto &firmware = p->machineForTests().firmware();
+	firmware.setSequence(0, one);
+	firmware.setSequence(1, two);
+	p->setRateAndBufferSizeDetails(PatternLab::kRate, 512);
+	p->prepareToPlay(PatternLab::kRate, 512);
+	lemus::test::PatternUnit unit;
+	unit.tunes = {{one.begin(), one.end()}, {two.begin(), two.end()}};
+	unit.p = std::move(owned);
+	unit.group = 2;
+	unit.early = 0.0035, unit.behind = 0.0025;
+	unit.cut = 0.0075;
+	unit.whole = true;
+	unit.runs = [p] { return p->display().gate || p->display().pattern >= 0; };
+	unit.steps = [p, gate = false, was = -1](int n, const juce::MidiBuffer &, const auto &tell) mutable {
+		const auto &board = p->machineForTests().board();
+		if (board.gate() && (!gate || board.dac() != was))
+			tell(n, board.dac() - 13);
+		gate = board.gate();
+		was = board.dac();
+	};
+	return unit;
+}
+
+void testPatterns()
+{
+	std::printf("SYNC: PATTERN\n");
+	const auto make = [] { return patternUnit(); };
+	lemus::test::patternDaws(juce::File(LEMUS_ROOT_DIR "/tests/daws/notes"), make, check);
+	lemus::test::patternChecks(make, check);
+	constexpr double step = PatternLab::kStep;
+	const auto unit = [](PatternLab &lab) -> ProOneProcessor & { return static_cast<ProOneProcessor &>(*lab.unit.p); };
+	const auto stored = [&](PatternLab &lab) {
+		const auto &f = unit(lab).machineForTests().firmware();
+		return std::vector<Bank>{f.sequence(0), f.sequence(1)};
+	};
+	const auto plays = [&](PatternLab &lab, int k) { // a note plays its sequence, on time from its first step
+		std::vector<PatternStep> want;
+		lab.plays(want, k, 0.1, 13);
+		return lab.same(lab.run({{0.1, 24 + k, true}, {0.1 + 12.5 * step, 24 + k, false}}, 2.0), want) && !lab.unit.runs();
+	};
+	{
+		// Whatever the panel's switches are at, a session saved with them there too, and back to them: no bank is lost.
+		bool ok = true;
+		for (int seq = 0; seq < 3; ++seq)
+			for (const float record : {0.0f, 1.0f})
+				for (int arp = 0; arp < 3; ++arp) {
+					PatternLab lab(make()), opened(make());
+					const auto was = stored(lab);
+					set(unit(lab), "seq", float(seq)), set(unit(lab), "record", record), set(unit(lab), "arp", float(arp));
+					ok = ok && lab.run({}, 0.3).empty() && plays(lab, 0);
+					juce::MemoryBlock saved;
+					lab.unit.p->getStateInformation(saved);
+					opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+					ok = ok && plays(opened, 1) && plays(lab, 1);
+					for (auto *l : {&lab, &opened})
+						for (const float patterns : {0.0f, 1.0f, 0.0f}) {
+							set(unit(*l), "patterns", patterns);
+							l->run({}, 0.1);
+							ok = ok && stored(*l) == was;
+						}
+				}
+		check(ok, "PATTERN with the bank, RECORD and the arpeggiator at every setting, a session saved so, and out of it again: notes play, and no sequence is lost");
+	}
+	{
+		PatternLab lab(make()), opened(make());
+		lab.run({{0.1, 25, true}}, 0.6);
+		juce::MemoryBlock saved;
+		lab.unit.p->getStateInformation(saved);
+		opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+		check(lab.unit.runs() && opened.run({}, 1.0).empty() && !opened.unit.runs() && plays(opened, 0), "a session saved as a note plays opens silent");
+	}
+	{
+		// SYNC on HOST and OFF under a held key, the DAW playing.
+		PatternLab lab(make());
+		auto &p = unit(lab);
+		for (const bool host : {true, false}) {
+			lab.run({{0.0, 24, true}}, 0.45);
+			set(p, "sync", host);
+			set(p, "patterns", 0);
+			lab.run({}, 0.1);
+			const bool stopped = lab.run({}, 1.0).empty() && !p.display().gate;
+			set(p, "seq", 0);
+			const auto own = lab.run({}, 1.2);
+			check(stopped && int(own.size()) >= (host ? 9 : 2), host ? "SYNC from PATTERN to HOST under a held key stops the sequence, and the bank switch runs it from the DAW"
+			                                                         : "and to OFF, where it runs from the LFO");
+			set(p, "patterns", 1);
+			lab.run({}, 0.1);
+			check(lab.run({}, 0.5).empty() && !lab.unit.runs() && plays(lab, 1), "back on PATTERN it stops, and the next note plays");
+			set(p, "seq", 1);
+		}
+	}
+	{
+		// To HOST as the DAW plays, in blocks of any length, RECORD on or off: the bank stays, and with RECORD on no step plays.
+		struct Playing : juce::AudioPlayHead {
+			PositionInfo i;
+			juce::Optional<PositionInfo> getPosition() const override { return i; }
+		} head;
+		bool ok = true;
+		for (const int block : {64, 480, 1024, 4096})
+			for (int k = 0; k < 12; ++k) {
+				auto made = make();
+				auto &p = static_cast<ProOneProcessor &>(*made.p);
+				p.setRateAndBufferSizeDetails(PatternLab::kRate, block);
+				p.prepareToPlay(PatternLab::kRate, block);
+				p.setPlayHead(&head);
+				set(p, "seq", 0), set(p, "record", 1);
+				const auto was = p.machineForTests().firmware().sequence(0);
+				juce::AudioBuffer<float> buf(p.getTotalNumOutputChannels(), block);
+				int gates = 0;
+				for (int at = 0; at < int(1.5 * PatternLab::kRate); at += block) {
+					if (at >= 24000 + 500 * k && at < 24000 + 500 * k + block)
+						set(p, "sync", 1), set(p, "patterns", 0);
+					head.i.setIsPlaying(true);
+					head.i.setBpm(PatternLab::kBpm);
+					head.i.setPpqPosition(at / PatternLab::kRate * PatternLab::kBpm / 60);
+					juce::MidiBuffer m;
+					p.processBlock(buf, m);
+					gates += p.machineForTests().board().gate() ? 1 : 0;
+				}
+				const bool kept = p.machineForTests().firmware().sequence(0) == was;
+				if (gates > 0 || !kept)
+					std::printf("      blocks of %d, %d: gate up at %d, the bank kept %d\n", block, k, gates, kept);
+				ok = ok && gates == 0 && kept;
+				p.setPlayHead(nullptr);
 			}
-		check(seen.joinIntoString(" ") == "1/16 1/8 1/4 1/32 1/16T 1/8T OFF 1/8T 1/16T 1/32 1/4 1/8 1/16 OFF", ("the bar's SYNC goes through its steps and back (" + seen.joinIntoString(" ") + ")").toRawUTF8());
+		check(ok, "SYNC from PATTERN to HOST with RECORD on, the DAW playing: no step, and the bank stays");
+	}
+	{
+		// Notes as long as the sequences, back to back, over both: one goes straight on into the next, every step on the clock.
+		PatternLab lab(make());
+		std::vector<PatternStep> want;
+		std::vector<lemus::test::PatternNote> notes;
+		double t = 0.1;
+		for (const int k : {0, 1, 1, 0, 0, 1}) {
+			const int steps = int(lab.unit.tunes[size_t(k)].size());
+			lab.plays(want, k, t, steps);
+			notes.push_back({t, 24 + k, true}), notes.push_back({t + steps * step, 24 + k, false});
+			t += steps * step;
+		}
+		check(lab.same(lab.run(notes, t + 0.4), want, true), "notes as long as the sequences, back to back");
+	}
+	{
+		const uint8_t rest = proone::Firmware::kRest;
+		PatternLab lab(patternUnit({0, rest, 7, rest, rest, 12}, {}));
+		std::vector<PatternStep> want;
+		for (const int k : {0, 2, 5, 6, 8, 11})
+			want.push_back({0.1 + k * step, std::vector<int>{0, 0, 7, 0, 0, 12}[size_t(k % 6)]});
+		check(lab.same(lab.run({{0.1, 24, true}, {0.1 + 11.5 * step, 24, false}}, 1.8), want), "rests");
+		check(lab.run({{0.1, 25, true}, {0.7, 25, false}}, 1.0).empty() && !lab.unit.runs(), "a bank with nothing in it is silent");
+		want.clear();
+		for (const int k : {0, 2})
+			want.push_back({0.1 + (k + 5) * step, k == 0 ? 0 : 7});
+		check(lab.same(lab.run({{0.1, 25, true}, {0.1 + 5 * step, 24, true}, {0.1 + 5.2 * step, 25, false}, {0.1 + 8.5 * step, 24, false}}, 1.4), want), "and the other bank plays from under it");
+	}
+	{
+		// Sync Clock: each step, and another under a note: on from that one's next line.
+		bool ok = true;
+		for (int c = 0; c < 6; ++c) {
+			PatternLab lab(make());
+			set(unit(lab), "sync_clock", float(c));
+			const double each = 60 / PatternLab::kBpm / std::array<double, 6>{1, 2, 3, 4, 6, 8}[size_t(c)];
+			std::vector<PatternStep> want;
+			for (int k = 0; k < 9; ++k)
+				want.push_back({0.1 + k * each, lab.unit.tunes[0][size_t(k % 7)]});
+			ok = ok && lab.same(lab.run({{0.1, 24, true}, {0.1 + 8.6 * each, 24, false}}, 0.4 + 9 * each), want);
+		}
+		check(ok, "Sync Clock sets the steps, 1/4 to 1/32");
+		PatternLab lab(make());
+		std::vector<PatternStep> want, came = lab.run({{0.1, 24, true}}, 0.1 + 4.5 * step);
+		set(unit(lab), "sync_clock", 1); // 1/8
+		for (auto s : lab.run({{9.0 * step, 24, false}}, 1.5))
+			came.push_back({s.t + 0.1 + 4.5 * step, s.note});
+		lab.plays(want, 0, 0.1, 5);
+		for (int k = 5; k < 9; ++k)
+			want.push_back({0.1 + (k - 2) * 2 * step, lab.unit.tunes[0][size_t(k % 7)]});
+		check(lab.same(came, want), "and changed under a note it goes on from the next line");
+	}
+	{
+		// The keyboard, and POWER.
+		PatternLab lab(make());
+		auto &p = unit(lab);
+		const auto keys = [&] {
+			const auto down = p.display().keys;
+			return std::count(down.begin(), down.end(), true);
+		};
+		set(p, "patterns", 0);
+		lab.run({{0.0, 60, true}}, 0.2);
+		const bool held = p.display().gate && keys() == 1;
+		set(p, "patterns", 1);
+		lab.run({}, 0.1);
+		const bool gone = !p.display().gate && keys() == 0;
+		lab.run({{0.1, 60, true}}, 0.3);
+		check(held && gone && keys() == 0 && !p.display().gate && lab.run({{0.0, 60, false}}, 0.2).empty(), "no note presses a key, and one held as PATTERN goes on is let go");
+		lab.run({{0.0, 24, true}}, 0.45);
+		p.setPowered(false);
+		lab.run({}, 0.3);
+		p.setPowered(true);
+		const bool silent = lab.run({{0.3, 24, false}}, 1.0).empty() && !lab.unit.runs();
+		const auto scale = lab.run({{0.1, 24, true}, {0.1 + 4.5 * step, 24, false}}, 1.0); // (it lost the sequences: SEQ 1 has its scale)
+		check(silent && scale.size() == 5 && scale[0].note == 5 && scale[4].note == 9, "POWER off and on under a note: silent until the next one");
+	}
+	{
+		// With no tempo from outside it runs at the LFO's.
+		auto made = make();
+		auto &p = static_cast<ProOneProcessor &>(*made.p);
+		bool ok = true;
+		for (const float knob : {6.5f, 8.0f}) {
+			set(p, "lfo_freq", knob);
+			juce::AudioBuffer<float> buf(p.getTotalNumOutputChannels(), 32);
+			std::vector<double> at;
+			for (int k = 0; k < int(3 * kRate) / 32; ++k) {
+				juce::MidiBuffer m;
+				if (k == 100 || k == 4000)
+					m.addEvent(k == 100 ? juce::MidiMessage::noteOn(1, 24, uint8_t(100)) : juce::MidiMessage::noteOff(1, 24), 0);
+				p.processBlock(buf, m);
+				made.steps(32, m, [&](int s, int) { at.push_back((k * 32 + s) / kRate); });
+			}
+			const double hz = p.machineForTests().voice().probe().lfoHz, came = at.size() > 1 ? double(at.size() - 1) / (at.back() - at.front()) : 0;
+			ok = ok && at.size() > 5 && std::abs(came / hz - 1) < 0.02;
+			std::printf("      FREQUENCY %.0f: %zu steps, %.2f a second (the LFO's %.2f)\n", knob, at.size(), came, hz);
+		}
+		check(ok, "with no tempo from a DAW it runs at the LFO's");
 	}
 }
 
@@ -970,6 +1205,11 @@ int main(int argc, char **argv)
 	juce::ScopedJuceInitialiser_GUI gui;
 	const bool panel = argc > 1 && std::strcmp(argv[1], "--panel") == 0;
 	ProOneProcessor::fixedSeeds(true); // renders compared sample for sample (testSeeds checks both)
+	if (argc > 1 && std::strcmp(argv[1], "--patterns") == 0) {
+		testPatterns();
+		std::printf("\n%s\n", g_failures == 0 ? "All checks passed." : "Some checks FAILED.");
+		return g_failures == 0 ? 0 : 1;
+	}
 	testLevel();
 	testMidi();
 	testSources();
@@ -981,6 +1221,7 @@ int main(int argc, char **argv)
 	testSeeds();
 	testPower();
 	testSync();
+	testPatterns();
 	if (panel) {
 		std::printf("Panel\n");
 		ProOneProcessor p;
@@ -1015,6 +1256,12 @@ int main(int argc, char **argv)
 			shot("rear-sync.png");
 			v.showRear(false);
 			shot("panel-sync.png");
+			set(p, "patterns", 1);
+			set(p, "sync_clock", 4);
+			run(p, kBlock * 4, {{0, juce::MidiMessage::noteOn(1, 24, juce::uint8(100))}});
+			v.timerCallbackForTests();
+			shot("panel-pattern.png");
+			set(p, "patterns", 0);
 			v.showRear(true);
 			set(p, "sync", 0);
 			// the DAW's side-chain playing in: its cable in AUDIO IN

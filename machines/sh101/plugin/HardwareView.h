@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "host/PanelFrame.h"
+#include "host/SyncList.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <map>
@@ -102,6 +103,7 @@ private:
 	lemus::panel::Keys m_held;
 	std::map<int, int> m_leverKeys;      // KeyPress code -> the arrow it is (kLeftCode ...)
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
+	lemus::panel::SyncList m_syncList;
 	int m_barSync = -1;
 	int m_octave = 0;                    // computer keyboard: -1 .. 1
 	float m_bend = 0, m_push = 0;        // the lever, from the mouse or the arrow keys

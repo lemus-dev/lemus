@@ -336,6 +336,32 @@ a middle 0 in MIDI and a left 0 in DIN (OM p.34).
   frequency alternates 1202 / 2404 Hz on every 48 ppqn tick (SN p.6). TAPE SYNC in (INT2) is not
   emulated: with the TAPE SYNC button lit, START waits for a tape that never comes.
 
+## Playing patterns from notes
+
+SYNC: PATTERN (`core/patternplayer.h`) does what a hand on the panel and a sequencer on MIDI IN would: stop, song select for the
+bank, PATTERN group, number, start, the first clock 18.5 ms after the note. What the firmware needs for that, measured on it with
+random patterns of every length, scale, shuffle and chain at 60-240 BPM, from ten states of the panel (2026-12-30; 2,200
+sessions of ten notes or more, no step wrong, late or missing). In RAM addresses (VV:xx), as above:
+
+- **State.** VV:64 bit 6: it runs; bits 3-4: a stop is asked for. VV:63's high bits: the panel's mode (21 pattern play, 11
+  pattern write, 81 track play, 41 track write). VV:33 bit 4 is the bank, bits 2-3 the group that plays; VV:34 the group picked,
+  VV:35-36 the first and last pattern picked (a number picks the whole chain it is in), VV:38 the one that plays. VV:60 is the
+  ticks left in the step, VV:61 the steps, VV:6E the step's mask, 0 in a pattern's last clock, when VV:38 has the next already.
+- **Stop.** FC is only finished by clocks after it: four F8s 1 ms apart, in 3.7 ms at most. One more FC, stopped, and the next FA
+  is lost, so it is sent only while bit 6 is set. FC stops a 909 on its own clock too.
+- **The bank** can't change while it runs. F3 0 or F3 4 (tracks 1 of Bank I and II) picks it in 2 ms from any mode; the keys
+  need track play and 40 ms.
+- **Keys** are read every other scan: down for 5.5 ms, and up 1 ms between the group and the number. FA 4.5 ms after the number.
+- **Out of track write** first (a TRACK key): there the number writes into the track.
+- **A key can be missed**, about 1 in 10,000: the firmware looks whether there is a new one, then which (0A2D-0A3E), and a scan
+  in between clears it. The player checks VV:33-36 and presses again; too late for this round of the pattern, in the next.
+- **A stop taken in an empty track** (a new 909 without the factory memory, started by MIDI) isn't acted on until the next FA, which it
+  cancels: bit 3 is still set after it, and FA goes once more.
+- **While it runs** a number that comes 1.8 clocks before the pattern's end changes it there (GROUP and number: 5 clocks), held
+  for half a clock at least. GROUP alone changes the group at the end.
+- **Stopped, the picked pattern's LED** is as its blink left it, lit or dark: VV:64 bit 0, turned over every 24 clocks (12AE), and
+  nothing sets it at a stop.
+
 ## Timing (v4.0 on the emulated board; `tools/compare/sequencer_timing.py`)
 
 | Quantity | Value |

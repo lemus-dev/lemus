@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "host/PanelFrame.h"
+#include "host/SyncList.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -112,6 +113,7 @@ private:
 	std::map<juce::String, lemus::Mark> m_logos;
 	lemus::panel::Keys m_held;
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
+	lemus::panel::SyncList m_syncList;
 	int m_barIn = -1, m_barSync = -1, m_barRear = -1;
 
 	int m_hoverKey = -1, m_hoverSlider = -1, m_hoverKnob = -1, m_hoverJack = -1, m_hoverBar = -1;

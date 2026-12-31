@@ -49,6 +49,7 @@ const toc: Entry[] = [
   { id: 'midi', title: 'MIDI and your DAW', sub: [
     { id: 'midi-in', title: 'MIDI in' },
     { id: 'midi-out', title: 'MIDI out' },
+    { id: 'sync', title: 'SYNC' },
     { id: 'automation', title: 'Automation and sessions' },
   ] },
   { id: 'keyboard', title: 'Keyboard and mouse', sub: [
@@ -135,7 +136,7 @@ const toc: Entry[] = [
 <Shot src={panel} base={base} alt="The display, PARAMETER/BANK and VALUE/PROGRAM outlined" crop={{ x: 400, y: 220, w: 420, h: 210 }} marks={[{ ...at.lcd, n: 1 }, { ...at.bank, n: 2 }, { ...at.program, n: 3 }]} />
 <ul>
 <li>Play a note on MIDI channel 1: a new instance plays A0 <Num n="1" />.</li>
-<li>Where the display shows a program, PARAMETER/BANK <Num n="2" /> steps through the banks and VALUE/PROGRAM <Num n="3" /> through their programs. From a DAW, bank select (controller 32: 0 is bank A, 7 bank H) and a program change do the same.</li>
+<li>Where the display shows a program, PARAMETER/BANK <Num n="2" /> steps through the banks and VALUE/PROGRAM <Num n="3" /> through their programs. From a DAW, bank select (controller 32: 0 is bank A, 7 bank H) and a program change do the same, though not in the VST3.</li>
 <li>The knobs edit the program; the EDIT keys open their menus, as the manual describes.</li>
 </ul>
 </section>
@@ -204,6 +205,7 @@ const toc: Entry[] = [
 <h3 id="bottom-bar">The bottom bar</h3>
 <dl class="legend">
 <div><dt>EXT IN</dt><dd>Lights once sound comes in from your DAW. In the standalone app it plugs in your audio input (<a href="#inputs">EXT IN</a>).</dd></div>
+<div><dt>SYNC</dt><dd>HOST gives the Virus C your DAW's tempo, and OFF leaves it on its own (<a href="#sync">SYNC</a>).</dd></div>
 <div><dt>REAR</dt><dd>The rear panel: <a href="#rear">The rear</a>.</dd></div>
 <div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
 </dl>
@@ -215,13 +217,17 @@ const toc: Entry[] = [
 <h2>MIDI and your DAW</h2>
 
 <h3 id="midi-in">MIDI in</h3>
-<p>The DAW's MIDI goes to the firmware through the unit's MIDI IN, byte by byte at 31,250 baud, and it does with it what the unit does: notes, program changes and bank select, controllers, sysex (parameter changes, dumps), on the channels its SYSTEM menu and multi mode set. A new instance plays channel 1. The owner's manual lists the controllers and the sysex.</p>
+<p>The DAW's MIDI goes to the firmware through the unit's MIDI IN, byte by byte at 31,250 baud, and it does with it what the unit does: notes, program changes and bank select, controllers, sysex (parameter changes, dumps), on the channels its SYSTEM menu and multi mode set. A new instance plays channel 1. The owner's manual lists the controllers and the sysex. In the VST3, program changes don't get through, so pick programs on the panel.</p>
 
 <h3 id="midi-out">MIDI out</h3>
 <p>What the unit sends from MIDI OUT comes out of the plugin's MIDI output: knob moves as controllers, keys as sysex, and the SYSTEM menu's MIDI DUMP TX as single dumps. Route it to another track to record it, or back in to automate.</p>
 
+<h3 id="sync">SYNC</h3>
+<p>SYNC: HOST, which a new instance starts with, sends your DAW's tempo into MIDI IN as MIDI clock. The arpeggiator follows it, and so do the LFOs and the delay when you set their clock in the menus. SYNC: OFF leaves the Virus C on its own tempo, and projects you saved before 0.1.9 open that way.</p>
+<p>With SYNC on, ac-digital-vc reports 11.6 ms of latency, so your DAW puts the notes and the arpeggio on the grid. It also stays awake while your DAW plays, which takes about 3 % of a core on our Mac. The standalone app has no SYNC, because there's no DAW for it to follow. There it follows the clock from your MIDI input.</p>
+
 <h3 id="automation">Automation and sessions</h3>
-<p>The 32 knobs can be automated, in this order: LFOs Rate, Effects Send, Master Volume, Osc Shape, Effects Delay Time, Effects Intensity, Effects Type Mix, Effects Feedback, Mix Osc Bal, Soft Knob 1, Soft Knob 2, Mix Sub Osc, Osc Wave, Osc Detune, Osc FM Amount, Osc Semitone, Amp Attack, Filters Attack, Filters Cutoff 2, Amp Decay, Mix Osc Vol, Filters Cutoff, Mix Noise, Mix Ring Mod, Filters Release, Filters Balance, Amp Sustain, Amp Release, Filters Decay, Filters Sustain, Filters Resonance, Filters Env Amount. Automating one turns the knob: the firmware reads it as it reads the real one. Everything else goes by MIDI.</p>
+<p>The 32 knobs can be automated, in this order: LFOs Rate, Effects Send, Master Volume, Osc Shape, Effects Delay Time, Effects Intensity, Effects Type Mix, Effects Feedback, Mix Osc Bal, Soft Knob 1, Soft Knob 2, Mix Sub Osc, Osc Wave, Osc Detune, Osc FM Amount, Osc Semitone, Amp Attack, Filters Attack, Filters Cutoff 2, Amp Decay, Mix Osc Vol, Filters Cutoff, Mix Noise, Mix Ring Mod, Filters Release, Filters Balance, Amp Sustain, Amp Release, Filters Decay, Filters Sustain, Filters Resonance, Filters Env Amount. SYNC can be automated too. Automating a knob turns it: the firmware reads it as it reads the real one. Everything else goes by MIDI.</p>
 <p>A session saves the knobs, the battery RAM and any flash bank written, as <a href="#state">State</a> does; the instance boots from them when the session opens.</p>
 <p>Idle, the DSP sleeps and the output is exact zeros, but the 80C515 keeps running: the display and LEDs carry on. A note, a knob or sound at the inputs wakes it. ac-digital-vc reports an 8 s tail.</p>
 </section>

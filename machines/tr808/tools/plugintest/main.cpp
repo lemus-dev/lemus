@@ -8,12 +8,15 @@
 //     (draws the hardware view; running: in 1st PART, BD selected, a rhythm playing; service:
 //     SERVICE, zoomed Z times onto panel mm X, Y; setup: trimmer N's procedure on the scope; part:
 //     SERVICE with PARTS' VR6 as under the mouse; bddecaymax=V: VR6 there, 0-1; standalone: as the
-//     app shows it)
+//     app shows it; patterns: SYNC on PATTERN, a note held; keys: the key list)
+//   tr808plugintest --patterns   (the SYNC: PATTERN checks alone)
 //   tr808plugintest --factory DIR   (the factory rhythms from the sequencer, as WAVs)
 //   tr808plugintest --service [DIR]   (the SERVICE checks alone; DIR: the view's shots, whole and
 //                                     zoomed)
 #include "HardwareView.h"
 #include "PluginProcessor.h"
+#include "tests/patterns.h"
+#include "tests/synclist.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <cmath>
@@ -150,16 +153,15 @@ void choose(TR808Processor &p, const char *id, int index)
 }
 } // namespace
 
-// The standalone app: no SYNC pill (the app has no transport for it), a state from a DAW with SYNC
-// on loads with it off, and the bar's other pills still click right. In a DAW, SYNC is there and
-// works.
-void standaloneChecks(double rate)
+// The standalone app: no HOST on the SYNC pill (the app has no transport for it), and no pill without the ROM, a state from
+// a DAW with SYNC on HOST loads with it off, and the bar's other pills still click right. In a DAW, HOST is there and works.
+void standaloneChecks(const juce::MemoryBlock &rom, double rate)
 {
 	using V = tr808::HardwareView;
 	using lemus::panel::Bar;
 	std::printf("\nThe standalone app: no SYNC\n");
 	const float y = float(V::kPanelHeight) + float(V::kBarHeight) / 2;
-	const float syncX = Bar::kLeft + Bar::kSync / 2, rearX = Bar::kLeft + Bar::kSync + Bar::kGap + Bar::kRear / 2;
+	const float syncX = Bar::kLeft + Bar::kSyncList / 2, rearX = Bar::kLeft + Bar::kSyncList + Bar::kGap + Bar::kRear / 2;
 	auto click = [](V &v, juce::Point<float> at) {
 		const auto now = juce::Time::getCurrentTime();
 		const juce::MouseEvent e(juce::Desktop::getInstance().getMainMouseSource(), at, {}, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, &v, &v, now, at, now, 1, false);
@@ -174,17 +176,24 @@ void standaloneChecks(double rate)
 		V v(p);
 		v.setBounds(0, 0, V::kWidth, V::kHeight);
 		check(!TR808Processor::standaloneApp(), "in a DAW: not the app");
-		click(v, {syncX, y});
-		check(sync(p), "in a DAW: a click on the bar's first pill, SYNC, puts it on");
+		check(lemus::test::pickSync(v, {syncX, y}, "HOST") && sync(p), "in a DAW: SYNC, the bar's first pill, goes to HOST");
 		p.getStateInformation(synced);
-		click(v, {syncX, y});
-		check(!sync(p), "in a DAW: a second click puts SYNC off");
+		lemus::test::syncListChecks(p, v, {syncX, y}, {"OFF", "HOST"}, check); // (without the ROM no pattern can play)
 		click(v, {rearX, y});
 		check(v.rearShown(), "in a DAW: REAR is the pill after SYNC");
 		p.setStateInformation(synced.getData(), int(synced.getSize()));
 		check(sync(p), "in a DAW: a state saved with SYNC on loads with it on");
 	}
+	const auto list = [&](const juce::StringArray &settings) {
+		TR808Processor p(&rom);
+		p.prepareToPlay(rate, 512);
+		V v(p);
+		v.setBounds(0, 0, V::kWidth, V::kHeight);
+		lemus::test::syncListChecks(p, v, {syncX, y}, settings, check);
+	};
+	list({"OFF", "HOST", "PATTERN"});
 	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
+	list({"OFF", "PATTERN"});
 	{
 		TR808Processor p(nullptr);
 		p.prepareToPlay(rate, 512);
@@ -204,7 +213,8 @@ void standaloneChecks(double rate)
 // --panel OUT.png [SCALE] [running|off] [--artwork PACK.svg]: draws the hardware view (no window)
 // into a PNG and quits; running: a pattern playing; off: switched off; with an artwork pack, its marks.
 int panelShot(const char *path, float scale, bool running, bool off, const char *artworkPath, bool service = false, float zoom = 1,
-              juce::Point<float> at = {}, int setup = -1, bool rear = false, bool part = false, float decayMax = -1, bool standalone = false)
+              juce::Point<float> at = {}, int setup = -1, bool rear = false, bool part = false, float decayMax = -1, bool standalone = false,
+              bool patterns = false, bool keys = false)
 {
 	if (standalone) // as the standalone app shows it, after a state from a DAW with SYNC on
 		juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
@@ -242,6 +252,16 @@ int panelShot(const char *path, float scale, bool running, bool off, const char 
 		for (int b = 0; b < 60; ++b)
 			p.processBlock(buf, midi);
 	}
+	if (patterns) { // a note plays BASIC RHYTHM 3's variation B
+		set(p, "patterns", 1.0f);
+		juce::AudioBuffer<float> buf(2, 512);
+		for (int b = 0; b < 60; ++b) {
+			juce::MidiBuffer midi;
+			if (b == 20)
+				midi.addEvent(juce::MidiMessage::noteOn(1, TR808Processor::kPatternNote + 14, juce::uint8(100)), 0);
+			p.processBlock(buf, midi);
+		}
+	}
 	if (off) {
 		p.setPower(false);
 		juce::AudioBuffer<float> buf(2, 512);
@@ -257,6 +277,8 @@ int panelShot(const char *path, float scale, bool running, bool off, const char 
 	}
 	tr808::HardwareView view(p);
 	view.setBounds(0, 0, tr808::HardwareView::kWidth, tr808::HardwareView::kHeight);
+	if (keys)
+		view.showHelp(true);
 	if (rear) { // the rear panel, with cables in BD and SD
 		p.setCable(tr808::Voice::BD, true);
 		p.setCable(tr808::Voice::SD, true);
@@ -581,7 +603,8 @@ void stress(const juce::MemoryBlock &rom, double rate)
 	for (int pos = 0; pos < total && ok;) {
 		const int n = rng.nextInt(4) == 0 ? 1 + rng.nextInt(16) : 1 + rng.nextInt(1024);
 		for (int k = 0; k < 3; ++k) {
-			auto *param = dynamic_cast<juce::AudioProcessorParameterWithID *>(params[rng.nextInt(params.size())]);
+			// (all but the last, PATTERN, which has a run of its own: patternChecks)
+			auto *param = dynamic_cast<juce::AudioProcessorParameterWithID *>(params[rng.nextInt(params.size() - 1)]);
 			if (param != nullptr && param->paramID != "sync")
 				param->setValueNotifyingHost(rng.nextInt(3) == 0 ? (rng.nextBool() ? 1.0f : 0.0f) : rng.nextFloat());
 		}
@@ -863,6 +886,323 @@ void bdDecayMax(const juce::MemoryBlock &rom, double rate)
 	}
 }
 
+// SYNC: PATTERN (host/PatternNotes.h, core/patternplayer.h): an 808 for the shared checks (tests/patterns.h). A step plays
+// one of its voices, read off the scope's record of their gates.
+using lemus::test::PatternLab;
+using lemus::test::PatternStep;
+lemus::test::PatternUnit patternUnit(const juce::MemoryBlock &rom)
+{
+	auto owned = std::make_unique<TR808Processor>(&rom);
+	auto *p = owned.get();
+	lemus::test::PatternUnit unit;
+	set(*p, "patterns", 1.0f);
+	juce::Random rnd(808);
+	tr808::Machine m;
+	unit.tunes.resize(24);
+	for (int k = 0; k < 12; ++k) {
+		const int length = 8 + rnd.nextInt(9); // (A's and B's)
+		for (int variation = 0; variation < 2; ++variation) {
+			std::vector<uint16_t> steps;
+			for (int s = 0; s < length; ++s) {
+				const int voice = rnd.nextInt(tr808::kVoices);
+				steps.push_back(uint16_t(1 << voice));
+				unit.tunes[size_t(12 * variation + k)].push_back(voice);
+			}
+			m.writePattern(k, variation, steps);
+		}
+	}
+	p->setRam({m.ram().begin(), m.ram().end()});
+	p->prepareToPlay(PatternLab::kRate, 512);
+	p->setProbe(0, "mtrig.ntrig");
+	unit.p = std::move(owned);
+	unit.group = 24;
+	unit.late = (tr808::PatternPlayer::late(PatternLab::kRate) - 0.002 * PatternLab::kRate) / PatternLab::kRate; // (more than HOST's own)
+	unit.early = 0.002, unit.behind = 0.005;
+	unit.runs = [p] { return p->snapshot().running; };
+	unit.keys = {[p](bool down) { p->setKey(TR808Processor::StartStop, down); }};
+	unit.steps = [p, last = 0, seen = p->probeWritten()](int n, const juce::MidiBuffer &, const auto &tell) mutable {
+		const uint32_t end = p->probeWritten();
+		std::vector<float> gates(end - seen);
+		p->readProbe(2, gates.data(), int(gates.size()), end);
+		seen = end;
+		for (size_t i = 0; i < gates.size(); ++i) {
+			const int now = int(gates[i]), rose = now & ~last;
+			last = now;
+			for (int v = 0; v < tr808::kVoices; ++v)
+				if (rose & 1 << v)
+					tell(int(i * size_t(n) / gates.size()), v);
+		}
+	};
+	return unit;
+}
+void patternChecks(const juce::MemoryBlock &rom)
+{
+	std::printf("\nSYNC: PATTERN\n");
+	const auto make = [&] { return patternUnit(rom); };
+	lemus::test::patternDaws(juce::File(LEMUS_ROOT_DIR "/tests/daws/notes"), make, check);
+	lemus::test::patternChecks(make, check);
+	constexpr double step = PatternLab::kStep;
+	const auto the808 = [](PatternLab &lab) -> TR808Processor & { return static_cast<TR808Processor &>(*lab.unit.p); };
+	// a note plays its pattern, on time from the first step
+	const auto plays = [&](PatternLab &lab, int pattern) {
+		std::vector<PatternStep> want;
+		lab.plays(want, pattern, 0.1, 5);
+		return lab.same(lab.run({{0.1, lab.unit.first + pattern, true}, {0.1 + 4.5 * step, lab.unit.first + pattern, false}}, 1.0), want) && !lab.unit.runs();
+	};
+	const auto press = [&](PatternLab &lab, int key) {
+		for (const bool down : {true, false}) {
+			the808(lab).setKey(key, down);
+			lab.run({}, 0.05);
+		}
+	};
+	{
+		// From every MODE, a session saved in it too, stopped or as it runs: the first note plays, and nothing stored changes.
+		for (int mode = 0; mode < 6; ++mode)
+			for (const bool running : {false, true}) {
+				PatternLab lab(make()), opened(make());
+				auto &p = the808(lab);
+				choose(p, TR808Processor::kModeId, mode);
+				choose(p, TR808Processor::kInstrumentId, 1); // BD: a step key would write
+				lab.run({}, 0.2);
+				if (running)
+					press(lab, TR808Processor::StartStop), lab.run({}, 0.5);
+				const bool ran = p.snapshot().running;
+				const auto was = p.ram();
+				juce::MemoryBlock saved;
+				p.getStateInformation(saved);
+				set(the808(opened), "patterns", 0);
+				opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+				bool ok = ran == running && opened.unit.p->getLatencySamples() == p.getLatencySamples();
+				for (auto *l : {&lab, &opened}) {
+					const auto came = l->run({{0.05, 24 + 20, true}, {0.05 + 6.5 * step, 24 + 20, false}}, 1.2);
+					size_t from = 0; // (one of its own, as the note comes)
+					while (from < came.size() && came[from].t < 0.045)
+						++from;
+					ok = ok && came.size() - from == 7;
+					for (size_t k = 0; ok && k < 7; ++k)
+						ok = came[from + k].note == l->unit.tunes[20][k % l->unit.tunes[20].size()] && std::abs(came[from + k].t - 0.05 - double(k) * step) < 0.007;
+					ok = ok && plays(*l, 5) && the808(*l).ram() == was;
+				}
+				check(ok, (juce::String("PATTERN from ") + p.params().getParameter(TR808Processor::kModeId)->getCurrentValueAsText() + (running ? ", running" : "") + ", and a session saved in it: notes play their patterns, and nothing stored changes").toRawUTF8());
+			}
+	}
+	{
+		// A session saved as a note plays: nothing goes on, and nothing stored changes, whichever MODE the panel is in.
+		PatternLab lab(make()), opened(make());
+		choose(the808(lab), TR808Processor::kModeId, 1);
+		choose(the808(lab), TR808Processor::kInstrumentId, 1);
+		const auto was = the808(lab).ram();
+		lab.run({{0.1, 24 + 13, true}}, 0.6);
+		juce::MemoryBlock saved;
+		lab.unit.p->getStateInformation(saved);
+		opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+		check(opened.run({}, 1.0).empty() && !opened.unit.runs() && plays(opened, 3) && the808(opened).ram() == was, "a session saved as a note plays opens silent, and nothing stored changes");
+	}
+	{
+		// The same, opened as a DAW does: the session first, the rate and the first block after. Saved at any moment of its steps,
+		// with SYNC on PATTERN, just picked OFF (a DAW that isn't running the plugin), and 20 ms after that.
+		for (const double off : {-1.0, 0.0, 0.02}) {
+			PatternLab lab(make());
+			choose(the808(lab), TR808Processor::kModeId, 1);
+			choose(the808(lab), TR808Processor::kInstrumentId, 1);
+			const auto was = the808(lab).ram();
+			int bad = 0;
+			for (int k = 0; k < 24; ++k) {
+				lab.run({{0.0, 24 + 13, true}}, 0.4 + k * 0.0217);
+				if (off >= 0)
+					set(the808(lab), "patterns", 0);
+				if (off > 0)
+					lab.run({}, off);
+				juce::MemoryBlock saved;
+				lab.unit.p->getStateInformation(saved);
+				set(the808(lab), "patterns", 1);
+				lab.run({{0.0, 24 + 13, false}}, 0.3);
+				TR808Processor p(&rom);
+				p.setStateInformation(saved.getData(), int(saved.getSize()));
+				p.prepareToPlay(PatternLab::kRate, 512);
+				juce::AudioBuffer<float> buf(std::max(p.getTotalNumInputChannels(), p.getTotalNumOutputChannels()), 512);
+				juce::MidiBuffer none;
+				for (int b = 0; b < 100; ++b)
+					p.processBlock(buf, none);
+				bad += p.ram() == was && !p.snapshot().running ? 0 : 1;
+			}
+			std::printf("      %d of 24 changed or running\n", bad);
+			check(bad == 0, off < 0 ? "and opened before the DAW tells its rate, too" : off > 0 ? "saved 20 ms after SYNC went OFF: the same" : "saved as SYNC goes OFF: the same");
+		}
+	}
+	{
+		// Loaded into an 808 that runs in 1ST PART, a note on the first sample after it (Bitwig gives them so): nothing stored
+		// changes. (The session has the CPU on MANUAL PLAY, the switch is still on 1ST PART.)
+		PatternLab lab(make());
+		choose(the808(lab), TR808Processor::kModeId, int(tr808::Machine::Mode::FirstPart));
+		choose(the808(lab), TR808Processor::kInstrumentId, 1);
+		const auto was = the808(lab).ram();
+		int bad = 0;
+		for (int k = 0; k < 12; ++k) {
+			lab.run({{0.0, 24 + 13, true}}, 0.4 + k * 0.0217);
+			juce::MemoryBlock saved;
+			lab.unit.p->getStateInformation(saved);
+			lab.run({{0.0, 24 + 13, false}}, 0.3);
+			PatternLab opened(make());
+			choose(the808(opened), TR808Processor::kModeId, int(tr808::Machine::Mode::FirstPart));
+			press(opened, TR808Processor::StartStop);
+			const bool ran = opened.unit.runs();
+			opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+			opened.run({{0.0, 24 + 13, true}, {0.45, 24 + 13, false}}, 0.7);
+			bad += ran && the808(opened).ram() == was ? 0 : 1;
+		}
+		std::printf("      %d of 12 changed\n", bad);
+		check(bad == 0, "loaded into one running in 1ST PART, a note at once: nothing stored changes");
+	}
+	{
+		// SYNC on HOST and OFF under a held key, the DAW playing: PATTERN stops, and what it is set to goes on from there.
+		PatternLab lab(make());
+		auto &p = the808(lab);
+		choose(p, TR808Processor::kModeId, 3);
+		for (const char *to : {"HOST", "OFF"}) {
+			lab.run({{0.0, 24 + 11, true}}, 0.45);
+			set(p, "sync", to[0] == 'H' ? 1.0f : 0.0f);
+			set(p, "patterns", 0);
+			lab.run({}, 1.0);
+			check(p.snapshot().running == (to[0] == 'H') && p.snapshot().pattern < 0, (juce::String("SYNC from PATTERN to ") + to + " under a held key, the DAW playing").toRawUTF8());
+			set(p, "patterns", 1);
+			lab.run({}, 0.3);
+			check(!p.snapshot().running && plays(lab, 17), "and back on PATTERN it is silent until the next note plays");
+		}
+		// START/STOP between notes, which a note takes over.
+		press(lab, TR808Processor::StartStop);
+		const bool ran = lab.run({}, 0.5).size() > 1 && p.snapshot().running;
+		lab.run({{0.0, 24 + 6, true}, {0.3, 24 + 6, false}}, 1.0);
+		check(ran && !p.snapshot().running && plays(lab, 18), "START/STOP runs the 808 between notes, and a note takes over");
+	}
+	{
+		// Notes don't play the voices, and POWER off and on under held keys leaves it silent until the next note.
+		PatternLab lab(make());
+		auto &p = the808(lab);
+		check(lab.run({{0.1, 50, true}, {0.2, 50, false}, {0.3, 56, true}, {0.4, 56, false}}, 0.6).empty(), "notes past the patterns' don't play the voices");
+		lab.run({{0.0, 24 + 9, true}}, 0.45);
+		p.setPower(false);
+		lab.run({{0.1, 24 + 10, true}, {0.2, 24 + 9, false}}, 0.3);
+		p.setPower(true);
+		set(p, "sync", 1); // (the DAW plays: HOST would start it)
+		check(lab.run({}, 1.5).empty() && !lab.unit.runs() && plays(lab, 12), "POWER off and on under held keys: silent until the next note plays");
+	}
+	{
+		// Without the ROM notes play the voices, PATTERN or not.
+		TR808Processor bare(nullptr);
+		FakePlayHead ph;
+		bare.setPlayHead(&ph);
+		set(bare, "patterns", 1.0f);
+		bare.prepareToPlay(48000, 512);
+		run(bare, ph, 2.0, 48000);
+		juce::MidiBuffer midi;
+		midi.addEvent(juce::MidiMessage::noteOn(10, 36, juce::uint8(100)), 0);
+		const auto out = run(bare, ph, 0.3, 48000, &midi);
+		check(rms(out, 0, out.getNumSamples()) > 1e-3 && !bare.patterns() && bare.getLatencySamples() == juce::roundToInt(TR808Processor::kLatencySeconds * 48000), "without the ROM PATTERN does nothing: notes play the voices");
+	}
+	{
+		// The knobs' control changes, held back with the steps.
+		PatternLab lab(make());
+		auto &p = the808(lab);
+		juce::AudioBuffer<float> buf(p.getTotalNumOutputChannels(), 512);
+		juce::MidiBuffer midi;
+		midi.addEvent(juce::MidiMessage::controllerEvent(1, 23, 127), 0);
+		p.processBlock(buf, midi);
+		const bool early = p.params().getRawParameterValue("bd_decay")->load() > 0.99f;
+		lab.run({}, 0.1);
+		check(!early && p.params().getRawParameterValue("bd_decay")->load() > 0.99f, "control changes set the knobs as the steps come");
+	}
+	{
+		// AUTO FILL IN every other measure, under held keys.
+		PatternLab lab(make());
+		auto &p = the808(lab);
+		std::vector<uint16_t> fill(16, tr808::kBitRS);
+		tr808::Machine m;
+		auto ram = p.ram();
+		std::copy(ram.begin(), ram.end(), const_cast<uint8_t *>(m.ram().data()));
+		m.writePattern(12, 0, fill);
+		p.setRam({m.ram().begin(), m.ram().end()});
+		choose(p, "autofill", 5);
+		lab.run({}, 0.5);
+		std::vector<PatternStep> want;
+		const auto more = [&](int pattern) { // once through (24: the fill)
+			for (const int v : pattern < 24 ? lab.unit.tunes[size_t(pattern)] : std::vector<int>(16, int(tr808::Voice::RS)))
+				want.push_back({0.1 + double(want.size()) * step, v});
+		};
+		for (const int pattern : {2, 24, 5, 24, 5, 24})
+			more(pattern);
+		const double end = 0.1 + (double(want.size()) - 0.5) * step;
+		check(lab.same(lab.run({{0.1, 26, true}, {0.1 + 20 * step, 29, true}, {end, 26, false}, {end, 29, false}}, end + 0.5), want), "AUTO FILL IN plays its fills under a held key, and another key takes over at a fill's end");
+	}
+	{
+		// Anything at all: notes, the panel, POWER, SYNC, the DAW and its tempo. Afterwards it stops, and a note plays.
+		TR808Processor p(&rom);
+		FakePlayHead ph;
+		p.setPlayHead(&ph);
+		p.prepareToPlay(48000, 1024);
+		juce::Random rng(45);
+		bool ok = true;
+		const auto play = [&](int n, juce::MidiBuffer &midi) {
+			juce::AudioBuffer<float> buf(p.getTotalNumOutputChannels(), n);
+			buf.clear();
+			p.processBlock(buf, midi);
+			for (int i = 0; i < n; ++i)
+				ok = ok && std::isfinite(buf.getSample(0, i));
+			ph.ppq += ph.playing ? n / 48000.0 * ph.bpm / 60 : 0;
+		};
+		for (int k = 0; k < 6000; ++k) {
+			const auto one = [&](int in) { return rng.nextInt(in) == 0; };
+			if (one(6))
+				p.setKey(rng.nextInt(19), rng.nextBool());
+			if (one(20))
+				choose(p, one(2) ? TR808Processor::kModeId : one(2) ? "autofill" : "variation", rng.nextInt(3));
+			if (one(60))
+				choose(p, TR808Processor::kModeId, rng.nextInt(6));
+			if (one(200))
+				set(p, one(2) ? "patterns" : "sync", rng.nextInt(4) > 0 ? 1.0f : 0.0f);
+			if (one(300))
+				p.setPower(!p.powered());
+			if (one(50))
+				ph.playing = !ph.playing;
+			if (one(50))
+				ph.bpm = 30 + 270 * rng.nextDouble();
+			if (one(100))
+				ph.ppq = 64 * rng.nextDouble();
+			const int n = 1 + rng.nextInt(one(3) ? 16 : 1024);
+			juce::MidiBuffer midi;
+			for (int m = rng.nextInt(4); m > 0; --m) {
+				const int note = 22 + rng.nextInt(28);
+				midi.addEvent(one(2) ? juce::MidiMessage::noteOn(1, note, juce::uint8(100)) : juce::MidiMessage::noteOff(1, note), rng.nextInt(n));
+			}
+			play(n, midi);
+		}
+		p.setPower(true);
+		for (int key = 0; key < 19; ++key)
+			p.setKey(key, false);
+		set(p, "patterns", 1.0f);
+		set(p, "sync", 0.0f);
+		ph.playing = false;
+		ph.bpm = 120;
+		const auto quiet = [&](double seconds, std::initializer_list<juce::MidiMessage> first) {
+			juce::MidiBuffer midi;
+			for (const auto &m : first)
+				midi.addEvent(m, 0);
+			for (int s = 0; s < int(seconds * 48000); s += 512, midi.clear())
+				play(512, midi);
+			return p.snapshot();
+		};
+		if (quiet(2.0, {juce::MidiMessage::allNotesOff(1)}).running) { // (by START/STOP)
+			p.setKey(TR808Processor::StartStop, true);
+			quiet(0.1, {});
+			p.setKey(TR808Processor::StartStop, false);
+		}
+		const bool stopped = !quiet(0.5, {}).running;
+		const auto on = quiet(0.5, {juce::MidiMessage::noteOn(1, 24 + 17, juce::uint8(100))});
+		const auto off = quiet(0.5, {juce::MidiMessage::noteOff(1, 24 + 17)});
+		check(ok && stopped && on.running && on.pattern == 17 && !off.running && off.pattern < 0, "6000 blocks of anything at all: afterwards it stops, and a note plays its pattern");
+	}
+}
+
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI init;
@@ -891,7 +1231,7 @@ int main(int argc, char **argv)
 		return factoryClips(argv[2]);
 	if (argc > 2 && std::string(argv[1]) == "--panel") {
 		const char *art = nullptr;
-		bool running = false, off = false, svc = false, rear = false, part = false, standalone = false;
+		bool running = false, off = false, svc = false, rear = false, part = false, standalone = false, patterns = false, keys = false;
 		float decayMax = -1;
 		float scale = 1, zoom = 1;
 		juce::Point<float> at;
@@ -906,6 +1246,10 @@ int main(int argc, char **argv)
 				rear = true;
 			else if (s == "standalone")
 				standalone = true;
+			else if (s == "patterns")
+				patterns = true;
+			else if (s == "keys")
+				keys = true;
 			else if (s == "off")
 				off = true;
 			else if (s == "service")
@@ -925,7 +1269,14 @@ int main(int argc, char **argv)
 			} else if (s.containsOnly("0123456789."))
 				scale = s.getFloatValue();
 		}
-		return panelShot(argv[2], scale > 0 ? scale : 1.0f, running, off, art, svc, zoom, at, setup, rear, part, decayMax, standalone);
+		return panelShot(argv[2], scale > 0 ? scale : 1.0f, running, off, art, svc, zoom, at, setup, rear, part, decayMax, standalone, patterns, keys);
+	}
+	if (argc > 1 && std::string(argv[1]) == "--patterns") { // the SYNC: PATTERN checks alone
+		juce::MemoryBlock rom;
+		juce::File(TR808_ROM_PATH).loadFileAsData(rom);
+		patternChecks(rom);
+		std::printf("%s\n", failures ? "FAILED" : "all passed");
+		return failures ? 1 : 0;
 	}
 	if (argc > 1 && std::string(argv[1]) == "--bddecaymax") { // the BD DECAY MAX checks alone
 		juce::MemoryBlock rom;
@@ -1411,7 +1762,8 @@ int main(int argc, char **argv)
 	service(juce::File());
 
 	// 15. The standalone app: no SYNC
-	standaloneChecks(rate);
+	standaloneChecks(rom, rate);
+	patternChecks(rom);
 
 	std::printf("%s\n", failures ? "FAILED" : "all passed");
 	return failures ? 1 : 0;

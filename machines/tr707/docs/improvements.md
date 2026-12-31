@@ -92,6 +92,13 @@ otherwise; `tools/compare/hits.py` compares a render with one.
   waits for the next bar line. The firmware
   needs 4 ms between Start and the clock to play step 1 on it; it plays a step 1.4-4.3 ms after
   its clock. The 7.85 ms (clock delay and average step lag) are reported as latency.
+- **SYNC: PATTERN** (2026-12-31; `firmware.md`, "Playing patterns from notes"). Before a note that starts its pattern afresh the one before
+  goes quiet, 50 ms early in the same group and up to 100 in another: the 707 has to stop before it can be set. At 120 BPM that is
+  less than a 16th, above 150 it can cost the last one. A note within about 50 ms of the last key's (a strummed chord, live), and the
+  first one after the panel was used, or as a track plays by itself, can start up to 65 ms late, once. Set to PATTERN, the 707 takes about 3 s to go to
+  S-M, and plays no notes before. Of notes less than 100 ms apart (16ths above 150 BPM, a pattern each) only the last is heard. A project saved right after SYNC leaves PATTERN under a note, or with the plugin bypassed then, can open as the note had it (playing, in S-M): SYNC to
+  PATTERN and back puts it right. Several hundred control changes just before the DAW stops, on HOST, then PATTERN and a note within the same 0.3 s: HOST's Stop
+  still waits behind them at MIDI IN and stops the note's pattern (read from the code, not made to happen).
 - **The tail** is reported endless: the sequencer plays with no notes coming in.
 - **TEMPO's readout** is the BPM the oscillator clocks the sequencer at, with TM-1 as the service
   procedure leaves it; the LCD's TEMPO window shows the firmware's own reading of it, an integer
@@ -170,6 +177,15 @@ another ±0.35 dB; a second clean pattern recording would tell the unit from the
 
 ## Done
 
+- 2026-12-31, UX (the board's #45; unreleased): **SYNC: PATTERN, MIDI notes play the 64 stored patterns.** SYNC's list has OFF, HOST,
+  PATTERN; the app has it too, OFF and PATTERN. What it does: `README.md`; what the firmware needs of it, measured:
+  `docs/firmware.md`, "Playing patterns from notes". The notes and the DAW's clock under them are shared (`host/PatternNotes.h`),
+  the hand on the panel is the 707's own (`core/patternplayer.h`). PATTERN is a new parameter, "patterns", not automatable since it
+  changes the latency (8.2 -> 103.2 ms); "sync" stays the switch it was. With it off the sound and MIDI OUT are the same to the bit
+  (six sessions of 64 s, hashed). The checks every machine with it has are in `tests/patterns.h`. Lesson: stopping the 707 on the
+  note itself cost up to 100 ms of the pattern before; it now plays on until the keys have to go down.
+- 2026-12-31, fix (unreleased): **SYNC on and POWER off and on: the 707 came up on its own tempo and stayed there,** SYNC still
+  lit. It is set to S-M again a second after POWER.
 - 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`,
   `host/MidiClock.h`), as every machine that waits for a bar line; its own version is gone. Each block it takes the DAW's place
   as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since

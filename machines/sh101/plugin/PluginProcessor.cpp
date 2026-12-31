@@ -99,6 +99,8 @@ juce::AudioProcessorValueTreeState::ParameterLayout SH101Processor::createLayout
 	// Plugin
 	p.push_back(std::make_unique<AudioParameterBool>(ParameterID{Id::sync, 1}, "Sync to Host", false));
 	p.push_back(choice(Id::clockDiv, "Sync Clock", {"1/4", "1/8", "1/8T", "1/16", "1/16T", "1/32"}, 3));
+	p.push_back(std::make_unique<AudioParameterBool>(ParameterID{Id::patterns, 1}, "Notes Play Patterns", false,
+	                                                 AudioParameterBoolAttributes().withAutomatable(false)));
 	return {p.begin(), p.end()};
 }
 
@@ -112,6 +114,7 @@ SH101Processor::SH101Processor(const juce::MemoryBlock *rom, lemus::Artwork artw
 	: AudioProcessor(BusesProperties().withOutput("Output", juce::AudioChannelSet::stereo(), true)),
 	  m_params(*this, nullptr, "SH101", createLayout()), m_artwork(std::move(artwork))
 {
+	m_patterns = m_params.getRawParameterValue(Id::patterns);
 	m_romOk = rom != nullptr && m_machine.setRom(static_cast<const uint8_t *>(rom->getData()), rom->getSize());
 	// A new unit's memory holds no sequence (a session's RAM replaces it). A new instance is a
 	// unit that has been on a while, as on every Lemus machine: the CPU boots, but the voice is
@@ -120,6 +123,7 @@ SH101Processor::SH101Processor(const juce::MemoryBlock *rom, lemus::Artwork artw
 	m_machine.powerOn();
 	m_voice.settlePower();
 	m_queue.reserve(64);
+	startTimerHz(10);
 }
 
 bool SH101Processor::isBusesLayoutSupported(const BusesLayout &layouts) const
@@ -181,9 +185,19 @@ void SH101Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	wake();
 	m_heldFirst = m_heldCount = 0;
 	m_samples = 0;
-	setLatencySamples(juce::roundToInt(m_voice.latencySamples() + kLatencySeconds * sampleRate));
+	m_begun = {};
+	m_latency = juce::roundToInt(m_voice.latencySamples() + kLatencySeconds * sampleRate);
+	const int late = sh101::PatternPlayer::late(sampleRate);
+	m_patternLate = late + juce::roundToInt((sh101::PatternPlayer::kStepSeconds - kLatencySeconds) * sampleRate);
+	timerCallback();
 	m_follow.prepare(sampleRate);
+	m_player.prepare(sampleRate);
+	m_notes.prepare(sampleRate, late);
+	if (m_player.playing())
+		m_player.ready();
 }
+
+void SH101Processor::timerCallback() { setLatencySamples(m_latency + (patterns() ? m_patternLate : 0)); }
 
 void SH101Processor::setKey(int key, bool down)
 {
@@ -300,7 +314,7 @@ void SH101Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			m_queue.clear();
 		const uint64_t loops = m_machine.loops();
 		size_t applied = 0;
-		for (; applied < m_queue.size(); ++applied) {
+		for (; applied < m_queue.size() && !m_player.presses(); ++applied) {
 			const auto &e = m_queue[applied];
 			auto &since = m_switchChanged[size_t(e.key >= 0 ? e.key : sh101::Machine::kKeys - 1 - e.key)];
 			if (since != 0 && loops < since + 2)
@@ -318,9 +332,18 @@ void SH101Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	// clock: the host's transport is the clock (a square at the division), and while the host is
 	// stopped there is none, so the arpeggio and sequencer wait. With SYNC off the MODULATOR
 	// clocks them, as with nothing plugged in.
-	const bool syncOn = m_params.getRawParameterValue(Id::sync)->load() > 0.5f;
+	if (const bool byNotes = patterns(); byNotes != m_byNotes) {
+		m_byNotes = byNotes;
+		m_notes.reset();
+		m_keyboard.allNotesOff();
+		if (byNotes || m_player.playing()) // a sequence playing stops, and PLAY is the notes' or the user's again
+			m_player.ready();
+	}
+	const bool syncOn = m_params.getRawParameterValue(Id::sync)->load() > 0.5f && !m_byNotes;
 	m_follow.block(getPlayHead(), n, syncOn, isNonRealtime());
 	const double cpb = clocksPerBeat(choice(Id::clockDiv));
+	if (m_byNotes)
+		m_notes.block(getPlayHead(), n, isNonRealtime(), m_lfo.hz() * 60 / cpb);
 
 	auto performance = [this] {
 		sh101::Performance p;
@@ -344,7 +367,8 @@ void SH101Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	int done = 0;
 	// the host's MIDI, held back until due: the latency less the firmware's own lag on a note (all
 	// of it in voice mode), so notes land where the steps do
-	const int hold = juce::roundToInt((m_romOk ? kLatencySeconds - kFirmwareNoteSeconds : kLatencySeconds) * m_rate);
+	const int hold = juce::roundToInt((m_romOk ? kLatencySeconds - kFirmwareNoteSeconds : kLatencySeconds) * m_rate) +
+	                 (m_byNotes ? m_patternLate : 0);
 	for (int i = 0; i < n; ++i) {
 		while (midiIt != midi.cend() && (*midiIt).samplePosition <= i) {
 			const auto event = *midiIt;
@@ -352,7 +376,14 @@ void SH101Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			if (event.numBytes > 3) // a SysEx is none of its own, and a MidiMessage of one takes memory
 				continue;
 			const auto m = event.getMessage();
-			if (m_heldCount < int(m_held.size())) {
+			if (m_byNotes && (m.isNoteOnOrOff() || m.isAllNotesOff() || m.isAllSoundOff())) {
+				if (!m.isNoteOnOrOff())
+					m_notes.allOff();
+				else if (m.isNoteOff())
+					m_notes.off(m.getNoteNumber());
+				else
+					m_notes.on(m.getNoteNumber());
+			} else if (m_heldCount < int(m_held.size())) {
 				auto &h = m_held[size_t((m_heldFirst + m_heldCount++) % int(m_held.size()))];
 				h.due = m_samples + i + hold;
 				h.size = uint8_t(m.getRawDataSize());
@@ -366,7 +397,8 @@ void SH101Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			const juce::MidiMessage msg(h.data, int(h.size), 0.0);
 			m_heldFirst = (m_heldFirst + 1) % int(m_held.size());
 			--m_heldCount;
-			handleMidi(msg);
+			if (!(m_byNotes && msg.isNoteOn())) // (from before PATTERN)
+				handleMidi(msg);
 			if (msg.isPitchWheel() || msg.isControllerOfType(1)) {
 				if (i > done) {
 					renderVoice(out + done, i - done, m_mod.data() + done);
@@ -376,13 +408,23 @@ void SH101Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 				setPerformance(perf);
 			}
 		}
-		if (m_romOk)
+		if (m_byNotes) {
+			using Do = lemus::PatternNotes::Do;
+			const auto what = m_notes.next(i);
+			if (what == Do::Stop)
+				m_player.stop(m_notes.place());
+			else if (what != Do::Nothing && m_player.play(m_machine, m_notes.place(), m_notes.per(), m_notes.tail()))
+				m_notes.starts();
+		}
+		if (!m_player.idle())
+			m_player.drive(m_machine, m_notes.place(), cpb);
+		if (m_romOk && !m_player.presses())
 			m_keyboard.tick(m_machine, panelTranspose);
 
 		const auto lfo = m_lfo.tick();
 		m_mod[size_t(i)] = {lfo.tri, lfo.square};
 		const bool dawClock = m_stepClock.high(m_follow, i, cpb, m_rate);
-		m_machine.setClock(syncOn ? dawClock : lfo.square);
+		m_machine.setClock(m_byNotes || m_player.playing() ? m_player.clock() : syncOn ? dawClock : lfo.square);
 		if (m_romOk ? m_machine.tick(m_rate) : m_voiceKeys.tick(rangeSwitch, controls.trigger, panelTranspose)) {
 			if (i > done) {
 				renderVoice(out + done, i - done, m_mod.data() + done);
@@ -394,6 +436,8 @@ void SH101Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			if (lines.gate != m_voiceLines.gate || lines.kcv != m_voiceLines.kcv || lines.range != m_voiceLines.range ||
 			    lines.portaOff != m_voiceLines.portaOff)
 				wake();
+			if (lines.gate && (!m_voiceLines.gate || lines.kcv != m_voiceLines.kcv))
+				m_begun = {m_samples + i, lines.kcv};
 			m_voiceLines = lines;
 			m_voice.setLines(lines);
 			m_lfo.setClkRst(lines.clkRst);
@@ -417,8 +461,8 @@ void SH101Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	s.probe = m_voice.probe();
 	s.lfo = m_lfo.current().tri;
 	s.clock = m_lfo.current().square;
-	s.synced = m_follow.playing();
-	s.bpm = m_follow.bpm(120);
+	s.synced = m_byNotes ? m_player.run() && !standalone() : m_follow.playing();
+	s.bpm = m_byNotes ? m_notes.bpm() : m_follow.bpm(120);
 	s.bend = perf.bend;
 	s.modPush = perf.modPush;
 	s.peak = m_peak;
@@ -439,6 +483,7 @@ void SH101Processor::switchOn()
 	m_voiceKeys.reset();
 	m_voiceLines = {};
 	m_follow.restart();
+	m_notes.reset();
 	wake();
 }
 
@@ -450,6 +495,8 @@ void SH101Processor::switchOff()
 	wake();
 	m_keyboard = m_keyboardAtRest;
 	m_voiceKeys.reset();
+	m_notes.reset();
+	m_player.reset();
 	for (int k = 0; k < sh101::Machine::kKeys; ++k)
 		m_machine.setKey(k, false);
 	for (int b = 0; b < int(sh101::Machine::Button::Count); ++b)
@@ -560,6 +607,12 @@ void SH101Processor::setStateInformation(const void *data, int sizeInBytes)
 		tree.removeProperty("machine", nullptr);
 		m_modelVersion = juce::jlimit(1, kModelVersion, int(tree.getProperty("model", 1)));
 		tree.removeProperty("model", nullptr);
+		if (!tree.getChildWithProperty("id", Id::patterns).isValid()) { // from before SYNC: PATTERN
+			juce::ValueTree off("PARAM");
+			off.setProperty("id", Id::patterns, nullptr);
+			off.setProperty("value", 0, nullptr);
+			tree.appendChild(off, nullptr);
+		}
 		m_params.replaceState(tree);
 		if (standalone()) // no transport to follow: the cable out of EXT CLK IN
 			m_params.getParameter(Id::sync)->setValueNotifyingHost(0.0f);
@@ -579,6 +632,11 @@ void SH101Processor::setStateInformation(const void *data, int sizeInBytes)
 				m_machine.loadState(v);
 				m_machine.powerOn();
 			}
+			m_notes.reset();
+			m_player.reset();
+			if (patterns()) // saved while a note played the sequence: that note isn't held any more
+				m_player.ready();
 		}
+		timerCallback(); // the latency with SYNC as loaded
 	}
 }

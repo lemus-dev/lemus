@@ -2,6 +2,7 @@
 
 #include "PluginProcessor.h"
 #include "host/PanelFrame.h"
+#include "host/SyncList.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 #include <array>
@@ -189,6 +190,7 @@ private:
 	float m_wheelPull = 0; // the wheel's pull on VOLUME's switch so far
 	lemus::panel::Keys m_held; // the keys held by the mouse and the computer keyboard
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
+	lemus::panel::SyncList m_syncList;
 	int m_barSync = -1, m_barService = -1;
 	bool m_showHelp = false;
 

@@ -88,6 +88,21 @@ So a key reaches GATE 5-10 ms after it goes down.
 - Power-off loses the sequences and the transposition [D]. A session saves them, as the unit keeps
   them while it stays on. A recording that was going on is over when it opens [C].
 
+### The sequences from notes
+
+SYNC: PATTERN (`core/patternplayer.h`, 2026-12-31): a hand on the bank switch, RECORD at PLAY, and a clock in GATE/CLK IN.
+
+- The scan that sees a bank on plays its first step at once, as long as T1 is high: then its gate lasts to the clock's fall. So a note
+  turns the bank off, waits 5.1 ms (a scan has seen it off), and turns it on with the clock high. The step sounds 5-10 ms after the note, as
+  a key does, 7.6 on average. The later ones come from the clock, 7.1 ms after they are due by the note, which the CPU polls each ms.
+- From one bank straight to the other the scan sets the sequence to its start and leaves T1 alone, and the next clock plays step 1.
+  That is how a sequence follows another: the switch goes over during the last step, on time to the millisecond.
+- RECORD on as a bank goes on would empty it. In PATTERN the machine is told PLAY whatever the panel shows, and for the first 20 ms
+  after it, while the clock is held low too: the CPU polls that five times as often as the switch, and would play a step more.
+- Measured over 18,000 sessions of twelve notes (random sequences of 1-19 steps with rests, 40-300 BPM, every step size, UP and RETRIG
+  on or not): 1.7 million steps, each the right one; the first within 2.0 ms before to 3.0 after its time, the others 0.2 before to 1.2
+  after; nothing between notes, no sequence changed.
+
 ## Not modelled
 
 - The digital interface (TM100A 5-4: U113 pulled, J101 driving the DAC and GATE/TRIG directly).

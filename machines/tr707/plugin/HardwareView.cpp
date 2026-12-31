@@ -317,10 +317,12 @@ HardwareView::HardwareView(TR707Processor &p) : m_proc(p)
 	for (const auto &mark : p.artwork().marks())
 		m_logos[mark.id] = mark;
 	m_sync = p.params().getParameter(TR707Processor::kSyncId);
+	m_patterns = p.params().getParameter(TR707Processor::kPatternsId);
 	m_tempo = p.params().getParameter(TR707Processor::kTempoId);
 	m_held.reset(m_keys.size(), [this](int i, bool down) { m_proc.setKey(m_keys[size_t(i)].key, down); });
-	if (!p.standalone()) // the app has no transport to follow (the unit's own S-M takes MIDI clock there)
-		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the " + p.getName() + "'s own clock. HOST: MIDI sync, run from the DAW's transport");
+	// (the app has no transport to follow: the unit's own S-M takes MIDI clock there. And without the program no pattern can play)
+	if (!p.standalone() || !p.voiceMode())
+		m_barSync = m_bar.add(lemus::panel::Bar::kSyncList, lemus::panel::syncTip("the " + p.getName(), "MIDI sync, run from the DAW's transport", p.standalone()));
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear, "The rear panel: the jacks (click an individual out to plug a cable in), START/STOP's footswitch and POWER");
 	m_barService = m_bar.add(lemus::panel::Bar::kService, "The trimmers (TM-1 tempo, TM-2 and TM-3 accent) and the resonator");
 	m_display = m_proc.display(); // the unit as it is when the window opens, before the first tick
@@ -380,7 +382,7 @@ void HardwareView::timerCallback()
 		repaint();
 		return;
 	}
-	if (d.syncing != was.syncing) // the bar's status
+	if (d.syncing != was.syncing || d.pattern != was.pattern || d.bpm != was.bpm) // the bar's status
 		repaint(0, kPanelHeight, kWidth, getHeight() - kPanelHeight);
 	if (m_rear) {
 		if (d.footswitch != was.footswitch)
@@ -1155,16 +1157,18 @@ juce::String HardwareView::status() const
 	if (m_proc.voiceMode())
 		return lemus::panel::voiceModeStatus("Program ROM", true);
 	if (m_display.syncing)
-		return m_proc.synced() ? "SYNC: setting the unit to MIDI sync (S-M) with its keys" : "SYNC: setting the unit back to its own tempo";
+		return m_proc.synced() || m_proc.patterns() ? "SYNC: setting the unit to MIDI sync (S-M) with its keys" : "SYNC: setting the unit back to its own tempo";
+	if (m_display.pattern >= 0) // PATTERN GROUP and number
+		return juce::String("PATT ") + "ABCD"[m_display.pattern / 16] + "-" + juce::String(m_display.pattern % 16 + 1) + "   " + juce::String(m_display.bpm, 1) + " BPM";
 	return {};
 }
 
 void HardwareView::drawBar(juce::Graphics &g)
 {
 	lemus::panel::drawBarBackground(g, m_bar);
-	const bool sync = m_proc.synced();
+	const auto sync = lemus::panel::syncOf(m_proc.synced(), m_proc.patterns());
 	if (m_barSync >= 0)
-		lemus::panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hover == Hit::Bar && m_hoverIndex == m_barSync, barMono());
+		lemus::panel::drawSyncPill(g, m_bar[m_barSync], lemus::panel::syncText(sync), sync != lemus::panel::Sync::Off, m_hover == Hit::Bar && m_hoverIndex == m_barSync, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hover == Hit::Bar && m_hoverIndex == m_barRear, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barService], "SERVICE", m_service, m_hover == Hit::Bar && m_hoverIndex == m_barService, barMono());
 	lemus::panel::drawStatus(g, m_bar.status(), status(), barMono(), m_held.anyLatched() ? lemus::panel::col::accent : lemus::panel::col::status);
@@ -1374,10 +1378,9 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		} else if (m_hoverIndex == m_barService) {
 			m_service = !m_service;
 			m_rear = false;
-		} else if (m_barSync >= 0 && m_hoverIndex == m_barSync && m_sync != nullptr) {
-			m_sync->beginChangeGesture();
-			m_sync->setValueNotifyingHost(m_proc.synced() ? 0.0f : 1.0f);
-			m_sync->endChangeGesture();
+		} else if (m_barSync >= 0 && m_hoverIndex == m_barSync) {
+			m_syncList.open(*this, m_bar[m_barSync],
+			                lemus::panel::syncLines(m_sync, m_patterns, lemus::panel::syncOf(m_proc.synced(), m_proc.patterns()), m_proc.standalone(), !m_proc.voiceMode()), barMono());
 		}
 		break;
 	case Hit::Jack: {
@@ -1563,7 +1566,9 @@ std::vector<juce::String> HardwareView::helpLines(bool standalone)
 	        "switches the 707 off and on.",
 	        "SERVICE: the voicing board (wheel or pinch to zoom, drag to move); turn TM-1 (tempo) and",
 	        "TM-2, TM-3 (accent) on it or in the drawer, beside the resonator X2 and the LCD's reading.",
-	        "MIDI notes play the voices in TRACK PLAY: 35, 36 BD; 38, 40 SD; 41, 43 LT; 45, 47 MT;",
+	        "SYNC: PATTERN: MIDI notes 24 (C1) to 87 (D#6) play the patterns for as long as they're held:",
+	        "GROUP A 1-16, then B, C and D.",
+	        "Otherwise MIDI notes play the voices in TRACK PLAY: 35, 36 BD; 38, 40 SD; 41, 43 LT; 45, 47 MT;",
 	        "48, 50 HT; 37 RIM; 56 COW; 39 HCP; 54 TAMB; 42, 44 CH; 46 OH; 49 crash; 51 ride.",
 	        "On any channel (OMNI ON). SHIFT + MIDI CH shows the 707's channel (10); with ENTER it",
 	        "switches OMNI, with a pad it sets the channel."};

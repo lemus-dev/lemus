@@ -32,7 +32,7 @@ set(SH101_PLUGIN_INCLUDES ${SH101_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHINES
 set_source_files_properties(${SH101_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${SH101_PLUGIN_INCLUDES}")
 
 lemus_machine(sh101 instrument)
-lemus_plugin(sh101 NAME "ro-mono-101" CODE R101 VERSION 0.1.12 STAGE beta STANDALONE SEQUENCER sync
+lemus_plugin(sh101 NAME "ro-mono-101" CODE R101 VERSION 0.1.13 STAGE beta STANDALONE SEQUENCER sync
   DESCRIPTION "Emulation of the Roland SH-101. Not affiliated with Roland.")
 function(lemus_add_sh101 target)
   target_sources(${target} PRIVATE ${SH101_DIR}/sh101.cpp ${SH101_PLUGIN_SOURCES})
@@ -57,7 +57,8 @@ foreach(tool sh101render sh101plugintest)
   juce_add_console_app(${tool} PRODUCT_NAME "${tool}")
   target_sources(${tool} PRIVATE ${main} ${SH101_PLUGIN_SOURCES})
   target_include_directories(${tool} PRIVATE ${SH101_PLUGIN_INCLUDES})
-  target_compile_definitions(${tool} PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 SH101_ROM_PATH="${SH101_ROM_PATH}")
+  target_compile_definitions(${tool} PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 SH101_ROM_PATH="${SH101_ROM_PATH}"
+    LEMUS_ROOT_DIR="${LEMUS_ROOT_DIR}")
   target_link_libraries(${tool} PRIVATE lemus_sh101core lemus_sh101_fonts
     juce::juce_audio_utils juce::juce_audio_processors juce::juce_audio_formats
     juce::juce_recommended_config_flags)

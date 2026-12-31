@@ -270,8 +270,8 @@ HardwareView::HardwareView(TR909Processor &p) : m_proc(p)
 		repaint();
 	});
 	using Bar = lemus::panel::Bar;
-	if (!m_proc.standalone()) // the app has no transport to follow (TEMPO MODE takes MIDI clock there)
-		m_barSync = m_bar.add(Bar::kSync, "OFF: the 909's own clock. HOST: MIDI sync, run from the DAW's transport");
+	if (!m_proc.standalone() || m_proc.romLoaded()) // (the app has no transport to follow, and without the ROM no pattern can play)
+		m_barSync = m_bar.add(Bar::kSyncList, lemus::panel::syncTip("the 909", "MIDI sync, run from the DAW's transport", m_proc.standalone()));
 	m_barRear = m_bar.add(Bar::kRear, "The rear panel: the MULTI OUT jacks and POWER");
 	m_barService = m_bar.add(Bar::kService);
 	// The brand marks come from the user's artwork (a file per place, or an older tr909.svg pack);
@@ -382,9 +382,10 @@ void HardwareView::timerCallback()
 		panel = panel || v != m_knobValues[i];
 		m_knobValues[i] = v;
 	}
-	const bool sync = paramValue("sync") > 0.5f;
+	const auto sync = lemus::panel::syncOf(paramValue("sync"), m_proc.patterns());
 	const float bdPitch = paramValue("bdpitch"); // a session load, the host's own editor
 	bool bar = s.voices != m_snap.voices || s.syncMode != m_snap.syncMode || s.synced != m_snap.synced || sync != m_syncShown ||
+	           s.pattern != m_snap.pattern || std::abs(s.bpm - m_snap.bpm) > 0.04 ||
 	           bdPitch != m_bdPitchShown;
 	m_syncShown = sync;
 	m_bdPitchShown = bdPitch;
@@ -877,9 +878,9 @@ void HardwareView::drawBar(juce::Graphics &g)
 {
 	namespace panel = lemus::panel;
 	panel::drawBarBackground(g, m_bar);
-	const bool sync = paramValue("sync") > 0.5f;
+	const auto sync = panel::syncOf(paramValue("sync"), m_proc.patterns());
 	if (m_barSync >= 0)
-		panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hover.kind == HitKind::BarSync, kMono);
+		panel::drawSyncPill(g, m_bar[m_barSync], panel::syncText(sync), sync != panel::Sync::Off, m_hover.kind == HitKind::BarSync, kMono);
 	panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hover.kind == HitKind::BarRear, kMono);
 	panel::drawPill(g, m_bar[m_barService], "SERVICE", m_service, m_hover.kind == HitKind::BarService, kMono);
 	{
@@ -903,6 +904,9 @@ void HardwareView::drawBar(juce::Graphics &g)
 		status = "POWER OFF (the rear's POWER switch)";
 	} else if (!m_proc.romLoaded()) {
 		status = panel::voiceModeStatus("program ROM", true);
+	} else if (m_snap.pattern >= 0) { // I 1-16: the bank, PATTERN group and number
+		const int p = m_snap.pattern;
+		status << "PATT " << (p < 48 ? "I " : "II ") << p % 48 / 16 + 1 << "-" << p % 16 + 1 << "   " << juce::String(m_snap.bpm, 1) << " BPM";
 	} else {
 		static const char *modes[] = {"INT", "MIDI", "DIN", "?"};
 		status << "SYNC " << modes[m_snap.syncMode & 3] << (m_snap.synced ? " (HOST)" : "");
@@ -965,11 +969,12 @@ void HardwareView::drawHelp(juce::Graphics &g)
 	                           "",
 	                           m_proc.standalone() ? "SHIFT + TEMPO MODE steps the sync: INT runs on its own clock, MIDI on the clock from your MIDI input."
 	                                               : "SYNC: HOST puts the 909 in MIDI sync and runs it from the DAW's transport (clock, start, stop).",
+	                           "SYNC: PATTERN: MIDI notes 24 (C1) to 119 (B8) play the patterns for as long as they're held: Bank I 1 1-16, 2 1-16 ...",
 	                           "REAR: the back panel. A cable in a MULTI OUT jack takes its voice out of the main mix to its own output.",
 	                           "POWER, on the rear, switches the 909 off and on (a session always loads switched on).",
 	                           "SERVICE: the top panel off, every part on the boards (wheel or pinch: zoom, drag: move); the",
 	                           "clap's trimmer TM (SN p.11), the circuit by serial number (SN p.7), a scope on any part's pin.",
-	                           "MIDI notes play the voices (36 BD, 38 SD, 43 LT, 47 MT, 50 HT, 37 RS, 39 HC, 42 CH, 46 OH,",
+	                           "Otherwise MIDI notes play the voices (36 BD, 38 SD, 43 LT, 47 MT, 50 HT, 37 RS, 39 HC, 42 CH, 46 OH,",
 	                           "49 crash, 51 ride; velocity sets the accent), through the firmware as on the unit.",
 	                           "MIDI out as the unit's: the EXT INST rows' notes (channel 11) and what comes in; not its own voices.",
 	                           "Programming follows the owner's manual: SHIFT + PATTERN PLAY for the write modes, INSTRUMENT",
@@ -1385,8 +1390,11 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		break;
 	}
 	case HitKind::BarSync:
-		setParamValue("sync", paramValue("sync") > 0.5f ? 0.0f : 1.0f);
+	{
+		m_syncList.open(*this, m_bar[m_barSync],
+		                lemus::panel::syncLines(m_proc.params().getParameter("sync"), m_proc.params().getParameter("patterns"), lemus::panel::syncOf(paramValue("sync"), m_proc.patterns()), m_proc.standalone(), m_proc.romLoaded()), kMono);
 		break;
+	}
 	case HitKind::BarHelp:
 		m_showHelp = !m_showHelp;
 		break;

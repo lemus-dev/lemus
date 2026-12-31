@@ -91,6 +91,8 @@ public:
 	// set, and the byte reaches the receive buffer, half a bit into the stop bit, at the bit rate
 	// timer B and UCON give then. Bytes received while RE is 0 are lost.
 	void rxByte(u8 data);
+	// A special function register's bits (00DA-00FF) changed as the firmware would, between two instructions.
+	void changeRegister(u8 addr, u8 clear, u8 set) { sfr_write(addr, u8((sfr_read(addr) & ~clear) | set)); }
 	int rxQueued() const { return int((m_rxHead - m_rxTail) & (kRxQueue - 1)) + (m_rxBusy ? 1 : 0); }
 
 	// The whole chip's state, both ways (StateIo::saving()), for a warm session load: the CPU's

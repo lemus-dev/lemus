@@ -48,6 +48,13 @@ found it, and what is planned. One tracker for both models (machines/hr16b is th
   circuit's level above).
 - At 192 kHz (found in a review, 2026-12-25): a session saved at 48 kHz can open with a few samples of old sound, as the
   resampler's ring is too short for its lead there. Goes with the speed at 176.4 and 192 kHz (the board's #241).
+- **SYNC: PATTERN** (2026-12-31; `firmware.md`, "Playing patterns from notes"). A pattern another note's follows right away loses the steps in its
+  last 15 ms, as the unit has to be stopped to be set to the next. During a tape save notes wait until it is done, as the panel does. POWER
+  turned off as a note is held leaves the unit at that note's pattern once it is on again. SOFTWARE ERROR 01 on
+  2.00 after SONG and then PATT, or as the demo song stops with the memory full, is the unit's own, notes or not. A key of the panel held down as a note begins is let go for it and pressed again after it, which the unit takes as a second press.
+  The keys that count only as POWER comes on do nothing with SYNC on PATTERN. A note sets CLOCK to MIDI & INTERNAL, and it stays there: another setting (TAPE)
+  has to be made again. A project saved right after SYNC leaves PATTERN under a note, or with the plugin bypassed then, can open as the note had it (playing, or at its pattern): SYNC to
+  PATTERN and back puts it right.
 
 ### UX
 
@@ -95,6 +102,14 @@ recording (the output level); the board's schematic (the hold capacitors and the
 
 ## Done
 
+- 2026-12-31, UX (the board's #45; unreleased): **SYNC: PATTERN, MIDI notes play the stored patterns**, on the HR-16 and the HR-16:B. SYNC's list has OFF,
+  HOST, PATTERN; the app has it too, OFF and PATTERN. What it does: `README.md`; what the firmware needs of it, measured: `firmware.md`, "Playing
+  patterns from notes". The notes and the DAW's clock under them are shared (`host/PatternNotes.h`), the hand on the unit is the HR-16's own
+  (`core/patternplayer.h`). PATTERN is a new parameter, "patterns", not automatable since it changes the latency (0.4 -> 15.4 ms); "sync" stays the
+  switch it was. With it off the sound is the same to the bit (16 sessions of 11 s, hashed). It costs 0.05 % of a core. The
+  checks every machine with it has are in `tests/patterns.h`. Lessons: a pick, or a program change, takes up to 295 ms as the unit moves its memory for
+  editing, which playing doesn't need; and START or STOP pressed between notes is one more thing the next note has to take over from
+  (now checked on every machine; the 909 failed it too).
 - 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`,
   `host/MidiClock.h`), as every machine that waits for a bar line; its own version is gone. Each block it takes the DAW's place
   as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since

@@ -20,6 +20,8 @@
 #include "HardwareView.h"
 #include "host/HeldMidi.h"
 #include "tests/damaged.h"
+#include "tests/patterns.h"
+#include "tests/synclist.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <atomic>
@@ -27,6 +29,7 @@
 #include <ctime>
 #include <functional>
 #include <map>
+#include <optional>
 #include <random>
 #include <set>
 #include <thread>
@@ -1385,8 +1388,8 @@ void standaloneSync(const Roms &r, double rate)
 	run(*app, ph, 0.5, rate, &stop);
 	check(!app->snapshot().running, "standalone: and its Stop stops it");
 
-	// The bar: no SYNC in the app, its other pills where they are and doing what they do; in a DAW
-	// SYNC first, and it switches. A click on the bar between pills does nothing.
+	// The bar: SYNC first, OFF and PATTERN in the app, OFF, HOST and PATTERN in a DAW, then the other pills, doing what they
+	// do. A click on the bar between pills does nothing. Without the program ROM no pattern can play.
 	using View = tr909::HardwareView;
 	auto click = [](View &v, float x) {
 		const juce::Point<float> at(x, View::kPanelHeight + View::kBarHeight / 2.0f);
@@ -1408,7 +1411,9 @@ void standaloneSync(const Roms &r, double rate)
 		return double(n) / (a.getWidth() * a.getHeight());
 	};
 	constexpr float kLeft = lemus::panel::Bar::kLeft, kGap = lemus::panel::Bar::kGap;
-	constexpr float rearX = kLeft + lemus::panel::Bar::kRear / 2, serviceX = kLeft + lemus::panel::Bar::kRear + kGap + lemus::panel::Bar::kService / 2;
+	constexpr float syncX = kLeft + lemus::panel::Bar::kSyncList / 2, rearX = kLeft + lemus::panel::Bar::kSyncList + kGap + lemus::panel::Bar::kRear / 2;
+	constexpr float serviceX = rearX + lemus::panel::Bar::kRear / 2 + kGap + lemus::panel::Bar::kService / 2;
+	const juce::Point<float> button(syncX, View::kPanelHeight + View::kBarHeight / 2.0f);
 	{
 		View v(*app);
 		v.setBounds(0, 0, View::kWidth, View::kHeight);
@@ -1416,7 +1421,7 @@ void standaloneSync(const Roms &r, double rate)
 		const float gap = serviceX + lemus::panel::Bar::kService / 2 + 3; // past SERVICE, in the status line
 		click(v, gap);
 		const bool still = changed(front, panelOf(v)) == 0 && app->params().getRawParameterValue("sync")->load() < 0.5f;
-		click(v, rearX); // where SYNC is in a DAW: REAR in the app
+		click(v, rearX);
 		const double rear = changed(front, panelOf(v));
 		click(v, rearX);
 		const double back = changed(front, panelOf(v));
@@ -1424,9 +1429,16 @@ void standaloneSync(const Roms &r, double rate)
 		const double service = changed(front, panelOf(v));
 		click(v, serviceX);
 		char what[200];
-		std::snprintf(what, sizeof what, "standalone: no SYNC on the bar; REAR and SERVICE in its place turn the panel (%.0f %%, %.0f %% of it) and back, SYNC stays off",
+		std::snprintf(what, sizeof what, "standalone: REAR and SERVICE on the bar turn the panel (%.0f %%, %.0f %% of it) and back, SYNC stays off",
 		              rear * 100, service * 100);
 		check(still && rear > 0.3 && back == 0 && service > 0.3 && app->params().getRawParameterValue("sync")->load() < 0.5f, what);
+		const bool to = lemus::test::pickSync(v, button, "PATTERN");
+		run(*app, ph, 0.5, rate);
+		const bool ready = app->snapshot().syncMode == 1;
+		const bool from = lemus::test::pickSync(v, button, "OFF");
+		run(*app, ph, 1.0, rate);
+		check(to && ready && from && app->snapshot().syncMode == 0, "standalone: SYNC first on the bar goes to PATTERN and back to OFF, the 909 on its own clock again");
+		lemus::test::syncListChecks(*app, v, button, {"OFF", "PATTERN"}, check);
 	}
 	asApp.reset();
 	{
@@ -1434,12 +1446,13 @@ void standaloneSync(const Roms &r, double rate)
 		View v(*daw);
 		v.setBounds(0, 0, View::kWidth, View::kHeight);
 		const auto front = panelOf(v);
-		click(v, kLeft + lemus::panel::Bar::kSync / 2);
-		const bool on = daw->params().getRawParameterValue("sync")->load() > 0.5f;
-		click(v, kLeft + lemus::panel::Bar::kSync / 2);
-		const bool off = daw->params().getRawParameterValue("sync")->load() < 0.5f;
-		click(v, kLeft + lemus::panel::Bar::kSync + kGap + lemus::panel::Bar::kRear / 2);
-		check(on && off && changed(front, panelOf(v)) > 0.3, "in a DAW: SYNC first on the bar, and it switches; REAR after it");
+		lemus::test::syncListChecks(*daw, v, button, {"OFF", "HOST", "PATTERN"}, check);
+		click(v, rearX);
+		check(changed(front, panelOf(v)) > 0.3, "in a DAW: REAR is after SYNC on the bar");
+		TR909Processor bare(nullptr, &r.hh, &r.cr, &r.rd);
+		View w(bare);
+		w.setBounds(0, 0, View::kWidth, View::kHeight);
+		lemus::test::syncListChecks(bare, w, button, {"OFF", "HOST"}, check); // (without the program ROM no pattern can play)
 	}
 }
 
@@ -2490,9 +2503,9 @@ int powerOnSounds(const juce::File &dir)
 
 // --panel OUT.png [SCALE] [running] [rear] [off] [service] [--artwork PACK.svg]: draws the editor (no
 // window) into a PNG; rear: the rear panel, with cables in BD and SD; off: switched off; service:
-// SERVICE, the underside; part: SERVICE with the PARTS row under the mouse.
+// SERVICE, the underside; part: SERVICE with the PARTS row under the mouse; patterns: SYNC on PATTERN, a note held.
 int panelShot(const char *path, float scale, bool running, bool rear, bool off, bool service, juce::Point<float> at, float zoom, bool tm, bool part,
-              const char *artworkPath, bool app = false, bool keys = false)
+              const char *artworkPath, bool app = false, bool keys = false, bool patterns = false)
 {
 	Roms r;
 	juce::MemoryBlock artwork;
@@ -2513,6 +2526,12 @@ int panelShot(const char *path, float scale, bool running, bool rear, bool off, 
 		run(p, ph, 0.1, 48000);
 		p.setKey(TR909Processor::Key::Start, false);
 		run(p, ph, 0.6, 48000);
+	}
+	if (patterns) { // a note plays Bank II's PATTERN 1 7
+		set(p, "patterns", 1.0f);
+		juce::MidiBuffer midi;
+		midi.addEvent(juce::MidiMessage::noteOn(1, TR909Processor::kPatternNote + 54, juce::uint8(100)), 24000);
+		run(p, ph, 1.2, 48000, &midi);
 	}
 	if (off) {
 		p.setPower(false);
@@ -2669,6 +2688,207 @@ int render(const char *list, const char *path)
 }
 } // namespace
 
+// SYNC: PATTERN (host/PatternNotes.h, core/patternplayer.h): a 909 for the shared checks (tests/patterns.h). A step plays one
+// of its EXT INST instruments, which come out of MIDI OUT.
+using lemus::test::PatternLab;
+using lemus::test::PatternStep;
+lemus::test::PatternUnit patternUnit(const Roms &r)
+{
+	auto owned = std::make_unique<TR909Processor>(&r.fw, &r.hh, &r.cr, &r.rd);
+	auto *p = owned.get();
+	lemus::test::PatternUnit unit;
+	set(*p, "patterns", 1.0f);
+	p->prepareToPlay(PatternLab::kRate, 512);
+	juce::Random rnd(909);
+	auto ram = p->ram();
+	unit.tunes.resize(96);
+	for (int k = 0; k < 96; ++k) {
+		const int bank = k / 48 * 0x1000, group = k % 48 / 16, number = k % 16, steps = 3 + rnd.nextInt(14);
+		for (int half : {0, 0x100, 0x200, 0x300}) // (the voices, EXT INST 1-8 and 9-16)
+			std::fill_n(ram.begin() + bank + half + 0x400 * group + 0x10 * number, 16, uint8_t(0));
+		for (int s = 0; s < steps; ++s) {
+			const int inst = rnd.nextInt(16);
+			ram[size_t(bank + 0x200 + (inst >> 3) * 0x100 + 0x400 * group + 0x10 * number + s)] = uint8_t(1 << (inst & 7));
+			unit.tunes[size_t(k)].push_back(36 + inst);
+		}
+		ram[size_t(bank + 0xf80 + 8 * number + 2 * group)] = uint8_t(steps - 1); // 16ths, no chain
+		ram[size_t(bank + 0xf80 + 8 * number + 2 * group + 1)] = 0x40;            // no shuffle
+	}
+	p->setRam(ram);
+	unit.p = std::move(owned);
+	unit.group = 48;
+	unit.late = tr909::PatternPlayer::late(PatternLab::kRate) / PatternLab::kRate;
+	unit.early = 0.002, unit.behind = 0.005;
+	unit.runs = [p] { return p->snapshot().running; };
+	unit.keys = {[p](bool down) { p->setKey(TR909Processor::Key::Start, down); }, [p](bool down) { p->setKey(TR909Processor::Key::StopCont, down); }};
+	unit.steps = [](int, const juce::MidiBuffer &out, const auto &tell) {
+		for (const auto m : out)
+			if (m.getMessage().isNoteOn())
+				tell(m.samplePosition, m.getMessage().getNoteNumber());
+	};
+	return unit;
+}
+void patternChecks(const Roms &r)
+{
+	const auto make = [&] { return patternUnit(r); };
+	lemus::test::patternDaws(juce::File(LEMUS_ROOT_DIR "/tests/daws/notes"), make, check);
+	lemus::test::patternChecks(make, check);
+	constexpr double step = PatternLab::kStep;
+	const auto the909 = [](PatternLab &lab) -> TR909Processor & { return static_cast<TR909Processor &>(*lab.unit.p); };
+	const auto patternsOf = [](const TR909Processor &p) { // (2FE6, 2FE7, 2FEF and Bank II's: the firmware's own, docs/firmware.md)
+		auto ram = p.ram();
+		for (size_t bank : {0x0000, 0x1000})
+			for (size_t at : {0xfe6, 0xfe7, 0xfef})
+				ram[bank + at] = 0;
+		return ram;
+	};
+	// a note plays its pattern, on time from the first step
+	const auto plays = [&](PatternLab &lab, int pattern) {
+		std::vector<PatternStep> want;
+		lab.plays(want, pattern, 0.1, 5);
+		return lab.same(lab.run({{0.1, lab.unit.first + pattern, true}, {0.1 + 4.5 * step, lab.unit.first + pattern, false}}, 1.0), want) && !lab.unit.runs();
+	};
+	using Key = TR909Processor::Key;
+	const auto press = [&](PatternLab &lab, const std::vector<Key> &keys) {
+		for (const bool down : {true, false})
+			for (const Key k : keys) {
+				the909(lab).setKey(k, down);
+				lab.run({}, 0.05);
+			}
+	};
+	{
+		// From every mode of the panel, a session saved in it too: the first note plays, and nothing stored changes. (Out of
+		// track write, or MIDI sync set to another by hand, that one is a little late.)
+		const std::pair<const char *, std::vector<std::vector<Key>>> modes[] = {
+			{"pattern play", {{Key::Pattern2}}},
+			{"pattern write", {{Key::Shift, Key::Pattern2}}},
+			{"track play", {{Key::Track2}}},
+			{"track write", {{Key::Shift, Key::Track2}}},
+			{"tap write", {{Key::Shift, Key::Pattern1}, {Key::Shift, Key::Back}}},
+			{"DIN sync", {{Key::Shift, Key::TapeSync}}},
+		};
+		for (const auto &[name, keys] : modes) {
+			PatternLab lab(make()), opened(make());
+			for (const auto &k : keys)
+				press(lab, k);
+			const auto was = patternsOf(the909(lab));
+			juce::MemoryBlock saved;
+			the909(lab).getStateInformation(saved);
+			set(the909(opened), "patterns", 0);
+			the909(opened).setStateInformation(saved.getData(), int(saved.getSize()));
+			bool ok = opened.unit.p->getLatencySamples() == lab.unit.p->getLatencySamples();
+			for (auto *l : {&lab, &opened}) {
+				const auto came = l->run({{0.05, 24 + 70, true}, {0.05 + 6.5 * step, 24 + 70, false}}, 1.2);
+				ok = ok && came.size() == 7;
+				for (size_t k = 0; ok && k < came.size(); ++k)
+					ok = came[k].note == lab.unit.tunes[70][k % lab.unit.tunes[70].size()] && (k < 1 || std::abs(came[k].t - 0.05 - double(k) * step) < 0.005);
+				ok = ok && plays(*l, 5) && patternsOf(the909(*l)) == was;
+			}
+			check(ok, (juce::String("PATTERN from ") + name + ", and a session saved in it: notes play their patterns, and no pattern or track changes").toRawUTF8());
+		}
+	}
+	{
+		// SYNC on HOST and OFF under a held key, the DAW playing: PATTERN stops, and what it is set to goes on from there.
+		PatternLab lab(make());
+		auto &p = the909(lab);
+		for (const char *to : {"HOST", "OFF"}) {
+			lab.run({{0.0, 24 + 40, true}}, 0.45);
+			set(p, "sync", to[0] == 'H' ? 1.0f : 0.0f);
+			set(p, "patterns", 0);
+			lab.run({}, 3.0); // (a bar and more: HOST starts on the DAW's)
+			check(p.snapshot().running == (to[0] == 'H') && p.snapshot().syncMode == (to[0] == 'H') && p.snapshot().pattern < 0, (juce::String("SYNC from PATTERN to ") + to + " under a held key, the DAW playing").toRawUTF8());
+			set(p, "patterns", 1);
+			lab.run({}, 0.3);
+			check(!p.snapshot().running && plays(lab, 41), "and back on PATTERN it is silent until the next note plays");
+		}
+		// The panel's own START, and SYNC on PATTERN as the 909 runs on its own clock.
+		set(p, "patterns", 0);
+		lab.run({}, 1.0);
+		press(lab, {Key::Start});
+		const bool ran = p.snapshot().running;
+		set(p, "patterns", 1);
+		lab.run({}, 0.3);
+		check(ran && !p.snapshot().running && plays(lab, 42), "SYNC set to PATTERN stops a 909 that runs on its own clock, and notes play");
+		// Notes never play the voices, the panel is the player's own, and the scope's TRIG still sounds.
+		press(lab, {Key::Pattern2}); // (the number's LED stays as its blink left it, lit or dark: the firmware's)
+		check(p.snapshot().leds[size_t(tr909::Machine::Led::Pattern2)] > 0.5f && plays(lab, 43), "between notes the panel is the player's");
+		lab.playing = [](double) { return false; };
+		lab.run({}, 4.0);
+		const bool quiet = p.voiceAsleep();
+		lab.run({{0.1, 24 + 12, true}, {0.8, 24 + 12, false}, {0.9, 36, true}, {1.4, 36, false}}, 1.6); // (36 and 38 the BD's and SD's)
+		check(quiet && p.voiceAsleep(), "notes don't play the voices");
+	}
+	{
+		// POWER: a key pressed with it off plays nothing; the firmware's boot over, the next one does.
+		PatternLab lab(make());
+		auto &p = the909(lab);
+		lab.run({{0.0, 24 + 9, true}}, 0.45);
+		p.setPower(false);
+		lab.run({{0.1, 24 + 10, true}, {0.2, 24 + 9, false}}, 0.3);
+		p.setPower(true);
+		set(p, "sync", 1); // (the DAW plays: HOST would start it)
+		// (the firmware takes MIDI from 0.6 s after POWER, before a pattern can start: 36 would be the BD's)
+		check(lab.run({{0.3, 24 + 11, true}, {0.8, 36, true}, {0.85, 36, false}}, 1.5).empty() && !lab.unit.runs() && plays(lab, 12), "POWER off and on under held keys: silent until the next note plays, and no note plays a voice");
+		set(p, "sync", 0);
+	}
+	{
+		// Without the program ROM notes play the voices, PATTERN or not.
+		TR909Processor bare(nullptr, &r.hh, &r.cr, &r.rd);
+		FakePlayHead ph;
+		bare.setPlayHead(&ph);
+		set(bare, "patterns", 1.0f);
+		bare.prepareToPlay(48000, 512);
+		run(bare, ph, 2.0, 48000);
+		juce::MidiBuffer midi;
+		midi.addEvent(juce::MidiMessage::noteOn(10, 36, juce::uint8(100)), 0);
+		const auto out = run(bare, ph, 0.3, 48000, &midi);
+		check(rms(out, 0, 0, out.getNumSamples()) > 1e-3 && !bare.patterns() && bare.getLatencySamples() == juce::roundToInt(TR909Processor::kLatencySeconds * 48000), "without the program ROM PATTERN does nothing: notes play the voices");
+	}
+	{
+		// The knobs' control changes, held back with the steps, and the DAW's own MIDI clock, which isn't the 909's.
+		PatternLab lab(make());
+		auto &p = the909(lab);
+		juce::AudioBuffer<float> buf(p.getTotalNumOutputChannels(), 512);
+		juce::MidiBuffer midi;
+		midi.addEvent(juce::MidiMessage::controllerEvent(1, 20, 127), 0);
+		for (int k = 0; k < 8; ++k)
+			midi.addEvent(juce::MidiMessage::midiClock(), k * 60);
+		p.processBlock(buf, midi);
+		const bool early = p.params().getRawParameterValue("bd_tune")->load() > 0.99f;
+		lab.run({}, 0.1);
+		check(!early && p.params().getRawParameterValue("bd_tune")->load() > 0.99f, "control changes set the knobs as the steps come");
+		lab.also = [](int64_t s, int n, juce::MidiBuffer &m) { // 24 to a quarter note at 200 BPM, over the lab's 125
+			if (s / 600 != (s + n) / 600)
+				m.addEvent(juce::MidiMessage::midiClock(), n - 1);
+		};
+		check(plays(lab, 50), "a MIDI clock from the DAW doesn't get to the 909");
+	}
+	{
+		// The notes that pick patterns don't go on to MIDI OUT, as the others do, and one cut short is none.
+		PatternLab lab(make());
+		auto &p = the909(lab);
+		int sent = 0;
+		const auto block = [&](std::initializer_list<juce::uint8> bytes, int blocks) {
+			for (int k = 0; k < blocks; ++k) {
+				juce::AudioBuffer<float> buf(p.getTotalNumOutputChannels(), 512);
+				juce::MidiBuffer midi;
+				if (k == 0)
+					midi.addEvent(bytes.begin(), int(bytes.size()), 0);
+				midi.data.minimiseStorageOverheads(); // (nothing to read after it: for the memory checker)
+				p.processBlock(buf, midi);
+				for (const auto e : midi)
+					sent += e.getMessage().getChannel() == 3 ? 1 : 0;
+			}
+		};
+		block({0x92, 60, 100}, 10);
+		block({0x82, 60, 0}, 40);
+		check(sent == 0 && plays(lab, 51), "the notes that pick patterns don't go on to MIDI OUT");
+		block({0x92}, 10);
+		block({0x92, 60}, 10);
+		check(!lab.unit.runs() && plays(lab, 52), "a note message cut short plays nothing");
+	}
+}
+
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI gui;
@@ -2692,7 +2912,7 @@ int main(int argc, char **argv)
 	}
 	if (argc > 1 && juce::String(argv[1]) == "--panel") {
 		const char *artwork = nullptr;
-		bool running = false, rear = false, off = false, service = false, tm = false, part = false, app = false, keys = false;
+		bool running = false, rear = false, off = false, service = false, tm = false, part = false, app = false, keys = false, patterns = false;
 		juce::Point<float> at;
 		float zoom = 1;
 		float scale = 1.0f;
@@ -2716,6 +2936,8 @@ int main(int argc, char **argv)
 				app = true;
 			else if (s == "keys")
 				keys = true;
+			else if (s == "patterns")
+				patterns = true;
 			else if (s.startsWith("zoom=")) { // zoom=Z@X,Y: SERVICE zoomed Z times onto panel mm X, Y
 				service = true;
 				zoom = s.fromFirstOccurrenceOf("=", false, false).upToFirstOccurrenceOf("@", false, false).getFloatValue();
@@ -2725,7 +2947,7 @@ int main(int argc, char **argv)
 			else
 				scale = s.getFloatValue();
 		}
-		return argc > 2 ? panelShot(argv[2], scale > 0 ? scale : 1.0f, running, rear, off, service, at, zoom, tm, part, artwork, app, keys) : 2;
+		return argc > 2 ? panelShot(argv[2], scale > 0 ? scale : 1.0f, running, rear, off, service, at, zoom, tm, part, artwork, app, keys, patterns) : 2;
 	}
 	if (argc > 1 && juce::String(argv[1]) == "--standalone") { // tools: the standalone app's checks alone
 		Roms r;
@@ -2834,6 +3056,10 @@ int main(int argc, char **argv)
 		            res.worstMs, res.overruns);
 		return res.missed + res.extra + res.overruns ? 1 : 0;
 	}
+	if (argc > 1 && juce::String(argv[1]) == "--patterns") { // tools: SYNC: PATTERN's checks alone
+		patternChecks(Roms());
+		return failures ? 1 : 0;
+	}
 	if (argc > 1 && juce::String(argv[1]) == "--sleep") { // tools: the sleep check alone
 		Roms r;
 		TR909Processor p(&r.fw, &r.hh, &r.cr, &r.rd);
@@ -2887,6 +3113,7 @@ int main(int argc, char **argv)
 		syncSysEx(r, 48000);
 		standaloneSync(r, 48000);
 	}
+	patternChecks(r);
 	state(r, 48000);
 	damaged(r, 48000);
 	tempo(r, 48000);

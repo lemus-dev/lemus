@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 #include "PluginEditor.h"
 
+#include <algorithm>
 #include <cmath>
 #include <cstring>
 #include <random>
@@ -275,6 +276,15 @@ bool Ms20Processor::midiHolds(int key) const
 	return false;
 }
 
+// A raw event from the DAW as a whole channel message: as many bytes as its status takes, each data byte under 128. A
+// note cut short, or with a byte over 127, made JUCE's accessors read what isn't there, and a note number over 127 went
+// past the 128 notes of m_midiNotes (card #282). A SysEx is none of its own, and a MidiMessage of one takes memory.
+static bool wholeChannelMessage(const uint8_t *d, int size)
+{
+	return size > 0 && d[0] >= 0x80 && d[0] < 0xf0 && size == juce::MidiMessage::getMessageLengthFromFirstByte(d[0]) &&
+	       std::all_of(d + 1, d + size, [](uint8_t b) { return b < 0x80; });
+}
+
 void Ms20Processor::handleMidi(const juce::MidiMessage &m)
 {
 	if (m.isNoteOn() || m.isNoteOff()) {
@@ -380,7 +390,7 @@ void Ms20Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 			m_machine.render(out + pos, at - pos, in != nullptr ? in + pos : nullptr);
 			pos = at;
 		}
-		if (event.numBytes <= 3) // (a SysEx is none of its own, and a MidiMessage of one takes memory)
+		if (wholeChannelMessage(event.data, event.numBytes))
 			handleMidi(event.getMessage());
 	}
 	if (pos < n)

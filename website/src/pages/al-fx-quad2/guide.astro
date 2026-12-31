@@ -55,6 +55,7 @@ const toc: Entry[] = [
   { id: 'midi', title: 'MIDI and your DAW', sub: [
     { id: 'midi-in', title: 'MIDI in' },
     { id: 'midi-out', title: 'MIDI out' },
+    { id: 'sync', title: 'SYNC' },
     { id: 'automation', title: 'Automation and sessions' },
   ] },
   { id: 'keyboard', title: 'Keyboard and mouse', sub: [
@@ -216,6 +217,7 @@ const toc: Entry[] = [
 
 <h3 id="bottom-bar">The bottom bar</h3>
 <dl class="legend">
+<div><dt>SYNC</dt><dd>HOST gives the TAP TEMPO delays your DAW's tempo, and OFF leaves them at their own times (<a href="#sync">SYNC</a>).</dd></div>
 <div><dt>REAR</dt><dd>The rear panel (<a href="#rear">The rear</a>).</dd></div>
 <div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
 </dl>
@@ -227,13 +229,22 @@ const toc: Entry[] = [
 <h2>MIDI and your DAW</h2>
 
 <h3 id="midi-in">MIDI in</h3>
-<p>The DAW's MIDI goes to the firmware through the unit's MIDI IN, byte by byte, and it does with it what the unit does, on the channel its MIDI page sets: the modulation routings' controllers, Alesis's own SysEx, and program changes. A reinitialized unit has program changes off, so turn them on with MIDI PROGRAM CHANGE on MIDI page 2. Other makers' SysEx stays out, so that a DAW's tuning messages at Play don't hold up a program change.</p>
+<p>The DAW's MIDI goes to the firmware through the unit's MIDI IN, byte by byte, and it does with it what the unit does, on the channel its MIDI page sets: the modulation routings' controllers, Alesis's own SysEx, and program changes. A reinitialized unit has program changes off, so turn them on with MIDI PROGRAM CHANGE on MIDI page 2. Other makers' SysEx stays out, so that a DAW's tuning messages at Play don't hold up a program change. In the VST3, program changes don't get through, so pick programs on the panel.</p>
 
 <h3 id="midi-out">MIDI out</h3>
 <p>What the unit sends from MIDI THRU/OUT comes out of the plugin's MIDI output, such as the dumps its MIDI page sends. Route it to another track to record it.</p>
 
+<h3 id="sync">SYNC</h3>
+<p>SYNC: HOST, which a new instance starts with, sends your DAW's tempo into MIDI IN as MIDI clock, and the TAP TEMPO delays follow it. The other delays keep their own times. SYNC: OFF sends no clock, and projects you saved before 0.1.4 open that way.</p>
+<p>These all come from the unit's own firmware:</p>
+<ul>
+<li><span class="k">Small changes</span> - it ignores them, so from 120 BPM you have to go to 122 before the delay moves.</li>
+<li><span class="k">A new delay</span> - one you pick while the clock is running keeps its own time until the tempo changes.</li>
+<li><span class="k">Two odd tempos</span> - it takes 91.5 BPM for 102 and 152.5 BPM for 183, so go a little to either side of those.</li>
+</ul>
+
 <h3 id="automation">Automation and sessions</h3>
-<p>Three parameters can be automated, Input Level Left, Input Level Right and Output, the panel's knobs. Everything else goes by the panel or MIDI.</p>
+<p>Four parameters can be automated, the panel's knobs (Input Level Left, Input Level Right and Output) and SYNC. Everything else goes by the panel or MIDI.</p>
 <p>A session saves them and the battery RAM, as <a href="#state">State</a> does, and the instance boots from them when the session opens.</p>
 <p>After about 6 s of silence (the longest delay is 5.46 s) the DSP sleeps. The 80C31 keeps running, so the display and LEDs carry on, and the hiss goes on too. Sound at the input, a key or MIDI wakes it. al-fx-quad2 reports a 30 s tail.</p>
 </section>

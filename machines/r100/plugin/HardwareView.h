@@ -3,6 +3,7 @@
 #include "PanelDraw.h"
 #include "PluginProcessor.h"
 #include "host/PanelFrame.h"
+#include "host/SyncList.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -156,8 +157,9 @@ private:
 	int m_width = 0, m_panelHeight = 0;
 	lemus::panel::Keys m_held;
 	lemus::panel::Bar m_bar;
+	lemus::panel::SyncList m_syncList;
 	int m_barSync = -1, m_barRear = -1, m_barService = -1;
-	juce::RangedAudioParameter *m_sync = nullptr, *m_kit = nullptr;
+	juce::RangedAudioParameter *m_kit = nullptr;
 
 	int m_hoverControl = -1, m_hoverKnob = -1, m_hoverBar = -1, m_hoverJack = -1, m_hoverRom = -1;
 	juce::Point<float> m_pan, m_dragPan;
@@ -171,7 +173,8 @@ private:
 	bool m_help = false, m_rear = false, m_service = false;
 	R100Processor::Display m_display;
 	// what the panel showed at the last tick: timerCallback repaints only what changed
-	bool m_shownAny = false, m_shownPower = false, m_shownRom = false, m_shownSynced = false;
+	bool m_shownAny = false, m_shownPower = false, m_shownRom = false;
+	lemus::panel::Sync m_shownSync = lemus::panel::Sync::Off;
 	int m_shownKit = 0, m_shownOuts = 0;
 	std::vector<float> m_shownKnobs;
 

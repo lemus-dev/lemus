@@ -88,7 +88,7 @@ The machine builds into Lemus from the repo root (see the top-level README). Its
 
 The editor is the top panel, drawn from measurements of a straight-on photo (legends and controls
 placed to about 0.5 mm), brand marks from your own artwork when your ROM folder has some. The bar
-has SYNC (OFF, or HOST with its step: 1/16, 1/8, ...) and `?` (the key list), and works as on
+has SYNC (OFF, HOST with its step: 1/16, 1/8, ..., or PATTERN) and `?` (the key list), and works as on
 every Lemus machine (the top README, "Machine panels").
 - **Sliders:** drag them; shift is fine, double-click resets.
 - **Knobs and switches:** drag knobs; click or drag the switches.
@@ -118,16 +118,22 @@ with the model version (`kModelVersion`), so that a later change to the sound ca
 projects as they were.
 
 - **Sync** (off by default) works like a cable in EXT CLK IN:
-  - With SYNC on, the host transport clocks the arpeggio and sequencer, a step per 1/16 (clicking
-    SYNC steps through 1/16, 1/8, 1/4, 1/32, 1/16T, 1/8T and back to OFF; shift-click goes back),
-    starting on the grid. While the host is stopped there is no clock. The firmware's steps come a
-    CPU loop or two after the grid (the arpeggio's about 2.2 ms, the sequencer's about 4.9), as on a
+  - With SYNC on, the host transport clocks the arpeggio and sequencer, a step per 1/16, 1/8,
+    1/4, 1/32, 1/16T or 1/8T (the list a click on SYNC opens), starting on the grid. While the host
+    is stopped there is no clock. The firmware's steps come a CPU loop or two after the grid (the arpeggio's about 2.2 ms, the sequencer's about 4.9), as on a
     real SH-101; the plugin reports the middle, 3.5 ms, as part of its latency, so the host puts
     both within about 1.4 ms of the grid, and holds MIDI back by as much as keeps notes on theirs.
   - With SYNC off, the MODULATOR's square clocks them, as with nothing plugged in.
 
   Either way the arpeggio and sequencer run only when PLAY or an arpeggio button is on, never from
   MIDI notes alone.
+- **SYNC: PATTERN:** MIDI note 24 (C1) plays the sequence from its first step, for as long as it's held,
+  at the DAW's tempo whether it plays or not (at LFO/CLK RATE's in the app). The plugin presses PLAY and
+  gives EXT CLK IN its clock (`core/patternplayer.h`), which takes 16.5 ms, reported to the DAW as
+  latency. A step is a 16th; the Sync Clock parameter sets another. A note that starts as the last one
+  ends, right where the sequence starts over, goes straight on with it. The other notes are silent, and
+  none presses a key: to load a sequence from a MIDI keyboard, set SYNC to OFF. The bender, the
+  mod wheel, the pedal and the panel work as always.
 - **Calibration:** the plugin plays the *Real unit* calibration, fitted to recordings of a real
   SH-101:
   - the VCO at 440 Hz;

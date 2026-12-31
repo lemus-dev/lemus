@@ -18,7 +18,10 @@
 #include <cxxabi.h>
 #include <dlfcn.h>
 #include <execinfo.h>
+#include <fcntl.h>
 #include <pthread.h>
+#include <sys/stat.h>
+#include <unistd.h>
 #endif
 
 #include <algorithm>
@@ -28,6 +31,7 @@
 #include <chrono>
 #include <cstdlib>
 #include <cstring>
+#include <filesystem>
 #include <functional>
 #include <limits>
 #include <new>
@@ -1126,6 +1130,77 @@ void testSaveLock()
 	check(tried >= 1000 && share < 0.5, "a save holds up the audio thread for " + juce::String(100.0 * share, 1) + " % of its time");
 }
 
+// A session saved while the DAW holds a note and the pedal opens with both let go: the keys and the pedal that held
+// them are up, and nothing else will tell the unit (ko-digital-1 sounded on for good: card #273, a user's project).
+// The measure is the same session with the DAW's note-off and pedal-up sent as it opens, so a sound that dies away on
+// its own, a release tail and a hiss count the same in both.
+void testHeldSession()
+{
+	if (!LemusProcessor::kInstrument)
+		return;
+	Rig a;
+	if (noRoms(a))
+		return;
+	heading("A session saved while a note is held");
+	a.settle();
+	const int ch = a.channel, note = 60;
+	auto dB = [](const std::vector<float> &out, double seconds) { // the end's level, in dBFS
+		double sum = 0;
+		const size_t n = size_t(seconds * kRate), from = out.size() - n;
+		for (size_t i = from; i < out.size(); ++i)
+			sum += double(out[i]) * double(out[i]);
+		return 20.0 * std::log10(std::sqrt(sum / double(n)) + 1e-9);
+	};
+	const double sounding = dB(a.run(1.0, [&](int at) {
+		a.add(at, 0, juce::MidiMessage::controllerEvent(ch, 64, 127));
+		a.add(at, 0, juce::MidiMessage::noteOn(ch, note, uint8_t(100)));
+	}), 0.25);
+	const auto held = stateOf(a.p);
+	juce::TemporaryFile file; // the State pop-up's Save, and its Load below
+	check(a.p.saveStateTo(file.getFile()).isEmpty(), "it saves the state to a file");
+	auto level = [&](bool letGo, bool fromFile) { // the main output's last second of six
+		Rig b;
+		if (fromFile)
+			b.p.loadStateFrom(file.getFile());
+		else { // as REAPER opens a project: prepare, the state, prepare (private/daws/recordings/reaper-7.86-programs-stock.txt)
+			b.p.setStateInformation(held.getData(), int(held.getSize()));
+			b.p.prepareToPlay(kRate, b.block);
+		}
+		const auto out = b.run(6.0, [&](int at) {
+			if (letGo) {
+				b.add(at, 0, juce::MidiMessage::noteOff(ch, note));
+				b.add(at, 0, juce::MidiMessage::controllerEvent(ch, 64, 0));
+			}
+		});
+		return dB(out, 1.0);
+	};
+	const double letGo = level(true, false), opened = level(false, false), loaded = level(false, true);
+	check(opened <= std::max(letGo + 6.0, -80.0), "saved sounding at " + juce::String(sounding, 1) + " dBFS, opened it lets go: " + juce::String(opened, 1) +
+	                                                 " dBFS 5 s on, " + juce::String(letGo, 1) + " with the DAW's note-off and pedal-up");
+	check(loaded <= std::max(letGo + 6.0, -80.0), "and loaded from the file: " + juce::String(loaded, 1) + " dBFS 5 s on");
+
+	// Opened while the DAW holds a note and the pedal of its own: those stay held, and only the session's are let go
+	// of (what a session saved next holds says so).
+	auto heldIn = [](const juce::MemoryBlock &state, int channel, int key) { // -1: the pedal
+		const auto tree = juce::ValueTree::readFromData(state.getData(), state.getSize());
+		const auto *bits = tree["held"].getBinaryData();
+		const size_t c = size_t(channel - 1);
+		return bits != nullptr && bits->getSize() == 258 &&
+		       ((static_cast<const uint8_t *>(bits->getData())[key < 0 ? 256 + c / 8 : c * 16 + size_t(key) / 8] >> (key < 0 ? c % 8 : size_t(key) % 8)) & 1) != 0;
+	};
+	check(heldIn(held, ch, note) && heldIn(held, ch, -1), "the session holds the note and the pedal");
+	Rig c;
+	c.run(0.5, [&](int at) {
+		c.add(at, 0, juce::MidiMessage::controllerEvent(ch, 64, 127));
+		c.add(at, 0, juce::MidiMessage::noteOn(ch, note + 4, uint8_t(100)));
+	});
+	c.p.setStateInformation(held.getData(), int(held.getSize()));
+	c.run(0.5);
+	const auto after = stateOf(c.p);
+	check(heldIn(after, ch, note + 4) && heldIn(after, ch, -1) && !heldIn(after, ch, note),
+	      "opened while the DAW holds a note and the pedal: those stay held, the session's note is let go of");
+}
+
 // POWER off and on in the very first start, which a machine's own thread may still be at: it comes up all the same,
 // as loud as one left alone. (ob-poly-xp and ob-poly-1000 with no tuning kept from an earlier start: the tuned machine
 // waited for good behind the one that POWER had swapped out, and the plugin stayed silent.)
@@ -1341,6 +1416,30 @@ void testAudioThreadMemory()
 		});
 		r.sync(false);
 	}
+	if (auto *patterns = r.param("patterns")) {
+		patterns->setValueNotifyingHost(1.0f);
+		r.run(1.0);
+		r.takeAllocs();
+		t_placeCount = 0;
+		const uint8_t tuning[] = {0x7f, 0x7f, 0x08, 0x02, 0x00, 0x01, 0x3c, 0x3c, 0x00, 0x00}; // (Logic sends such ones at Play)
+		const auto keys = [&](int at) { // back to back, over one another and two at once, a key every half second, from the first pattern's
+			r.add(at, 0, juce::MidiMessage::createSysExMessage(tuning, int(sizeof(tuning))));
+			for (int k = 0; k < 7; ++k) {
+				r.add(at, 24000 * k, juce::MidiMessage::noteOn(r.channel, 24 + 7 * (k % 4), uint8_t(100)));
+				r.add(at, 24000 * (k + 1) + 6000 * (k % 3), juce::MidiMessage::noteOff(r.channel, 24 + 7 * (k % 4)));
+			}
+		};
+		none("SYNC on PATTERN, notes with the DAW playing", [&] {
+			r.head.playing = true;
+			r.run(4.5, keys);
+		});
+		none("and with it stopped", [&] {
+			r.head.playing = false;
+			r.run(4.5, keys);
+		});
+		patterns->setValueNotifyingHost(0.0f);
+		r.run(0.5);
+	}
 	none("falling asleep, and asleep", [&] { r.run(12.0); });
 	// two long dumps in each of two short blocks: held back for the latency (host/HeldMidi.h), all four come out in one
 	// block, and its buffer grew
@@ -1451,6 +1550,24 @@ void testStartMemory()
 		r.run(4.0);
 		notes();
 	});
+	if (LemusProcessor::kInstrument) { // one saved with a note and the pedal held, let go of in its first block
+		r.run(0.5, [&](int at) {
+			r.add(at, 0, juce::MidiMessage::controllerEvent(r.channel, 64, 127));
+			r.add(at, 0, juce::MidiMessage::noteOn(r.channel, 60, uint8_t(100)));
+		});
+		const auto held = stateOf(r.p);
+		r.run(0.5, [&](int at) {
+			r.add(at, 0, juce::MidiMessage::noteOff(r.channel, 60));
+			r.add(at, 0, juce::MidiMessage::controllerEvent(r.channel, 64, 0));
+		});
+		r.takeAllocs();
+		t_frees = 0;
+		r.p.setStateInformation(held.getData(), int(held.getSize()));
+		none("a session saved with a note held, opened over it", [&] {
+			r.run(4.0);
+			notes();
+		});
+	}
 	t_countFrees = false;
 }
 
@@ -2559,6 +2676,188 @@ void testArtworkMarks()
 	check(lost.isEmpty() && artwork.marks().size() == want.size(), lost.isEmpty() ? "all " + juce::String(int(want.size())) + " are there, painted or not" : "lost: " + lost.joinIntoString(", "));
 }
 
+std::filesystem::path fsPath(const juce::File &f)
+{
+#if JUCE_WINDOWS
+	return std::filesystem::path(f.getFullPathName().toWideCharPointer());
+#else
+	return std::filesystem::path(f.getFullPathName().toRawUTF8());
+#endif
+}
+
+// A big ROM folder (a whole ROM set, a drive, a cloud folder) doesn't slow a start: what a start looks through
+// for the machine (its ROMs, its artwork pack, its places' files, the blank pack) lists the folder by name. JUCE's
+// walk asked the system about every file several times: 1.9 s for 100,000 files on this Mac, twice a start for
+// the Pro-One, 15 s for a user (card #19). Here, none of the files is the machine's, so every search goes through
+// all of them, and the limit is set by how long listing the folder with each file's size (what the ROM search
+// needs at least) takes on this system right now. Every kind of search is timed too, for a made-up machine,
+// since some machines search for nothing.
+void testBigRomFolder()
+{
+	heading("A ROM folder of 10,000 other files");
+	const auto *info = findMachine(kId);
+	{
+		const RomFolder folder;
+		for (int d = 0; d < 20; ++d)
+			for (int f = 0; f < 500; ++f)
+				folder.dir.getChildFile("set" + juce::String(d)).getChildFile("file" + juce::String(f) + ".bin").create();
+		auto best = [](const std::function<void()> &run) {
+			double ms = 1e9;
+			for (int i = 0; i < 3; ++i) {
+				const auto t0 = juce::Time::getMillisecondCounterHiRes();
+				run();
+				ms = std::min(ms, juce::Time::getMillisecondCounterHiRes() - t0);
+			}
+			return ms;
+		};
+		size_t listed = 0;
+		const double list = best([&] {
+			listed = 0;
+			std::error_code ec;
+			for (std::filesystem::recursive_directory_iterator it(fsPath(folder.dir), ec), end; !ec && it != end; it.increment(ec)) {
+				std::error_code fileError;
+				if (it->is_regular_file(fileError) && it->file_size(fileError) == 0)
+					++listed;
+			}
+		});
+		const double start = best([&] { // as LemusProcessor::createMachine looks
+			const auto dir = lemus::romfolder::location(kId);
+			std::vector<lemus::RomSpec> missing;
+			lemus::romfolder::load(dir, info->roms, &missing);
+			const auto art = lemus::romfolder::findAllArtwork(dir, info->artwork);
+			if (!info->artwork.places.empty())
+				lemus::romfolder::removeBlankArtwork(dir, info->artwork);
+			else if (art.pack.data.isEmpty())
+				lemus::romfolder::installBlankArtwork(dir, info->artwork);
+		});
+		lemus::RomSpec rom;
+		rom.name = "lemustest.bin";
+		rom.size = 3;
+		rom.sha1 = juce::String::repeatedString("0", 40);
+		lemus::ArtworkSpec places;
+		places.name = "lemustest.svg";
+		places.plugin = "lemustest-plugin";
+		places.places = {{"maker", "maker", "Maker", 10, 5}};
+		lemus::ArtworkSpec pack;
+		pack.name = "lemustest-pack.svg";
+		pack.blank = "<svg xmlns=\"http://www.w3.org/2000/svg\"/>";
+		const double every = best([&] {
+			const auto dir = lemus::romfolder::location(kId);
+			std::vector<lemus::RomSpec> missing;
+			lemus::romfolder::load(dir, {rom}, &missing);
+			lemus::romfolder::findAllArtwork(dir, places);
+			lemus::romfolder::installBlankArtwork(dir, pack);
+			lemus::romfolder::removeBlankArtwork(dir, pack);
+		});
+		const double limit = 10 * list + 50;
+		const auto took = " (listing it with each file's size: " + juce::String(list, 1) + " ms; limit 10 times that, plus 50 ms)";
+		check(listed == 10000 && start < limit, "a start looks through it in " + juce::String(start, 1) + " ms" + took);
+		check(every < limit, "a missing ROM, the places' files, the pack and the blank pack, all looked for: " + juce::String(every, 1) + " ms" + took);
+	}
+	lemus::romfolder::setOverride(juce::File(juce::String(LEMUS_PRIVATE_DIR) + "/roms")); // (as testShared set it)
+}
+
+// Where the ROM folder's walk could part from JUCE's (card #19, reviews 1 and 2): what isn't a folder counts as
+// there by its name, as JUCE's walk had it, so the blank pack never goes over a user's link to a pack that's gone,
+// nor over a pipe; only plain files are read, so a pipe (or a link to one) with an artwork name can't hold a
+// start; and on Windows a ROM folder at a drive's root, which JUCE keeps as "D:", is looked through at that
+// root, not in the drive's current folder.
+void testRomFolderEdges()
+{
+	heading("A link to a pack that's gone, a pipe, a ROM folder at a drive's root");
+	lemus::ArtworkSpec pack;
+	pack.name = "lemustest-pack.svg";
+	pack.blank = "<svg xmlns=\"http://www.w3.org/2000/svg\"/>";
+	{
+		const RomFolder folder;
+		const auto link = folder.dir.getChildFile(pack.name);
+		std::error_code ec;
+		std::filesystem::create_symlink(fsPath(folder.dir.getChildFile("gone.svg")), fsPath(link), ec);
+#if !JUCE_WINDOWS
+		check(!ec, "a link can be made in the ROM folder");
+#endif
+		if (!ec) { // (on Windows only some users may make links)
+			const bool wrote = lemus::romfolder::installBlankArtwork(folder.dir, pack);
+			check(!wrote && std::filesystem::is_symlink(fsPath(link), ec), "a link with the pack's name whose target is gone is left as it is");
+		}
+	}
+#if !JUCE_WINDOWS
+	{
+		const RomFolder folder;
+		const auto pipe = folder.dir.getChildFile("pipe"), packPipe = folder.dir.getChildFile(pack.name);
+		const bool made = ::mkfifo(pipe.getFullPathName().toRawUTF8(), 0600) == 0 && ::mkfifo(packPipe.getFullPathName().toRawUTF8(), 0600) == 0;
+		std::error_code ec;
+		std::filesystem::create_symlink(fsPath(pipe), fsPath(folder.dir.getChildFile("lemustest.svg")), ec);
+		std::filesystem::create_symlink(fsPath(pipe), fsPath(folder.dir.getChildFile("lemustest-plugin-maker.svg")), ec);
+		check(made && !ec, "two pipes, and links to one with the pack's name and a place's file's");
+		if (made && !ec) {
+			lemus::ArtworkSpec places;
+			places.name = "lemustest.svg";
+			places.plugin = "lemustest-plugin";
+			places.places = {{"maker", "maker", "Maker", 10, 5}};
+			const auto done = std::make_shared<std::atomic<bool>>(false);
+			std::thread([done, dir = folder.dir, places] {
+				lemus::romfolder::findAllArtwork(dir, places);
+				*done = true;
+			}).detach();
+			auto wait = [&](int ms) {
+				for (int i = 0; i < ms / 10 && !*done; ++i)
+					std::this_thread::sleep_for(std::chrono::milliseconds(10));
+			};
+			wait(3000);
+			check(*done, "the search for the pack and the places' files reads no pipe");
+			for (int i = 0; i < 4 && !*done; ++i) { // a writer that leaves at once lets a reader stuck on a pipe go
+				for (const auto &p : {pipe, packPipe})
+					if (const int fd = ::open(p.getFullPathName().toRawUTF8(), O_WRONLY | O_NONBLOCK); fd >= 0)
+						::close(fd);
+				wait(500);
+			}
+			check(!lemus::romfolder::installBlankArtwork(folder.dir, pack), "and the blank pack doesn't go over a pipe with its name");
+		}
+	}
+#else
+	{
+		const RomFolder folder;
+		folder.add("sub/lemustest.bin", juce::MemoryBlock("abc", 3));
+		const juce::String svg = R"(<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect id="maker" width="5" height="5"/></svg>)";
+		folder.add(pack.name, juce::MemoryBlock(svg.toRawUTF8(), svg.getNumBytesAsUTF8()));
+		auto subst = [](const juce::String &a, const juce::String &b) {
+			juce::StringArray command;
+			command.add("subst");
+			command.add(a);
+			command.add(b);
+			juce::ChildProcess p;
+			return p.start(command) && p.waitForProcessToFinish(10000) && p.getExitCode() == 0;
+		};
+		juce::Array<juce::File> roots; // every letter in use, a network drive that's offline and a card reader too
+		juce::File::findFileSystemRoots(roots);
+		juce::String drive;
+		for (char c = 'Z'; c >= 'M' && drive.isEmpty(); --c) {
+			const auto letter = juce::String::charToString(c) + ":";
+			const bool held = std::any_of(roots.begin(), roots.end(), [&](const juce::File &r) { return r.getFullPathName().startsWithIgnoreCase(letter); });
+			if (!held && !juce::File(letter + "\\").exists() && subst(letter, folder.dir.getFullPathName()))
+				drive = letter;
+		}
+		const bool made = drive.isNotEmpty();
+		check(made, "the folder made a drive (subst " + drive + ")");
+		if (made) {
+			const juce::File root(drive + "\\"); // JUCE keeps it as "Z:"
+			lemus::RomSpec rom;
+			rom.name = "lemustest.bin";
+			rom.size = 3;
+			rom.sha1 = lemus::sha1Hex("abc", 3);
+			std::vector<lemus::RomSpec> missing;
+			const auto roms = lemus::romfolder::load(root, {rom}, &missing);
+			const auto art = lemus::romfolder::findArtwork(root, pack);
+			check(missing.empty() && roms.where(rom.name) == root.getChildFile("sub").getChildFile(rom.name) && art.where == pack.name,
+			      "at " + drive + "\\ its ROM is found in sub\\ and its pack at the root (" + roms.where(rom.name).getFullPathName() + ", " + art.where + ")");
+			subst(drive, "/d");
+		}
+	}
+#endif
+	lemus::romfolder::setOverride(juce::File(juce::String(LEMUS_PRIVATE_DIR) + "/roms")); // (as testShared set it)
+}
+
 // A touch screen on Windows plays a panel with several fingers, two pads or a key held while another is pressed,
 // in a DAW and in the app: JUCE 9 leaves that off unless the editor or the window asks.
 void testMultiTouch()
@@ -2588,6 +2887,7 @@ void testShared()
 	testSwapWhilePlaying();
 	testPlace();
 	testSaveLock();
+	testHeldSession();
 	testApp();
 	testTypedValues();
 	testBoot();
@@ -2596,6 +2896,8 @@ void testShared()
 	testMouseMoves();
 	testMultiTouch();
 	testArtworkMarks();
+	testBigRomFolder();
+	testRomFolderEdges();
 	testAudioThreadMemory();
 	testStartMemory();
 	testFifo();

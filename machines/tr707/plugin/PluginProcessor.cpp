@@ -84,6 +84,9 @@ Layout TR707Processor::layout()
 			.withAutomatable(false)
 			.withStringFromValueFunction([](float r, int) { return juce::String(1600.0 * double(r), 2) + " kHz"; })
 			.withValueFromStringFunction([](const juce::String &t) { return juce::jlimit(float(kResonatorMin), float(kResonatorMax), number(t) / 1600.0f); })));
+	// SYNC: PATTERN, the pill's third setting ("sync" is HOST, and stays the switch it was). Not automatable: it changes the
+	// latency.
+	l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(kPatternsId, 1), "Notes Play Patterns", false, juce::AudioParameterBoolAttributes().withAutomatable(false)));
 	return l;
 }
 
@@ -100,6 +103,7 @@ TR707Processor::TR707Processor(const Images &im, lemus::Artwork artwork)
 	m_accent = m_params.getRawParameterValue(kAccentId);
 	m_volume = m_params.getRawParameterValue(kVolumeId);
 	m_sync = m_params.getRawParameterValue(kSyncId);
+	m_patterns = m_params.getRawParameterValue(kPatternsId);
 	m_tm[0] = m_params.getRawParameterValue(kTm1Id);
 	m_tm[1] = m_params.getRawParameterValue(kTm2Id);
 	m_tm[2] = m_params.getRawParameterValue(kTm3Id);
@@ -129,6 +133,7 @@ TR707Processor::TR707Processor(const Images &im, lemus::Artwork artwork)
 	m_stateCopy.reserve(m_stateCopy.size() + lemus::ByteFifo::kRoom + 4096); // MIDI IN's queue rides along
 	applyControls();
 	publishDisplay(); // the panel as the unit is, before the host's first block
+	startTimerHz(10);
 }
 
 bool TR707Processor::isBusesLayoutSupported(const BusesLayout &layouts) const
@@ -194,8 +199,69 @@ void TR707Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	times.delay = kClockDelaySeconds;
 	times.clockGap = kClockGapSeconds;
 	times.tail = 2;
-	setLatencySamples(juce::roundToInt(m_machine->latencySamples() + kSyncLatencySeconds * sampleRate));
+	m_latency = juce::roundToInt(m_machine->latencySamples() + kSyncLatencySeconds * sampleRate);
 	m_clock.prepare(sampleRate, times);
+	const int late = PatternPlayer::late(sampleRate); // (to the clock itself: that needn't wait as HOST's do)
+	m_patternLate = late - juce::roundToInt(kClockDelaySeconds * sampleRate);
+	timerCallback();
+	m_player.prepare(sampleRate);
+	m_notes.prepare(sampleRate, late);
+	if (m_byNotes) // what a note played is over
+		m_player.ready();
+}
+
+void TR707Processor::timerCallback() { setLatencySamples(m_latency + (patterns() ? m_patternLate : 0)); }
+
+// A unit just switched on, off or loaded: nothing plays from a note, and the keys are the user's.
+void TR707Processor::patternsFresh()
+{
+	m_notes.reset();
+	m_player.reset();
+	if (m_byNotes)
+		m_player.drive(m_machine->board(), m_keys, -1);
+	m_byNotes = m_leaving = false; // (the next block starts it, with SYNC on PATTERN)
+}
+
+// SYNC set to PATTERN, or from it: once a block, after runSyncMacro. m_player has the panel's keys and the clock at MIDI IN once
+// the unit is in S-M, and until the 707 is stopped again.
+void TR707Processor::patternsOnOff(int n, bool byNotes)
+{
+	const bool on = byNotes && m_machine->powered();
+	if (m_bootFor > 0) // (the firmware takes no keys and no MIDI yet)
+		m_bootFor -= n;
+	else if (!m_byNotes) {
+		if (on && m_syncWant == 0 && syncSource() == 0) {
+			patternsFresh();
+			m_clock.restart(false);
+			m_player.ready();
+			m_byNotes = true;
+		}
+	} else if (syncSource() != 0) // (the user's own SHIFT + TEMPO)
+		patternsFresh();
+	else if (on)
+		m_leaving = false;
+	else if (!m_leaving) {
+		m_notes.reset();
+		if (!m_player.idle())
+			m_player.ready();
+		m_leaving = true;
+	} else if (m_player.idle()) {
+		patternsFresh();
+		m_clock.restart(false);
+	}
+}
+
+// Before each sample while m_player has the 707: what the notes ask for.
+void TR707Processor::playPatterns(int at)
+{
+	using Do = lemus::PatternNotes::Do;
+	auto &b = m_machine->board();
+	const auto what = m_notes.next(at);
+	if (what == Do::Stop)
+		m_player.stop(m_notes.place());
+	else if (what != Do::Nothing && m_player.play(b, m_notes.pattern(), what == Do::Change, m_notes.place(), m_notes.per(), m_notes.tail()))
+		m_notes.starts();
+	m_player.drive(b, m_keys, m_notes.place());
 }
 
 void TR707Processor::setKey(int key, bool down)
@@ -265,7 +331,7 @@ void TR707Processor::midiIn(const juce::MidiMessageMetadata &m, int at)
 // then PATTERN again if the unit was in pattern play.
 void TR707Processor::runSyncMacro(int n)
 {
-	if (m_syncWant == 0 || !m_hasProgram || !m_machine->powered()) {
+	if (m_syncWant == 0 || !m_hasProgram || !m_machine->powered() || m_bootFor > 0) {
 		m_macroBusy = m_stopFirst = false;
 		return;
 	}
@@ -367,14 +433,20 @@ void TR707Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		else
 			m_machine->powerOff();
 		m_midiOut.reset(); // a message half sent went with the power
+		patternsFresh();
+		dropSyncMacro();
+		m_syncSeen = false; // (it comes up on its own tempo)
+		m_bootFor = m_powered ? int(kBootSeconds * m_rate) : 0;
 	}
 	{
 		const juce::SpinLock::ScopedTryLockType lock(m_queueLock);
 		if (lock.isLocked()) {
 			for (const auto &e : m_queue) {
-				if (e.kind == Event::Key)
-					board.setKey(e.index, e.down);
-				else if (e.kind == Event::Cartridge)
+				if (e.kind == Event::Key) {
+					m_keys[size_t(e.index)] = e.down;
+					if (!m_byNotes) // (else m_player presses them)
+						board.setKey(e.index, e.down);
+				} else if (e.kind == Event::Cartridge)
 					board.setCartridge(e.down);
 				else
 					board.setStartStopJack(e.down);
@@ -397,17 +469,24 @@ void TR707Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		              ? m_bufs[size_t(k)].data()
 		              : nullptr; // a cable into an output the host has off goes nowhere
 
-	// SYNC: the unit's own sync mode follows the switch, with its keys
-	if (const bool sync = synced(); sync != m_syncSeen) {
+	// SYNC: the unit's own sync mode follows the switch, with its keys (PATTERN's is HOST's)
+	if (const bool sync = synced() || patterns() || m_byNotes; sync != m_syncSeen) {
 		m_syncSeen = sync;
 		m_syncWant = m_hasProgram ? (sync ? 1 : 2) : 0;
 		dropSyncMacro();
 	}
+	const bool byNotes = patterns(); // (what the DAW's notes do as the unit is set to S-M too, before m_byNotes)
+	if (byNotes && !m_notesSeen) // (HOST waits until the user stops it)
+		m_stopFirst = true;
+	m_notesSeen = byNotes;
 	runSyncMacro(n);
+	patternsOnOff(n, byNotes);
+	if (m_byNotes)
+		m_notes.block(getPlayHead(), n, isNonRealtime(), Board::tempoBpm(m_tempo->load(), m_tm[0]->load()));
 
 	// the host's transport as MIDI clock, start and stop (host/MidiClock.h)
 	using Sync = lemus::MidiClock::Event;
-	m_clock.block(getPlayHead(), n, synced() && m_hasProgram && m_machine->powered() && m_syncWant == 0 && syncSource() == 0, isNonRealtime());
+	m_clock.block(getPlayHead(), n, synced() && !byNotes && !m_byNotes && m_hasProgram && m_machine->powered() && m_syncWant == 0 && syncSource() == 0, isNonRealtime());
 	Sync sync = m_clock.next(0);
 
 	// in time order: the host's MIDI, the held MIDI, the sync bytes; rendering up to each
@@ -415,14 +494,32 @@ void TR707Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	int pos = 0;
 	auto runTo = [&](int at) {
 		at = juce::jlimit(pos, n, at);
-		if (at > pos) {
+		while (pos < at) {
+			if (m_byNotes) // (a sample at a time)
+				playPatterns(pos);
+			const int to = m_byNotes ? pos + 1 : at;
 			float *o[kOutputs];
 			for (int k = 0; k < kOutputs; ++k)
 				o[k] = outs[k] != nullptr ? outs[k] + pos : nullptr;
-			m_machine->render(o, at - pos);
-			takeMidiOut(at - 1);
+			m_machine->render(o, to - pos);
+			takeMidiOut(to - 1);
+			pos = to;
 		}
-		pos = at;
+	};
+	// With SYNC on PATTERN the notes pick patterns, and the 707's clock is m_player's.
+	const auto patternNote = [&](const juce::MidiMessageMetadata &m) {
+		const auto *d = m.data;
+		const int kind = m.numBytes > 0 ? d[0] & 0xf0 : 0;
+		if (m.numBytes < 1 || d[0] == 0xf0)
+			return false;
+		if (m.numBytes > 2 && kind == 0xb0 && (d[1] == 120 || d[1] == 123)) // (all notes off)
+			m_notes.allOff();
+		else if (m.numBytes > 2 && kind == 0x90 && d[2] > 0) {
+			if (m_byNotes)
+				m_notes.on(d[1]);
+		} else if (m.numBytes > 2 && (kind == 0x80 || kind == 0x90))
+			m_notes.off(d[1]);
+		return kind != 0xb0;
 	};
 	auto it = midi.cbegin();
 	size_t held = 0;
@@ -434,7 +531,8 @@ void TR707Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			break;
 		if (midiAt <= heldAt && midiAt <= syncAt) {
 			runTo(midiAt);
-			midiIn(*it, midiAt);
+			if (!byNotes || !patternNote(*it))
+				midiIn(*it, midiAt);
 			++it;
 		} else if (heldAt <= syncAt) {
 			runTo(heldAt);
@@ -479,7 +577,7 @@ void TR707Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	{
 		const juce::SpinLock::ScopedTryLockType lock(m_stateLock);
 		if (lock.isLocked())
-			m_machine->saveState(m_stateCopy), m_copyPressed = m_macroStep != 0; // into the buffer it has: no allocation once grown
+			m_machine->saveState(m_stateCopy), m_copyPressed = m_macroStep != 0 || (m_byNotes && m_player.hands()); // into the buffer it has: no allocation once grown
 	}
 	publishDisplay();
 }
@@ -504,6 +602,9 @@ void TR707Processor::publishDisplay()
 	d.running = on && unitRunning();
 	d.syncSource = syncSource();
 	d.syncing = m_macroBusy.load();
+	const bool played = m_byNotes && m_player.playing();
+	d.pattern = played ? PatternPlayer::pattern(b) : -1;
+	d.bpm = played ? m_notes.bpm() : 0;
 }
 
 // MIDI OUT as the SCI sends it, at sample `at`: channel messages and SysEx go out as whole
@@ -546,7 +647,7 @@ void TR707Processor::getStateInformation(juce::MemoryBlock &destData)
 		pressed = m_copyPressed;
 	}
 	state.setProperty("unit", juce::var(juce::MemoryBlock(unit.data(), unit.size())), nullptr);
-	if (pressed) // SYNC's own keys, one maybe down in it
+	if (pressed) // SYNC's own keys, or a note's, one maybe down in it
 		state.setProperty("syncKeys", true, nullptr);
 	juce::StringArray cables; // the individual outs with a cable in
 	for (int ch = 0; ch < kChannelCount; ++ch)
@@ -576,18 +677,34 @@ void TR707Processor::setStateInformation(const void *data, int sizeInBytes)
 		setCable(ch, cables.contains(kJackNames[ch]));
 	for (const char *k : {"unit", "powered", "model", "cables", "syncKeys"})
 		state.removeProperty(k, nullptr);
+	if (!state.getChildWithProperty("id", kPatternsId).isValid()) { // from before SYNC: PATTERN
+		juce::ValueTree off("PARAM");
+		off.setProperty("id", kPatternsId, nullptr);
+		off.setProperty("value", 0, nullptr);
+		state.appendChild(off, nullptr);
+	}
 	m_params.replaceState(state);
-	const bool savedSync = synced();
-	if (standalone() && savedSync) // the app: SYNC off, the unit back on its own tempo
+	timerCallback(); // the latency with SYNC as loaded
+	const bool savedSync = synced() || patterns();
+	if (standalone() && synced()) // the app: HOST off, the unit back on its own tempo
 		setSync(false);
 
 	// the whole unit as it was, warm (RULES.md); a state this build can't read leaves the unit as
 	// it is, its POWER as saved
 	const juce::SpinLock::ScopedLockType audio(m_audioLock);
+	patternsFresh();
 	if (!unit.empty() && m_machine->loadState(unit)) {
 		m_powered = m_machine->powered();
 		m_powerChange = false;
-		m_macroStep = pressed ? 1 : 0; // the keys down are that unit's now
+		m_bootFor = 0;
+		m_macroStep = 0; // the keys down are that unit's now
+		for (int k = 0; k < kKeyCount; ++k) {
+			if (pressed)
+				m_machine->board().setKey(k, false);
+			m_keys[size_t(k)] = m_machine->board().key(k);
+		}
+		if (pressed)
+			m_machine->wake();
 	} else if (powered != m_machine->powered()) {
 		m_powered = powered;
 		m_powerChange = true;

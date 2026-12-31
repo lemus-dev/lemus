@@ -59,6 +59,7 @@ const toc: Entry[] = [
   { id: 'midi', title: 'MIDI and your DAW', sub: [
     { id: 'midi-in', title: 'MIDI in' },
     { id: 'midi-out', title: 'MIDI out' },
+    { id: 'sync', title: 'SYNC' },
     { id: 'automation', title: 'Automation and sessions' },
   ] },
   { id: 'keyboard', title: 'Keyboard and mouse', sub: [
@@ -217,6 +218,7 @@ const toc: Entry[] = [
 
 <h3 id="bottom-bar">The bottom bar</h3>
 <dl class="legend">
+<div><dt>SYNC</dt><dd>HOST gives the H3000 your DAW's tempo, and OFF leaves it on its own times (<a href="#sync">SYNC</a>).</dd></div>
 <div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
 </dl>
 </section>
@@ -227,13 +229,17 @@ const toc: Entry[] = [
 <h2>MIDI and your DAW</h2>
 
 <h3 id="midi-in">MIDI in</h3>
-<p>The DAW's MIDI goes to the OS through the unit's MIDI IN, byte by byte, at the board's own rate, and it does with it what the unit does. Reinitialized, it listens on every channel (Omni) and a program change loads the program with that number, so 100 loads 100 DIATONIC SHIFT. The MIDI pages under FUNCTION set the channel, a bank for the programs a program change can't reach on its own, a map from program changes to any program, and the controllers that move parameters, as the manual describes. Other makers' SysEx stays out, so that a DAW's tuning messages at Play don't hold up a program change.</p>
+<p>The DAW's MIDI goes to the OS through the unit's MIDI IN, byte by byte, at the board's own rate, and it does with it what the unit does. Reinitialized, it listens on every channel (Omni) and a program change loads the program with that number, so 100 loads 100 DIATONIC SHIFT. The MIDI pages under FUNCTION set the channel, a bank for the programs a program change can't reach on its own, a map from program changes to any program, and the controllers that move parameters, as the manual describes. Other makers' SysEx stays out, so that a DAW's tuning messages at Play don't hold up a program change. In the VST3, program changes don't get through, so pick programs on the panel.</p>
 
 <h3 id="midi-out">MIDI out</h3>
 <p>What the unit sends from its MIDI OUT comes out of the plugin's MIDI output, such as the dumps it sends on request. Route it to another track to record it.</p>
 
+<h3 id="sync">SYNC</h3>
+<p>SYNC: HOST, which a new instance starts with, sends your DAW's tempo into MIDI IN as MIDI clock. The programs made for MIDI clock set their delays by it, and those are 694 and 233 MIDI 3 ON 2, and 696 and 235 MIDIPLEX. In your own programs you can patch a parameter to the MIDI clock, as the manual describes. SYNC: OFF sends no clock, and projects you saved before 0.1.3 open that way.</p>
+<p>The unit moves its delays slowly, so after a change of tempo the echoes take about 7 seconds to settle. MIDIPLEX's delay goes up to 1400 ms, so it stops following below 43 BPM.</p>
+
 <h3 id="automation">Automation and sessions</h3>
-<p>The unit has no knobs for a DAW to automate, only keys and an encoder, so it's automated over MIDI as the manual has it, with program changes and controllers patched to parameters.</p>
+<p>SYNC is the only parameter your DAW can automate. The unit has no knobs, only keys and an encoder, so you automate the rest over MIDI as the manual has it, with program changes and controllers patched to parameters.</p>
 <p>A session saves the whole unit as <a href="#state">State</a> does, and opens on the same screen without booting again.</p>
 <p>After 1.6 s of silence at the input, once the effect has died away, the three DSPs sleep. The 68A09 keeps running, so the display carries on, and the hiss goes on too. Sound at the input, a key or MIDI wakes it. ev-fx-3000 reports a 30 s tail, and a latency of 40 samples at 48 kHz for its converters.</p>
 </section>

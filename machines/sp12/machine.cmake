@@ -27,7 +27,7 @@ set(SP12_PLUGIN_INCLUDES ${SP12_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHINES_D
 set_source_files_properties(${SP12_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${SP12_PLUGIN_INCLUDES}")
 
 lemus_machine(sp12 instrument)
-lemus_plugin(sp12 NAME "em-drums-12" CODE E12d VERSION 0.1.4 STAGE beta STANDALONE MIDI_OUT SEQUENCER sync
+lemus_plugin(sp12 NAME "em-drums-12" CODE E12d VERSION 0.1.5 STAGE beta STANDALONE MIDI_OUT SEQUENCER sync
   DESCRIPTION "Emulation of the E-mu SP-12 Turbo. Not affiliated with E-mu Systems.")
 function(lemus_add_sp12 target)
   target_sources(${target} PRIVATE ${SP12_DIR}/sp12.cpp ${SP12_PLUGIN_SOURCES})
@@ -72,6 +72,6 @@ target_compile_definitions(sp12corners PRIVATE SP12_ROM_DIR="${SP12_ROM_DIR}")
 juce_add_console_app(sp12plugintest PRODUCT_NAME "sp12plugintest")
 target_sources(sp12plugintest PRIVATE ${SP12_DIR}/tools/plugintest/main.cpp ${SP12_PLUGIN_SOURCES})
 target_include_directories(sp12plugintest PRIVATE ${SP12_PLUGIN_INCLUDES})
-target_compile_definitions(sp12plugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 SP12_ROM_DIR="${SP12_ROM_DIR}")
+target_compile_definitions(sp12plugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 SP12_ROM_DIR="${SP12_ROM_DIR}" LEMUS_ROOT_DIR="${LEMUS_ROOT_DIR}")
 target_link_libraries(sp12plugintest PRIVATE lemus_sp12core lemus_sp12_fonts lemus_sp12_panel
   juce::juce_audio_utils juce::juce_audio_processors juce::juce_audio_formats juce::juce_recommended_config_flags)

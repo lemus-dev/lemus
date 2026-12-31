@@ -91,12 +91,18 @@ sampling percussion" title, 133.0 x 16.9 mm) and `em-drums-12-maker` (E-mu Syste
   your DAW. In the standalone app, click SAMPLE INPUT under the panel (or the jack on the REAR) to
   plug in your audio input, and again to pull it out. Options, Audio/MIDI Settings picks which
   input.
-- **SYNC: HOST** puts the SP-12 in its MIDI sync (SYNC 2) and runs it from your DAW's transport. OS
+- **SYNC: HOST** (SYNC is off by default) puts the SP-12 in its MIDI sync (SYNC 2) and runs it from your DAW's transport. OS
   2.6 can't start mid-song, so the SP-12 always starts from its top on a bar line: where the DAW
   starts on one (or just past one, as a DAW does when it compensates latency), otherwise at the
   next. A loop that starts on a bar line restarts it each time round. The plugin reports the
   firmware's 2.2 ms lag as latency, so the steps land on the grid, though the very first one after
   you press play comes about 5 ms late.
+- **SYNC: PATTERN**: MIDI notes 24 to 122 play segments 1 to 99, each from its start, for as long as the note is held, at the DAW's
+  tempo whether it plays or not (at the unit's own TEMPO in the app). The plugin works the panel for you (`core/patternplayer.h`): in the
+  SP-12's MIDI sync it presses the segment's two digits, then sends a stop and a start. That takes 52 ms, reported to the DAW as
+  latency. A note that starts while another is held changes the segment at its end, as its digits do. Where the unit has already
+  settled on another one, it is stopped and started on the right one at that end; too late for that, the new one starts at once from its
+  start. An empty segment is silent. No note plays a sound by itself. Between the notes the panel is yours.
 - **Outputs.** MIX OUT is the main output (mono, on both sides), and the eight channel outputs and
   MET OUT come after it ("Out 1" to "Out 8", then "Metronome"). Click a jack on the REAR to plug a
   cable in. As on the unit, that channel then leaves the mix and plays on its own output, if your
@@ -115,7 +121,7 @@ Shift-click a soft one, because the pads sense how hard they're hit. The sliders
 - `sp12plugintest [--panel FILE] | --session IN OUT SCRIPT SECONDS [MIX]`: the processor headless
   (boot, MIDI, the pads, the outputs and cables, state, POWER, SYNC over many starts, voice mode),
   the editor drawn to a PNG, or keys pressed in a DAW session for checks through the AU. ROMs from
-  `../private/roms/sp12`.
+  `../private/roms/sp12`. `--patterns` runs the SYNC: PATTERN checks alone.
 - `sp12bench time | golden DIR | check DIR`: the workloads (idle, one, busy, channels, dense).
 - `sp12run`: the board headless, with the LCD and port logs.
 - `sp12render`: to WAV from a script (keys, pads, MIDI, a sine at the SAMPLE input).

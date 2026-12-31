@@ -96,6 +96,28 @@ Recommendation: SYNC (HOST) sets SYNC 2 with the panel's keys and sends the host
 FA/F8/FC: the start 4.5 ms ahead of its bar line's clock where it can be, a loop's wrap as stop and
 start together 4.5 ms before its end, the step lag reported as latency.
 
+### Playing segments from notes
+SYNC: PATTERN (`core/patternplayer.h`) does what a hand on the panel and a sequencer on MIDI IN would: segment mode, SYNC 2, the
+segment's two digits, stop and start, the first clock 52 ms after the note. What the firmware needs for that, measured on it with random
+segments (a few clocks to four quarters long, events on any clock, some empty) at 60-300 BPM, from five states of the panel (2026-12-31;
+12,500 sessions of ten notes, 760,000 steps, each the right one, nothing stored changed). Addresses are OS 2.6's.
+
+- **State.** 630A-6311: the rows of keys as last read, 6312-6319 as read before that, 631A-6321 as last dealt with (column 0 the highest
+  bit, 0 down). 6324 bit 6: it runs. 6325 bit 0: it takes digits. 6328, 6329: the clock it is at and the next event's, times four. 6419: what
+  the panel is at (10 segment mode, 20 running, 30 recording, 40 song mode, 50 a song running, 70 SET-UP, 90 sampling, A0 SYNC, A1 its SMPTE
+  rate, B0 CASSETTE/DISK, BF waiting for a tape, 0 starting up). 643E: the next event. 6451: the segment. 6467, 6468: the tempo and its tenths.
+  649E: the first digit (FF none). 64A7: the event just played, 64A8 cleared at the next clock. 64AA: the sync mode.
+- **Segments.** A directory at 6F04, two bytes each (low, high; high 0 for an empty one); 6F00 where the data ends. A segment: a byte of swing and
+  auto correct, its beats, its length in clocks (low, high), then its events: a clock times four, with 1 the segment's end, with 2 sounds
+  after it (a byte each, 80 on the last, 40 with one more byte after it). An event comes at least every 64 clocks, if need be one without sounds.
+- **Keys.** A row is read every 1.23 ms, all eight in 9.8 ms. A press counts the first time it is seen, a release the second. Digits work
+  as it runs too, but a stop forgets a first digit. The new number shows about 0.3 ms after the first digit is taken off. While
+  it samples (5 s at most) it reads neither keys nor MIDI.
+- **Clocks.** Stop and start can come back to back, 7 ms before the first clock. A step's event is read 0.6-3 ms after its clock, up to 6 ms where a key is dealt with
+  at that moment. Without clocks it stands still for as long as it takes, so the segment before can play until just before the new one.
+- **The next segment** is settled exactly one clock before the end of the one that plays. For digits after that the player stops and starts it
+  7 ms before the end. An empty next one stops the unit; a start on an empty one only beeps, so none is sent.
+
 ### Panel
 Facts (`cpu.md` 5): 40-key matrix (8 rows by port 88h D2-D0, columns on port 18h D7-D3), 15 LEDs
 on ports 8Ch/90h (0 lights), 8 sliders and the dynamic buttons' peak detector on an ADC0809, a 2 x 16

@@ -80,7 +80,7 @@ set(TR606_PLUGIN_INCLUDES ${TR606_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHINES
 set_source_files_properties(${TR606_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${TR606_PLUGIN_INCLUDES}")
 
 lemus_machine(tr606 instrument)
-lemus_plugin(tr606 NAME "ro-drums-606" CODE R606 VERSION 0.1.5 STAGE beta STANDALONE SEQUENCER sync
+lemus_plugin(tr606 NAME "ro-drums-606" CODE R606 VERSION 0.1.6 STAGE beta STANDALONE SEQUENCER sync
   DESCRIPTION "Emulation of the Roland TR-606 Drumatix. Not affiliated with Roland.")
 function(lemus_add_tr606 target)
   target_sources(${target} PRIVATE ${TR606_DIR}/tr606.cpp ${TR606_PLUGIN_SOURCES})
@@ -93,7 +93,8 @@ foreach(tool plugintest bench corners)
   juce_add_console_app(tr606${tool} PRODUCT_NAME "tr606${tool}")
   target_sources(tr606${tool} PRIVATE ${TR606_DIR}/tools/${tool}/main.cpp ${TR606_PLUGIN_SOURCES})
   target_include_directories(tr606${tool} PRIVATE ${TR606_PLUGIN_INCLUDES})
-  target_compile_definitions(tr606${tool} PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 TR606_ROM_PATH="${TR606_ROM_PATH}")
+  target_compile_definitions(tr606${tool} PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 TR606_ROM_PATH="${TR606_ROM_PATH}"
+    LEMUS_ROOT_DIR="${LEMUS_ROOT_DIR}")
   target_link_libraries(tr606${tool} PRIVATE lemus_tr606core lemus_tr606_fonts lemus_tr606_panel
     juce::juce_audio_utils juce::juce_audio_processors juce::juce_audio_formats juce::juce_recommended_config_flags)
 endforeach()

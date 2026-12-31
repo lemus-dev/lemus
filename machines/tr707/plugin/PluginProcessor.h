@@ -4,19 +4,22 @@
 // the ACCENT slider (AC), the ten LEVEL sliders and VOLUME are parameters; the trimmers (TM-1..3)
 // and the RD63H114's resonator (SERVICE) are too, not automatable. The panel's keys go to the key
 // matrix, the M-64C into its slot, the START/STOP jack's footswitch to P57. The host's MIDI goes
-// into MIDI IN as bytes on the line, and what the unit sends comes out of MIDI OUT. With SYNC on,
-// the unit is put in its MIDI sync mode (S-M, with its own keys) and the host's transport goes to
-// it as MIDI clock, Start and Stop. The whole unit is saved with the session (its RAM, the
+// into MIDI IN as bytes on the line, and what the unit sends comes out of MIDI OUT. With SYNC on
+// HOST, the unit is put in its MIDI sync mode (S-M, with its own keys) and the host's transport goes
+// to it as MIDI clock, Start and Stop. On PATTERN each note plays a stored pattern instead
+// (core/patternplayer.h). The whole unit is saved with the session (its RAM, the
 // cartridge's): a plugin load is not a power-on; the rear's POWER is. Without the program ROM the
 // unit is its voicing board, played from MIDI on any channel ("voice mode").
 #pragma once
 
 #include "tr707/core/lcdmap.h"
 #include "tr707/core/machine.h"
+#include "tr707/core/patternplayer.h"
 
 #include "host/Artwork.h"
 #include "host/MidiClock.h"
 #include "host/MidiOut.h"
+#include "host/PatternNotes.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -38,7 +41,7 @@ inline constexpr const char *kJackNames[kChannelCount] = {"BD", "SD", "LT", "MT"
 
 } // namespace tr707
 
-class TR707Processor : public juce::AudioProcessor, public lemus::ArtworkUser {
+class TR707Processor : public juce::AudioProcessor, public lemus::ArtworkUser, private juce::Timer {
 public:
 	// The images by role (MAME's tr707 set): the program ROM (IC13, 16 KB, optional: voice mode
 	// without it), the voice ROMs IC34 and IC35, the crash (IC19) and ride (IC22), 32 KB each.
@@ -46,6 +49,7 @@ public:
 		const juce::MemoryBlock *program = nullptr, *voices1 = nullptr, *voices2 = nullptr, *crash = nullptr, *ride = nullptr;
 	};
 	explicit TR707Processor(const Images &images, lemus::Artwork artwork = {});
+	~TR707Processor() override { stopTimer(); }
 
 	void prepareToPlay(double sampleRate, int samplesPerBlock) override;
 	void releaseResources() override {}
@@ -99,7 +103,12 @@ public:
 	// in TRACK PLAY) once it stops; off puts it back on its own tempo.
 	bool synced() const { return m_sync->load() >= 0.5f; }
 	void setSync(bool on);
-	// The standalone app has no transport to follow, so no SYNC: a session's SYNC goes off as it loads
+	// SYNC: PATTERN: each MIDI note plays a stored pattern, from GROUP A's 1 up, the unit in its MIDI sync mode as on HOST
+	// (core/patternplayer.h). A pattern starts later than its note, by the time the 707 takes to be stopped, set to it and
+	// started; that is reported as latency too.
+	static constexpr int kPatternNote = 24;
+	bool patterns() const { return m_hasProgram && m_patterns->load() >= 0.5f; } // (without the program none can play: notes stay the voices')
+	// The standalone app has no transport to follow, so no SYNC: HOST: a session's goes off as it loads
 	// there, and the unit goes back on its own tempo with its keys. Its own S-M (MIDI clock from a MIDI
 	// input) works as on the unit. The app's type, not the processor's own wrapperType: a 707 the host
 	// makes later (once ROMs are added) has none.
@@ -127,6 +136,8 @@ public:
 		bool running = false; // the sequencer
 		int syncSource = 0x10; // P64-P66: 0x10 internal, 0x20 DIN SYNC, 0x40 TAPE, 0 MIDI (S-M)
 		bool syncing = false;  // the plugin is pressing the unit's keys to set its sync mode
+		int pattern = -1;      // the one a note plays (0-63)
+		double bpm = 0;        // and its tempo
 	};
 	Display display() const;
 
@@ -156,7 +167,7 @@ public:
 	static constexpr double kStepLagSeconds = 0.00285, kClockDelaySeconds = 0.005, kStartLeadSeconds = 0.005, kStopGapSeconds = 0.005, kClockGapSeconds = 0.002;
 	static constexpr double kSyncLatencySeconds = kStepLagSeconds + kClockDelaySeconds;
 	// The parameter ids.
-	static constexpr const char *kTempoId = "tempo", *kAccentId = "accent", *kVolumeId = "volume", *kSyncId = "sync";
+	static constexpr const char *kTempoId = "tempo", *kAccentId = "accent", *kVolumeId = "volume", *kSyncId = "sync", *kPatternsId = "patterns";
 	static constexpr const char *kTm1Id = "tm1", *kTm2Id = "tm2", *kTm3Id = "tm3", *kResonatorId = "resonator";
 	static juce::String levelId(int channel);
 	// The trimmers as the service notes leave them (board.h, docs/service.md), the resonator at its
@@ -175,6 +186,10 @@ private:
 	void takeMidiOut(int at);
 	void runSyncMacro(int n);
 	void dropSyncMacro();
+	void patternsOnOff(int n, bool byNotes);
+	void patternsFresh();
+	void playPatterns(int at);
+	void timerCallback() override; // the latency: a DAW may change SYNC on the audio thread, where nothing can tell it so
 	bool unitRunning();
 	int syncSource();
 	void publishDisplay();
@@ -190,7 +205,7 @@ private:
 	int m_modelVersion = kModelVersion;
 	bool m_romOk = false, m_hasProgram = false;
 	std::unique_ptr<tr707::Machine> m_machine;
-	std::atomic<float> *m_tempo = nullptr, *m_accent = nullptr, *m_volume = nullptr, *m_sync = nullptr;
+	std::atomic<float> *m_tempo = nullptr, *m_accent = nullptr, *m_volume = nullptr, *m_sync = nullptr, *m_patterns = nullptr;
 	std::atomic<float> *m_tm[3]{}, *m_resonator = nullptr;
 	std::array<std::atomic<float> *, tr707::kChannelCount> m_levels{};
 	std::array<std::atomic<bool>, tr707::kChannelCount> m_cables{};
@@ -207,12 +222,22 @@ private:
 	// Song Position nor Continue's place (Continue starts it from the top, as Start), so a start
 	// waits for the host's next bar line.
 	lemus::MidiClock m_clock;
-	bool m_syncSeen = false; // the SYNC switch as last seen
+	bool m_syncSeen = false, m_notesSeen = false; // whether SYNC wanted S-M, and was on PATTERN, as last seen
 	// the macro setting the unit's sync mode (S-M or internal) with its keys
 	int m_syncWant = 0; // 0 nothing, 1 MIDI (S-M), 2 internal
 	int m_macroStep = 0, m_macroWait = 0, m_macroPresses = 0;
 	bool m_macroFromPattern = false, m_stopFirst = false; // (a session just loaded: its sequencer stopped first)
 	std::atomic<bool> m_macroBusy{false}, m_footswitch{false};
+
+	// SYNC: PATTERN
+	lemus::PatternNotes m_notes{kPatternNote, tr707::PatternPlayer::kPatterns};
+	tr707::PatternPlayer m_player;
+	tr707::PatternPlayer::Keys m_keys{}; // the panel's, as the user has them
+	bool m_byNotes = false;              // m_player has the 707: SYNC is on PATTERN and the unit in S-M
+	bool m_leaving = false;              // or it no longer is, and the 707 still being stopped
+	int m_bootFor = 0;                   // samples until the firmware is up after POWER
+	static constexpr double kBootSeconds = 1.0;
+	int m_latency = 0, m_patternLate = 0; // what is reported, and PATTERN's more
 
 	// The host's MIDI held back until it is due (voice mode).
 	struct Held {
@@ -229,7 +254,7 @@ private:
 	std::vector<Event> m_queue;
 	juce::SpinLock m_stateLock;
 	std::vector<uint8_t> m_stateCopy; // the unit as of the last block
-	bool m_copyPressed = false;       // while SYNC pressed its keys
+	bool m_copyPressed = false;       // while SYNC or a note pressed its keys
 
 	mutable juce::SpinLock m_displayLock;
 	Display m_display;

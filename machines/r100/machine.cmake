@@ -6,7 +6,7 @@ set(R100_ROMS ${LEMUS_PRIVATE_DIR}/roms)
 include(${R100_DIR}/tools/cmake/plugin.cmake)
 
 lemus_machine(r100 instrument)
-lemus_plugin(r100 NAME "ka-drums-100" CODE K100 VERSION 0.1.4 STAGE beta STANDALONE MIDI_OUT SEQUENCER sync
+lemus_plugin(r100 NAME "ka-drums-100" CODE K100 VERSION 0.1.5 STAGE beta STANDALONE MIDI_OUT SEQUENCER sync
   DESCRIPTION "Emulation of the Kawai R-100. Not affiliated with Kawai.")
 function(lemus_add_r100 target)
   target_sources(${target} PRIVATE ${R100_DIR}/r100.cpp)
@@ -27,7 +27,7 @@ juce_add_console_app(r100plugintest PRODUCT_NAME "r100plugintest")
 target_sources(r100plugintest PRIVATE ${R100_DIR}/tools/plugintest/main.cpp ${LEMUS_ROOT_DIR}/host/Roms.cpp)
 r100_add_plugin_code(r100plugintest)
 target_include_directories(r100plugintest PRIVATE ${R100_PLUGIN_INCLUDES})
-target_compile_definitions(r100plugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 R100_ROMS="${R100_ROMS}")
+target_compile_definitions(r100plugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 R100_ROMS="${R100_ROMS}" LEMUS_ROOT_DIR="${LEMUS_ROOT_DIR}")
 target_link_libraries(r100plugintest PRIVATE juce::juce_audio_utils juce::juce_audio_processors juce::juce_recommended_config_flags)
 
 # The workloads: cost, golden renders, checks against them (tools/bench).

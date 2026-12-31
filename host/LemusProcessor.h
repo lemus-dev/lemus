@@ -193,15 +193,22 @@ private:
 	// thread). A note-off sent while the plugin is bypassed never reaches the machine, and one it
 	// misses can leave a note sounding (ko-mono-20 counted note-ons against note-offs), so when it
 	// runs again after a bypass every held note gets a note-off, and every held pedal a CC 64 of 0,
-	// ahead of that block's own MIDI.
+	// ahead of that block's own MIDI. A session keeps them too, and lets go of them as it opens: the
+	// keys and pedal that held them are up by then (ko-digital-1 sounded on for good, card #273). What
+	// the DAW holds as it opens stays held.
 	void trackMidi(const juce::MidiBuffer &midi);
+	void addHeld(juce::MemoryBlock &to);       // what is held or still to let go of, ORed into a session's bytes for it
+	void letGoOfSaved(const juce::var &saved); // a session's, but for what the DAW holds now, let go of in the next block
 	juce::AudioBuffer<float> &copyInputs(juce::AudioBuffer<float> &buffer, juce::AudioBuffer<float> &view);
 	juce::AudioBuffer<float> m_inputs; // copyInputs' copy
 	void releaseHeld(juce::MidiBuffer &midi);
 	std::array<std::bitset<128>, 16> m_heldNotes{};
 	uint16_t m_sustained = 0; // a bit per channel
-	bool m_bypassed = false;
-	juce::MidiBuffer m_releaseMidi;
+	bool m_letGo = false; // what is held gets let go of in the next block (after a bypass)
+	std::array<std::bitset<128>, 16> m_savedNotes{}; // a session's (letGoOfSaved), let go of in the next block
+	uint16_t m_savedPedals = 0;
+	bool m_letGoSaved = false;
+	juce::MidiBuffer m_releaseMidi; // the block's own MIDI while the releases go ahead of it (room taken in prepareToPlay)
 
 	JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(LemusProcessor)
 };

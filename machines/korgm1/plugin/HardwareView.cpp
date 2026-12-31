@@ -175,8 +175,7 @@ void HardwareView::load()
 		m_rearLines.push_back({pointOf(l[0]), pointOf(l[1])});
 	for (const auto &l : *r["logos"].getArray())
 		m_rearLogos.push_back({l["mark"].toString(), l["label"].toString(), boxOf(l["box"])});
-	if (!KorgM1Processor::standaloneApp()) // the app has no transport to follow
-		m_barSync = m_bar.add(pf::Bar::kSync, "OFF: the M1's own clock. HOST: MIDI clock, its song (SEQ mode) run from the DAW's transport");
+	m_barSync = m_bar.add(pf::Bar::kSyncList, pf::syncTip("the M1", "MIDI clock, its song (SEQ mode) run from the DAW's transport", KorgM1Processor::standaloneApp(), "one of its songs"));
 	m_barWhole = m_bar.add(108, "The whole unit, with the joystick and all 61 keys (off: the close-up on the controls)");
 	m_barRear = m_bar.add(pf::Bar::kRear, "The rear panel: POWER, the LCD's CONTRAST and the jacks");
 }
@@ -190,6 +189,7 @@ void HardwareView::timerCallback()
 	const bool lcd = s.lcd != m_state.lcd || s.cgram != m_state.cgram;
 	const bool lamps = s.lamps != m_state.lamps;
 	const bool adc = s.adc != m_state.adc;
+	const bool song = s.song != m_state.song || (s.song >= 0 && std::abs(s.bpm - m_state.bpm) >= 0.05);
 	bool power = s.powered != m_state.powered;
 	m_state = s;
 	// a parameter the host moved (CONTRAST, a slider's), or a session load: the whole panel
@@ -210,6 +210,8 @@ void HardwareView::timerCallback()
 		repaint();
 		return;
 	}
+	if (song)
+		repaint(getLocalBounds().removeFromBottom(kBarHeight));
 	if (lcd)
 		repaintPanel(v(m_lcdGlass));
 	if (lamps)
@@ -720,8 +722,8 @@ void HardwareView::drawRearCables(juce::Graphics &g)
 void HardwareView::drawBar(juce::Graphics &g)
 {
 	pf::drawBarBackground(g, m_bar);
-	if (m_barSync >= 0)
-		pf::drawPill(g, m_bar[m_barSync], m_proc.synced() ? "SYNC: HOST" : "SYNC: OFF", m_proc.synced(), m_hoverBar == m_barSync, barMono());
+	const auto sync = pf::syncOf(m_proc.synced(), m_proc.patterns());
+	pf::drawSyncPill(g, m_bar[m_barSync], pf::syncText(sync), sync != pf::Sync::Off, m_hoverBar == m_barSync, barMono());
 	pf::drawPill(g, m_bar[m_barWhole], "WHOLE UNIT", m_whole, m_hoverBar == m_barWhole, barMono());
 	pf::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, barMono());
 	pf::drawStatus(g, m_bar.status(), status(), barMono(), m_held.anyLatched() || m_notes.anyLatched() ? pf::col::accent : pf::col::status);
@@ -739,6 +741,8 @@ juce::String HardwareView::status() const
 		held.add("keys");
 	if (!held.isEmpty())
 		return pf::heldStatus(held);
+	if (m_state.song >= 0)
+		return "SONG " + juce::String(m_state.song) + "   " + juce::String(m_state.bpm, 1) + " BPM";
 	juce::String s = "OCT " + juce::String(m_octave > 0 ? "+" : "") + juce::String(m_octave);
 	if (!m_proc.factoryPrograms())
 		s << "   Programs: the OS's own (no factory preload dump in the ROM folder)";
@@ -792,6 +796,8 @@ void HardwareView::paint(juce::Graphics &g)
 		                 "VALUE and MASTER VOLUME: drag up or down (shift = fine, the wheel too; double-click MASTER",
 		                 "VOLUME for its default). MIDI plays it as MIDI IN does. WHOLE UNIT shows the joystick and all",
 		                 "61 keys; off, the panel is the close-up on the controls.",
+		                 "",
+		                 "SYNC: PATTERN: MIDI notes 24 (C1) to 33 (A1) play songs 0 to 9 for as long as they're held.",
 		             }),
 		             barMono());
 		return;
@@ -923,12 +929,10 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 			m_rear = !m_rear;
 			m_hover = {};
 		}
-		else if (b == m_barSync && m_barSync >= 0)
+		else if (b == m_barSync)
 		{
-			auto *sync = m_proc.params().getParameter(KorgM1Processor::kSyncId);
-			sync->beginChangeGesture();
-			sync->setValueNotifyingHost(m_proc.synced() ? 0.0f : 1.0f);
-			sync->endChangeGesture();
+			m_syncList.open(*this, m_bar[m_barSync],
+			                pf::syncLines(m_proc.params().getParameter(KorgM1Processor::kSyncId), m_proc.params().getParameter(KorgM1Processor::kPatternsId), pf::syncOf(m_proc.synced(), m_proc.patterns()), KorgM1Processor::standaloneApp(), true), barMono());
 		}
 		else if (b == m_barWhole)
 		{

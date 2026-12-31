@@ -151,6 +151,10 @@ Board::Board(std::vector<uint8_t> rom, std::vector<uint8_t> sound) : m_sound(std
 	if (m_hasProgram) {
 		std::copy(rom.begin(), rom.end(), m_rom.begin());
 		std::copy(rom.begin(), rom.end(), m_rom.begin() + 0x8000);
+		// a beat begins: SETB 70h; MOV counter,#60h
+		for (size_t a = 0; a + 4 < kProgramSize; ++a)
+			if (rom[a] == 0xd2 && rom[a + 1] == 0x70 && rom[a + 2] == 0x75 && rom[a + 4] == 0x60)
+				m_counters = rom[a + 3] & 0x7f;
 	}
 	m_sound.resize(0x100000, 0x80);
 	m_cpu.setBus(this);

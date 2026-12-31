@@ -107,6 +107,22 @@ M1 keyboard, OS Rev 19, the stock 2 M-word PCM, main board KLM-1266 with DAC boa
   - Play within 0.2 s of picking one of Korg's songs starts it 1 to 2 clocks late (see Done).
   - A save holds the unit for 4 microseconds. A block that comes just then is silent, as before SYNC, and the song then comes in
     anew: once in 393 saves while it played.
+- **SYNC: PATTERN.** Known, all but the last the OS's own:
+  - A song that another note's follows right away loses its last 150 ms: the M1 takes no other song while one plays, and needs that long to
+    put the next one in.
+  - A note within about 0.1 s of another starts its song up to 80 ms late, once, and then catches up. So does the first note after a change of mode on
+    the panel, by up to 0.3 s.
+  - A song goes on to its Next song, and a song whose Next is itself loses about 5 clocks each time round, as on HOST.
+  - A session saved in the 3 s after POWER on: the first note after it opens may be lost.
+  - A control change on its way as SYNC leaves PATTERN, and a note within 155 ms of it, come at the same moment.
+  - A project saved right after SYNC leaves PATTERN under a note, or with the plugin bypassed then, opens with GLOBAL's Clock Source at EXT, and START
+    waits: SYNC to PATTERN and back puts it right.
+- A session saved with a key or the pedal held opened still sounding, because the board's restore
+  brings back the voices that were playing, and the DAW's note-off had gone out before the save
+  (card #273, a user's report on the Korg M1). Since then the shell saves the notes and pedals the
+  DAW holds, and lets go of them in the first block after a load, except those the DAW holds again
+  then. A project saved before the fix has no such list and still opens sounding: a note-off for that
+  key, or All Notes Off, stops it. `testHeldSession` in tests/plugin.cpp checks it.
 
 ## Reference units
 
@@ -135,6 +151,20 @@ the best velocity, before / after: open hi-hat (Drums #1 key 54) 1.75 / 0.29 dB 
 clap was recorded through Drums #1's effects, not its own program's: its hall has that program's 30 ms
 pre-delay and HIGH EQ -06. The recordings were faded out by whoever cut them (from 0.80, 0.22 and 0.40 s
 after the hit), so they say nothing about how long a reverb lasts.
+
+Good & Bad (program 80; public #16, card #263, 2026-12-31) against a real M1 in a YouTube video of the
+factory programs (Ciu8CiYlHW0 from 10:16, effects on; `recordings/youtube/pepe2_606.wav` in the private
+folder, from 606 s). The chapter mark is early: the chord that rings for its first 6 s is Pluck, by its
+decay and its spectrum, and ours (keys 36 and 48, velocity 120) follows it within 2 dB every 0.5 s, so the
+OS's envelope clock is right. Good & Bad's release is the OS's own: from note-off it lowers the
+amplitude target by a factor of 0.84 every 20.8 ms (1.5 dB, about 70 dB/s), and ours dry is 60 dB down
+in 0.6 s. The OS writes the VDF II's ramp rate as (target - current) / 128, at least 6, as it does for
+the cutoff, so it expects a ramp to land within one update: the ramp step rate (gap 1) doesn't change a
+release. The video's last chord falls 20 dB in its first 0.8 s, as ours does with effects, then lingers:
+about 12 dB above ours at 1.5 s and 10 dB at 2 s. Ours past 0.6 s is the effects alone, so either their
+tail is short or a real voice fades more slowly at the bottom, and one chord with the hands unseen can't
+tell which. Not changed. Oscillator 1 sounds only for the first 0.42 s (the OS cuts it with rate -192
+and target 0) and oscillator 2 comes in at 0.325 s.
 
 Free recordings of real units (factory programs, all with effects) are listed in the private
 research notes.
@@ -167,6 +197,21 @@ machines with a sequencer got the endless tail then): either with the cost, or o
    - TG II, 8 %.
 
 ## Done
+
+- 2026-12-31, UX (the board's #45; unreleased): **SYNC: PATTERN, MIDI notes play the songs**: 24 to 33, songs 0 to 9 (a pattern of the M1's has no
+  sound of its own: the song's track has the program). SYNC's list has OFF, HOST, PATTERN; the app has it too, OFF and PATTERN. The notes and the DAW's
+  clock under them are shared (`host/PatternNotes.h`), the hand on the unit is the M1's own (`core/songplayer.h`). PATTERN is a new parameter,
+  "patterns", not automatable since it changes the latency (155 ms); "sync" stays the switch it was. With it off or on HOST the sound is the
+  same to the bit (14 sessions of 9 s, hashed), and it costs what START does, 2.4 % of a core. What the OS (Rev 19) needs:
+  - Song Select counts on the sequencer's first page only (elsewhere a Start plays the old song), and a MIDI Stop, Song Select or Start only with
+    Clock Source on EXT. So the player sets EXT while a note plays and INT after it, and START plays on the unit's own clock in between.
+  - Way there: the key SEQ from any other mode, 0 from any other page, REC to put recording out (`2C71h` bit 0; its other bits are how
+    it records, punch in for one). A Start with REC on would record over the song. No mode key works while a song plays.
+  - Song Select and Start together: the song is in after 18 ms, and it takes clocks after 102 to 127 ms (`43D3h` bit 0), then draws the
+    LCD until about 150. A clock before that is lost or late, so the first one goes 150 ms after the note. Steps then come within 1.4 ms, 99 in 100.
+  - The Song Select has to come 2 ms after the Stop. A Song Position (F2) in between makes it put the effects in twice.
+  - A song with nothing in it stops by itself. After POWER notes wait for the OS (3 s) and count from then on.
+  - The checks every machine with it has are in `tests/patterns.h`, on ten songs made on the panel.
 
 - 2026-12-22, two faults a user reported (GitHub #16):
   - **One-shot samples stop at their end** (accuracy). TG bank 2 register 3, bit 2, is the loop switch: over

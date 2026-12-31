@@ -3,10 +3,13 @@
 // sequencer records and plays back, sleep (only the modelled hiss, and a hit after it sounding the same),
 // POWER, state round trip (the whole unit), the multi-outs, SYNC, random settings and long runs.
 //   drumulatorplugintest [--panel [--snapshot DIR]]
+//   drumulatorplugintest --patterns                    (the SYNC: PATTERN checks alone)
 // The ROMs come from ../private/roms/drumulator (run from the repo root) or $DRUMULATOR_ROMS.
 #include "PluginEditor.h"
 #include "PluginProcessor.h"
 #include "tests/damaged.h"
+#include "tests/patterns.h"
+#include "tests/synclist.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -28,6 +31,7 @@ void check(bool ok, const char *what)
 }
 
 std::array<juce::MemoryBlock, 5> g_roms;
+juce::MemoryBlock g_firstOs; // 830405, if the ROM folder has it
 juce::MemoryBlock g_tape; // Drumulator Save3.wav, the factory's tape, if the ROM folder has it
 constexpr double kRate = 48000;
 constexpr float kHissPeak = 3e-5f; // -90 dBFS: above the modelled hiss's peaks (core/hiss.h), under any sound
@@ -517,16 +521,16 @@ void testSyncHost()
 	check(ok, "a start a few ms past a bar (a host running the track ahead) starts at once, the later sounds on the host's grid");
 }
 
-// The standalone app: no SYNC pill (the app has no transport for it), a state from a DAW with SYNC
-// on loads with it off, and the bar's other pills still click right. In a DAW, SYNC is there and
-// works.
+// The standalone app has no transport: no HOST on the SYNC pill, no pill without the OS ROM, and a
+// state from a DAW with SYNC on HOST loads with it off. The bar's other pills still click right. In a
+// DAW, SYNC is there and works.
 void testStandalone()
 {
 	using V = drumulator::HardwareView;
 	using lemus::panel::Bar;
-	std::printf("The standalone app: no SYNC\n");
+	std::printf("SYNC on the bar, in a DAW and in the standalone app\n");
 	const float y = float(V::kPanelHeight) + float(V::kBarHeight) / 2;
-	const float syncX = Bar::kLeft + Bar::kSync / 2, rearX = Bar::kLeft + Bar::kSync + Bar::kGap + Bar::kRear / 2;
+	const float syncX = Bar::kLeft + Bar::kSyncList / 2, rearX = Bar::kLeft + Bar::kSyncList + Bar::kGap + Bar::kRear / 2;
 	auto click = [](V &v, juce::Point<float> at) {
 		const auto now = juce::Time::getCurrentTime();
 		auto src = juce::Desktop::getInstance().getMainMouseSource();
@@ -542,12 +546,11 @@ void testStandalone()
 		std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
 		auto &v = static_cast<DrumulatorEditor *>(ed.get())->viewForTests();
 		check(!DrumulatorProcessor::standaloneApp(), "in a DAW: not the app");
-		click(v, {syncX, y});
+		lemus::test::pickSync(v, {syncX, y}, "HOST");
 		v.timerCallbackForTests();
-		check(p->synced(), "in a DAW: a click on the bar's first pill, SYNC, puts it on, and it stays on");
+		check(p->synced(), "in a DAW: SYNC, the bar's first pill, goes to HOST and stays there");
 		p->getStateInformation(synced);
-		click(v, {syncX, y});
-		check(!p->synced(), "in a DAW: a second click puts SYNC off");
+		lemus::test::syncListChecks(*p, v, {syncX, y}, {"OFF", "HOST", "PATTERN"}, check);
 		click(v, {rearX, y});
 		check(v.rearShown(), "in a DAW: REAR is the pill after SYNC");
 		p->setStateInformation(synced.getData(), int(synced.getSize()));
@@ -563,10 +566,21 @@ void testStandalone()
 		auto &v = static_cast<DrumulatorEditor *>(ed.get())->viewForTests();
 		v.timerCallbackForTests();
 		check(!p->synced(), "standalone: and it stays off with the panel open");
+		lemus::test::pickSync(v, {syncX, y}, "PATTERN");
+		p->getStateInformation(synced);
+		lemus::test::syncListChecks(*p, v, {syncX, y}, {"OFF", "PATTERN"}, check);
+		p->setStateInformation(synced.getData(), int(synced.getSize()));
+		check(p->patterns(), "standalone: a state saved with it on PATTERN loads so");
+	}
+	{
+		auto p = make(false);
+		p->prepareToPlay(kRate, kBlock);
+		std::unique_ptr<juce::AudioProcessorEditor> ed(p->createEditor());
+		auto &v = static_cast<DrumulatorEditor *>(ed.get())->viewForTests();
 		click(v, {Bar::kLeft + Bar::kRear + Bar::kGap / 2, y}); // SYNC's in a DAW; here between REAR and SERVICE
-		check(!v.rearShown() && !p->synced(), "standalone: a click between the bar's pills does nothing");
+		check(!v.rearShown() && !p->synced(), "standalone, no OS ROM: a click between the bar's pills does nothing");
 		click(v, {Bar::kLeft + 8, y});
-		check(v.rearShown() && !p->synced(), "standalone: the bar's first pill is REAR");
+		check(v.rearShown() && !p->synced(), "standalone, no OS ROM: the bar's first pill is REAR");
 	}
 	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
 }
@@ -689,6 +703,350 @@ void testLevel()
 	check(newModel == 2 && oldModel == 1, "and each is saved again as what it was");
 }
 
+// SYNC: PATTERN (host/PatternNotes.h, core/patternplayer.h): a Drumulator for the shared checks (tests/patterns.h). Which event the
+// firmware plays tells whose step it is.
+using lemus::test::PatternLab;
+using lemus::test::PatternStep;
+void setSwitch(DrumulatorProcessor &p, const char *id, bool on) { p.params().getParameter(id)->setValueNotifyingHost(on ? 1.0f : 0.0f); }
+lemus::test::PatternUnit patternUnit(bool firstOs = false)
+{
+	const auto &os = firstOs ? g_firstOs : g_roms[0];
+	auto owned = std::make_unique<DrumulatorProcessor>(&os, std::array<const juce::MemoryBlock *, 4>{&g_roms[1], &g_roms[2], &g_roms[3], &g_roms[4]});
+	auto *p = owned.get();
+	lemus::test::PatternUnit unit;
+	auto &board = p->machineForTests().board();
+	struct Seen {
+		uint16_t play = 0; // where the firmware plays the event at DE
+		std::vector<int> notes = std::vector<int>(0x10000);
+		std::vector<std::pair<uint64_t, int>> steps;
+		int last = 0;
+		uint64_t when = 0;
+	};
+	const auto seen = std::make_shared<Seen>();
+	const auto *code = static_cast<const uint8_t *>(os.getData());
+	for (size_t k = 0; k + 5 < os.getSize(); ++k)
+		if (std::memcmp(code + k, "\x06\x08\x21\x20\x00", 5) == 0)
+			seen->play = uint16_t(k);
+	p->prepareToPlay(PatternLab::kRate, 512);
+	run(*p, 0.1);
+	// the segments (docs/firmware.md): an event on every 16th
+	juce::Random rnd(3);
+	int at = 0x48b6;
+	const auto put = [&](int v) { board.write(uint16_t(at++), uint8_t(v)); };
+	unit.tunes.resize(drumulator::PatternPlayer::kPatterns);
+	for (int k = 0; k < drumulator::PatternPlayer::kPatterns; ++k) {
+		const int length = 3 + rnd.nextInt(14), start = at - 0x4802, entry = 0x4802 + 5 * k;
+		const int head[5] = {start >> 8, start & 255, 5, 4, 1};
+		for (int i = 0; i < 5; ++i)
+			board.write(uint16_t(entry + i), uint8_t(head[i]));
+		for (int s = 0; s < length; ++s) {
+			unit.tunes[size_t(k)].push_back(1 + k * 16 + s);
+			seen->notes[size_t(at)] = 1 + k * 16 + s;
+			put((6 * s & 15) << 4 | 1);
+			put(1 << rnd.nextInt(8));
+			put(rnd.nextInt(256));
+		}
+		put((6 * length & 15) << 4 | 3);
+	}
+	board.write(0x4800, uint8_t(at));
+	board.write(0x4801, uint8_t(at >> 8));
+	board.onStepCtx = seen.get();
+	board.onStep = [](void *c, drumulator::Board &b, uint16_t pc) {
+		auto &s = *static_cast<Seen *>(c);
+		if (pc != s.play)
+			return;
+		const auto now = b.cpu().cycles();
+		const int note = s.notes[b.cpu().state().de];
+		if (note != s.last || now - s.when > 5000) // (it comes by again after an interrupt there)
+			s.steps.push_back({now, note});
+		s.last = note;
+		s.when = now;
+	};
+	setSwitch(*p, DrumulatorProcessor::kPatternsId, true);
+	p->prepareToPlay(PatternLab::kRate, 512);
+	run(*p, 0.5);
+	unit.p = std::move(owned);
+	unit.group = drumulator::PatternPlayer::kPatterns;
+	unit.late = drumulator::PatternPlayer::late(PatternLab::kRate) / PatternLab::kRate;
+	unit.cut = unit.late;
+	unit.ready = 0.5;
+	unit.runs = [&board] { return drumulator::PatternPlayer::running(board); };
+	unit.keys = {[p](bool down) { p->setKey(drumulator::kRunStop, down); }};
+	unit.steps = [p, &board, seen, was = board.cpu().cycles()](int n, const juce::MidiBuffer &, const auto &tell) mutable {
+		const auto now = board.cpu().cycles();
+		for (const auto &[cycle, note] : seen->steps)
+			if (cycle >= was && now > was)
+				tell(int(double(cycle - was) / double(now - was) * n + p->machineForTests().latencySamples()), note);
+		seen->steps.clear();
+		was = now;
+	};
+	return unit;
+}
+
+void testPatterns()
+{
+	std::printf("SYNC: PATTERN\n");
+	const auto makeUnit = [] { return patternUnit(); };
+	lemus::test::patternDaws(juce::File(LEMUS_ROOT_DIR "/tests/daws/notes"), makeUnit, [](bool ok, const juce::String &what) { check(ok, what.toRawUTF8()); });
+	lemus::test::patternChecks(makeUnit, [](bool ok, const juce::String &what) { check(ok, what.toRawUTF8()); });
+	constexpr double step = PatternLab::kStep;
+	using namespace drumulator;
+	const auto unitOf = [](PatternLab &lab) -> DrumulatorProcessor & { return static_cast<DrumulatorProcessor &>(*lab.unit.p); };
+	const auto memory = [&](PatternLab &lab) { return unitOf(lab).machineForTests().nvRam(); };
+	const auto external = [&](PatternLab &lab) { return PatternPlayer::external(unitOf(lab).machineForTests().board()); };
+	const auto plays = [&](PatternLab &lab, int pattern) { // a note plays its segment, on time from the first step
+		std::vector<PatternStep> want;
+		lab.plays(want, pattern, 0.1, 5);
+		return lab.same(lab.run({{0.1, lab.unit.first + pattern, true}, {0.1 + 4.5 * step, lab.unit.first + pattern, false}}, 1.0), want) && !lab.unit.runs();
+	};
+	const auto press = [&](PatternLab &lab, const std::vector<int> &keys) { // the last while the others are held
+		for (const int key : keys)
+			unitOf(lab).setKey(key, true), lab.run({}, 0.06);
+		for (const int key : keys)
+			unitOf(lab).setKey(key, false);
+		return lab.run({}, 0.06);
+	};
+	{
+		// Whatever the panel is at, a session saved in it too: a note plays, and nothing stored changes.
+		struct Mode {
+			const char *name;
+			std::vector<std::vector<int>> keys; // (each a list of presses)
+			bool midi = false;
+		};
+		const Mode modes[] = {{"segment mode", {}},
+		                      {"a segment running on its own clock", {{kRunStop}}},
+		                      {"a segment's first digit", {{kCowSnare}}},
+		                      {"EXTERNAL CLOCK", {{kExtClock}}},
+		                      {"song mode", {{kSongSegment}}},
+		                      {"a song running", {{kSongSegment}, {kRunStop}}},
+		                      {"SELECT", {{kSelectAuto}}},
+		                      {"LEVEL", {{kLevel, kPlayA}}},
+		                      {"CASSETTE", {{kCassette}}},
+		                      {"its MIDI mode", {{kExtClock, kRunStop}}, true}};
+		for (const auto &mode : modes) {
+			PatternLab lab(makeUnit()), opened(makeUnit());
+			auto &p = unitOf(lab);
+			const auto was = memory(lab);
+			setSwitch(p, DrumulatorProcessor::kPatternsId, false);
+			lab.run({}, 0.2);
+			for (const auto &keys : mode.keys)
+				press(lab, keys);
+			const bool there = p.machineForTests().board().midiListening() == mode.midi;
+			setSwitch(p, DrumulatorProcessor::kPatternsId, true);
+			juce::MemoryBlock saved;
+			p.getStateInformation(saved);
+			setSwitch(unitOf(opened), DrumulatorProcessor::kPatternsId, false);
+			opened.run({}, 0.1);
+			opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+			bool ok = there && opened.unit.p->getLatencySamples() == p.getLatencySamples();
+			for (auto *l : {&lab, &opened}) {
+				const double from = mode.midi ? 4.0 : 1.3; // (out of its MIDI mode it starts anew)
+				l->run({}, from);
+				const bool then = plays(*l, 20) && plays(*l, 7), kept = memory(*l) == was;
+				if (!ok || !then || !kept)
+					std::printf("      %s: there %d, then %d, kept %d\n", l == &lab ? "itself" : "opened", there, then, kept);
+				ok = ok && then && kept;
+			}
+			check(ok, ("PATTERN from " + juce::String(mode.name) + ", and a session saved in it: notes play their segments, and nothing stored changes").toRawUTF8());
+		}
+	}
+	{
+		// A session saved at any moment as a note plays: nothing goes on, no key stays down, and nothing stored changes.
+		bool ok = true;
+		int hands = 0;
+		for (int k = 0; k < 36; ++k) {
+			PatternLab lab(makeUnit()), opened(makeUnit());
+			const auto was = memory(lab);
+			lab.run({{0.1, 24 + k, true}}, 0.1 + 0.002 * (k + 1));
+			juce::MemoryBlock saved;
+			lab.unit.p->getStateInformation(saved);
+			for (int key = 0; key < kKeyCount; ++key)
+				hands += unitOf(lab).machineForTests().board().key(key) ? 1 : 0;
+			opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+			opened.unit.steps(1, {}, [](int, int) {});
+			const bool silent = opened.run({}, 1.0).empty() && !opened.unit.runs();
+			for (int key = 0; key < kKeyCount; ++key)
+				ok = ok && !unitOf(opened).machineForTests().board().key(key);
+			const bool then = plays(opened, 3), kept = memory(opened) == was;
+			if (!silent || !then || !kept)
+				std::printf("      %d ms after the note: silent %d, then %d, kept %d\n", 2 * (k + 1), silent, then, kept);
+			ok = ok && silent && then && kept;
+		}
+		check(ok && hands > 2, ("a session saved as a note plays (" + juce::String(hands) + " times with a key down for it) opens silent, no key down, and nothing stored changes").toRawUTF8());
+	}
+	{
+		// SYNC on HOST and OFF under a held key, the DAW playing.
+		PatternLab lab(makeUnit());
+		auto &p = unitOf(lab);
+		for (const bool host : {true, false}) {
+			lab.run({{0.0, 24 + 11, true}}, 0.45);
+			setSwitch(p, DrumulatorProcessor::kSyncId, host);
+			setSwitch(p, DrumulatorProcessor::kPatternsId, false);
+			lab.run({}, 0.4);
+			const bool stopped = !lab.unit.runs() && p.display().segment < 0 && external(lab) == host;
+			press(lab, {kRunStop});
+			const auto runs = lab.run({}, 2.0);
+			check(stopped && lab.unit.runs() && runs.size() > 6, host ? "SYNC from PATTERN to HOST under a held key: stopped, on EXTERNAL CLOCK, and RUN/STOP plays the segment on the DAW's clock"
+			                                                         : "SYNC from PATTERN to OFF under a held key: stopped, off EXTERNAL CLOCK, and RUN/STOP plays the segment on its own");
+			setSwitch(p, DrumulatorProcessor::kPatternsId, true);
+			lab.run({}, 0.4);
+			check(!lab.unit.runs() && external(lab) && plays(lab, 17), "and back on PATTERN it is silent until the next note plays");
+		}
+		setSwitch(p, DrumulatorProcessor::kSyncId, false);
+		// The panel's keys between notes. A note takes over from all of them.
+		press(lab, {kSongSegment});
+		check(plays(lab, 33), "SONG/SEGMENT between notes, and the next one plays all the same");
+		p.setKey(kCowSnare, true); // held through a note: as if it weren't, until the note's is taken
+		check(plays(lab, 5), "a sound key held as a note comes doesn't get in its way");
+		p.setKey(kCowSnare, false);
+		lab.run({}, 0.3);
+		check(plays(lab, 6), "nor once it is let go");
+	}
+	{
+		// An empty segment is silent, with nothing before it and as the next one under a held key; the note after it plays.
+		PatternLab lab(makeUnit());
+		auto &board = unitOf(lab).machineForTests().board();
+		const int cleared[5] = {0, 0, 0, 4, 2};
+		for (int i = 0; i < 5; ++i)
+			board.write(uint16_t(0x4802 + 5 * 8 + i), uint8_t(cleared[i]));
+		const auto one = lab.run({{0.1, 24 + 8, true}, {0.6, 24 + 8, false}}, 0.9);
+		std::vector<PatternStep> want;
+		const int length = int(lab.unit.tunes[2].size());
+		lab.plays(want, 2, 0.1, length);
+		const bool ends = lab.same(lab.run({{0.1, 24 + 2, true}, {0.1 + step, 24 + 8, true}, {0.2 + step, 24 + 2, false}, {0.1 + (length + 4) * step, 24 + 8, false}}, 0.5 + (length + 4) * step), want);
+		check(one.empty() && ends && plays(lab, 9), "an empty segment is silent, by itself and after another, and the next note plays");
+		// Gaps over 16 clocks, their fillers in the segment: another goes over at its end, wherever its key comes.
+		const int start = board.read(0x4802 + 35 * 5) << 8 | board.read(0x4803 + 35 * 5);
+		int at = 0x4802 + start;
+		for (const int v : {0x01, 1, 200, 0x0f, 0xe1, 2, 200, 0xa1, 4, 200, 0xaf, 0x83}) // clocks 0, 30 and 42 of 72
+			board.write(uint16_t(at++), uint8_t(v));
+		board.write(0x4800, uint8_t(at)), board.write(0x4801, uint8_t(at >> 8));
+		bool gaps = true;
+		for (int k = 1; k < 11; ++k) {
+			const double pressed = 0.1 + (0.5 + k) * step;
+			const auto came = lab.run({{0.1, 24 + 35, true}, {pressed, 24 + 9, true}, {pressed + step / 4, 24 + 35, false}, {0.1 + 14.5 * step, 24 + 9, false}}, 0.1 + 17 * step);
+			const auto &tune = lab.unit.tunes[9];
+			const double due[] = {0, 5, 7, 12, 13, 14};
+			bool is = came.size() == 6;
+			for (size_t n = 0; is && n < 6; ++n)
+				is = std::abs(came[n].t - 0.1 - due[n] * step) < 0.002 && (n < 3 || came[n].note == tune[(n - 3) % tune.size()]);
+			if (!is) {
+				std::printf("      a key %.1f steps in:", 0.5 + k);
+				for (const auto &s : came)
+					std::printf(" %d at %.2f", s.note, (s.t - 0.1) / step);
+				std::printf("\n");
+			}
+			gaps = gaps && is;
+		}
+		check(gaps, "a segment with gaps over 16 clocks goes over to another at its end");
+		lab.run({{0.0, 24 + 8, true}}, 0.3);
+		unitOf(lab).setKey(kSongSegment, true);
+		lab.run({}, 0.1);
+		const bool down = board.key(kSongSegment);
+		unitOf(lab).setKey(kSongSegment, false);
+		lab.run({{0.0, 24 + 8, false}}, 0.3);
+		check(down && plays(lab, 10), "and as its note is held the panel is the user's");
+	}
+	{
+		// Notes don't play the sounds, and POWER off and on under held keys leaves it silent until the next note.
+		PatternLab lab(makeUnit());
+		auto &p = unitOf(lab);
+		lab.run({{0.0, 24 + 9, true}}, 0.45);
+		p.setPowered(false);
+		lab.run({{0.1, 24 + 10, true}, {0.2, 24 + 9, false}}, 0.3);
+		p.setPowered(true);
+		const bool silent = lab.run({}, 3.0).empty() && !lab.unit.runs();
+		check(silent && plays(lab, 12), "POWER off and on under held keys: silent until the next note plays");
+	}
+	if (!g_firstOs.isEmpty()) {
+		PatternLab lab(patternUnit(true));
+		std::vector<PatternStep> want;
+		const int length = int(lab.unit.tunes[4].size());
+		lab.plays(want, 4, 0.1, length); // over to 27's at its end
+		lab.plays(want, 27, 0.1 + length * step, 6);
+		const bool over = lab.same(lab.run({{0.1, 24 + 4, true}, {0.1 + step, 24 + 27, true}, {0.2 + step, 24 + 4, false}, {0.1 + (length + 5.5) * step, 24 + 27, false}}, 0.5 + (length + 6) * step), want);
+		check(over && plays(lab, 35), "with the first OS, 830405, too");
+		setSwitch(unitOf(lab), DrumulatorProcessor::kPatternsId, false);
+		lab.run({}, 0.2);
+		press(lab, {kExtClock, kRunStop});
+		setSwitch(unitOf(lab), DrumulatorProcessor::kPatternsId, true);
+		lab.run({}, 1.0);
+		check(plays(lab, 12), "and from its computer mode");
+	}
+	{
+		// Without the OS ROM notes play the sounds, PATTERN or not.
+		auto bare = make(false), plain = make(false);
+		setSwitch(*bare, DrumulatorProcessor::kPatternsId, true);
+		bare->prepareToPlay(kRate, kBlock);
+		plain->prepareToPlay(kRate, kBlock);
+		check(peak(run(*bare, 0.3, {{0.0, on(36, 120)}})) > 0.01f && !bare->patterns() && bare->getLatencySamples() == plain->getLatencySamples(), "without the OS ROM PATTERN does nothing: notes play the sounds");
+	}
+	{
+		// Anything at all: notes, the panel, POWER, SYNC, the DAW and its tempo. Afterwards it stops, and a note plays.
+		PatternLab lab(makeUnit());
+		auto &p = unitOf(lab);
+		FakePlayHead head;
+		p.setPlayHead(&head);
+		juce::Random rng(45);
+		bool ok = true;
+		const auto play = [&](int n, juce::MidiBuffer &midi) {
+			juce::AudioBuffer<float> buf(p.getTotalNumOutputChannels(), n);
+			buf.clear();
+			p.processBlock(buf, midi);
+			for (int i = 0; i < n; ++i)
+				ok = ok && std::isfinite(buf.getSample(0, i));
+			head.ppq += head.playing ? n / 48000.0 * head.bpm / 60 : 0;
+		};
+		for (int k = 0; k < 8000; ++k) {
+			const auto one = [&](int in) { return rng.nextInt(in) == 0; };
+			if (one(8))
+				p.setKey(rng.nextInt(kKeyCount), rng.nextBool());
+			if (one(200))
+				setSwitch(p, one(2) ? DrumulatorProcessor::kPatternsId : DrumulatorProcessor::kSyncId, rng.nextInt(4) > 0);
+			if (one(400))
+				p.setPowered(!p.powered());
+			if (one(50))
+				head.playing = !head.playing;
+			if (one(50))
+				head.bpm = 30 + 270 * rng.nextDouble();
+			if (one(100))
+				head.ppq = 64 * rng.nextDouble();
+			const int n = 1 + rng.nextInt(one(3) ? 16 : 1024);
+			juce::MidiBuffer midi;
+			for (int m = rng.nextInt(4); m > 0; --m) {
+				const int which = 22 + rng.nextInt(40);
+				midi.addEvent(one(2) ? juce::MidiMessage::noteOn(1, which, juce::uint8(100)) : juce::MidiMessage::noteOff(1, which), rng.nextInt(n));
+			}
+			play(n, midi);
+		}
+		p.setPowered(true);
+		for (int key = 0; key < kKeyCount; ++key)
+			p.setKey(key, false);
+		setSwitch(p, DrumulatorProcessor::kSyncId, false);
+		head.playing = false;
+		head.bpm = 120;
+		const auto quiet = [&](double seconds, std::initializer_list<juce::MidiMessage> first) {
+			juce::MidiBuffer midi;
+			for (const auto &m : first)
+				midi.addEvent(m, 0);
+			for (int s = 0; s < int(seconds * 48000); s += 512, midi.clear())
+				play(512, midi);
+			return p.display();
+		};
+		setSwitch(p, DrumulatorProcessor::kPatternsId, true);
+		quiet(4.0, {juce::MidiMessage::allNotesOff(1)});
+		const bool stopped = !lab.unit.runs();
+		int seg = 0; // (one still there: the random keys may have erased some)
+		while (seg < PatternPlayer::kPatterns - 1 && PatternPlayer::empty(p.machineForTests().board(), seg))
+			++seg;
+		const auto on = quiet(0.5, {juce::MidiMessage::noteOn(1, 24 + seg, juce::uint8(100))});
+		const bool ran = lab.unit.runs();
+		const auto off = quiet(0.5, {juce::MidiMessage::noteOff(1, 24 + seg)});
+		check(ok && stopped && ran && on.segment == seg && !lab.unit.runs() && off.segment < 0, "8000 blocks of anything at all: afterwards it stops, and a note plays its segment");
+		p.setPlayHead(nullptr);
+	}
+}
+
 int main(int argc, char **argv)
 {
 	juce::ScopedJuceInitialiser_GUI gui;
@@ -701,6 +1059,12 @@ int main(int argc, char **argv)
 			return 2;
 		}
 	dir.getChildFile("Drumulator Save3.wav").loadFileAsData(g_tape);
+	dir.getChildFile("drumulator_os_830405.12k").loadFileAsData(g_firstOs);
+	if (argc > 1 && std::strcmp(argv[1], "--patterns") == 0) {
+		testPatterns();
+		std::printf("\n%s\n", g_failures == 0 ? "All checks passed." : "Some checks FAILED.");
+		return g_failures == 0 ? 0 : 1;
+	}
 	testFactoryTape();
 	testMidi();
 	testMidiMode();
@@ -714,6 +1078,7 @@ int main(int argc, char **argv)
 	testSyncLag();
 	testSyncHost();
 	testStandalone();
+	testPatterns();
 	testStress();
 	if (argc > 1 && std::strcmp(argv[1], "--panel") == 0) {
 		std::printf("Panel\n");
@@ -746,6 +1111,19 @@ int main(int argc, char **argv)
 			v.showHelpForTests(true);
 			shot("keys.png");
 			v.showHelpForTests(false);
+			if (auto seg = makeWithTape(g_tape); !g_tape.isEmpty()) {
+				setSwitch(*seg, DrumulatorProcessor::kPatternsId, true);
+				seg->prepareToPlay(kRate, kBlock);
+				run(*seg, 0.6, {{0.2, on(24, 100)}});
+				std::unique_ptr<juce::AudioProcessorEditor> se(seg->createEditor());
+				auto &sv = static_cast<DrumulatorEditor *>(se.get())->viewForTests();
+				sv.timerCallbackForTests();
+				juce::PNGImageFormat png;
+				juce::FileOutputStream os(out.getChildFile("pattern.png"));
+				os.setPosition(0);
+				os.truncate();
+				png.writeImageToStream(sv.createComponentSnapshot(sv.getLocalBounds(), true, 1.0f), os);
+			}
 			v.showRear(true);
 			shot("rear.png");
 			// the host turning outputs on: a cable shows in each

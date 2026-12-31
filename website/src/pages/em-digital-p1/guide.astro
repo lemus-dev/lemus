@@ -155,7 +155,7 @@ const toc: Entry[] = [
 <Shot src={panel} base={base} alt="The LCD, DATA and VOLUME outlined" crop={{ x: 520, y: 0, w: 735, h: 116 }} marks={[{ ...at.lcd, n: 1 }, { ...at.data, n: 2 }, { ...at.volume, n: 3 }]} />
 <ul>
 <li>Play MIDI notes, and preset 000, Stereo Piano, plays on every channel.</li>
-<li>With the LCD <Num n="1" /> showing a preset, DATA <Num n="2" /> steps through them. From your DAW, a program change does the same.</li>
+<li>With the LCD <Num n="1" /> showing a preset, DATA <Num n="2" /> steps through them. From your DAW, a program change does the same, though not in the VST3.</li>
 <li>VOLUME <Num n="3" /> sets the level, as on the unit.</li>
 </ul>
 </section>
@@ -227,7 +227,7 @@ const toc: Entry[] = [
 <h2>MIDI and your DAW</h2>
 
 <h3 id="midi-in">MIDI IN</h3>
-<p>Your DAW's MIDI goes into the Proteus's MIDI IN at the real speed, and the firmware plays it as a real one does: notes, program changes, pitch bend and controllers, on all 16 channels in MULTI mode. A new instance is in Omni mode, so one preset plays on every channel until you change MIDI MODE in MASTER.</p>
+<p>Your DAW's MIDI goes into the Proteus's MIDI IN at the real speed, and the firmware plays it as a real one does: notes, program changes, pitch bend and controllers, on all 16 channels in MULTI mode. A new instance is in Omni mode, so one preset plays on every channel until you change MIDI MODE in MASTER. In the VST3, program changes don't get through, so pick presets on the panel.</p>
 <p>Of the SysEx, only E-mu's own reaches MIDI IN, so preset dumps and parameter changes load and a DAW's tuning messages at Play don't hold up the first notes.</p>
 
 <h3 id="midi-out">MIDI OUT</h3>

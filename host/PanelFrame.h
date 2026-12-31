@@ -38,6 +38,7 @@ public:
 	static constexpr float kPillHeight = 26, kLeft = 10, kGap = 8;
 	// The standard pills' widths.
 	static constexpr float kSync = 110, kRear = 64, kService = 82;
+	static constexpr float kSyncList = 132; // SYNC that opens a list (drawSyncPill)
 	static constexpr float kSlider = 196; // a slider (drawBarSlider)
 	static constexpr int kHelp = -2; // hit(): the ? pill
 
@@ -143,6 +144,17 @@ inline void drawPill(juce::Graphics &g, juce::Rectangle<float> r, const juce::St
 	g.setColour(on ? col::inkOn : col::ink);
 	g.setFont(mono(12.0f, 1));
 	g.drawText(text, r, juce::Justification::centred);
+}
+
+// SYNC's settings, for a machine with stored patterns: the parameters "sync" (HOST) and "patterns" (PATTERN, which wins).
+// The standalone app has no transport to follow: OFF and PATTERN there.
+enum class Sync { Off, Host, Pattern };
+inline Sync syncOf(float host, float patterns) { return patterns >= 0.5f ? Sync::Pattern : host >= 0.5f ? Sync::Host : Sync::Off; }
+inline const char *syncText(Sync s) { return s == Sync::Host ? "SYNC: HOST" : s == Sync::Pattern ? "SYNC: PATTERN" : "SYNC: OFF"; }
+// `unit`: "the 303". `host`: how it follows the DAW. `plays`: what a note plays.
+inline juce::String syncTip(const juce::String &unit, const juce::String &host, bool standalone, const juce::String &plays = "a stored pattern")
+{
+	return "OFF: " + unit + "'s own clock. " + (standalone ? juce::String() : "HOST: " + host + ". ") + "PATTERN: each MIDI note plays " + plays;
 }
 
 // The side-chain's jack, for a machine with one (MachineInfo::sideChain): first on the bar, so it's

@@ -7,7 +7,9 @@
 // player's side: the firmware starts on a worker thread from the session's RAM (a new instance:
 // memory cleared, as a new unit), and the unit is silent until it has. MIDI lands on its sample.
 //
-// SYNC (HOST): the host's transport as MIDI clock into MIDI IN, with the OS in its MIDI sync
+// SYNC: PATTERN: each MIDI note plays a stored segment instead (core/patternplayer.h).
+//
+// SYNC: HOST: the host's transport as MIDI clock into MIDI IN, with the OS in its MIDI sync
 // (SYNC 2). OS 2.6 takes start, clock and stop, not song position or continue (tried on it), so
 // it starts from its top: where the host starts on a bar line, there; otherwise at the next bar
 // line. It plays a step 1.7-2.6 ms after its clock (reported as latency, with the decimators'),
@@ -16,12 +18,14 @@
 // host's own start), and a loop's wrap is a stop and start together 4.5 ms before its end.
 #pragma once
 
+#include "sp12/core/patternplayer.h"
 #include "sp12/core/unit.h"
 
 #include "host/Artwork.h"
 #include "host/MidiClock.h"
 #include "host/HeldMidi.h"
 #include "host/MidiOut.h"
+#include "host/PatternNotes.h"
 #include "host/StandaloneInput.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
@@ -33,7 +37,7 @@
 #include <thread>
 #include <vector>
 
-class SP12Processor : public juce::AudioProcessor, public lemus::ArtworkUser, public lemus::StandaloneInputUser {
+class SP12Processor : public juce::AudioProcessor, public lemus::ArtworkUser, public lemus::StandaloneInputUser, private juce::Timer {
 public:
 	// The images by role (any may be null: the unit then can't run, romLoaded() is false).
 	struct Images {
@@ -97,6 +101,10 @@ public:
 	// (SYNC, 2 or 1, ENTER) once the sequencer is stopped; automation only follows the parameter.
 	bool synced() const { return m_sync->load() >= 0.5f; }
 	void setSync(bool on);
+	// SYNC: PATTERN: each MIDI note plays a stored segment, 1 to 99, the unit in its MIDI sync as on HOST. A segment starts later
+	// than its note, by the time the SP-12 takes to be set to it and started; that is reported as latency too.
+	static constexpr int kPatternNote = 24;
+	bool patterns() const { return !voiceMode() && m_patterns->load() >= 0.5f; } // (voice mode has none: notes stay the sounds')
 
 	// POWER (on the rear). Off: silent, the battery keeps the RAM. On: a power-on from reset.
 	bool powered() const { return m_powered; }
@@ -116,6 +124,8 @@ public:
 		int cursor = -1; // DDRAM address with the cursor on, or -1
 		uint8_t leds8C = 0xff, leds90 = 0xff; // the LED latches, a 0 lights
 		bool syncMidi = false;                 // the OS in MIDI sync (SYNC 2)
+		int segment = -1;                      // the one a note plays (0-98: 1-99)
+		double bpm = 0;                        // and its tempo
 	};
 	Display display() const;
 	// Each output jack's bus on in the host: channel n (0-7), 8 = METR OUT.
@@ -135,7 +145,7 @@ public:
 
 	// The parameter ids.
 	static juce::String sliderId(int n) { return "slider" + juce::String(n + 1); }
-	static constexpr const char *kSyncId = "sync";
+	static constexpr const char *kSyncId = "sync", *kPatternsId = "patterns";
 	// The OS's sync mode in its RAM (0 internal, 1 MIDI; docs/research.md, "Sync").
 	static constexpr int kSyncModeAddr = 0x64aa;
 	// The step's lag behind its MIDI clock, the start's lead (docs/research.md, "Sync").
@@ -154,6 +164,10 @@ private:
 	bool osSyncMidi() const;
 	bool sequencerRunning() const;
 	void applyControls();
+	void patternsOnOff(bool on);
+	void patternsFresh();
+	void playPatterns(int at);
+	void timerCallback() override; // the latency: a DAW may change SYNC on the audio thread, where nothing can tell it so
 	std::vector<uint8_t> ramImage() const; // CPU RAM, then the sample RAM banks 6 and 7
 	void loadRamImage(const std::vector<uint8_t> &image);
 
@@ -170,7 +184,7 @@ private:
 	lemus::Artwork m_artwork;
 	juce::AudioProcessorValueTreeState m_params;
 	std::array<std::atomic<float> *, 8> m_sliders{};
-	std::atomic<float> *m_mix = nullptr, *m_metronome = nullptr, *m_sampleGain = nullptr, *m_sync = nullptr;
+	std::atomic<float> *m_mix = nullptr, *m_metronome = nullptr, *m_sampleGain = nullptr, *m_sync = nullptr, *m_patterns = nullptr;
 	int m_modelVersion = kModelVersion;
 
 	std::unique_ptr<sp12::Unit> m_unit;
@@ -203,6 +217,15 @@ private:
 	bool m_syncSeen = false;                    // SYNC as that was last set for
 	std::vector<std::pair<int, bool>> m_macro; // keys (matrix number, down) still to press
 	int m_macroWait = 0, m_macroRan = 0;        // samples before the next; the last block's
+
+	// SYNC: PATTERN
+	lemus::PatternNotes m_notes{kPatternNote, sp12::PatternPlayer::kPatterns};
+	sp12::PatternPlayer m_player;
+	sp12::PatternPlayer::Keys m_users{};  // the panel's keys and the footswitches, as the user has them
+	bool m_byNotes = false;               // m_player has the unit: SYNC is on PATTERN
+	bool m_leaving = false;               // or it no longer is, and the unit still being stopped
+	bool m_leavesTo = false;              // for HOST (else OFF)
+	int m_latency = 0, m_patternLate = 0; // what is reported, and PATTERN's more
 
 	mutable juce::SpinLock m_displayLock;
 	Display m_display;

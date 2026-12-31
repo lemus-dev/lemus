@@ -478,8 +478,14 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'virus c access virtual analog va synth dsp osirus',
     nav: true,
-    release: { version: '0.1.8', tag: 'ac-digital-vc-v0.1.8', stage: 'beta', mac: 'ac-digital-vc-0.1.8-mac.pkg', windows: 'ac-digital-vc-0.1.8-windows.zip', linux: 'ac-digital-vc-0.1.8-linux.tar.gz' },
+    release: { version: '0.1.9', tag: 'ac-digital-vc-v0.1.9', stage: 'beta', mac: 'ac-digital-vc-0.1.9-mac.pkg', windows: 'ac-digital-vc-0.1.9-windows.zip', linux: 'ac-digital-vc-0.1.9-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.9',
+        notes: [
+          "There's a SYNC button on the bar, and it's on in a new instance. It sends your DAW's tempo to the Virus C, so the arpeggiator, the clocked LFOs and the clocked delay follow it. Projects you saved before this version open with SYNC off, so they sound the same.",
+        ],
+      },
       {
         version: '0.1.8',
         notes: [
@@ -851,8 +857,15 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'bass station rack novation bassstation analogue mono monophonic bass dco 24db 12db filter 1u module mn1880',
     nav: true,
-    release: { version: '0.1.6', tag: 'no-mono-bsr-v0.1.6', stage: 'beta', mac: 'no-mono-bsr-0.1.6-mac.pkg', windows: 'no-mono-bsr-0.1.6-windows.zip', linux: 'no-mono-bsr-0.1.6-linux.tar.gz' },
+    release: { version: '0.1.7', tag: 'no-mono-bsr-v0.1.7', stage: 'beta', mac: 'no-mono-bsr-0.1.7-mac.pkg', windows: 'no-mono-bsr-0.1.7-windows.zip', linux: 'no-mono-bsr-0.1.7-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.7',
+        notes: [
+          "There's a SYNC button on the bar, and it's on in a new instance. It sends your DAW's tempo to the Bass Station, so the LFO follows it in sounds that have MIDI/LFO CLK on. None of the factory sounds do. Projects you saved before this version open with SYNC off, so they sound the same.",
+          "Novation's v1.5 firmware has a bug that can freeze the unit when you press Stop in your DAW, about 1 time in 40 if you're on a sound like that. If it happens, reopen your project as you last saved it.",
+        ],
+      },
       {
         version: '0.1.6',
         notes: [
@@ -1033,8 +1046,15 @@ export const machines: Machine[] = [
     standalone: false,
     keywords: 'quadraverb 2 quadraverb2 qv2 q2 alesis reverb delay chorus flange pitch shifter leslie eq overdrive multi effects adat',
     nav: true,
-    release: { version: '0.1.3', tag: 'al-fx-quad2-v0.1.3', stage: 'beta', mac: 'al-fx-quad2-0.1.3-mac.pkg', windows: 'al-fx-quad2-0.1.3-windows.zip', linux: 'al-fx-quad2-0.1.3-linux.tar.gz' },
+    release: { version: '0.1.4', tag: 'al-fx-quad2-v0.1.4', stage: 'beta', mac: 'al-fx-quad2-0.1.4-mac.pkg', windows: 'al-fx-quad2-0.1.4-windows.zip', linux: 'al-fx-quad2-0.1.4-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.4',
+        notes: [
+          "There's a SYNC button on the bar, and it's on in a new instance. It sends your DAW's tempo to the QuadraVerb 2, so the TAP TEMPO delays follow it. Projects you saved before this version open with SYNC off, so they sound the same.",
+          'The unit ignores small changes of tempo, so from 120 BPM you have to go to 122 before the delay moves.',
+        ],
+      },
       {
         version: '0.1.3',
         notes: [
@@ -1212,8 +1232,15 @@ export const machines: Machine[] = [
     standalone: false,
     keywords: 'eventide h3000 h3000se h3000-se se ultra harmonizer ultra-harmonizer pitch shifter shift diatonic micropitch micro pitch reverse reverb delay flanger chorus multi effects rack',
     nav: true,
-    release: { version: '0.1.2', tag: 'ev-fx-3000-v0.1.2', stage: 'beta', mac: 'ev-fx-3000-0.1.2-mac.pkg', windows: 'ev-fx-3000-0.1.2-windows.zip', linux: 'ev-fx-3000-0.1.2-linux.tar.gz' },
+    release: { version: '0.1.3', tag: 'ev-fx-3000-v0.1.3', stage: 'beta', mac: 'ev-fx-3000-0.1.3-mac.pkg', windows: 'ev-fx-3000-0.1.3-windows.zip', linux: 'ev-fx-3000-0.1.3-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.3',
+        notes: [
+          "There's a SYNC button on the bar, and it's on in a new instance. It sends your DAW's tempo to the H3000, so the programs made for MIDI clock follow it, like 694 MIDI 3 ON 2 and 696 MIDIPLEX. Projects you saved before this version open with SYNC off, so they sound the same.",
+          'After a change of tempo the echoes take about 7 seconds to settle, because the unit moves them slowly.',
+        ],
+      },
       {
         version: '0.1.2',
         notes: [
@@ -1310,8 +1337,14 @@ export const machines: Machine[] = [
     withoutRom: 'none',
     keywords: 'm1 korg workstation digital rompler pcm ai synthesis v50 mde universe piano organ 2 house 1988',
     nav: true,
-    release: { version: '0.1.5', tag: 'ko-digital-1-v0.1.5', stage: 'beta', mac: 'ko-digital-1-0.1.5-mac.pkg', windows: 'ko-digital-1-0.1.5-windows.zip', linux: 'ko-digital-1-0.1.5-linux.tar.gz' },
+    release: { version: '0.1.6', tag: 'ko-digital-1-v0.1.6', stage: 'beta', mac: 'ko-digital-1-0.1.6-mac.pkg', windows: 'ko-digital-1-0.1.6-windows.zip', linux: 'ko-digital-1-0.1.6-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.6',
+        notes: [
+          "There's a SYNC button on the bar. Turn it on and the M1 plays its song along with your DAW, from the same place and at the same tempo. It's off in a new instance, and while it's on it adds 55 ms of latency.",
+        ],
+      },
       {
         version: '0.1.5',
         notes: [
@@ -1595,8 +1628,17 @@ export const machines: Machine[] = [
     withoutRom: 'not-needed',
     keywords: 'pro-one pro one sequential circuits sci prophet curtis cem3340 cem3320 analogue analog mono monophonic bass lead arpeggiator sequencer',
     nav: true,
-    release: { version: '0.1.4', tag: 'se-mono-p1-v0.1.4', stage: 'beta', mac: 'se-mono-p1-0.1.4-mac.pkg', windows: 'se-mono-p1-0.1.4-windows.zip', linux: 'se-mono-p1-0.1.4-linux.tar.gz' },
+    release: { version: '0.1.5', tag: 'se-mono-p1-v0.1.5', stage: 'beta', mac: 'se-mono-p1-0.1.5-mac.pkg', windows: 'se-mono-p1-0.1.5-windows.zip', linux: 'se-mono-p1-0.1.5-linux.tar.gz' },
     changes: [
+      {
+        version: '0.1.5',
+        notes: [
+          "There's a SYNC button on the bar. Turn it on and your DAW clocks the sequencer and the arpeggiator, a step per 1/16 or another step you pick. It's off in a new instance.",
+          'If you play SEQ 1 and then record into SEQ 2, the notes go into SEQ 2. They used to go into SEQ 1.',
+          'A project you save while recording a sequence keeps that sequence, and the recording is over when you open it. It used to open with that sequence empty.',
+          'When you let go of an arpeggio and play a new chord right after, the new one starts from its first note. It used to carry on from where the last one was.',
+        ],
+      },
       {
         version: '0.1.4',
         notes: [

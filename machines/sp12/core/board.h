@@ -90,6 +90,7 @@ public:
 	void setKey(int key, bool down);
 	bool key(int key) const { return m_keyDown[size_t(key)]; }
 	void setFootswitch(int n, bool closed) { m_foot[size_t(n)] = closed; }
+	bool footswitch(int n) const { return m_foot[size_t(n)]; }
 	// The ADC's eight inputs, 0-1 of its 5 V reference: sliders 1-8 (IN0-6, and slider 8 on
 	// IN7 when the 4053 selects it) and the dynamic buttons' peak detector.
 	void setSlider(int n, double v) { m_slider[size_t(n)] = v; }

@@ -23,6 +23,7 @@ const toc: Entry[] = [
   ] },
   { id: 'daw', title: 'MIDI and your DAW', sub: [
     { id: 'midi', title: 'MIDI' },
+    { id: 'sync', title: 'SYNC' },
     { id: 'audio-in', title: 'AUDIO IN' },
     { id: 'automation', title: 'Automation and sessions' },
   ] },
@@ -115,11 +116,11 @@ const toc: Entry[] = [
 <h3 id="arp-seq">The arpeggiator and sequencer</h3>
 <p>They work as the owner's manual says, recording included. Where it says nothing, here's what ours does.</p>
 <ul>
-<li><span class="k">The clock</span> - the LFO's square sets the speed, so they don't follow your DAW's tempo. While AUDIO IN has its cable in, the audio's gate clocks them instead.</li>
+<li><span class="k">The clock</span> - the LFO's square sets the speed, or your DAW does with <a href="#sync">SYNC</a> on. While AUDIO IN has its cable in, the audio's gate clocks them instead.</li>
 <li><span class="k">The first step</span> - plays at once, and the LFO starts again with it.</li>
 <li><span class="k">UP/DOWN</span> - doesn't play the top and bottom notes twice.</li>
 <li><span class="k">The gate</span> - each arpeggio note lasts half a step, with the LFO's square.</li>
-<li><span class="k">Ending a recording</span> - the bank OFF and then PLAY ends it, as the manual says. Leaving the switch at PLAY for half a second ends it too, where a quick flick back to RECORD adds a rest.</li>
+<li><span class="k">Ending a recording</span> - the bank OFF and then PLAY ends it, as the manual says. Leaving the switch at PLAY for half a second ends it too, where a quick flick back to RECORD adds a rest. Opening a saved project ends it as well.</li>
 <li><span class="k">Transposing</span> - a key from C0 to C2 transposes the sequence playing by its distance from C1, until the sequence stops.</li>
 </ul>
 
@@ -150,13 +151,14 @@ const toc: Entry[] = [
 <h3 id="bottom-bar">The bottom bar</h3>
 <dl class="legend">
 <div><dt>AUDIO IN</dt><dd>Lights while your DAW's side-chain has its cable in AUDIO IN (<a href="#audio-in">AUDIO IN</a>). In the standalone app a click plugs in your audio input.</dd></div>
+<div><dt>SYNC</dt><dd>OFF, or HOST with its step: 1/16, 1/8, 1/4, 1/32, 1/16T or 1/8T. A click goes to the next one, and shift-click goes back (<a href="#sync">SYNC</a>).</dd></div>
 <div><dt>REAR</dt><dd>Turns the Pro-One round (<a href="#rear">REAR</a>).</dd></div>
 <div><dt>Status</dt><dd>The computer keys' octave, and IDLE while the circuit sleeps. While keys are latched it shows those instead, and while the unit is off, POWER OFF.</dd></div>
 <div><dt>?</dt><dd>Shows the list of computer keys over the panel. Any click, ? or Escape closes it.</dd></div>
 </dl>
 
 <h3 id="rear">REAR</h3>
-<p>The back has POWER, which a click switches, and AUDIO IN, where your DAW's side-chain shows as a cable once sound comes in. AUDIO OUT is the plugin's output, and the other jacks aren't wired.</p>
+<p>The back has POWER, which a click switches, and AUDIO IN, where your DAW's side-chain shows as a cable once sound comes in. GATE/CLK IN shows a cable while <a href="#sync">SYNC</a> is on. AUDIO OUT is the plugin's output, and the other jacks aren't wired.</p>
 </section>
 
 <!-- ===================================================================== -->
@@ -168,11 +170,15 @@ const toc: Entry[] = [
 <p>The Pro-One has no MIDI, so the plugin plays its keys from MIDI notes. C2 to C5 are the 37 keys, and notes outside them fold in by octaves. They go through the firmware as the keys do, so NORMAL, RETRIG, the arpeggiator and the sequencer all work from MIDI. Pitch bend turns the PITCH wheel and CC 1 the MOD wheel.</p>
 <p>A note sounds 5-10 ms after it comes in, as a key does on the unit while the firmware scans the keyboard. se-mono-p1 reports the 7.5 ms average as latency, so your DAW puts the notes back on the grid.</p>
 
+<h3 id="sync">SYNC</h3>
+<p>SYNC: HOST (off by default) works like a clock cable in GATE/CLK IN. While your DAW plays, the sequencer and the arpeggiator take a step per 1/16, or the step you pick, and with REPEAT/EXT on it triggers the envelopes too. The LFO doesn't clock them any more, as with any cable in that jack, so while your DAW is stopped they wait.</p>
+<p>A sequence plays its first note the moment you switch it on, as on the unit, so the first time you press Play it comes in on the second one. After that it goes on from the step it stopped at. The standalone app has no SYNC, because there's no DAW for it to follow. </p>
+
 <h3 id="audio-in">AUDIO IN</h3>
 <p>AUDIO IN is the plugin's side-chain. Route a track to it in your DAW and the cable goes in once sound comes in, and it comes out when the DAW turns the side-chain off. While it's in, the track takes the noise's place in the MIXER, so turn up NOISE/EXT and hold a key (or turn on DRONE) to hear it through the filter and the amplifier. Its gate clocks the arpeggiator and sequencer, and with REPEAT/EXT on it triggers the envelopes too. 0 dBFS is 1 V at the jack. In the standalone app, click AUDIO IN on the bar (or the jack on the rear) to plug in your audio input. Audio/MIDI Settings in the Options menu picks which input.</p>
 
 <h3 id="automation">Automation and sessions</h3>
-<p>Every knob and switch on the panel can be automated. A session saves the instance as <a href="#state">State</a> does, with the model's version, so if we change the sound later your old projects can still sound as they did.</p>
+<p>Every knob and switch on the panel can be automated, and so can SYNC and its step. A session saves the instance as <a href="#state">State</a> does, with the model's version, so if we change the sound later your old projects can still sound as they did.</p>
 <p>When it has gone quiet the circuit sleeps, and it wakes with the next note.</p>
 </section>
 

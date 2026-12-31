@@ -9,6 +9,7 @@
 
 #include "PluginProcessor.h"
 #include "host/PanelFrame.h"
+#include "host/SyncList.h"
 
 #include <juce_gui_basics/juce_gui_basics.h>
 
@@ -164,6 +165,7 @@ private:
 	std::map<juce::String, juce::Colour> m_col;
 
 	lemus::panel::Bar m_bar{kWidth, kPanelHeight, kBarHeight};
+	lemus::panel::SyncList m_syncList;
 	lemus::panel::Keys m_held;    // the panel keys
 	lemus::panel::Keys m_notes;   // the 61 keys
 	std::vector<int> m_velocity;  // per note, the velocity it was pressed with

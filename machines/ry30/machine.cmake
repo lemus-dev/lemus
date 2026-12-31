@@ -43,7 +43,7 @@ if(NOT TARGET lemus_ry30_fonts)
 endif()
 
 lemus_machine(ry30 instrument)
-lemus_plugin(ry30 NAME "ya-drums-30" CODE Y30d VERSION 0.1.3 STAGE beta STANDALONE MIDI_OUT SEQUENCER sync
+lemus_plugin(ry30 NAME "ya-drums-30" CODE Y30d VERSION 0.1.4 STAGE beta STANDALONE MIDI_OUT SEQUENCER sync
   DESCRIPTION "Emulation of the Yamaha RY30. Not affiliated with Yamaha.")
 function(lemus_add_ry30 target)
   get_property(_done TARGET ${target} PROPERTY RY30_PLUGIN_CODE)
@@ -58,6 +58,6 @@ endfunction()
 juce_add_console_app(ry30plugintest PRODUCT_NAME "ry30plugintest")
 target_sources(ry30plugintest PRIVATE ${RY30_DIR}/tools/plugintest/main.cpp ${LEMUS_ROOT_DIR}/host/Roms.cpp ${RY30_PLUGIN_SOURCES})
 target_include_directories(ry30plugintest PRIVATE ${RY30_PLUGIN_INCLUDES})
-target_compile_definitions(ry30plugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 RY30_ROMS="${RY30_ROMS}")
+target_compile_definitions(ry30plugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 RY30_ROMS="${RY30_ROMS}" LEMUS_ROOT_DIR="${LEMUS_ROOT_DIR}")
 target_link_libraries(ry30plugintest PRIVATE lemus_ry30core lemus_ry30_fonts lemus_ry30_panel juce::juce_audio_utils juce::juce_audio_processors
   juce::juce_recommended_config_flags)

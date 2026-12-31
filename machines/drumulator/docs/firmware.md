@@ -84,3 +84,28 @@ other edge only at its end (0x1653). In the model LOAD takes short pairs of 195 
 ("bAd") on pairs as uneven as 230 + 160 us; a recording of the factory's tape has 272 + 136 us after
 a long half (its baseline wanders), so `core/tape.h` reads a recording into its halves and plays
 them back even.
+
+## Playing segments from notes
+
+SYNC: PATTERN (`core/patternplayer.h`) does what a hand on the panel, a foot on RUN/STOP's jack and a clock into CLK/CASS IN would:
+segment mode, EXTERNAL CLOCK, RUN/STOP, the segment's two digits, RUN/STOP, the first clock 58 ms after the note. What the firmware
+needs for that, measured on it with random segments (a 16th to four quarters long, events on any clock, some empty) at 60-300 BPM,
+from five states of the panel (2026-12-31; 14,000 sessions of ten notes, a million steps: every one right but 145 up to 30 ms late,
+nothing stored changed). Addresses are OS 3.00's; 830405 has the same bytes one to three places later from 0x6016 on, and passes too.
+
+- **State.** 0x600C bit 5: EXTERNAL CLOCK is on. 0x6016-0x6019: the keys as last dealt with, a bit each, low down (bus 2k in byte k's
+  high half, 2k - 1 in its low). 0x601B: 0xFF while no PLAY button is held; digits count only then. 0x6020: what the panel is at (08
+  segment mode, 09 running, 40 a first digit typed, 10-17 song mode, 58 EXTERNAL CLOCK held, 60 CASSETTE, 0 starting up). 0x6022 bit 0:
+  it runs. 0x6023: the segment (0-35). 0x602B, 0x602C: the clock it is at and the next event's, in the high half. 0x604D: the first digit.
+  0x604E: the next event. 0x6050 bit 0: that is the next segment's first. 0x6035: the tempo's place in the table at 0x229.
+- **Segments.** A directory at 0x4802, five bytes each; the first two (high, low), 0 for an empty one, plus 0x4802 are where its events
+  start. An event is three bytes, its clock in the high half of the first; F low there is a filler of one byte for gaps over 16
+  clocks, 3 the end. A clock is a 24th of a quarter (0x57FD: external clocks for each, 1 as it comes).
+- **Keys.** A bus of four is read every 1.64 ms, all eight in 13.1 ms, with no debounce, and the main loop deals with a change at
+  once. RUN/STOP and its footswitch do the same on two buses, so one can stop the unit and the other start it without waiting to see the
+  first let go. A first digit typed outlives a stop. That is why 58 ms are enough: stop and first digit together, second digit, start.
+- **Clocks.** A start sets the count to one before the segment's first clock, and with EXTERNAL CLOCK on it listens on CLK/CASS IN 40 us after it
+  says it runs. A step sounds 0.2-0.7 ms after its clock; the event after it is there 2.2-2.6 ms after the clock.
+- **The next segment** is settled as the last event before the end is dealt with, up to 16 clocks early: digits typed after that wait for
+  another round. The player stops the unit then, before its end, and has it start on the right one there. With an empty one next the
+  unit stops at the end; RUN/STOP on an empty one only beeps.

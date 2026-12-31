@@ -5,16 +5,19 @@
 #pragma once
 
 #include "korgm1/core/machine.h"
+#include "korgm1/core/songplayer.h"
 
 #include "host/Artwork.h"
 #include "host/HeldMidi.h"
 #include "host/MidiClock.h"
 #include "host/MidiOut.h"
+#include "host/PatternNotes.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
 #include <array>
 #include <atomic>
+#include <bitset>
 #include <limits>
 #include <memory>
 #include <optional>
@@ -80,6 +83,12 @@ public:
 	static constexpr const char *kSyncId = "sync";
 	static bool standaloneApp() { return juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone; }
 	bool synced() const { return m_sync->load() >= 0.5f && !standaloneApp(); }
+	// SYNC: PATTERN: each MIDI note plays one of the M1's ten songs from its top (core/songplayer.h), by MIDI clock as on HOST. (Its
+	// patterns have no sounds of their own: a song's tracks do.) A song starts later than its note, by the time the OS takes to put its
+	// programs and effects in; that is reported as latency too.
+	static constexpr const char *kPatternsId = "patterns";
+	static constexpr int kPatternNote = 24;
+	bool patterns() const { return m_machine != nullptr && m_patterns->load() >= 0.5f; }
 	void timerCallback() override; // SYNC's latency: a DAW may change SYNC on the audio thread, where nothing can tell it so
 
 	// the LCD's two lines, copied at the end of each block
@@ -92,6 +101,8 @@ public:
 		std::array<uint8_t, 16> lamps{};
 		std::array<uint8_t, 8> adc{};
 		bool powered = true;
+		int song = -1; // the one a note plays
+		double bpm = 0; // and its tempo
 	};
 	PanelState panelState() const;
 	// a row's lamps lit at any moment since the last call, for the view (Board::takeLampsLit)
@@ -100,6 +111,7 @@ public:
 	// The panel's switches (matrix row 0-7, column 0-5), the analog inputs (joystick 0/1, VALUE
 	// slider 5), the panel keyboard's notes (into MIDI IN, velocity 0 = off): from the message
 	// thread, taken at the next block.
+	korgm1::Machine &machineForTests() { return *m_machine; }
 	void setPanelKey(int row, int col, bool down);
 	void setAdc(int ch, uint8_t value);
 	void panelNote(int note, int velocity);
@@ -131,7 +143,7 @@ private:
 	std::unique_ptr<korgm1::Machine> newMachine(const std::vector<uint8_t> *ram, bool live = false) const;
 
 	juce::AudioProcessorValueTreeState m_params;
-	std::atomic<float> *m_volume = nullptr, *m_sync = nullptr;
+	std::atomic<float> *m_volume = nullptr, *m_sync = nullptr, *m_patterns = nullptr;
 	std::atomic<bool> m_powered{true};
 	lemus::Artwork m_artwork;
 	std::vector<uint8_t> m_os, m_tables, m_lcdFont;
@@ -162,6 +174,17 @@ private:
 	bool m_told = false;           // the song was told its place since a key was last pressed
 	int m_settled = 0;             // samples since then
 	std::atomic<double> m_ownLatency{0};
+	// SYNC: PATTERN
+	void songsOnOff();
+	void songsFresh();
+	void playSongs(int at);
+	lemus::PatternNotes m_notes{kPatternNote, korgm1::SongPlayer::kSongs};
+	korgm1::SongPlayer m_player;
+	korgm1::SongPlayer::Keys m_users{}; // the panel's keys, as the user has them
+	std::bitset<16 * 128> m_sounding;   // the notes the host holds that the M1 was given, by channel: their ends are its own too
+	bool m_byNotes = false;             // m_player has the unit: SYNC is on PATTERN
+	bool m_leaving = false;             // or it no longer is, and the unit still being stopped
+	double m_startUp = 0;               // seconds until the OS is up, after POWER
 	// the audio thread's own buffers, sized ahead so a block allocates nothing: MIDI OUT's bytes in
 	// this block, the right side when the host gives a mono output
 	std::vector<std::pair<int, uint8_t>> m_sent;

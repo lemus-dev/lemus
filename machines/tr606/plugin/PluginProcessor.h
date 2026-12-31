@@ -2,11 +2,13 @@
 
 #include "Service.h"
 #include "tr606/core/machine.h"
+#include "tr606/core/patternplayer.h"
 #include "tr606/core/tempo.h"
 #include "tr606/core/voiceboard.h"
 
 #include "host/Artwork.h"
 #include "host/DinClock.h"
+#include "host/PatternNotes.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -15,16 +17,16 @@
 #include <limits>
 
 // The TR-606: the original firmware on its CPU board model, driving the voice board model. MIDI
-// notes play the voices directly (velocity 100 and up accents). With SYNC on, the host transport
-// is the DIN sync input (the run level and 24 clocks a quarter note); otherwise RUN/STOP and
-// TEMPO run the unit. Without the CPU's ROM it is its voice board alone, played from MIDI ("voice
-// mode").
-class TR606Processor : public juce::AudioProcessor, public lemus::ArtworkUser {
+// notes play the voices directly (velocity 100 and up accents). With SYNC on HOST, the host transport
+// is the DIN sync input (the run level and 24 clocks a quarter note); on PATTERN each note plays a
+// stored pattern (core/patternplayer.h); otherwise RUN/STOP and TEMPO run the unit. Without the
+// CPU's ROM it is its voice board alone, played from MIDI ("voice mode").
+class TR606Processor : public juce::AudioProcessor, public lemus::ArtworkUser, private juce::Timer {
 public:
 	// rom: the CPU's 2 KB mask ROM (d650c-128.ic4), or null for voice mode.
 	// artwork: the panel's brand marks (host/Artwork.h), none by default.
 	explicit TR606Processor(const juce::MemoryBlock *rom, lemus::Artwork artwork = {});
-	~TR606Processor() override = default;
+	~TR606Processor() override { stopTimer(); }
 
 	void prepareToPlay(double sampleRate, int samplesPerBlock) override;
 	void releaseResources() override {}
@@ -81,12 +83,20 @@ public:
 		std::array<float, tr606::kSections> sections{}; // each section's output level, for the UI
 		bool running = false;
 		bool synced = false; // the host transport is driving the clock
+		int pattern = -1;    // the one a note plays (0-31)
 		bool power = true;
 		double bpm = 120;
 	};
 	Snapshot snapshot() const;
 	std::vector<tr606::VoiceBoard::SolverStats> solverStats() const { return m_board.solverStats(); }
 	const tr606::VoiceBoard &board() const { return m_board; }
+
+	// Tests: the CPU's last step: when (samples since prepareToPlay) and its instrument lines.
+	struct Step {
+		int64_t at = -1;
+		uint16_t data = 0;
+	};
+	Step lastStep() const { return m_lastStep; }
 
 	// POWER: the VOLUME knob's switch, off at the knob's fully anticlockwise end (its parameter at 0,
 	// from the panel, automation or a session alike). Off: silent, the LEDs dark, the CPU, the clock,
@@ -118,6 +128,11 @@ public:
 	// host lines the steps up with its grid, and holds MIDI notes (which skip the CPU) back by as
 	// much, so they stay on theirs.
 	static constexpr double kLatencySeconds = 0.0027;
+	// SYNC: PATTERN: the notes of PATTERN GROUP I's 1-16, then II's. A pattern starts later than its note, by the time the 606
+	// takes to be stopped, set to it and started (PatternPlayer::late); that is reported as latency too, and the other MIDI
+	// held back.
+	static constexpr int kPatternNote = 24;
+	bool patterns() const { return m_romOk && m_patterns->load() > 0.5f; } // (without the ROM no pattern can play: notes stay the voices')
 
 	static constexpr const char *kModeId = "mode";
 	static constexpr const char *kInstrumentId = "instrument";
@@ -128,6 +143,8 @@ private:
 	tr606::Controls currentControls() const;
 	void applyPanelSwitches();
 	void handleMidi(const juce::MidiMessage &m);
+	void timerCallback() override; // the latency: a DAW may change SYNC on the audio thread, where nothing can tell it so
+	void resetPatterns();
 
 	juce::AudioProcessorValueTreeState m_params;
 	struct KnobRef {
@@ -136,7 +153,7 @@ private:
 		std::atomic<float> *value = nullptr;
 	};
 	std::vector<KnobRef> m_knobs;
-	std::atomic<float> *m_tempo, *m_mode, *m_instrument, *m_scale, *m_sync, *m_volume;
+	std::atomic<float> *m_tempo, *m_mode, *m_instrument, *m_scale, *m_sync, *m_patterns, *m_volume;
 
 	juce::SpinLock m_uiNoteLock;
 	std::vector<std::pair<int, int>> m_uiNotes; // playNote's, for the next block
@@ -174,15 +191,23 @@ private:
 	float m_outGain = 1.0f;
 	std::vector<uint8_t> m_tclk; // the tempo oscillator's pulses into the open hat's shut-off, per sample of the block
 
-	// The host's note-ons, held back by the latency until they are due.
-	struct HeldNote {
+	// The host's note-ons, held back by the latency until they are due; with SYNC on PATTERN its control changes too.
+	struct Held {
 		int64_t due; // in samples since prepareToPlay
-		uint8_t note, velocity;
+		std::array<uint8_t, 3> data;
 	};
-	std::array<HeldNote, 256> m_held{};
+	std::array<Held, 256> m_held{};
 	int m_heldFirst = 0, m_heldCount = 0;
 	int64_t m_samples = 0;
 	int m_latency = 0;
+
+	// SYNC: PATTERN
+	lemus::PatternNotes m_notes{kPatternNote, tr606::PatternPlayer::kPatterns};
+	tr606::PatternPlayer m_player;
+	tr606::PatternPlayer::Panel m_panel; // MODE and the keys, as the user has them
+	bool m_byNotes = false;              // it is on
+	int m_patternLate = 0;               // samples more than kLatencySeconds from a note to its pattern
+	Step m_lastStep;
 
 	struct KeyEvent {
 		int key;

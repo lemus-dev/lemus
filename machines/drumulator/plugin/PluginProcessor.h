@@ -2,15 +2,18 @@
 // knobs and the slider are parameters; its keys and pads go to the key matrix. MIX OUT is the main
 // output, the eight channel jacks and MET/TRIG OUT the outputs after it. MIDI notes play the
 // sounds with OS 3.0's own note map and velocity levels; while the unit's MIDI mode listens (EXT
-// CLOCK held, RUN/STOP), the host's MIDI goes into its MIDI IN instead. With SYNC on, the host's
-// transport is a 24 ppqn clock into CLK/CASS IN (the unit's EXTERNAL CLOCK mode takes it). The
-// whole unit is saved with the session: a plugin load is not a power-on; the rear's POWER is.
+// CLOCK held, RUN/STOP), the host's MIDI goes into its MIDI IN instead. With SYNC on HOST, the
+// host's transport is a 24 ppqn clock into CLK/CASS IN (the unit's EXTERNAL CLOCK mode takes it). On
+// PATTERN each note plays a stored segment instead (core/patternplayer.h). The whole unit is saved
+// with the session: a plugin load is not a power-on; the rear's POWER is.
 #pragma once
 
 #include "drumulator/core/machine.h"
+#include "drumulator/core/patternplayer.h"
 
 #include "host/Artwork.h"
 #include "host/Follow.h"
+#include "host/PatternNotes.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -19,14 +22,14 @@
 #include <limits>
 #include <vector>
 
-class DrumulatorProcessor : public juce::AudioProcessor, public lemus::ArtworkUser {
+class DrumulatorProcessor : public juce::AudioProcessor, public lemus::ArtworkUser, private juce::Timer {
 public:
 	// program: the OS EPROM (8 KB), or null for voice mode; sound: the four sound ROMs (1E 3E 4E 5E);
 	// tape: a recording of the factory's tape (a WAV), or null: with it a new instance's memory
 	// holds the factory's segments, without it the memory is cleared (Machine::factoryState).
 	DrumulatorProcessor(const juce::MemoryBlock *program, std::array<const juce::MemoryBlock *, 4> sound, lemus::Artwork artwork = {},
 	                    const juce::MemoryBlock *tape = nullptr);
-	~DrumulatorProcessor() override = default;
+	~DrumulatorProcessor() override { stopTimer(); }
 
 	void prepareToPlay(double sampleRate, int samplesPerBlock) override;
 	void releaseResources() override {}
@@ -87,12 +90,19 @@ public:
 	bool outputOn(int jack) const;
 	bool asleep() const { return m_asleep.load(std::memory_order_relaxed); }
 	bool synced() const;
+	// SYNC: PATTERN: each MIDI note plays a stored segment, from 11 up, the unit on EXTERNAL CLOCK as on HOST. A segment starts
+	// later than its note, by the time the Drumulator takes to be stopped, set to it and started; that is reported as latency
+	// too.
+	static constexpr int kPatternNote = 24;
+	bool patterns() const { return m_hasProgram && m_patterns->load() >= 0.5f; } // (without the program none can play: notes stay the sounds')
 
 	// What the panel shows, copied at the end of each block.
 	struct Display {
 		drumulator::Machine::Display lights;
 		std::array<bool, drumulator::kKeyCount> keys{};
 		bool midiMode = false; // the unit listening on its MIDI IN
+		int segment = -1;      // the one a note plays (0-35: 11-66)
+		double bpm = 0;        // and its tempo
 	};
 	Display display() const;
 
@@ -110,7 +120,7 @@ public:
 	// held back by as much, so they stay on it too.
 	static constexpr double kLatencySeconds = 0.0007;
 
-	static constexpr const char *kMixId = "mix", *kClickId = "metronome", *kSliderId = "slider", *kSyncId = "sync";
+	static constexpr const char *kMixId = "mix", *kClickId = "metronome", *kSliderId = "slider", *kSyncId = "sync", *kPatternsId = "patterns";
 	// SERVICE: the board's adjustments (SM p.18): the tom filters' IF trimmers RT4 (low tom) and RT3
 	// (mid/hi toms), their wipers 0-1, by default where the SM's procedure leaves them. Host
 	// parameters, saved with the session.
@@ -132,6 +142,10 @@ private:
 	static juce::AudioProcessorValueTreeState::ParameterLayout layout();
 	void handleMidi(const juce::MidiMessage &m);
 	void applyControls();
+	void patternsOnOff(bool byNotes);
+	void patternsFresh();
+	void playPatterns(int at);
+	void timerCallback() override; // the latency: a DAW may change SYNC on the audio thread, where nothing can tell it so
 
 	lemus::Artwork m_artwork;
 	juce::AudioProcessorValueTreeState m_params;
@@ -139,7 +153,7 @@ private:
 	drumulator::Machine m_machine;
 	bool m_hasProgram = false;
 	std::array<int8_t, 26> m_noteMap{};
-	std::atomic<float> *m_mix = nullptr, *m_click = nullptr, *m_slider = nullptr, *m_sync = nullptr;
+	std::atomic<float> *m_mix = nullptr, *m_click = nullptr, *m_slider = nullptr, *m_sync = nullptr, *m_patterns = nullptr;
 	std::atomic<float> *m_rt4 = nullptr, *m_rt3 = nullptr;
 	std::array<std::atomic<bool>, 2> m_jumper{};
 	std::array<bool, 2> m_jumperApplied{};
@@ -166,6 +180,14 @@ private:
 	int m_syncLow = 0;  // samples the line stays low after it, before the next pulse
 	int m_syncOwed = 0; // pulses still to send
 
+	// SYNC: PATTERN
+	lemus::PatternNotes m_notes{kPatternNote, drumulator::PatternPlayer::kPatterns};
+	drumulator::PatternPlayer m_player;
+	drumulator::PatternPlayer::Keys m_keys{}; // the panel's, as the user has them
+	bool m_byNotes = false;                   // m_player has the unit: SYNC is on PATTERN
+	bool m_leaving = false;                   // or it no longer is, and the unit still being stopped
+	int m_latency = 0, m_patternLate = 0;     // what is reported, and PATTERN's more
+
 	// The host's MIDI, held back by kLatencySeconds until due.
 	struct HeldMidi {
 		int64_t due; // samples since prepareToPlay
@@ -186,6 +208,7 @@ private:
 	std::atomic<bool> m_haveState{false};
 	juce::SpinLock m_stateLock;
 	std::vector<uint8_t> m_stateCopy;
+	bool m_pendingPressed = false, m_copyPressed = false; // while a note pressed its keys
 
 	mutable juce::SpinLock m_displayLock;
 	Display m_display;

@@ -3,16 +3,21 @@
 // give the same output, POWER boots it in real time (timed; a load is warm), and random MIDI leaves
 // it finite and bounded. Needs the ROMs from the private folder.
 //
-//   korgm1plugintest [--snapshot out.png [--rear | --whole] [--scale S] [--clean] [--out3] [--out4]]
+//   korgm1plugintest [--snapshot out.png [--rear | --whole] [--scale S] [--clean] [--out3] [--out4] [--song N]]
+//   korgm1plugintest --patterns                  SYNC: PATTERN only
 //   korgm1plugintest --save-state PROGRAM FILE   a new unit's state on factory program PROGRAM
 //                                                (for scenes: private, as it holds Korg's programs)
 #include "ArtworkPlaces.h"
 #include "HardwareView.h"
 #include "PluginProcessor.h"
 
+#include "tests/patterns.h"
+#include "tests/synclist.h"
+
 #include <cmath>
 #include <cstdio>
 #include <ctime>
+#include <map>
 #include <random>
 
 namespace {
@@ -371,17 +376,15 @@ void testSync()
 		check(!p->synced() && p->getLatencySamples() == own, "a session saved before it had SYNC loads with it off");
 		check(ext(*p) == 2 && p->ram()[0x3a44] == 0, "its clock still on EXT; its song, saved as it ran, stopped until the DAW starts it");
 	}
-	// the bar's first pill, and none in the app
-	const float x = lemus::panel::Bar::kLeft + lemus::panel::Bar::kSync / 2;
-	const auto click = [&](KorgM1Processor &u) {
+	// the bar's first pill
+	const float x = lemus::panel::Bar::kLeft + lemus::panel::Bar::kSyncList / 2;
+	const auto list = [&](KorgM1Processor &u, const juce::StringArray &settings) {
 		korgm1::HardwareView view(u);
 		view.setBounds(0, 0, korgm1::HardwareView::kWidth, korgm1::HardwareView::kHeight);
 		const juce::Point<float> at(x, float(korgm1::HardwareView::kPanelHeight + korgm1::HardwareView::kHeight) / 2);
-		view.mouseDown(juce::MouseEvent(juce::Desktop::getInstance().getMainMouseSource(), at, juce::ModifierKeys::leftButtonModifier, 0, 0, 0, 0, 0, &view, &view, {}, at, {}, 1, false));
-		return u.synced();
+		lemus::test::syncListChecks(u, view, at, settings, check);
 	};
-	const bool on = click(*p), off = !click(*p);
-	check(on && off, "a click on the bar's SYNC pill puts it on, another off");
+	list(*p, {"OFF", "HOST", "PATTERN"});
 	set(1);
 	juce::MemoryBlock synced;
 	p->getStateInformation(synced);
@@ -390,11 +393,530 @@ void testSync()
 		auto app = make();
 		app->setStateInformation(synced.getData(), int(synced.getSize()));
 		run(*app, 0.5);
-		const bool still = !click(*app);
-		check(still && ext(*app) == 0 && !app->synced(), "in the app: no pill, and a DAW's session loads with SYNC off, on its own clock");
+		check(ext(*app) == 0 && !app->synced(), "in the app: a DAW's session loads with SYNC off, on its own clock");
+		list(*app, {"OFF", "PATTERN"});
 	}
 	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
 	p->setPlayHead(nullptr);
+}
+
+// SYNC: PATTERN: notes play the songs (core/songplayer.h).
+using lemus::test::PatternLab;
+using lemus::test::PatternNote;
+using lemus::test::PatternStep;
+
+void setSwitch(KorgM1Processor &p, const char *id, bool on)
+{
+	p.params().getParameter(id)->setValueNotifyingHost(on ? 1.0f : 0.0f);
+}
+
+struct Key {
+	int row, col;
+};
+constexpr Key kProg{1, 2}, kEditProg{1, 3}, kCombi{0, 4}, kEditCombi{0, 5}, kSeq{1, 4}, kGlobal{1, 5}, kInt{0, 2}, kUp{2, 0}, kDown{2, 1}, kRec{3, 2}, kStart{3, 3}, kPagePlus{6, 5};
+constexpr Key kUnder[] = {{2, 2}, {2, 3}, {2, 4}, {2, 5}, {6, 0}, {6, 1}, {6, 2}, {6, 3}}; // A to H, under the LCD
+constexpr Key number(int n) { return n < 5 ? Key{4, n} : Key{5, n - 5}; }
+
+void press(KorgM1Processor &p, std::initializer_list<Key> keys, double each = 0.05)
+{
+	for (const auto &k : keys)
+		for (const bool down : {true, false}) {
+			p.setPanelKey(k.row, k.col, down);
+			run(p, each);
+		}
+}
+
+// What voices the OS starts: each one's sample and pitch.
+struct Voices {
+	uint8_t reg[32][8] = {};
+	std::vector<int> on;
+	void of(KorgM1Processor &p)
+	{
+		p.machineForTests().board().on_io = [this](bool write, uint16_t port, uint16_t v, bool) {
+			if (!write || port < 0x1000 || port >= 0x1220)
+				return;
+			if (port < 0x1100)
+				reg[(port & 0x7f) / 8][(port >> 1 & 3) | (port >> 5 & 4)] = uint8_t(v);
+			else if (port >= 0x1200 && (v & 1) != 0) {
+				const auto &r = reg[(port - 0x1200) / 2];
+				on.push_back(int(((unsigned(r[2] | r[3] << 8) * 2654435761u) >> 8 ^ unsigned(r[5] | r[6] << 8 | r[7] << 16)) & 0xffffff));
+			}
+		};
+	}
+};
+
+// Ten songs made on the panel, a bar of 16ths each, 16 times, on a program each; and what tells each step: 100 x song + step + 1.
+struct Songs {
+	std::vector<uint8_t> ram;
+	std::map<int, int> steps;
+};
+const Songs &songs()
+{
+	static const Songs made = [] {
+		Songs s;
+		auto owned = make();
+		auto &p = *owned;
+		const auto &under = kUnder;
+		const auto value = [&](int v) {
+			for (const int to : {v ^ 128, v}) {
+				p.setAdc(5, uint8_t(to));
+				run(p, 0.08);
+			}
+		};
+		const auto shown = [&](char what) {
+			const auto l = p.lcdLine(1);
+			return std::atoi(l.c_str() + (what == 'L' ? l.find(what) : l.rfind(what)) + 1);
+		};
+		const auto to = [&](char what, int want) {
+			for (int i = 0; i < 20 && shown(what) != want; ++i)
+				press(p, {shown(what) < want ? kUp : kDown});
+		};
+		press(p, {kSeq});
+		for (int song = 0; song < korgm1::SongPlayer::kSongs; ++song) {
+			press(p, {number(3), kPagePlus, under[0]}); // SONG INITIALIZE
+			value(0);
+			for (int k = 0; k < song; ++k)
+				press(p, {kUp});
+			press(p, {under[6]});
+			run(p, 0.2);
+			if (p.lcdLine(1).find("Sure") != std::string::npos) // (it asks where the song has something)
+				press(p, {under[6]});
+			run(p, 0.3);
+			press(p, {number(4), under[1]}); // TRACK PARAMETER: its program
+			value(15 + 10 * song); // (below that it's OFF)
+			press(p, {kInt});
+			press(p, {number(6), under[0]}); // PATTERN REAL TIME REC, in 16ths
+			value(230);
+			to('P', 90 + song);
+			press(p, {under[1]});
+			value(185);
+			press(p, {kRec, kStart});
+			for (int k = 0; k < 16; ++k) {
+				const int note = 36 + (k * 7 + song * 3) % 48;
+				run(p, k == 0 ? 0.02 : 0.065);
+				p.panelNote(note, 100);
+				run(p, 0.06);
+				p.panelNote(note, 0);
+			}
+			run(p, 0.09);
+			press(p, {kStart, number(5), under[2]}); // PUT it in bar 1
+			value(230);
+			to('P', 90 + song);
+			press(p, {under[6], kPagePlus}); // MEASURE COPY
+			for (int bars = 1; bars < 16; bars *= 2) {
+				press(p, {under[3]});
+				value((bars - 1) * 256 / 250);
+				to('L', bars);
+				press(p, {under[5]});
+				value(bars * 256 / 250);
+				to('M', bars + 1);
+				press(p, {under[6]});
+				run(p, 0.3);
+				press(p, {under[3]});
+			}
+		}
+		press(p, {number(0), kSeq});
+		s.ram = p.ram();
+		std::map<int, int> twice;
+		for (int song = 0; song < korgm1::SongPlayer::kSongs; ++song) { // each on the M1's own clock, from START
+			auto q = make();
+			q->setRam(s.ram);
+			press(*q, {kSeq, number(0), under[1]});
+			q->setAdc(5, 0x80);
+			run(*q, 0.1);
+			q->setAdc(5, 0);
+			run(*q, 0.3);
+			for (int k = 0; k < song; ++k)
+				press(*q, {kUp}, 0.2);
+			Voices voices;
+			voices.of(*q);
+			run(*q, 0.3);
+			voices.on.clear();
+			q->setPanelKey(kStart.row, kStart.col, true);
+			int step = -1, quiet = 100;
+			for (int ms = 0; ms < 3000 && step < 16; ms += 10) {
+				run(*q, 0.01);
+				if (!voices.on.empty() && quiet >= 6)
+					if (++step < 16) {
+						s.steps[voices.on[0]] = 100 * song + step + 1;
+						++twice[voices.on[0]];
+					}
+				quiet = voices.on.empty() ? quiet + 1 : 0;
+				voices.on.clear();
+			}
+			q->machineForTests().board().on_io = {};
+		}
+		check(s.steps.size() == 160 && std::all_of(twice.begin(), twice.end(), [](const auto &t) { return t.second == 1; }), "ten songs made on the panel, no step like another");
+		return s;
+	}();
+	return made;
+}
+
+// A patternUnit with these songs, or with `ram`.
+lemus::test::PatternUnit patternUnit()
+{
+	auto owned = make();
+	auto *p = owned.get();
+	lemus::test::PatternUnit unit;
+	p->setRam(songs().ram);
+	p->setRateAndBufferSizeDetails(PatternLab::kRate, 512);
+	p->prepareToPlay(PatternLab::kRate, 512);
+	for (int song = 0; song < korgm1::SongPlayer::kSongs; ++song) {
+		unit.tunes.emplace_back();
+		for (int k = 0; k < 16; ++k)
+			unit.tunes.back().push_back(100 * song + k + 1);
+	}
+	setSwitch(*p, KorgM1Processor::kPatternsId, true);
+	p->timerCallback();
+	run(*p, 0.5);
+	const auto voices = std::make_shared<Voices>();
+	const auto of = std::make_shared<korgm1::Machine *>(nullptr); // (a session loaded is another machine)
+	unit.p = std::move(owned);
+	unit.late = korgm1::SongPlayer::late(PatternLab::kRate) / PatternLab::kRate + 0.005;
+	unit.early = 0.0035;
+	unit.behind = 0.0065;
+	unit.cut = unit.late + 0.002;
+	unit.ready = 0.5;
+	unit.whole = true;
+	unit.runs = [p] { return korgm1::SongPlayer::running(p->machineForTests().board()); };
+	unit.keys = {[p](bool down) { p->setPanelKey(kStart.row, kStart.col, down); }};
+	const double own = p->machineForTests().latencySamples();
+	unit.steps = [p, voices, of, own](int n, const juce::MidiBuffer &, const auto &tell) {
+		if (*of != &p->machineForTests()) {
+			*of = &p->machineForTests();
+			voices->of(*p);
+		}
+		for (const int code : voices->on)
+			if (const auto it = songs().steps.find(code); it != songs().steps.end())
+				tell(n + int(own), it->second);
+		voices->on.clear();
+	};
+	return unit;
+}
+
+void testPatterns()
+{
+	std::printf("\nSYNC: PATTERN\n");
+	const auto say = [](bool ok, const juce::String &what) { check(ok, what.toRawUTF8()); };
+	lemus::test::patternDaws(juce::File(LEMUS_ROOT_DIR "/tests/daws/notes"), patternUnit, say);
+	lemus::test::patternChecks(patternUnit, say);
+	constexpr double step = PatternLab::kStep;
+	const auto unitOf = [](PatternLab &lab) -> KorgM1Processor & { return static_cast<KorgM1Processor &>(*lab.unit.p); };
+	const auto plays = [&](PatternLab &lab, int song, double late = 0, bool own = false) { // a note plays its song, on time from the first step (or that is so late at most); `own`: the unit plays one until then
+		std::vector<PatternStep> want;
+		lab.plays(want, song, 0.1, 5);
+		auto came = lab.run({{0.1, 24 + song, true}, {0.1 + 4.5 * step, 24 + song, false}}, 1.0);
+		if (own)
+			came.erase(came.begin(), std::find_if(came.begin(), came.end(), [&](const auto &s) { return s.t > 0.1 - lab.unit.cut + 0.03; }));
+		if (late > 0 && !came.empty() && came[0].note == want[0].note && came[0].t < 0.1 + late) // (it catches up)
+			for (size_t k = 0; k < std::min(want.size(), came.size()) && want[k].t < came[0].t + 0.05; ++k)
+				want[k].t = came[k].t;
+		return lab.same(came, want) && !lab.unit.runs();
+	};
+	const auto pressed = [&](PatternLab &lab, Key k) {
+		for (const bool down : {true, false}) {
+			unitOf(lab).setPanelKey(k.row, k.col, down);
+			lab.run({}, down ? 0.06 : 0.2);
+		}
+	};
+	const auto ramOf = [&](PatternLab &lab, int at) { return int(unitOf(lab).machineForTests().board().ram()[size_t(at)]); };
+	const auto stored = [&](PatternLab &lab) { // songs, patterns, programs, combinations and drum kits: all but the OS's own workings
+		const auto ram = unitOf(lab).ram();
+		return std::vector<uint8_t>(ram.begin() + 0x4630, ram.end());
+	};
+	const auto keysUp = [&](PatternLab &lab) {
+		const auto &rows = unitOf(lab).machineForTests().board().switches;
+		return std::all_of(std::begin(rows), std::end(rows), [](uint8_t r) { return (r & 0x3f) == 0x3f; });
+	};
+	const auto onlyOf = [&](PatternLab &lab, const auto &came, int song) {
+		const auto &own = lab.unit.tunes[size_t(song)];
+		return std::all_of(came.begin(), came.end(), [&](const auto &s) { return std::find(own.begin(), own.end(), s.note) != own.end(); });
+	};
+	constexpr int kSongAt = 0x2c58, kModeAt = 0x0b11, kRecAt = 0x2c71, kExtAt = 0x3926;
+	{
+		// Whatever the panel is at, a session saved in it too: a note plays, and nothing stored changes.
+		struct Mode {
+			const char *name;
+			std::vector<Key> keys;
+			int mode; // the OS's number for it
+		};
+		const Mode modes[] = {{"the sequencer", {kSeq}, 6},
+		                      {"another song", {kSeq, kUnder[1], kUp, kUp, kUp}, 6},
+		                      {"the sequencer set to punch in", {kSeq, kUnder[0], kUp}, 6},
+		                      {"that with REC pressed", {kSeq, kUnder[0], kUp, kRec}, 6},
+		                      {"the pattern page", {kSeq, number(6)}, 6},
+		                      {"MEASURE COPY", {kSeq, number(5), kPagePlus}, 6},
+		                      {"the sequencer with REC pressed", {kSeq, kRec}, 6},
+		                      {"a song playing on its own clock", {kSeq, kStart}, 6},
+		                      {"a pattern playing", {kSeq, number(6), kStart}, 6},
+		                      {"a recording", {kSeq, kRec, kStart}, 6},
+		                      {"PROG", {kProg}, 2},
+		                      {"EDIT PROG", {kProg, kEditProg}, 3},
+		                      {"COMBI", {kCombi}, 0},
+		                      {"EDIT COMBI", {kCombi, kEditCombi}, 1},
+		                      {"GLOBAL", {kGlobal}, 4}};
+		for (const auto &mode : modes) {
+			PatternLab lab(patternUnit()), opened(patternUnit());
+			auto &p = unitOf(lab);
+			setSwitch(p, KorgM1Processor::kPatternsId, false);
+			lab.run({}, 0.4);
+			for (const auto &k : mode.keys)
+				pressed(lab, k);
+			const int there = ramOf(lab, kModeAt);
+			const bool recording = juce::String(mode.name) == "a recording";
+			auto was = stored(lab);
+			setSwitch(p, KorgM1Processor::kPatternsId, true);
+			juce::MemoryBlock saved;
+			p.getStateInformation(saved);
+			setSwitch(unitOf(opened), KorgM1Processor::kPatternsId, false);
+			opened.run({}, 0.1);
+			opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+			bool ok = there == mode.mode && opened.unit.p->getLatencySamples() == p.getLatencySamples();
+			if (!ok)
+				std::printf("      in mode %d, %d and %d samples late: [%s|%s]\n", there, p.getLatencySamples(), opened.unit.p->getLatencySamples(), p.lcdLine(0).c_str(), p.lcdLine(1).c_str());
+			for (auto *l : {&lab, &opened}) {
+				l->run({}, 1.5);
+				if (recording) // (what was recorded until then stays)
+					was = stored(*l);
+				const bool then = plays(*l, 8) && plays(*l, 7), kept = stored(*l) == was, own = (ramOf(*l, kExtAt) & 2) == 0 && (ramOf(*l, kRecAt) & 1) == 0;
+				if (!then || !kept || !own)
+					std::printf("      %s: then %d, kept %d, on its own clock and REC off %d [%s]\n", l == &lab ? "itself" : "opened", then, kept, own, unitOf(*l).lcdLine(0).c_str());
+				ok = ok && then && kept && own;
+			}
+			say(ok, "PATTERN from " + juce::String(mode.name) + ", and a session saved in it: notes play their songs, and nothing stored changes");
+		}
+	}
+	{
+		// A session saved at any moment as a note plays: nothing goes on, no key stays down, and nothing stored changes.
+		bool ok = true;
+		PatternLab opened(patternUnit());
+		for (int k = 0; k < 24; ++k) {
+			PatternLab lab(patternUnit());
+			const auto was = stored(lab);
+			const double after = 0.011 * (k + 1);
+			lab.run({{0.1, 24 + k % 10, true}}, 0.1 + after);
+			juce::MemoryBlock saved;
+			lab.unit.p->getStateInformation(saved);
+			opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+			opened.unit.steps(0, {}, [](int, int) {});
+			const auto came = opened.run({}, 1.0); // (a step the unit was already starting comes at once)
+			const double at = 0.015 - opened.unit.p->getLatencySamples() / PatternLab::kRate;
+			const bool silent = std::all_of(came.begin(), came.end(), [&](const auto &s) { return s.t < at; }) && !opened.unit.runs();
+			const bool up = keysUp(opened), then = plays(opened, 3), kept = stored(opened) == was, own = (ramOf(opened, kExtAt) & 2) == 0;
+			if (!silent || !up || !then || !kept || !own)
+				std::printf("      %.1f ms after the note: silent %d (%zu steps, the last at %.1f ms), keys up %d, then %d, kept %d, on its own clock %d\n", after * 1000, silent, came.size(), came.empty() ? 0.0 : (came.back().t - at + 0.015) * 1000, up, then, kept, own);
+			ok = ok && silent && up && then && kept && own;
+		}
+		say(ok, "a session saved as a note plays opens silent, no key down and on its own clock, and nothing stored changes");
+	}
+	{
+		// SYNC on HOST and OFF under a held key, the DAW playing.
+		PatternLab lab(patternUnit());
+		auto &p = unitOf(lab);
+		for (const bool host : {true, false}) {
+			lab.run({{0.0, 24 + 6, true}}, 0.45);
+			setSwitch(p, KorgM1Processor::kSyncId, host);
+			setSwitch(p, KorgM1Processor::kPatternsId, false);
+			lab.playing = [](double) { return false; }; // (HOST would start it again at once)
+			lab.run({}, 0.6);
+			const bool stopped = !lab.unit.runs() && p.panelState().song < 0;
+			lab.playing = [](double) { return true; };
+			if (!host)
+				pressed(lab, kStart);
+			const auto came = lab.run({}, 3.0);
+			const int bit = ramOf(lab, kExtAt) & 2;
+			say(stopped && ramOf(lab, 0x3a44) == 1 && came.size() > 12 && onlyOf(lab, came, 6) && (bit != 0) == host,
+			    host ? "SYNC from PATTERN to HOST under a held key: stopped, and the song plays with the DAW" : "SYNC from PATTERN to OFF under a held key: stopped, on its own clock, and START plays the song");
+			setSwitch(p, KorgM1Processor::kPatternsId, true);
+			setSwitch(p, KorgM1Processor::kSyncId, false);
+			lab.run({}, 0.6);
+			check(!lab.unit.runs() && plays(lab, 4) && (ramOf(lab, kExtAt) & 2) == 0, "and back on PATTERN it is silent until the next note plays");
+		}
+		// The panel between notes. A note takes over from all of it.
+		pressed(lab, kUnder[1]), pressed(lab, kUp), pressed(lab, kUp);
+		const bool picked = ramOf(lab, kSongAt) == 6;
+		pressed(lab, kStart);
+		const auto own = lab.run({}, 1.0);
+		const bool its = lab.unit.runs() && own.size() > 5 && onlyOf(lab, own, 6);
+		if (!picked || !its)
+			std::printf("      song %d, runs %d, %zu steps [%s|%s]\n", ramOf(lab, kSongAt), lab.unit.runs(), own.size(), p.lcdLine(0).c_str(), p.lcdLine(1).c_str());
+		check(picked && its && plays(lab, 9, 0, true), "between notes START plays the song picked on the panel, on the M1's own clock, and the next note plays all the same");
+		pressed(lab, kProg);
+		check(ramOf(lab, kModeAt) == 2 && plays(lab, 2, 0.4) && plays(lab, 1), "PROG between notes: the next one plays, late, and the one after it on time");
+		p.setPanelKey(kGlobal.row, kGlobal.col, true); // held through a note: as if it weren't
+		lab.run({}, 0.3);
+		const bool held = plays(lab, 5, 0.4);
+		p.setPanelKey(kGlobal.row, kGlobal.col, false);
+		lab.run({}, 0.3);
+		check(held && plays(lab, 0, 0.4), "a key held as a note comes doesn't get in its way");
+	}
+	{
+		// A note held as SYNC goes to PATTERN ends when it is let go; between songs it sleeps.
+		PatternLab lab(patternUnit());
+		auto &p = unitOf(lab);
+		setSwitch(p, KorgM1Processor::kPatternsId, false);
+		run(p, 0.5);
+		const float before = peakDb(run(p, 0.5, {{0, juce::MidiMessage::noteOn(1, 60, juce::uint8(100))}}), 0, int(0.5 * kRate));
+		setSwitch(p, KorgM1Processor::kPatternsId, true);
+		run(p, 0.5);
+		run(p, 0.1, {{0, juce::MidiMessage::noteOff(1, 60)}});
+		run(p, 12.0);
+		const bool slept = p.asleep() && before > -40;
+		const bool next = plays(lab, 3);
+		run(p, 12.0);
+		check(slept && next && p.asleep(), "a note held as SYNC goes to PATTERN ends as it is let go, and between songs it sleeps");
+	}
+	{
+		// The unit on another song than the note's as it starts, and the note let go before that is seen: it stops all the same.
+		PatternLab lab(patternUnit());
+		const bool before = plays(lab, 2);
+		auto &ram = unitOf(lab).machineForTests().board().ram();
+		int wrong = 0;
+		bool up = false; // it plays
+		lab.also = [&](int64_t s, int, juce::MidiBuffer &m) {
+			if (s == 0) // (a DAW's own, such as Logic's at Play)
+				m.addEvent(juce::MidiMessage::createSysExMessage("\x7f\x7f\x08\x02", 4), 0);
+			if (!up && ram[size_t(kSongAt)] == 7)
+				ram[size_t(kSongAt)] = 3, ++wrong;
+			up = up || (wrong > 0 && ram[0x3a44] == 1 && (ram[0x43d3] & 1) != 0);
+		};
+		const auto came = lab.run({{0.1, 24 + 5, true}, {0.15, 24 + 5, false}, {0.15, 24 + 7, true}, {0.16, 24 + 7, false}}, 2.0); // (7 has to wait for 5's start)
+		lab.also = {};
+		check(before && wrong > 0 && up && !lab.unit.runs() && !came.empty() && came.size() < 3 && came.front().note == lab.unit.tunes[7].front() && onlyOf(lab, came, 7) && plays(lab, 8), "a short note as the unit comes up on another song: its own plays, and stops");
+	}
+	{
+		// A song with nothing in it is silent, by itself and after another; the note after it plays.
+		PatternLab lab(patternUnit());
+		auto &p = unitOf(lab);
+		press(p, {kSeq, number(3), kPagePlus, kUnder[0]});
+		for (const int v : {128, 0}) {
+			p.setAdc(5, uint8_t(v));
+			run(p, 0.1);
+		}
+		press(p, {kUp, kUp, kUnder[6]});
+		run(p, 0.2);
+		press(p, {kUnder[6], number(0)});
+		run(p, 0.5);
+		lab.unit.steps(0, {}, [](int, int) {});
+		const auto one = lab.run({{0.1, 24 + 2, true}, {1.0, 24 + 2, false}}, 1.5);
+		std::vector<PatternStep> want;
+		lab.plays(want, 8, 0.1, 6);
+		for (auto s = want.rbegin(); s != want.rend() && s->t > 0.1 + 6 * step - lab.unit.cut; ++s)
+			s->maybe = true;
+		const bool after = lab.same(lab.run({{0.1, 24 + 8, true}, {0.1 + 6 * step, 24 + 2, true}, {0.2 + 6 * step, 24 + 8, false}, {1.5, 24 + 2, false}}, 2.0), want);
+		if (!one.empty())
+			std::printf("      %zu steps from it\n", one.size());
+		check(one.empty() && after && plays(lab, 9), "a song with nothing in it is silent, by itself and after another, and the next note plays");
+	}
+	{
+		// A new unit: the factory's songs.
+		const auto fresh = make();
+		setSwitch(*fresh, KorgM1Processor::kPatternsId, true);
+		run(*fresh, 0.5);
+		const auto was = fresh->ram();
+		bool ok = true, heard = false;
+		for (const int n : {24, 28, 33}) {
+			const float db = peakDb(run(*fresh, 3.0, {{0, juce::MidiMessage::noteOn(10, n, juce::uint8(100))}}), 0, int(3.0 * kRate));
+			heard = heard || db > -30;
+			ok = ok && fresh->panelState().song == (n == 33 ? -1 : n - 24); // (the last has nothing in it)
+			run(*fresh, 0.3, {{0, juce::MidiMessage::noteOff(10, n)}});
+			ok = ok && !korgm1::SongPlayer::running(fresh->machineForTests().board()) && fresh->panelState().song < 0;
+		}
+		const auto is = fresh->ram();
+		check(ok && heard && std::equal(was.begin() + 0x4630, was.end(), is.begin() + 0x4630), "on a new unit notes play Korg's own songs, and nothing hangs or changes");
+	}
+	{
+		// POWER off and on under held keys: silent until the next note, from the moment its OS is up.
+		PatternLab lab(patternUnit());
+		auto &p = unitOf(lab);
+		lab.run({{0.0, 24 + 5, true}}, 0.45);
+		p.setPower(false);
+		lab.run({{0.1, 24 + 6, true}, {0.2, 24 + 5, false}}, 0.3);
+		const bool dark = p.panelState().song < 0;
+		p.setPower(true);
+		const auto early = lab.run({{1.0, 24 + 1, true}, {1.6, 24 + 1, false}, {2.0, 24 + 2, true}}, 4.0); // (it starts up for 2.6 s)
+		check(dark && early.empty() && !lab.unit.runs() && plays(lab, 7, 0.4) && plays(lab, 8), "POWER off and on under held keys: silent until the next note plays, once it has started up");
+	}
+	{
+		// Anything at all: notes, the panel, POWER, SYNC, the DAW and its tempo. Afterwards it stops, and a note plays. (Not REC and G,
+		// its EXEC: they'd erase the songs.)
+		PatternLab lab(patternUnit());
+		auto &p = unitOf(lab);
+		struct Head : juce::AudioPlayHead {
+			bool playing = false;
+			double ppq = 0, bpm = 120;
+			juce::Optional<PositionInfo> getPosition() const override
+			{
+				PositionInfo i;
+				i.setIsPlaying(playing);
+				i.setPpqPosition(ppq);
+				i.setBpm(bpm);
+				return i;
+			}
+		} head;
+		p.setPlayHead(&head);
+		juce::Random rng(45);
+		bool ok = true;
+		const auto play = [&](int n, juce::MidiBuffer &midi) {
+			juce::AudioBuffer<float> buf(p.getTotalNumOutputChannels(), n);
+			buf.clear();
+			p.processBlock(buf, midi);
+			for (int i = 0; i < n; ++i)
+				ok = ok && std::isfinite(buf.getSample(0, i));
+			head.ppq += head.playing ? n / PatternLab::kRate * head.bpm / 60 : 0;
+		};
+		for (int k = 0; k < 8000; ++k) {
+			const auto one = [&](int in) { return rng.nextInt(in) == 0; };
+			if (one(8))
+				if (const int row = rng.nextInt(7), col = rng.nextInt(6); !(row == kRec.row && col == kRec.col) && !(row == kUnder[6].row && col == kUnder[6].col))
+					p.setPanelKey(row, col, rng.nextBool());
+			if (one(50))
+				p.setAdc(rng.nextInt(8), uint8_t(rng.nextInt(256)));
+			if (one(200))
+				setSwitch(p, one(2) ? KorgM1Processor::kPatternsId : KorgM1Processor::kSyncId, rng.nextInt(4) > 0);
+			if (one(800))
+				p.setPower(!p.powered());
+			if (one(50))
+				head.playing = !head.playing;
+			if (one(50))
+				head.bpm = 30 + 270 * rng.nextDouble();
+			if (one(100))
+				head.ppq = 64 * rng.nextDouble();
+			const int n = 1 + rng.nextInt(one(3) ? 16 : 512);
+			juce::MidiBuffer midi;
+			for (int e = rng.nextInt(4); e > 0; --e) {
+				const int which = 20 + rng.nextInt(20);
+				midi.addEvent(one(2) ? juce::MidiMessage::noteOn(1, which, juce::uint8(100)) : juce::MidiMessage::noteOff(1, which), rng.nextInt(n));
+			}
+			play(n, midi);
+		}
+		p.setPower(true);
+		for (int row = 0; row < 7; ++row)
+			for (int col = 0; col < 6; ++col)
+				p.setPanelKey(row, col, false);
+		setSwitch(p, KorgM1Processor::kSyncId, false);
+		head.playing = false;
+		head.bpm = 120;
+		const auto quiet = [&](double seconds, std::initializer_list<juce::MidiMessage> first) {
+			juce::MidiBuffer midi;
+			for (const auto &e : first)
+				midi.addEvent(e, 0);
+			for (int s = 0; s < int(seconds * 48000); s += 512, midi.clear())
+				play(512, midi);
+			return p.panelState().song;
+		};
+		setSwitch(p, KorgM1Processor::kPatternsId, true);
+		quiet(4.0, {juce::MidiMessage::allNotesOff(1)});
+		const bool stopped = !lab.unit.runs();
+		const int on = quiet(1.0, {juce::MidiMessage::noteOn(1, 24 + 7, juce::uint8(100))});
+		const bool ran = lab.unit.runs();
+		const int off = quiet(1.0, {juce::MidiMessage::noteOff(1, 24 + 7)});
+		const bool all = ok && stopped && ran && on == 7 && !lab.unit.runs() && off < 0 && keysUp(lab);
+		if (!all)
+			std::printf("      finite %d, stopped %d, ran %d as %d, then %d, keys up %d: [%s]\n", ok, stopped, ran, on, off, keysUp(lab), p.lcdLine(0).c_str());
+		check(all, "8000 blocks of anything at all: afterwards it stops, and a note plays its song");
+		p.setPlayHead(nullptr);
+	}
 }
 
 int main(int argc, char **argv)
@@ -409,6 +931,11 @@ int main(int argc, char **argv)
 			return 0;
 		}
 
+	if (argc > 1 && juce::String(argv[1]) == "--patterns") {
+		testPatterns();
+		std::printf(g_failures ? "\n%d checks failed.\n" : "\nAll checks passed.\n", g_failures);
+		return g_failures ? 1 : 0;
+	}
 	if (argc > 3 && juce::String(argv[1]) == "--save-state") {
 		auto q = make();
 		run(*q, 0.3, {{0, juce::MidiMessage::programChange(1, juce::String(argv[2]).getIntValue())}});
@@ -486,6 +1013,12 @@ int main(int argc, char **argv)
 			if (juce::String(argv[i]) == "--out3" || juce::String(argv[i]) == "--out4")
 				shown->getBus(false, juce::String(argv[i]) == "--out3" ? 1 : 2)->enable(true);
 		run(*shown, 0.5);
+		for (int i = 3; i + 1 < argc; ++i)   // --song N: SYNC on PATTERN, a note playing song N
+			if (juce::String(argv[i]) == "--song") {
+				shown->params().getParameter(KorgM1Processor::kPatternsId)->setValueNotifyingHost(1.0f);
+				run(*shown, 0.5);
+				run(*shown, 2.0, {{0, juce::MidiMessage::noteOn(1, KorgM1Processor::kPatternNote + juce::String(argv[i + 1]).getIntValue(), juce::uint8(100))}});
+			}
 		korgm1::HardwareView view(*shown);
 		view.setBounds(0, 0, korgm1::HardwareView::kWidth, korgm1::HardwareView::kHeight);
 		view.showRear(argc > 3 && juce::String(argv[3]) == "--rear");
@@ -728,6 +1261,7 @@ int main(int argc, char **argv)
 		check(pc, "picking program 27 on the panel sends program change 27");
 	}
 	testSync();
+	testPatterns();
 	std::printf("\nPOWER\n");
 	{
 		auto a = make();

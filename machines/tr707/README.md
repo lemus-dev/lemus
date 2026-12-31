@@ -64,7 +64,7 @@ The machine builds into Lemus from the repo root (see the top-level README). Its
 ## Using it
 
 The editor is the 707's top panel; the bar under it has SYNC (OFF: the 707's own clock; HOST: MIDI
-sync from the DAW's transport), REAR, SERVICE, the status line and `?` (the key list).
+sync from the DAW's transport; PATTERN: notes play the stored patterns), REAR, SERVICE, the status line and `?` (the key list).
 
 - **The keys:** START, STOP/CONT, SHIFT, the 16 step keys, the PATTERN and TRACK keys, PATTERN
   GROUP A-D, ENTER, and the cartridge slot (click it to put an M-64C in or take it out).
@@ -82,6 +82,14 @@ firmware sends. With SYNC on HOST, the DAW's transport runs the sequencer as MID
 the DAW's next bar line; the 7.85 ms the 707 takes to play a step after its clock is reported as
 latency.
 
+**SYNC: PATTERN**: MIDI notes 24 to 87 play the 64 stored patterns (PATTERN GROUP A's 1-16, then B's, C's and D's), each from its
+step 1, for as long as the note is held, at the DAW's tempo whether it plays or not (at TEMPO in the app). Patterns tied together play
+from the first of them, as on the unit. The plugin works the panel for you (`core/patternplayer.h`): in MIDI sync and PATTERN PLAY it
+stops the 707, presses GROUP and the pad and starts it. That takes 100 ms, reported to the DAW as latency. A note that starts while
+another is held changes the pattern at its end, as its pad does; too late for that, it starts at once from its step 1. The 707 can't be
+set to a pattern while it plays another's steps, so up to 100 ms before a note starts one afresh (50 ms in the same group) it goes
+quiet. No note plays a voice. Between the notes the panel is yours.
+
 **REAR** shows the back panel. Click an individual out (BD to RIDE) to plug a cable in: the voice
 leaves the mix and plays on the plugin's output of the same name, if the DAW has that output on.
 Each cable hangs to a tag saying where it goes. POWER switches the 707 off and on, and START/STOP is
@@ -98,7 +106,7 @@ it.
 
     tr707.cpp           driver: id, name, the ROMs, artwork places, the individual outs
     machine.cmake       targets
-    core/               the CPU board (board, HD6303X, HD61602, MB63H114), the voicing board, resampler
+    core/               the CPU board (board, HD6303X, HD61602, MB63H114), patterns from notes, the voicing board, resampler
     plugin/             processor, editor, hardware view, SERVICE board
     tests/host.cpp      through Lemus
     tools/              plugintest, bench, corners, seq, hits, compare, service, spice, dasm

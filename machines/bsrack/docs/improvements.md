@@ -122,6 +122,12 @@ unit, and what is planned. "Real" means the unit in polynominal.com's recordings
     Play starts it, but not with SYNC off or in the app: there it takes a MIDI clock's START, or MIDI/LFO CLK turned off.
   - Reset, the way out of a hang, brings the factory EEPROM back, where pulling the plug on a real one keeps it (card #276).
   - A sound with its clock on, picked as the DAW plays, starts its clock with the next block.
+- A session saved with a key or the pedal held opened still sounding, because the board's restore
+  brings back the voices that were playing, and the DAW's note-off had gone out before the save
+  (card #273, a user's report on the Korg M1). Since then the shell saves the notes and pedals the
+  DAW holds, and lets go of them in the first block after a load, except those the DAW holds again
+  then. A project saved before the fix has no such list and still opens sounding: a note-off for that
+  key, or All Notes Off, stops it. `testHeldSession` in tests/plugin.cpp checks it.
 
 ### UX
 

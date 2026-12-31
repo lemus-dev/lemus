@@ -3,16 +3,19 @@
 // them on; which voices go there is each voice's OUTPUT setting, as on the unit). VOLUME, the DATA
 // slider, the control wheel and the PARAMETER selector are parameters; the panel's keys and pads go
 // to the key matrix, a footswitch to the FOOT SW jack. The host's MIDI goes into MIDI IN as bytes on
-// the line, and what the unit sends comes out of MIDI OUT. With SYNC on, the host's transport is
-// MIDI clock, Start, Stop and Song Position into MIDI IN. The whole unit is saved with the session:
-// a plugin load is not a power-on; the rear's POWER is.
+// the line, and what the unit sends comes out of MIDI OUT. On SYNC: HOST the host's transport is
+// MIDI clock, Start, Stop and Song Position into MIDI IN; on SYNC: PATTERN each MIDI note plays a
+// stored pattern instead (core/patternplayer.h). The whole unit is saved with the session: a plugin
+// load is not a power-on; the rear's POWER is.
 #pragma once
 
 #include "ry30/core/machine.h"
+#include "ry30/core/patternplayer.h"
 
 #include "host/Artwork.h"
 #include "host/MidiClock.h"
 #include "host/MidiOut.h"
+#include "host/PatternNotes.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 
@@ -29,13 +32,13 @@ namespace ry30 {
 std::vector<lemus::ArtworkPlace> artworkPlaces();
 } // namespace ry30
 
-class RY30Processor : public juce::AudioProcessor, public lemus::ArtworkUser {
+class RY30Processor : public juce::AudioProcessor, public lemus::ArtworkUser, private juce::Timer {
 public:
 	// program: the program EPROM; wave1, wave2: XJ293A0, XJ294B0; lcdFont: the HD44780's character ROM
 	// (MAME's hd44780_a00.bin), which the LCD is drawn from. All are needed.
 	RY30Processor(const juce::MemoryBlock *program, const juce::MemoryBlock *wave1, const juce::MemoryBlock *wave2, const juce::MemoryBlock *lcdFont,
 	              lemus::Artwork artwork = {});
-	~RY30Processor() override = default;
+	~RY30Processor() override { stopTimer(); }
 
 	void prepareToPlay(double sampleRate, int samplesPerBlock) override;
 	void releaseResources() override {}
@@ -69,9 +72,9 @@ public:
 	static constexpr int kModelVersion = 1;
 	int modelVersion() const { return m_modelVersion; }
 	juce::AudioProcessorValueTreeState &params() { return m_params; }
-	// In the standalone app, which has no transport for SYNC to follow: the panel has no SYNC there,
-	// and a state from a DAW loads with SYNC off (setStateInformation), and the unit takes MIDI
-	// clock from the app's MIDI input (SYNC CLOCK set to MIDI). The app sets this for its whole
+	// In the standalone app, which has no transport for SYNC to follow: the panel has no SYNC: HOST
+	// there, a state from a DAW with it on loads with it off (setStateInformation), and the unit takes
+	// MIDI clock from the app's MIDI input (SYNC CLOCK set to MIDI). The app sets this for its whole
 	// process, so it holds for a machine the host makes later too (State > Reset, ROMs added): the
 	// processor's own wrapperType is set only for the one JUCE makes at the start.
 	static bool standaloneApp() { return juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone; }
@@ -95,6 +98,11 @@ public:
 	bool indivOn(int jack) const;
 	bool asleep() const { return m_asleep.load(std::memory_order_relaxed); }
 	bool synced() const { return m_sync->load() >= 0.5f; }
+	// SYNC: PATTERN: each MIDI note plays a stored pattern, of the hundred the unit is on (its own 000 to 099, or the presets), the
+	// unit on MIDI clock as on HOST. A pattern starts later than its note, by the time the RY30 takes to be set to it and started;
+	// that is reported as latency too.
+	static constexpr int kPatternNote = 24;
+	bool patterns() const { return m_patterns->load() >= 0.5f; }
 
 	// What the panel shows, copied at the end of each block.
 	struct Display {
@@ -108,6 +116,8 @@ public:
 		std::array<bool, ry30::kPadCount> pads{};
 		bool footswitch = false;
 		bool running = false; // the sequencer (core/board.h kRunningAddr)
+		int pattern = -1;     // the one a note plays
+		double bpm = 0;       // and its tempo
 	};
 	Display display() const;
 
@@ -121,7 +131,7 @@ public:
 	// The most panel pixels a millimetre the editor draws (its largest window on a Retina screen).
 	static constexpr float kSharpPxPerMm = 10.0f;
 
-	static constexpr const char *kVolumeId = "volume", *kDataId = "data", *kWheelId = "wheel", *kSelectorId = "selector", *kSyncId = "sync";
+	static constexpr const char *kVolumeId = "volume", *kDataId = "data", *kWheelId = "wheel", *kSelectorId = "selector", *kSyncId = "sync", *kPatternsId = "patterns";
 	// The PARAMETER selector's positions as the panel prints them, top to bottom.
 	static const juce::StringArray &selectorNames();
 
@@ -130,6 +140,10 @@ private:
 	void applyControls();
 	void midiIn(const juce::MidiMessageMetadata &m);
 	void takeMidiOut(juce::MidiBuffer &midi);
+	void patternsOnOff(bool on);
+	void patternsFresh();
+	void playPatterns(int at);
+	void timerCallback() override; // the latency: a DAW may change SYNC on the audio thread, where nothing can tell it so
 
 	lemus::Artwork m_artwork;
 	juce::AudioProcessorValueTreeState m_params;
@@ -138,7 +152,7 @@ private:
 	bool m_waveOk = false;
 	std::vector<uint8_t> m_lcdFont;
 	juce::String m_firmware;
-	std::atomic<float> *m_volume = nullptr, *m_data = nullptr, *m_wheel = nullptr, *m_selector = nullptr, *m_sync = nullptr;
+	std::atomic<float> *m_volume = nullptr, *m_data = nullptr, *m_wheel = nullptr, *m_selector = nullptr, *m_sync = nullptr, *m_patterns = nullptr;
 	double m_rate = 48000;
 	std::atomic<bool> m_powered{true}, m_powerChange{false}, m_asleep{false}, m_footswitch{false};
 	std::array<std::vector<float>, ry30::Machine::kOutputs> m_bufs;
@@ -158,8 +172,6 @@ private:
 	// 07E0 to clear, looked at every half millisecond, rather than for a time.
 	static constexpr uint16_t kSystemMessageAddr = 0x07e0;
 	static constexpr uint16_t kPatternModeAddr = 0x07de; // 1 in pattern mode, 0 in song mode (tried on the firmware, playing and stopped)
-	// The unit's own SYNC CLOCK (UTILITY, page 4, JOB 01), the byte its page writes: 0 INTERNAL, 1 MIDI.
-	static constexpr uint16_t kSyncClockAddr = 0x184b;
 	bool m_syncWas = false, m_ownClock = false; // SYNC in the last block; turned off, SYNC CLOCK still to go back
 	static constexpr double kLocatePoll = 0.0005, kLocateFloor = 0.003, kLocateGiveUp = 0.5;
 	static constexpr double kLocateLongest = 0.031; // s (docs/firmware.md, "The locate"): a start in a song goes so long before its first clock
@@ -169,6 +181,15 @@ private:
 	int m_locating = -1; // samples since the Song Position, -1 none pending
 	int m_locatingFor = 0; // it
 	bool m_locateSeen = false; // 07E0 held the message since
+
+	// SYNC: PATTERN
+	lemus::PatternNotes m_notes{kPatternNote, ry30::PatternPlayer::kPatterns};
+	ry30::PatternPlayer m_player;
+	ry30::PatternPlayer::Keys m_users{};  // the panel's keys and the footswitch, as the user has them
+	bool m_byNotes = false;               // m_player has the unit: SYNC is on PATTERN
+	bool m_leaving = false;               // or it no longer is, and the unit still being stopped
+	bool m_leavesTo = false;              // for HOST (else OFF)
+	int m_latency = 0, m_patternLate = 0; // what is reported, and PATTERN's more
 
 	lemus::MidiOut m_midiOut; // the bytes at MIDI OUT made into messages (audio thread)
 

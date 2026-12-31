@@ -77,6 +77,17 @@ firmware won't take, so we leave that step out.
 |---|---|---|---|---|
 | `R100.syx` | 18811 | `8ea0435d318fc4edeae743b24f4b4b3e66805fdb` | `2149f41e` | Kawai's factory settings (a SysEx data dump) |
 
+## SYNC
+
+- **SYNC: HOST** (SYNC is off by default) puts the R-100 on MIDI clock (its own SYNC on EXT, MIDI) and runs it from your DAW's
+  transport: a pattern from its step 1 at a bar line, a song or a chain from where the DAW is.
+- **SYNC: PATTERN**: MIDI notes 24 to 123 play patterns 00 to 99, each from its start, for as long as the note is held, at the DAW's
+  tempo whether it plays or not (at the unit's own TEMPO in the app). The plugin works the panel for you (`core/patternplayer.h`): on
+  MIDI clock it stops the unit, presses the pattern's two digits and starts it. That takes 50 ms, reported to the DAW as latency.
+  A note that starts while another is held changes the pattern at its end, as the digits do. Where the unit has already settled on
+  another one, it is stopped and started on the right one at that end; too late for that, the new one starts at once from its start.
+  No note plays a sound by itself. Between the notes the panel is yours.
+
 ## Outputs
 
 The plugin's main output is the unit's stereo pair. After it come nine mono outputs, all off until you

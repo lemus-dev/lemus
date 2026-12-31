@@ -62,6 +62,9 @@ Layout DrumulatorProcessor::layout()
 	                       .withValueFromStringFunction([](const juce::String &t) { return t.getFloatValue() / 100.0f; });
 	l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(kRt4Id, 1), "RT4 Lo Tom IF Trim", juce::NormalisableRange<float>(0.0f, 1.0f), float(factoryTrim()), wiper));
 	l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(kRt3Id, 1), "RT3 Mid Tom IF Trim", juce::NormalisableRange<float>(0.0f, 1.0f), float(factoryTrim()), wiper));
+	// SYNC: PATTERN, the pill's third setting ("sync" is HOST, and stays the switch it was). Not automatable: it changes the
+	// latency.
+	l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(kPatternsId, 1), "Notes Play Patterns", false, juce::AudioParameterBoolAttributes().withAutomatable(false)));
 	return l;
 }
 
@@ -80,6 +83,7 @@ DrumulatorProcessor::DrumulatorProcessor(const juce::MemoryBlock *program, std::
 	m_click = m_params.getRawParameterValue(kClickId);
 	m_slider = m_params.getRawParameterValue(kSliderId);
 	m_sync = m_params.getRawParameterValue(kSyncId);
+	m_patterns = m_params.getRawParameterValue(kPatternsId);
 	m_rt4 = m_params.getRawParameterValue(kRt4Id);
 	m_rt3 = m_params.getRawParameterValue(kRt3Id);
 	std::vector<uint8_t> snd;
@@ -102,6 +106,7 @@ DrumulatorProcessor::DrumulatorProcessor(const juce::MemoryBlock *program, std::
 		m_machine.loadState(factoryFor(prog, snd, bytes(tape)));
 	applyControls();
 	m_queue.reserve(256);
+	startTimerHz(10);
 }
 
 int DrumulatorProcessor::soundForNote(int note) const
@@ -163,8 +168,66 @@ void DrumulatorProcessor::prepareToPlay(double sampleRate, int samplesPerBlock)
 		if (!m_haveState)
 			m_machine.saveState(m_stateCopy); // for a save before the first block is over: the machine is that block's
 	}
-	setLatencySamples(juce::roundToInt(m_machine.latencySamples()) + m_hold);
+	m_latency = juce::roundToInt(m_machine.latencySamples()) + m_hold;
+	m_patternLate = drumulator::PatternPlayer::late(sampleRate);
+	timerCallback();
 	m_follow.prepare(sampleRate);
+	m_player.prepare(sampleRate);
+	m_notes.prepare(sampleRate, m_patternLate);
+	if (m_byNotes) // what a note played is over
+		m_player.ready(patterns() || synced());
+}
+
+void DrumulatorProcessor::timerCallback() { setLatencySamples(m_latency + (patterns() ? m_patternLate : 0)); }
+
+// A unit just switched on, off or loaded: nothing plays from a note, and the keys are the user's.
+void DrumulatorProcessor::patternsFresh()
+{
+	m_notes.reset();
+	m_player.reset();
+	if (m_byNotes)
+		m_player.drive(m_machine.board(), m_keys, -1);
+	m_byNotes = m_leaving = false; // (the next block starts it, with SYNC on PATTERN)
+}
+
+// SYNC set to PATTERN, or from it: once a block. m_player has the panel's keys and CLK/CASS IN then, until the unit is stopped
+// again: on EXTERNAL CLOCK still for HOST, off it without a clock, where RUN/STOP would start nothing.
+void DrumulatorProcessor::patternsOnOff(bool byNotes)
+{
+	const bool on = byNotes && m_machine.powered();
+	if (!m_byNotes) {
+		if (on) {
+			patternsFresh();
+			m_heldMidi.clear();
+			m_syncHigh = m_syncLow = m_syncOwed = 0;
+			m_syncSent = 0;
+			m_lastTick = kNoTick;
+			m_player.ready(true);
+			m_byNotes = true;
+		}
+	} else if (on) {
+		if (m_leaving) // (back again)
+			m_player.ready(true);
+		m_leaving = false;
+	} else if (!m_leaving) {
+		m_notes.reset();
+		m_player.ready(synced());
+		m_leaving = true;
+	} else if (m_player.idle())
+		patternsFresh();
+}
+
+// Before each sample while m_player has the unit: what the notes ask for.
+void DrumulatorProcessor::playPatterns(int at)
+{
+	using Do = lemus::PatternNotes::Do;
+	auto &b = m_machine.board();
+	const auto what = m_notes.next(at);
+	if (what == Do::Stop)
+		m_player.stop(m_notes.place());
+	else if (what != Do::Nothing && m_player.play(b, m_notes.pattern(), what == Do::Change, m_notes.place(), m_notes.per(), m_notes.tail()))
+		m_notes.starts();
+	m_player.drive(b, m_keys, m_notes.place());
 }
 
 void DrumulatorProcessor::setKey(int key, bool down)
@@ -225,11 +288,20 @@ void DrumulatorProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
 			m_machine.powerOn();
 		else
 			m_machine.powerOff();
+		patternsFresh();
 	}
 	if (m_haveState) {
 		const juce::SpinLock::ScopedTryLockType lock(m_stateLock);
 		if (lock.isLocked()) {
+			patternsFresh();
 			m_machine.loadState(m_pendingState);
+			for (int k = 0; k < drumulator::kKeyCount; ++k) { // the keys down are that unit's now, but for a note's
+				if (m_pendingPressed)
+					m_machine.setKey(k, false);
+				m_keys[size_t(k)] = m_machine.board().key(k);
+			}
+			if (m_pendingPressed)
+				m_machine.setFootswitch(1, false);
 			m_haveState = false;
 		}
 	}
@@ -237,7 +309,9 @@ void DrumulatorProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
 		const juce::SpinLock::ScopedTryLockType lock(m_queueLock);
 		if (lock.isLocked()) {
 			for (const auto &e : m_queue) {
-				m_machine.setKey(e.key, e.down);
+				m_keys[size_t(e.key)] = e.down;
+				if (!m_byNotes) // (else m_player presses them)
+					m_machine.setKey(e.key, e.down);
 				if (e.key == drumulator::kRunStop && e.down)
 					m_syncSent = m_syncOwed = 0; // the sequencer starts at its next clock
 			}
@@ -268,14 +342,22 @@ void DrumulatorProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
 		}
 	}
 
+	const bool byNotes = patterns(); // (what the DAW's notes do)
+	patternsOnOff(byNotes);
+	if (m_byNotes)
+		m_notes.block(getPlayHead(), n, isNonRealtime(), drumulator::PatternPlayer::bpm(m_machine.board()));
+
 	// SYNC: the host's transport as CLK/CASS IN's 24 ppqn
-	m_follow.block(getPlayHead(), n, synced(), isNonRealtime());
+	m_follow.block(getPlayHead(), n, synced() && !byNotes && !m_byNotes, isNonRealtime());
 	const int pulseLen = juce::jmax(1, juce::roundToInt(1e-3 * m_rate));
 
 	auto render = [&](int from, int to) {
 		for (int i = from; i < to;) {
 			int len = to - i;
-			if (m_follow.playing() || m_follow.next() != nullptr || m_syncOwed > 0 || m_syncHigh > 0 || m_syncLow > 0) {
+			if (m_byNotes) { // (a sample at a time)
+				playPatterns(i);
+				len = 1;
+			} else if (m_follow.playing() || m_follow.next() != nullptr || m_syncOwed > 0 || m_syncHigh > 0 || m_syncLow > 0) {
 				const bool played = m_follow.now().playing;
 				bool jumps = false;
 				while (m_follow.turns(i))
@@ -317,15 +399,31 @@ void DrumulatorProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
 		}
 	};
 
+	// With SYNC on PATTERN the notes pick segments as they come, and nothing else is for the unit.
+	int pos = 0;
+	if (byNotes && m_byNotes)
+		for (const auto event : midi) {
+			const auto *d = event.data;
+			const int kind = event.numBytes > 2 ? d[0] & 0xf0 : 0;
+			const int at = juce::jlimit(pos, n, event.samplePosition);
+			render(pos, at);
+			pos = at;
+			if (kind == 0x90 && d[2] > 0)
+				m_notes.on(d[1]);
+			else if (kind == 0x90 || kind == 0x80)
+				m_notes.off(d[1]);
+			else if (kind == 0xb0 && (d[1] == 120 || d[1] == 123)) // (all notes off)
+				m_notes.allOff();
+		}
+
 	// the host's MIDI joins the held queue, due kLatencySeconds after it arrives
 	for (const auto event : midi)
-		if (event.numBytes <= 3 && m_heldMidi.size() < m_heldMidi.capacity()) // never allocating here (a MidiMessage of a SysEx, none of its own, would)
+		if (!byNotes && event.numBytes <= 3 && m_heldMidi.size() < m_heldMidi.capacity()) // never allocating here (a MidiMessage of a SysEx, none of its own, would)
 			m_heldMidi.push_back({m_samples + juce::jlimit(0, n, event.samplePosition) + m_hold, event.getMessage()});
 	midi.clear();
-	int pos = 0;
 	size_t next = 0;
 	while (next < m_heldMidi.size() && m_heldMidi[next].due < m_samples + n) {
-		const int at = juce::jlimit(0, n, int(m_heldMidi[next].due - m_samples));
+		const int at = juce::jlimit(pos, n, int(m_heldMidi[next].due - m_samples));
 		if (at > pos) {
 			render(pos, at);
 			pos = at;
@@ -361,7 +459,7 @@ void DrumulatorProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
 	{
 		const juce::SpinLock::ScopedTryLockType lock(m_stateLock);
 		if (lock.isLocked() && !m_haveState)
-			m_machine.saveState(m_stateCopy); // reuses the buffer: no allocation once it has grown
+			m_machine.saveState(m_stateCopy), m_copyPressed = m_byNotes && m_player.hands(); // reuses the buffer: no allocation once it has grown
 	}
 	const juce::SpinLock::ScopedTryLockType lock(m_displayLock);
 	if (lock.isLocked()) {
@@ -369,6 +467,9 @@ void DrumulatorProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::M
 		for (int k = 0; k < drumulator::kKeyCount; ++k)
 			m_display.keys[size_t(k)] = m_machine.board().key(k);
 		m_display.midiMode = m_machine.board().midiListening();
+		const bool played = m_byNotes && m_player.playing();
+		m_display.segment = played ? m_player.segment(m_machine.board()) : -1;
+		m_display.bpm = played ? m_notes.bpm() : 0;
 	}
 }
 
@@ -400,13 +501,17 @@ void DrumulatorProcessor::getStateInformation(juce::MemoryBlock &destData)
 	state.setProperty("model", modelVersion(), nullptr);
 	state.setProperty("powered", m_powered.load(), nullptr);
 	std::vector<uint8_t> unit;
+	bool pressed = false;
 	{
 		const juce::SpinLock::ScopedLockType lock(m_stateLock);
 		unit = m_haveState ? m_pendingState : m_stateCopy;
+		pressed = m_haveState ? m_pendingPressed : m_copyPressed;
 	}
 	if (unit.empty())
 		unit = m_machine.saveState(); // no audio has run yet: the machine is ours
 	state.setProperty("unit", juce::var(juce::MemoryBlock(unit.data(), unit.size())), nullptr);
+	if (pressed) // a note's own keys, one maybe down in it
+		state.setProperty("noteKeys", true, nullptr);
 	if (auto xml = state.createXml())
 		copyXmlToBinary(*xml, destData);
 }
@@ -418,7 +523,7 @@ void DrumulatorProcessor::setStateInformation(const void *data, int sizeInBytes)
 		return;
 	auto state = juce::ValueTree::fromXml(*xml);
 	m_modelVersion = juce::jlimit(1, kModelVersion, int(state.getProperty("model", 1)));
-	const bool powered = state.getProperty("powered", true);
+	const bool powered = state.getProperty("powered", true), pressed = state.getProperty("noteKeys", false);
 	std::vector<uint8_t> unit;
 	if (auto *block = state.getProperty("unit").getBinaryData(); block != nullptr) {
 		const auto *p = static_cast<const uint8_t *>(block->getData());
@@ -427,14 +532,23 @@ void DrumulatorProcessor::setStateInformation(const void *data, int sizeInBytes)
 	state.removeProperty("unit", nullptr);
 	state.removeProperty("powered", nullptr);
 	state.removeProperty("model", nullptr);
+	state.removeProperty("noteKeys", nullptr);
+	if (!state.getChildWithProperty("id", kPatternsId).isValid()) { // from before SYNC: PATTERN
+		juce::ValueTree off("PARAM");
+		off.setProperty("id", kPatternsId, nullptr);
+		off.setProperty("value", 0, nullptr);
+		state.appendChild(off, nullptr);
+	}
 	m_params.replaceState(state);
-	if (standaloneApp()) // the app has no transport for SYNC to follow: a state from a DAW loads with it off
+	timerCallback(); // the latency with SYNC as loaded
+	if (standaloneApp()) // the app has no transport for HOST to follow: a state from a DAW loads with it off
 		if (auto *sync = m_params.getParameter(kSyncId))
 			sync->setValueNotifyingHost(0.0f);
 	if (!unit.empty() && m_hasProgram) {
 		const juce::SpinLock::ScopedLockType lock(m_stateLock);
 		m_pendingState = unit;
 		m_stateCopy = unit;
+		m_pendingPressed = m_copyPressed = pressed;
 		m_haveState = true;
 	}
 	setPowered(powered);

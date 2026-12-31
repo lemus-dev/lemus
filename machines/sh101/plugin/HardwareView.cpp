@@ -142,6 +142,8 @@ void knobBody(juce::Graphics &g, juce::Point<float> c, float r)
 	g.drawEllipse(c.x - t, c.y - t + 0.15f, 2 * t, 2 * t, 0.25f);
 }
 
+constexpr int kSixteenths = 3; // 1/16 among the Sync Clock parameter's steps
+
 const char *buttonNames[] = {"load", "play", "arpDown", "arpUpDown", "arpUp", "hold", "keyTranspose"};
 
 // The bar's font, help and tooltips: the panel frame's monospace is the machine's bundled one.
@@ -241,9 +243,12 @@ HardwareView::HardwareView(SH101Processor &p) : m_proc(p)
 			m_proc.setButton(Button(i - int(m_keys.size())), down);
 		repaint();
 	});
-	if (!p.standalone()) // the app has no transport to follow: the MODULATOR clocks them there
-		m_barSync = m_bar.add(160, "OFF: the MODULATOR clocks the arpeggio and sequencer. HOST: the DAW's tempo does (EXT CLK IN), "
-		                           "a step per 1/16, 1/8, 1/4, 1/32 or triplet (click: next, shift-click: back)");
+	// The app has no transport to follow (the MODULATOR clocks them there), and without the CPU no sequence can play.
+	if (!p.standalone())
+		m_barSync = m_bar.add(178, "OFF: the MODULATOR clocks the arpeggio and sequencer. HOST: the DAW's tempo does (EXT CLK IN), "
+		                           "a step per 1/32, 1/16, 1/8, 1/4 or triplet. PATTERN: MIDI note 24 (C1) plays the sequence");
+	else if (p.romLoaded())
+		m_barSync = m_bar.add(lemus::panel::Bar::kSyncList, "OFF: the MODULATOR clocks the arpeggio and sequencer. PATTERN: MIDI note 24 (C1) plays the sequence");
 
 	// The brand marks come from the user's artwork (a file per place in artwork/sh101/, or an older
 	// sh101.svg pack); without it the panel has none. Their ids are the panel's logo ids without
@@ -829,12 +834,13 @@ void HardwareView::drawBar(juce::Graphics &g)
 {
 	namespace lp = lemus::panel;
 	lp::drawBarBackground(g, m_bar);
-	const bool sync = paramValue(SH101Processor::Id::sync) > 0.5f;
-	juce::String div = "1/16";
+	const auto sync = lp::syncOf(paramValue(SH101Processor::Id::sync), m_proc.patterns());
+	juce::String text = lp::syncText(sync);
 	if (auto *p = dynamic_cast<juce::AudioParameterChoice *>(m_proc.params().getParameter(SH101Processor::Id::clockDiv)))
-		div = p->getCurrentChoiceName();
+		if (sync == lp::Sync::Host || (sync == lp::Sync::Pattern && p->getIndex() != kSixteenths && !m_proc.standalone()))
+			text << " " << p->getCurrentChoiceName();
 	if (m_barSync >= 0)
-		lp::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST " + div : juce::String("SYNC: OFF"), sync, m_hover.kind == HitKind::BarSync, kMono);
+		lp::drawSyncPill(g, m_bar[m_barSync], text, sync != lp::Sync::Off, m_hover.kind == HitKind::BarSync, kMono);
 	lp::drawPill(g, m_bar.help(), "?", m_showHelp, m_hover.kind == HitKind::BarHelp, kMono);
 
 	const bool held = m_held.anyLatched();
@@ -889,6 +895,7 @@ void HardwareView::drawHelp(juce::Graphics &g)
 	else
 		lines.insert(lines.end(), {"SYNC: HOST 1/16 clocks the arpeggio and sequencer from the DAW, a step per 16th; click SYNC for 1/8,",
 		                           "1/4, 1/32 or triplets. With SYNC off the MODULATOR clocks them, as with nothing in EXT CLK IN."});
+	lines.push_back("SYNC: PATTERN: MIDI note 24 (C1) plays the sequence from its first step for as long as it's held.");
 	lines.push_back("Sequence: LOAD, then one key per step (HOLD + key = legato, KEY TRANSPOSE = rest); PLAY.");
 	lemus::panel::drawHelp(g, {0, 0, float(kWidth), float(kPanelHeight)}, "SH-101", lemus::panel::byPlace(std::move(lines)), kMono);
 }
@@ -1112,21 +1119,10 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 		m_dragStartValue = 0;
 		break;
 	case HitKind::BarSync:
-		// OFF -> HOST 1/16 -> 1/8 -> 1/4 -> 1/32 -> 1/16T -> 1/8T -> OFF; shift- or right-click goes back.
-		// The steps are the Sync Clock parameter's choices (-1: SYNC off).
-		if (auto *div = dynamic_cast<juce::AudioParameterChoice *>(m_proc.params().getParameter(SH101Processor::Id::clockDiv))) {
-			static constexpr int kOrder[] = {-1, 3, 1, 0, 5, 4, 2};
-			constexpr int n = int(std::size(kOrder));
-			int at = 0;
-			if (paramValue(SH101Processor::Id::sync) > 0.5f)
-				for (int k = 1; k < n; ++k)
-					if (kOrder[k] == div->getIndex())
-						at = k;
-			const int next = (at + (e.mods.isRightButtonDown() || e.mods.isShiftDown() ? n - 1 : 1)) % n;
-			if (kOrder[next] >= 0)
-				div->setValueNotifyingHost(float(kOrder[next]) / float(div->choices.size() - 1));
-			setParamValue(SH101Processor::Id::sync, kOrder[next] >= 0 ? 1.0f : 0.0f);
-		}
+		m_syncList.open(*this, m_bar[m_barSync],
+		                lemus::panel::syncLines(m_proc.params().getParameter(SH101Processor::Id::sync), m_proc.params().getParameter(SH101Processor::Id::patterns),
+		                                        lemus::panel::syncOf(paramValue(SH101Processor::Id::sync), m_proc.patterns()), m_proc.standalone(), m_proc.romLoaded(),
+		                                        dynamic_cast<juce::AudioParameterChoice *>(m_proc.params().getParameter(SH101Processor::Id::clockDiv)), kSixteenths), kMono);
 		break;
 	case HitKind::BarHelp:
 		m_showHelp = !m_showHelp;

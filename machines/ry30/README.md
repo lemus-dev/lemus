@@ -65,7 +65,7 @@ The machine builds into Lemus from the repo root (see the top-level README). Its
 ## Using it
 
 The editor is the RY30's top panel, and the bar under it has SYNC (the host's transport as MIDI
-clock), REAR (the jacks, POWER and the footswitch), the status line and `?` (key list).
+clock, or its notes as patterns), REAR (the jacks, POWER and the footswitch), the status line and `?` (key list).
 
 - **Pads:** the 12 pads, A-L. A click hits them hard and a Shift-click softly.
 - **Keys:** the panel's keys, as printed, and the PARAMETER selector (PITCH, DECAY, PAN, FILTER,
@@ -80,13 +80,23 @@ MIDI plays the voices on channel 1 through the unit's own note table. After ALL 
 instance) note N plays voice 100 + N, notes 0-95 (Yamaha's C-2 to B5, C3 = note 60): the kicks at
 0-14, the snares and rims 15-33, the toms 34-49, the hi-hats 50-58, the cymbals 59-64, the
 percussion 65-84 and the effects 85-95. It isn't the General MIDI drum map. UTILITY page 3, jobs
-05-08, edits the unit's four note tables. With SYNC on, the host's
+05-08, edits the unit's four note tables.
+
+**SYNC: HOST** (SYNC is off by default): the host's
 transport sends MIDI clock, Start, Stop and Song Position. The plugin sets the RY30's own SYNC CLOCK
 (UTILITY, page 4, JOB 01) to MIDI for it once the sequencer is stopped, and back to INTERNAL when SYNC
 goes off. A start mid-song locates as the
 unit does, in song mode only. In pattern mode a start waits for the host's next bar line and plays
 the pattern from its step 1 (`host/BarLine.h`): the unit's Continue would go on from where it
 stopped, off the host's bars. The firmware plays a step 3 ms after its clock, and the plugin reports that as latency.
+
+**SYNC: PATTERN**: MIDI notes 24 to 123 play a hundred patterns, each from its start, for as long as the note is held, at the host's
+tempo whether it plays or not (at the unit's own TEMPO in the app). They are the hundred the unit is on: its own, 000 to 099 (empty on a
+new unit), or the presets, 100 to 199, once you pick one of those on the panel; 000 to 099 again with one of its own picked. The plugin
+runs the unit for you (`core/patternplayer.h`): on MIDI clock it stops it, has it pick the pattern, as a MIDI program change does, and starts
+it. That takes 32 ms, reported to the host as latency. A note that starts while another is held changes the pattern at its end, as the unit
+does. Too late for that, the new one starts at once from its start. No note plays a voice by itself. Between the notes the panel is
+yours.
 
 ## Layout
 

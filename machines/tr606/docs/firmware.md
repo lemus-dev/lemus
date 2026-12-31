@@ -88,6 +88,24 @@ Pattern data — verified by writing each instrument on its own:
 - Key presses need about 100 ms: shorter taps can be missed (the firmware scans the matrix
   between its other work).
 
+## Playing patterns from notes
+
+SYNC: PATTERN (`core/patternplayer.h`) does what a hand on the panel and a DIN sync master would: RUN low, MODE on PATTERN PLAY,
+PATTERN GROUP if it is on the other one, the pattern's key, RUN, the first clock 26.5 ms after the note. What the firmware needs for
+that, measured on it with random patterns of every length and scale at 60-300 BPM, from eight states of the panel and with TM1 and T1 at
+both ends (2026-12-30; 64,800 sessions of ten notes, no pattern wrong and nothing stored changed). In addresses of the CPU's own RAM:
+
+- **State.** 00-03: the SELECTOR keys down, a bit each; 07 bit 2: PATTERN GROUP down; 04: MODE (PATTERN PLAY 0, WRITE 1, TRACK PLAY 2,
+  WRITE 3); 09 bit 0: the group; 0B bit 0: RUN, bit 3: the clock; 12: the pattern picked; 22: the one that plays; 20: the clocks it
+  has had of a step; 21: the step.
+- **Stopped**, GROUP and a number pressed together are both taken in 1 to 16 ms, one key in 1 to 14. A GROUP pressed less than about 4 ms after
+  the 606 saw RUN fall is dropped: it still counts as playing. A number pressed less than 8 ms after it saw the last key up can
+  be lost (a third of them right after). MODE is seen within 7.5 ms.
+- **RUN** 4.5 ms before the first clock. The clocks sent at once, to catch up, stay high and low for 3.2 ms each: at 2.2 ms it missed
+  some with TM1 at its slow end.
+- **While it runs** GROUP does nothing, and a number counts from the pattern's end if it goes down 3 clocks before that, 5 at 300 BPM.
+  The player presses it 2 clocks and 26 ms before.
+
 ## Tracks, D.C./D.S. and FUNCTION — verified
 
 Checked against the owner's manual (S4: Basic Course "Composing the Rhythm Track" and "Playing the

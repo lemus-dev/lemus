@@ -35,7 +35,7 @@ set(TB303_PLUGIN_INCLUDES ${TB303_DIR}/plugin ${LEMUS_ROOT_DIR})
 set_source_files_properties(${TB303_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${TB303_PLUGIN_INCLUDES}")
 
 lemus_machine(tb303 instrument)
-lemus_plugin(tb303 NAME "ro-mono-303" CODE R303 VERSION 0.5.2 STAGE beta STANDALONE SEQUENCER sync
+lemus_plugin(tb303 NAME "ro-mono-303" CODE R303 VERSION 0.5.3 STAGE beta STANDALONE SEQUENCER sync
   DESCRIPTION "Emulation of the Roland TB-303. Not affiliated with Roland.")
 function(lemus_add_tb303 target)
   target_sources(${target} PRIVATE ${TB303_DIR}/tb303.cpp ${TB303_PLUGIN_SOURCES})
@@ -58,6 +58,7 @@ juce_add_console_app(tb303plugintest PRODUCT_NAME "tb303plugintest")
 target_sources(tb303plugintest PRIVATE ${TB303_DIR}/tools/plugintest/main.cpp ${TB303_PLUGIN_SOURCES})
 target_include_directories(tb303plugintest PRIVATE ${TB303_PLUGIN_INCLUDES})
 target_compile_definitions(tb303plugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
+  LEMUS_ROOT_DIR="${LEMUS_ROOT_DIR}"
   TB303_ROM_PATH="${LEMUS_PRIVATE_DIR}/roms/tb303/d650c-133.ic8")
 target_link_libraries(tb303plugintest PRIVATE lemus_tb303core lemus_tb303_fonts
   juce::juce_audio_utils juce::juce_audio_processors juce::juce_recommended_config_flags)

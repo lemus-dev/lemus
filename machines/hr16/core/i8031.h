@@ -56,6 +56,7 @@ public:
 	u8 ie() const { return m_ie; }
 	u8 p(int port) const;
 	u8 iram(u8 a) const { return m_iram[a]; }
+	void setIram(u8 a, u8 d) { m_iram[a] = d; }
 	u8 th0() const { return m_th0; }
 	u8 tl0() const { return m_tl0; }
 	u8 tmod() const { return m_tmod; }

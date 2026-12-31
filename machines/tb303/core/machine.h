@@ -121,6 +121,8 @@ public:
 	// boots the CPU, as at power-on.
 	std::vector<uint8_t> saveState() const;
 	bool loadState(const std::vector<uint8_t> &data);
+	// The LEDs as bright as on a board that has been on a while: a state doesn't have them.
+	void lightLeds();
 
 private:
 	uint8_t read(int port) override;

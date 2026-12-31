@@ -12,6 +12,7 @@
 #include "PluginProcessor.h"
 
 #include <chrono>
+#include <algorithm>
 #include <cmath>
 #include <functional>
 #include <ctime>
@@ -729,6 +730,28 @@ int main(int argc, char **argv)
 		check(render(c, rate, 1.0, {{100, juce::MidiMessage::noteOn(1, 60, 1.0f)}}) ==
 		          render(d, rate, 1.0, {{100, juce::MidiMessage::noteOn(1, 60, 1.0f)}}),
 		      "fixedSeeds (the tools): two instances alike, sample for sample");
+	}
+
+	std::printf("\nBroken MIDI\n");
+	{
+		// From the DAW (card #282): a raw note cut short, or with a data byte over 127. None plays and none lets go of a
+		// note: sample for sample as without them. A note byte over 127 wrote past the 128 notes of m_midiHeld.
+		using Events = std::vector<std::pair<int, juce::MidiMessage>>;
+		const auto raw = [&](double t, std::vector<uint8_t> bytes) { return std::pair<int, juce::MidiMessage>{int(t * rate), juce::MidiMessage(bytes.data(), int(bytes.size()))}; };
+		const Events without{{int(0.1 * rate), juce::MidiMessage::noteOn(1, 60, 1.0f)}, {int(0.8 * rate), juce::MidiMessage::noteOff(1, 60)}};
+		Events with = without;
+		for (const auto &e : {raw(0.05, {0x90, 0x80 | 72, 100}), raw(0.05, {0x90, 72, 0x80 | 100}), raw(0.05, {0x90}), raw(0.05, {0x90, 72}),
+		                      raw(0.3, {0x80, 0x80 | 60, 0}), raw(0.3, {0x80}), raw(0.3, {0x80, 60})})
+			with.push_back(e);
+		std::stable_sort(with.begin(), with.end(), [](const auto &x, const auto &y) { return x.first < y.first; });
+		MinimoogProcessor::fixedSeeds(true);
+		MinimoogProcessor a, b;
+		MinimoogProcessor::fixedSeeds(false);
+		for (auto *q : {&a, &b}) {
+			q->setPlayConfigDetails(0, 2, rate, 256);
+			q->prepareToPlay(rate, 256);
+		}
+		check(render(a, rate, 1.0, with) == render(b, rate, 1.0, without), "notes cut short or with a byte over 127 change nothing: sample for sample as without them");
 	}
 
 	std::printf("\nINPUT EXT. SIGNAL\n");

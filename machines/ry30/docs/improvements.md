@@ -91,6 +91,13 @@ unless it says otherwise.
   A Stop, a Start and a clock sent together lose the clock at about one jump in three (18 of 60),
   and the pattern plays 21 ms late until the next one: in pattern mode a jump's Start waits until
   the unit has stopped, a millisecond or two, and until 10 ms after the last Start.
+- **SYNC: PATTERN** (2026-12-31; `firmware.md`, "Playing patterns from notes"). A pattern another note's follows right away loses the steps in its
+  last 32 ms, as the unit has to be stopped to be set to the next. A note within about 30 ms of the last key's (a strummed chord, live) can start up to
+  30 ms late, once. With the panel left at another page the first step comes up to 50 ms late, after a message (Illegal Input) up to 0.5 s. During a
+  tape save or a bulk dump notes wait until it is done, as the panel does. A key of the panel held down as a note begins is let go for it and pressed again after it, which the unit takes as a second press.
+  The keys that count only as POWER comes on do nothing with SYNC on PATTERN. With POWER off, SYNC turned from PATTERN to OFF and the project saved like that, it
+  opens on MIDI clock: SYNC to HOST and back puts it right. A project saved right after SYNC leaves PATTERN under a note, or with the plugin bypassed then, can open as the note had it (playing, on MIDI clock): SYNC to
+  PATTERN and back puts it right.
 
 ### UX
 
@@ -219,6 +226,14 @@ Waits on data:
 
 ## Done
 
+- 2026-12-31, UX (the board's #45; unreleased): **SYNC: PATTERN, MIDI notes play the stored patterns.** SYNC's list has OFF, HOST, PATTERN; the app
+  has it too, OFF and PATTERN. The keys play the hundred the unit is on, its own or the presets (Chris, 2026-12-24). What it does: `README.md`;
+  what the firmware needs of it, measured: `firmware.md`, "Playing patterns from notes". The notes and the DAW's clock under them are shared
+  (`host/PatternNotes.h`), the hand on the unit is the RY30's own (`core/patternplayer.h`). PATTERN is a new parameter, "patterns", not
+  automatable since it changes the latency (3.4 -> 35.4 ms); "sync" stays the switch it was. With it off the sound is the same to the bit
+  (14 sessions of 9 s, hashed). It costs 0.05 % of a core. The checks every machine with it has are in `tests/patterns.h`. Lessons: the pads and
+  PARAMETER are rows of the same matrix as the keys, and a hand that lets go of all keys lets go of those too; and a pick the unit is still busy with
+  is not undone by asking for the pattern it is at.
 - 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`,
   `host/MidiClock.h`), as every machine that waits for a bar line; its own version is gone. Each block it takes the DAW's place
   as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since

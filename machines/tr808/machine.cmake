@@ -64,7 +64,7 @@ set(TR808_PLUGIN_INCLUDES ${TR808_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHINES
 set_source_files_properties(${TR808_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${TR808_PLUGIN_INCLUDES}")
 
 lemus_machine(tr808 instrument)
-lemus_plugin(tr808 NAME "ro-drums-808" CODE R808 VERSION 0.1.15 STAGE beta STANDALONE SEQUENCER sync
+lemus_plugin(tr808 NAME "ro-drums-808" CODE R808 VERSION 0.1.16 STAGE beta STANDALONE SEQUENCER sync
   DESCRIPTION "Emulation of the Roland TR-808. Not affiliated with Roland.")
 function(lemus_add_tr808 target)
   target_sources(${target} PRIVATE ${TR808_DIR}/tr808.cpp ${TR808_PLUGIN_SOURCES})
@@ -89,7 +89,7 @@ juce_add_console_app(tr808plugintest PRODUCT_NAME "tr808plugintest")
 target_sources(tr808plugintest PRIVATE ${TR808_DIR}/tools/plugintest/main.cpp ${TR808_PLUGIN_SOURCES})
 target_include_directories(tr808plugintest PRIVATE ${TR808_PLUGIN_INCLUDES})
 target_compile_definitions(tr808plugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0
-  TR808_ROM_PATH="${TR808_ROM_PATH}")
+  TR808_ROM_PATH="${TR808_ROM_PATH}" LEMUS_ROOT_DIR="${LEMUS_ROOT_DIR}")
 target_link_libraries(tr808plugintest PRIVATE lemus_tr808core lemus_tr808_fonts lemus_tr808_panel lemus_tr808_boards
   juce::juce_audio_utils juce::juce_audio_processors juce::juce_recommended_config_flags)
 

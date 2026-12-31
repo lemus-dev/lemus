@@ -39,7 +39,7 @@ set(KORGM1_PLUGIN_INCLUDES ${KORGM1_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMUS_MACHIN
 set_source_files_properties(${KORGM1_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${KORGM1_PLUGIN_INCLUDES}")
 
 lemus_machine(korgm1 instrument)
-lemus_plugin(korgm1 NAME "ko-digital-1" CODE K1di VERSION 0.1.6 STAGE beta STANDALONE MIDI_OUT SEQUENCER sync
+lemus_plugin(korgm1 NAME "ko-digital-1" CODE K1di VERSION 0.1.7 STAGE beta STANDALONE MIDI_OUT SEQUENCER sync
   DESCRIPTION "Emulation of the Korg M1 music workstation (1988). Not affiliated with Korg.")
 function(lemus_add_korgm1 target)
   target_sources(${target} PRIVATE ${KORGM1_DIR}/korgm1.cpp ${KORGM1_PLUGIN_SOURCES})
@@ -62,7 +62,7 @@ target_include_directories(korgm1mdegain PRIVATE ${LEMUS_MACHINES_DIR})
 juce_add_console_app(korgm1plugintest PRODUCT_NAME "korgm1plugintest")
 target_sources(korgm1plugintest PRIVATE ${KORGM1_DIR}/tools/plugintest/main.cpp ${KORGM1_PLUGIN_SOURCES} ${LEMUS_ROOT_DIR}/host/Roms.cpp)
 target_include_directories(korgm1plugintest PRIVATE ${KORGM1_PLUGIN_INCLUDES})
-target_compile_definitions(korgm1plugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 LEMUS_PRIVATE_DIR="${LEMUS_PRIVATE_DIR}")
+target_compile_definitions(korgm1plugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 LEMUS_PRIVATE_DIR="${LEMUS_PRIVATE_DIR}" LEMUS_ROOT_DIR="${LEMUS_ROOT_DIR}")
 target_link_libraries(korgm1plugintest PRIVATE lemus_korgm1core lemus_korgm1_fonts lemus_korgm1_panel
   juce::juce_audio_utils juce::juce_audio_processors juce::juce_recommended_config_flags)
 add_executable(korgm1corners ${KORGM1_DIR}/tools/corners/main.cpp)

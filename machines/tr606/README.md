@@ -58,8 +58,8 @@ The machine builds into Lemus from the repo root (see the top-level README). Its
 
 ## Using it
 
-The editor is the 606's top panel; the bar under it has SYNC (the host's transport as the DIN
-sync input), SERVICE, the status line and `?` (key list).
+The editor is the 606's top panel; the bar under it has SYNC (HOST: the host's transport as the DIN
+sync input; PATTERN: notes play the stored patterns), SERVICE, the status line and `?` (key list).
 
 - **MODE** (rotary): TRACK WRITE, TRACK PLAY, PATTERN PLAY, PATTERN WRITE.
 - **TRACK / INSTRUMENT** (rotary): AC, BD, SD, LT, HT, CY, OH, CH, or tracks 1-8.
@@ -81,9 +81,16 @@ together. Rhythm 19's second chart doesn't fit in the 32 patterns. The RAM is sa
 session; the State pop-up's Reset brings the sample rhythms back.
 
 MIDI plays the voices directly (General MIDI drum notes: 36 BD, 38 SD, 43 LT, 50 HT, 49 CY, 46 OH,
-42 CH), velocity 100 and up accented. With SYNC on, the host's transport runs the sequencer (24
+42 CH), velocity 100 and up accented. With SYNC on HOST, the host's transport runs the sequencer (24
 clocks a quarter note, as DIN sync). The open hat's length follows TEMPO even when synced, as on the
 real unit (its shut-off is clocked by the internal tempo oscillator).
+
+**SYNC: PATTERN**: MIDI notes 24 to 55 play the 32 stored patterns (PATTERN GROUP I's 1-16, then II's), each from its step 1, for as
+long as the note is held, at the host's tempo whether it plays or not (at TEMPO in the app). The plugin works the panel for you
+(`core/patternplayer.h`): it stops the 606, turns MODE to PATTERN PLAY, presses PATTERN GROUP and the key and starts it, which takes
+26.5 ms, reported to the host as latency. A note that starts while another of its group is held changes the pattern at its end, as
+pressing its key on the unit does; one of the other group, or too late for that, starts at once from its step 1. No note plays a
+voice. Between the notes the panel is yours.
 
 **SERVICE** takes the panel off: the sub, main and switch boards as the service notes draw them
 (component side, `docs/boards.md`), the knobs on their pots and the keys on their switches, still
@@ -96,7 +103,7 @@ State pop-up's Reset.
 
     tr606.cpp           driver: id, name, the ROM, artwork places
     machine.cmake       targets
-    core/               the CPU board (machine, ucom43, factory rhythms), tempo oscillator, voice board, solver, netlists
+    core/               the CPU board (machine, ucom43, factory rhythms), patterns from notes, tempo oscillator, voice board, solver, netlists
     plugin/             processor, editor, hardware view
     tests/host.cpp      through Lemus
     tools/              plugintest, bench, corners, tr606seq, voicerun, circuitrun, spice, service, compare

@@ -45,7 +45,7 @@ if(NOT TARGET lemus_tr707_fonts)
 endif()
 
 lemus_machine(tr707 instrument)
-lemus_plugin(tr707 NAME "ro-drums-707" CODE R707 VERSION 0.1.4 STAGE beta STANDALONE MIDI_OUT SEQUENCER sync
+lemus_plugin(tr707 NAME "ro-drums-707" CODE R707 VERSION 0.1.5 STAGE beta STANDALONE MIDI_OUT SEQUENCER sync
   DESCRIPTION "Emulation of the Roland TR-707. Not affiliated with Roland.")
 function(lemus_add_tr707 target)
   get_property(_done TARGET ${target} PROPERTY TR707_PLUGIN_CODE)
@@ -60,6 +60,7 @@ endfunction()
 juce_add_console_app(tr707plugintest PRODUCT_NAME "tr707plugintest")
 target_sources(tr707plugintest PRIVATE ${TR707_DIR}/tools/plugintest/main.cpp ${LEMUS_ROOT_DIR}/host/Roms.cpp ${TR707_PLUGIN_SOURCES})
 target_include_directories(tr707plugintest PRIVATE ${TR707_PLUGIN_INCLUDES})
-target_compile_definitions(tr707plugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 TR707_ROMS="${TR707_ROMS}")
+target_compile_definitions(tr707plugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 TR707_ROMS="${TR707_ROMS}"
+  LEMUS_ROOT_DIR="${LEMUS_ROOT_DIR}")
 target_link_libraries(tr707plugintest PRIVATE lemus_tr707core lemus_tr707_fonts lemus_tr707_panel juce::juce_audio_utils juce::juce_audio_processors
   juce::juce_recommended_config_flags)

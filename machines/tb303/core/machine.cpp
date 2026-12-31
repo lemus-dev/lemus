@@ -449,4 +449,20 @@ bool Machine::loadState(const std::vector<uint8_t> &v)
 	return true;
 }
 
+void Machine::lightLeds()
+{
+	Machine on;
+	if (!romLoaded() || !on.setRom(m_rom.data(), m_rom.size()) || !on.loadState(saveState()))
+		return;
+	on.m_mode = m_mode;
+	on.m_track = m_track;
+	constexpr double rate = 24000;
+	for (int i = 0; i < int(0.25 * rate); ++i)
+		on.tick(rate);
+	m_ledOn = on.m_ledOn;
+	m_pcHold = on.m_pcHold;
+	m_ledLevel = on.m_ledLevel;
+	m_ledSeen = on.m_ledSeen;
+}
+
 } // namespace tb303

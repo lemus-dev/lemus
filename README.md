@@ -89,9 +89,10 @@ hardware works the same on every machine, from `host/PanelFrame.h`:
 
 - **The bar**: what the unit doesn't have, as pills from the left in the order SYNC, the
   machine's own settings, REAR, SERVICE (each where the machine has it), then the status line, and
-  `?` at the right end. Every pill shows a tooltip. Never a button for something the unit can't
-  do itself (no memory clear, no factory trim, no factory-pattern reload): the State pop-up's Reset
-  makes the machine a new instance.
+  `?` at the right end. Every pill shows a tooltip. Where MIDI notes can play the machine's stored
+  patterns, SYNC opens a list of its settings (`host/SyncList.h`). Never a button for something the
+  unit can't do itself (no memory clear, no factory trim, no factory-pattern reload): the State
+  pop-up's Reset makes the machine a new instance.
 - **The status line**: the machine's own state, or `VOICE MODE (no <ROM>): MIDI plays the
   voice(s)` without the program ROM, or the keys held by a right-click
   (`SHIFT held: click it or Esc to release`, in orange).

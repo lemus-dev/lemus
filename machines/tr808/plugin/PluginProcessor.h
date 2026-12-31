@@ -1,12 +1,14 @@
 #pragma once
 
 #include "tr808/core/machine.h"
+#include "tr808/core/patternplayer.h"
 #include "tr808/core/revisions.h"
 #include "tr808/core/trimmers.h"
 #include "tr808/core/voiceboard.h"
 
 #include "host/Artwork.h"
 #include "host/DinClock.h"
+#include "host/PatternNotes.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
@@ -15,15 +17,15 @@
 
 // The TR-808: the original firmware on its CPU board model, driving the voicing board model. MIDI
 // notes play the voices directly (velocity 100 and up accents), as Roland's TR-08 does. With
-// SYNC on, the host transport is the DIN sync input (run level and 24 ppqn clock); otherwise
-// START/STOP and TEMPO run the unit. Without the CPU's ROM it is its voicing board alone, played
+// SYNC on HOST, the host transport is the DIN sync input (run level and 24 ppqn clock); on PATTERN
+// each note plays a stored pattern (core/patternplayer.h); otherwise START/STOP and TEMPO run the unit. Without the CPU's ROM it is its voicing board alone, played
 // from MIDI ("voice mode").
-class TR808Processor : public juce::AudioProcessor, public lemus::ArtworkUser {
+class TR808Processor : public juce::AudioProcessor, public lemus::ArtworkUser, private juce::Timer {
 public:
 	// rom: the CPU's 2 KB mask ROM (d650c-085.ic4), or null for voice mode.
 	// artwork: the panel's brand marks (host/Artwork.h), none by default.
 	explicit TR808Processor(const juce::MemoryBlock *rom, lemus::Artwork artwork = {});
-	~TR808Processor() override = default;
+	~TR808Processor() override { stopTimer(); }
 
 	void prepareToPlay(double sampleRate, int samplesPerBlock) override;
 	void releaseResources() override {}
@@ -84,6 +86,7 @@ public:
 		std::array<float, tr808::kVoices> voices{}; // each voice's jack level, for the UI
 		bool running = false;
 		bool synced = false; // the host transport is driving the clock
+		int pattern = -1;    // the one a note plays (0-23)
 		bool power = true;
 		double bpm = 120;
 	};
@@ -155,6 +158,11 @@ public:
 	// that as its latency, so the host lines the steps up with its grid, and holds MIDI notes (which
 	// skip the CPU) back by as much, so they stay on theirs.
 	static constexpr double kLatencySeconds = 0.0040;
+	// SYNC: PATTERN: the notes of BASIC RHYTHM 1-12, variation A, then B. A pattern starts later than its note, by the time the
+	// 808 takes to be stopped, set to it and started (PatternPlayer::late); that is reported as latency too, and the other MIDI
+	// held back.
+	static constexpr int kPatternNote = 24;
+	bool patterns() const { return m_romOk && m_patterns->load() > 0.5f; } // (without the ROM no pattern can play: notes stay the voices')
 
 	static constexpr const char *kModeId = "mode";
 	static constexpr const char *kInstrumentId = "instrument";
@@ -168,6 +176,8 @@ private:
 	void applyTrims(const std::array<float, tr808::kTrimmers> &rotations);
 	void applyPanelSwitches();
 	void handleMidi(const juce::MidiMessage &m, int sample);
+	void timerCallback() override; // the latency: a DAW may change SYNC on the audio thread, where nothing can tell it so
+	void resetPatterns();
 	void renderBoard(float *out, int n, int offset); // offset: where out starts in the block (the jacks')
 
 	juce::AudioProcessorValueTreeState m_params;
@@ -178,7 +188,7 @@ private:
 	};
 	std::vector<KnobRef> m_knobs;
 	std::atomic<float> *m_lc, *m_mc, *m_hc, *m_cl, *m_ma;
-	std::atomic<float> *m_tempo, *m_fine, *m_mode, *m_instrument, *m_autoFill, *m_variation, *m_ifVariation, *m_prescale, *m_sync;
+	std::atomic<float> *m_tempo, *m_fine, *m_mode, *m_instrument, *m_autoFill, *m_variation, *m_ifVariation, *m_prescale, *m_sync, *m_patterns;
 
 	// SERVICE: the unit (setSerial, setPortionChanged) and its trimmers. The unit's own
 	// rotations and values are set with the board (under the callback lock): a trimmer at its unit's
@@ -223,12 +233,13 @@ private:
 	int m_midiPulse = 0;  // samples left of a MIDI trigger
 	uint16_t m_midiBits = 0;
 	bool m_pulseLevel = false;
-	// The host's note-ons, held back by the latency (kLatencySeconds) until they are due.
-	struct HeldNote {
+	// The host's note-ons, held back by the latency (kLatencySeconds) until they are due; with SYNC on PATTERN its control
+	// changes too.
+	struct Held {
 		int64_t due; // in samples since prepareToPlay
-		uint8_t note, velocity;
+		std::array<uint8_t, 3> data;
 	};
-	std::array<HeldNote, 512> m_held{};
+	std::array<Held, 512> m_held{};
 	int m_heldFirst = 0, m_heldCount = 0;
 	int64_t m_samples = 0; // since prepareToPlay, at the block's start
 	int m_latency = 0;
@@ -252,6 +263,12 @@ private:
 	lemus::Follow m_follow, m_clocks; // the host for the run line, and for the clocks
 	lemus::DinClock m_din;
 	int m_runFor = 0; // samples since the run line went up for the host
+	// SYNC: PATTERN
+	lemus::PatternNotes m_notes{kPatternNote, tr808::PatternPlayer::kPatterns};
+	tr808::PatternPlayer m_player;
+	tr808::PatternPlayer::Panel m_panel; // as the user has it
+	bool m_byNotes = false;              // it is on
+	int m_patternLate = 0;               // samples more than kLatencySeconds from a note to its pattern
 
 	struct KeyEvent {
 		int key;

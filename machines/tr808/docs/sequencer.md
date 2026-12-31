@@ -83,7 +83,7 @@ from COMPOSE (they share a code) [FW].
   first clock edge comes 9 ms after START and the clock runs in phase from there.
 - A step starts up to ~2 ms after the clock edge that makes it (the firmware polls; INT is
   1.9 ms), so steps jitter by about 2 ms, as on the hardware.
-- **SYNC** (plugin, off by default): with SYNC on and the host playing, the host's transport is
+- **SYNC** (plugin, off by default): with SYNC on HOST and the host playing, the host's transport is
   the DIN sync input: RUN follows play, and a 24 ppqn clock follows the host's beat position
   (its rising edges 2 ms after the grid). The firmware steps on the first rising edge after RUN,
   so steps land about 4 ms after the host's grid (4-6 ms by the rim shot's onset). The plugin

@@ -61,6 +61,9 @@ Layout RY30Processor::layout()
 	l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID(kWheelId, 1), "Control Wheel", juce::NormalisableRange<float>(-5.0f, 5.0f), 0.0f, signedTwo));
 	l.add(std::make_unique<juce::AudioParameterChoice>(juce::ParameterID(kSelectorId, 1), "Parameter Selector", selectorNames(), 0));
 	l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(kSyncId, 1), "Sync", false));
+	// SYNC: PATTERN, the pill's third setting ("sync" is HOST, and stays the switch it was). Not automatable: it changes the
+	// latency.
+	l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(kPatternsId, 1), "Notes Play Patterns", false, juce::AudioParameterBoolAttributes().withAutomatable(false)));
 	return l;
 }
 
@@ -77,6 +80,7 @@ RY30Processor::RY30Processor(const juce::MemoryBlock *program, const juce::Memor
 	m_wheel = m_params.getRawParameterValue(kWheelId);
 	m_selector = m_params.getRawParameterValue(kSelectorId);
 	m_sync = m_params.getRawParameterValue(kSyncId);
+	m_patterns = m_params.getRawParameterValue(kPatternsId);
 	auto prog = bytes(program);
 	auto wave = bytes(wave1);
 	auto hi = bytes(wave2);
@@ -95,6 +99,7 @@ RY30Processor::RY30Processor(const juce::MemoryBlock *program, const juce::Memor
 		m_machine->loadState(factoryFor(prog, wave));
 	m_queue.reserve(256);
 	applyControls();
+	startTimerHz(10);
 }
 
 bool RY30Processor::isBusesLayoutSupported(const BusesLayout &layouts) const
@@ -118,7 +123,9 @@ void RY30Processor::applyControls()
 	b.setData(m_data->load() / 10.0);
 	b.setWheel(0.5 + m_wheel->load() / 10.0);
 	b.setSelector(juce::jlimit(0, ry30::kSelectorPositions - 1, juce::roundToInt(m_selector->load())));
-	b.setFootswitch(m_footswitch.load());
+	m_users[size_t(ry30::kKeyCount)] = m_footswitch.load();
+	if (!m_byNotes) // (else m_player's)
+		b.setFootswitch(m_footswitch.load());
 }
 
 void RY30Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
@@ -137,8 +144,67 @@ void RY30Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	lemus::MidiClock::Times times;
 	times.hold = kStartTaken;
 	times.find = kLocateLongest;
-	setLatencySamples(juce::roundToInt(m_machine->latencySamples() + kFirmwareLagSeconds * sampleRate));
+	m_latency = juce::roundToInt(m_machine->latencySamples() + kFirmwareLagSeconds * sampleRate);
+	m_patternLate = ry30::PatternPlayer::late(sampleRate);
+	timerCallback();
 	m_clock.prepare(sampleRate, times);
+	m_player.prepare(sampleRate);
+	m_notes.prepare(sampleRate, m_patternLate);
+	if (m_byNotes) // what a note played is over
+		m_player.ready(patterns() || synced());
+}
+
+void RY30Processor::timerCallback() { setLatencySamples(m_latency + (patterns() ? m_patternLate : 0)); }
+
+// The unit just switched on or loaded: nothing plays from a note.
+void RY30Processor::patternsFresh()
+{
+	m_notes.reset();
+	m_player.reset();
+	m_byNotes = m_leaving = false; // (this block starts it, with SYNC on PATTERN)
+}
+
+// SYNC set to PATTERN, or from it: once a block. m_player has the panel's keys and MIDI IN then, until the unit is stopped again: on
+// MIDI clock still for HOST, on its own for OFF.
+void RY30Processor::patternsOnOff(bool on)
+{
+	if (!m_byNotes) {
+		if (on) {
+			m_clock.restart(false);
+			m_locating = m_stopping = -1;
+			m_notes.reset();
+			m_player.reset();
+			m_player.ready(true);
+			m_byNotes = true;
+			m_leaving = false;
+		}
+	} else if (on) {
+		if (m_leaving) // (back again)
+			m_player.ready(true);
+		m_leaving = false;
+	} else if (!m_leaving || m_leavesTo != synced()) {
+		m_notes.reset();
+		m_leavesTo = synced();
+		m_player.ready(m_leavesTo);
+		m_leaving = true;
+	} else if (m_player.idle()) {
+		m_syncWas = m_leavesTo; // (the unit's own SYNC CLOCK is set to that already)
+		m_ownClock = false;
+		m_byNotes = m_leaving = false;
+	}
+}
+
+// Before each sample while m_player has the unit: what the notes ask for.
+void RY30Processor::playPatterns(int at)
+{
+	using Do = lemus::PatternNotes::Do;
+	auto &b = m_machine->board();
+	const auto what = m_notes.next(at);
+	if (what == Do::Stop)
+		m_player.stop(m_notes.place());
+	else if (what != Do::Nothing && m_player.play(b, m_notes.pattern(), what == Do::Change, m_notes.place(), m_notes.per(), m_notes.tail()))
+		m_notes.starts();
+	m_player.drive(b, m_users, m_notes.place());
 }
 
 void RY30Processor::setKey(int key, bool down, float velocity)
@@ -189,6 +255,12 @@ void RY30Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 		else
 			m_machine->powerOff();
 		m_midiOut.reset(); // a message half sent went with the power
+		if (m_byNotes) { // (as m_player had it: its keys down, on MIDI clock)
+			m_player.reset();
+			m_player.drive(board, m_users, -1);
+			m_syncWas = true;
+		}
+		patternsFresh();
 	}
 	if (m_haveState) {
 		const juce::SpinLock::ScopedTryLockType lock(m_stateLock);
@@ -203,10 +275,11 @@ void RY30Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 			m_ownClock = false;
 			m_clock.restart(false);
 			m_locating = m_stopping = -1;
+			patternsFresh();
 			// Saved playing on the other clock (its own with SYNC on, or the DAW's and SYNC now off): stopped, as it
 			// changes only then, and it would play on past the DAW's Stop or wait for a clock that doesn't come.
-			const bool onMidi = board.ram()[kSyncClockAddr] == 1;
-			if (board.ram()[ry30::kRunningAddr] != 0 && (synced() ? !onMidi : m_pendingSync && onMidi))
+			const bool onMidi = board.ram()[ry30::Board::kSyncClockAddr] == 1;
+			if (board.ram()[ry30::kRunningAddr] != 0 && !patterns() && (synced() ? !onMidi : m_pendingSync && onMidi))
 				board.midiIn(0xfc);
 		}
 	}
@@ -216,8 +289,12 @@ void RY30Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 			for (const auto &e : m_queue) {
 				if (e.key >= kPadBase)
 					board.setPad(e.key - kPadBase, e.down, e.velocity);
-				else
+				else {
 					board.setKey(e.key, e.down);
+					if (e.key >= 0 && e.key < ry30::kKeyCount)
+						m_users[size_t(e.key)] = e.down;
+					m_player.touched(); // (with SYNC on PATTERN the keys are its to press)
+				}
 			}
 			m_queue.clear();
 		}
@@ -232,21 +309,40 @@ void RY30Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 
 	// SYNC sets the unit's own SYNC CLOCK once its sequencer has stopped: HOST puts it on MIDI, turning
 	// it OFF back on INTERNAL
-	const bool sync = synced();
-	if (sync != std::exchange(m_syncWas, sync))
+	const bool byNotes = patterns(); // (what the host's notes do)
+	patternsOnOff(byNotes);
+	const bool sync = synced() && !m_byNotes;
+	if (!m_byNotes && sync != std::exchange(m_syncWas, sync))
 		m_ownClock = !sync;
 	auto &ram = board.ram();
-	if ((sync ? ram[kSyncClockAddr] != 1 : m_ownClock) && ram[ry30::kRunningAddr] == 0) {
-		ram[kSyncClockAddr] = sync ? 1 : 0;
+	if (!m_byNotes && (sync ? ram[ry30::Board::kSyncClockAddr] != 1 : m_ownClock) && ram[ry30::kRunningAddr] == 0) {
+		ram[ry30::Board::kSyncClockAddr] = sync ? 1 : 0;
 		m_ownClock = false;
 	}
+	const bool hand = m_byNotes && m_machine->powered();
+	if (hand)
+		m_notes.block(getPlayHead(), n, isNonRealtime(), ry30::PatternPlayer::bpm(board));
 	auto render = [&](int from, int to) {
-		if (to <= from)
-			return;
-		float *o[ry30::Machine::kOutputs];
-		for (int k = 0; k < ry30::Machine::kOutputs; ++k)
-			o[k] = outs[k] != nullptr ? outs[k] + from : nullptr;
-		m_machine->render(o, to - from);
+		while (from < to) {
+			const int len = hand ? 1 : to - from; // (m_player's a sample at a time)
+			if (hand)
+				playPatterns(from);
+			float *o[ry30::Machine::kOutputs];
+			for (int k = 0; k < ry30::Machine::kOutputs; ++k)
+				o[k] = outs[k] != nullptr ? outs[k] + from : nullptr;
+			m_machine->render(o, len);
+			from += len;
+		}
+	};
+	// The notes pick patterns as they come, and nothing else is for the unit.
+	const auto noteIn = [&](const juce::MidiMessageMetadata &m) {
+		const int kind = hand && m.numBytes > 2 ? m.data[0] & 0xf0 : 0;
+		if (kind == 0x90 && m.data[2] > 0)
+			m_notes.on(m.data[1]);
+		else if (kind == 0x90 || kind == 0x80)
+			m_notes.off(m.data[1]);
+		else if (kind == 0xb0 && (m.data[1] == 120 || m.data[1] == 123))
+			m_notes.allOff();
 	};
 	const auto patternMode = [&] { return board.ram()[kPatternModeAddr] == 1; };
 	int pos = 0;
@@ -284,15 +380,18 @@ void RY30Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 	const int poll = juce::jmax(1, juce::roundToInt(kLocatePoll * m_rate));
 	int pollAt = 0; // where a start under way is looked at next: here, then each kLocatePoll
 	using Sync = lemus::MidiClock::Event;
-	m_clock.block(getPlayHead(), n, sync && ram[kSyncClockAddr] == 1, isNonRealtime());
+	m_clock.block(getPlayHead(), n, sync && ram[ry30::Board::kSyncClockAddr] == 1, isNonRealtime());
 	// in time order: the host's MIDI and the sync messages, rendering up to each
 	for (;;) {
 		const bool song = !patternMode();
-		const auto e = m_clock.next(pos, song);
+		const auto e = m_byNotes ? Sync{} : m_clock.next(pos, song);
 		const int nextClock = !e ? n : e.what == Sync::Start ? juce::jmin(n, juce::jmax(e.at, pollAt)) : e.at;
 		if (it != midi.cend() && juce::jlimit(0, n, (*it).samplePosition) <= nextClock) {
 			runTo(juce::jlimit(0, n, (*it).samplePosition));
-			midiIn(*it);
+			if (byNotes)
+				noteIn(*it);
+			else
+				midiIn(*it);
 			++it;
 			continue;
 		}
@@ -389,6 +488,8 @@ void RY30Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 			m_display.pads[size_t(p)] = board.pad(p);
 		m_display.footswitch = m_footswitch.load();
 		m_display.running = on && board.ram()[ry30::kRunningAddr] != 0;
+		m_display.pattern = hand && m_player.playing() ? m_player.pattern(board) : -1;
+		m_display.bpm = m_display.pattern >= 0 ? m_notes.bpm() : 0;
 	}
 }
 
@@ -457,7 +558,14 @@ void RY30Processor::setStateInformation(const void *data, int sizeInBytes)
 	}
 	for (const char *k : {"unit", "ram", "powered", "model"})
 		state.removeProperty(k, nullptr);
+	if (!state.getChildWithProperty("id", kPatternsId).isValid()) { // from before SYNC: PATTERN
+		juce::ValueTree off("PARAM");
+		off.setProperty("id", kPatternsId, nullptr);
+		off.setProperty("value", 0, nullptr);
+		state.appendChild(off, nullptr);
+	}
 	m_params.replaceState(state);
+	timerCallback(); // the latency with SYNC as loaded
 	const bool savedSync = synced();
 	if (standaloneApp()) // the app has no transport for SYNC to follow: a state from a DAW loads with it off
 		if (auto *sync = m_params.getParameter(kSyncId))

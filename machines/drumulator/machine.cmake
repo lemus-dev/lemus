@@ -24,7 +24,7 @@ set(DRUMULATOR_PLUGIN_INCLUDES ${DRUMULATOR_DIR}/plugin ${LEMUS_ROOT_DIR} ${LEMU
 set_source_files_properties(${DRUMULATOR_PLUGIN_SOURCES} PROPERTIES INCLUDE_DIRECTORIES "${DRUMULATOR_PLUGIN_INCLUDES}")
 
 lemus_machine(drumulator instrument)
-lemus_plugin(drumulator NAME "em-drums-d" CODE Eddr VERSION 0.1.7 STAGE beta STANDALONE SEQUENCER sync
+lemus_plugin(drumulator NAME "em-drums-d" CODE Eddr VERSION 0.1.8 STAGE beta STANDALONE SEQUENCER sync
   DESCRIPTION "Emulation of the E-mu Drumulator. Not affiliated with E-mu Systems.")
 function(lemus_add_drumulator target)
   target_sources(${target} PRIVATE ${DRUMULATOR_DIR}/drumulator.cpp ${DRUMULATOR_PLUGIN_SOURCES})
@@ -43,7 +43,7 @@ target_link_libraries(drumulatorz80test PRIVATE lemus_drumulatorcore)
 juce_add_console_app(drumulatorplugintest PRODUCT_NAME "drumulatorplugintest")
 target_sources(drumulatorplugintest PRIVATE ${DRUMULATOR_DIR}/tools/plugintest/main.cpp ${DRUMULATOR_PLUGIN_SOURCES} ${LEMUS_ROOT_DIR}/host/Roms.cpp)
 target_include_directories(drumulatorplugintest PRIVATE ${DRUMULATOR_PLUGIN_INCLUDES})
-target_compile_definitions(drumulatorplugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0)
+target_compile_definitions(drumulatorplugintest PRIVATE JUCE_WEB_BROWSER=0 JUCE_USE_CURL=0 LEMUS_ROOT_DIR="${LEMUS_ROOT_DIR}")
 target_link_libraries(drumulatorplugintest PRIVATE lemus_drumulatorcore lemus_drumulator_fonts lemus_drumulator_panel
   juce::juce_audio_utils juce::juce_audio_processors juce::juce_recommended_config_flags)
 

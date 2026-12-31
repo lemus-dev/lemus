@@ -90,6 +90,25 @@ void testMidi()
 	check(finite(out), "finite");
 }
 
+// Broken MIDI from the DAW (card #282): a raw note cut short, or with a data byte over 127. None plays and none lets go of
+// a note: sample for sample as without them. A note byte over 127 wrote past the 128 notes of m_midiNotes.
+void testBrokenMidi()
+{
+	std::printf("Broken MIDI\n");
+	const auto raw = [](double t, std::vector<uint8_t> bytes) { return std::pair<int, juce::MidiMessage>{int(t * kRate), juce::MidiMessage(bytes.data(), int(bytes.size()))}; };
+	const Events without = note(60, 0.1, 0.8);
+	Events with = without;
+	for (const auto &e : {raw(0.05, {0x90, 0x80 | 72, 100}), raw(0.05, {0x90, 72, 0x80 | 100}), raw(0.05, {0x90}), raw(0.05, {0x90, 72}),
+	                      raw(0.3, {0x80, 0x80 | 60, 0}), raw(0.3, {0x80}), raw(0.3, {0x80, 60})})
+		with.push_back(e);
+	std::stable_sort(with.begin(), with.end(), [](const auto &x, const auto &y) { return x.first < y.first; });
+	Ms20Processor a, b;
+	prepare(a);
+	prepare(b);
+	const auto broken = run(a, int(1.0 * kRate), with), plain = run(b, int(1.0 * kRate), without);
+	check(broken == plain, "notes cut short or with a byte over 127 change nothing: sample for sample as without them");
+}
+
 void testStress()
 {
 	std::printf("Stress\n");
@@ -656,6 +675,7 @@ int main(int argc, char **argv)
 		return g_failures == 0 ? 0 : 1;
 	}
 	testMidi();
+	testBrokenMidi();
 	testStuckNotes(15);
 	testStress();
 	testSession();

@@ -262,7 +262,6 @@ HardwareView::HardwareView(RY30Processor &p) : m_proc(p), m_bar(kWidth, kPanelHe
 	}
 	for (const auto &mark : p.artwork().marks())
 		m_logos[mark.id] = mark;
-	m_sync = p.params().getParameter(RY30Processor::kSyncId);
 	m_held.reset(m_keys.size(), [this](int i, bool down) {
 		const auto &k = m_keys[size_t(i)];
 		if (k.pad >= 0)
@@ -270,8 +269,8 @@ HardwareView::HardwareView(RY30Processor &p) : m_proc(p), m_bar(kWidth, kPanelHe
 		else
 			m_proc.setKey(k.key, down);
 	});
-	if (!RY30Processor::standaloneApp()) // the app has no transport to follow: the unit takes MIDI clock from the MIDI input there
-		m_barSync = m_bar.add(lemus::panel::Bar::kSync, "OFF: the RY30's own clock. HOST: MIDI sync, run from the DAW's transport");
+	// (the app has no transport to follow: the unit takes MIDI clock from the MIDI input there)
+	m_barSync = m_bar.add(lemus::panel::Bar::kSyncList, lemus::panel::syncTip("the RY30", "MIDI sync, run from the DAW's transport", RY30Processor::standaloneApp()));
 	m_barRear = m_bar.add(lemus::panel::Bar::kRear, "The rear panel: the jacks, POWER and a footswitch");
 	setSize(kWidth, kPanelHeight + kBarHeight);
 	setWantsKeyboardFocus(true);
@@ -303,7 +302,7 @@ void HardwareView::timerCallback()
 	now.blinkPhase = m_display.on && m_display.blink && m_display.cursor >= 0 && (m_blink / 8) % 2 == 0;
 	now.powered = m_proc.powered();
 	now.romLoaded = m_proc.romLoaded();
-	now.synced = m_proc.synced();
+	now.sync = lemus::panel::syncOf(m_proc.synced(), m_proc.patterns());
 	now.footswitch = m_display.footswitch;
 	for (size_t i = 0; i < m_keys.size(); ++i) {
 		const auto &k = m_keys[i];
@@ -318,7 +317,7 @@ void HardwareView::timerCallback()
 	now.status = status();
 
 	// the panel as a whole: the power, the ROMs, a setting from the host (automation, a state)
-	if (!m_shown.valid || now.powered != m_shown.powered || now.romLoaded != m_shown.romLoaded || now.synced != m_shown.synced ||
+	if (!m_shown.valid || now.powered != m_shown.powered || now.romLoaded != m_shown.romLoaded || now.sync != m_shown.sync ||
 	    now.footswitch != m_shown.footswitch || now.indiv != m_shown.indiv || now.params != m_shown.params) {
 		repaint();
 	} else {
@@ -1028,15 +1027,16 @@ juce::String HardwareView::status() const
 			const auto &k = m_keys[size_t(i)];
 			return k.pad >= 0 ? k.letter + " " + k.name : k.name;
 		}));
+	if (m_display.pattern >= 0)
+		return "PATTERN " + juce::String(m_display.pattern).paddedLeft('0', 3) + "   " + juce::String(m_display.bpm, 1) + " BPM";
 	return {};
 }
 
 void HardwareView::drawBar(juce::Graphics &g)
 {
 	lemus::panel::drawBarBackground(g, m_bar);
-	const bool sync = m_proc.synced();
-	if (m_barSync >= 0)
-		lemus::panel::drawPill(g, m_bar[m_barSync], sync ? "SYNC: HOST" : "SYNC: OFF", sync, m_hoverBar == m_barSync, barMono());
+	const auto sync = lemus::panel::syncOf(m_proc.synced(), m_proc.patterns());
+	lemus::panel::drawSyncPill(g, m_bar[m_barSync], lemus::panel::syncText(sync), sync != lemus::panel::Sync::Off, m_hoverBar == m_barSync, barMono());
 	lemus::panel::drawPill(g, m_bar[m_barRear], "REAR", m_rear, m_hoverBar == m_barRear, barMono());
 	lemus::panel::drawStatus(g, m_bar.status(), status(), barMono(), m_held.anyLatched() ? lemus::panel::col::accent : lemus::panel::col::status);
 	lemus::panel::drawPill(g, m_bar.help(), "?", m_help, m_hoverBar == lemus::panel::Bar::kHelp, barMono());
@@ -1186,10 +1186,9 @@ void HardwareView::mouseDown(const juce::MouseEvent &e)
 			m_help = true;
 		else if (hit == m_barRear)
 			m_rear = !m_rear;
-		else if (hit >= 0 && hit == m_barSync && m_sync != nullptr) {
-			m_sync->beginChangeGesture();
-			m_sync->setValueNotifyingHost(m_proc.synced() ? 0.0f : 1.0f);
-			m_sync->endChangeGesture();
+		else if (hit == m_barSync) {
+			m_syncList.open(*this, m_bar[m_barSync],
+			                lemus::panel::syncLines(m_proc.params().getParameter(RY30Processor::kSyncId), m_proc.params().getParameter(RY30Processor::kPatternsId), lemus::panel::syncOf(m_proc.synced(), m_proc.patterns()), RY30Processor::standaloneApp(), true), barMono());
 		}
 		repaint();
 		return;
@@ -1332,6 +1331,8 @@ std::vector<juce::String> HardwareView::helpLines()
 	        "                      or the mouse wheel",
 	        "Control wheel         drag; it springs back to the centre when let go",
 	        "PARAMETER             click or drag to a position, or the mouse wheel",
+	        "SYNC: PATTERN         MIDI notes 24 (C1) to 123 (D#9) play patterns 000 to 099 for as long as",
+	        "                      they're held, or 100 to 199 with one of those picked",
 	        "REAR                  POWER; hold FOOT SW for a footswitch"};
 }
 

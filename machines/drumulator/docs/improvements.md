@@ -48,6 +48,13 @@ Wikimedia Commons unit (`docs/sources.md`) unless it says otherwise.
 - **MIDI.** The unit's own MIDI mode works through the MIDI IN board (OS 3.00). The plugin's MIDI
   plays the sounds directly, with the same note table and velocity levels, while the unit is not in
   that mode (decided 2026-11-25, as the TR-808 plays its voices from MIDI alongside its sequencer).
+- **SYNC: PATTERN** (2026-12-31; `firmware.md`, "Playing segments from notes"). Before a note that starts its segment afresh the one before
+  goes quiet, 30 to 50 ms early: the unit has to stop before it can start another. A note within about 50 ms of the last key's (a strummed
+  chord, live) can start up to 30 ms late, once. If the count of external clocks for each of the unit's own (0x57FD) has been
+  changed, segments run at that share of the DAW's tempo, as on HOST. 830405 hangs by itself after a few odd key presses with RUN/STOP
+  (4 of 10,240 tried), as without the plugin's hand on it: POWER off and on. At very slow tempos (30 BPM) a second key tapped within the
+  last two clocks of a held one's segment starts that one again early, once. A project saved right after SYNC leaves PATTERN under a note, or with the plugin bypassed then, can open as the note had it (playing, on EXTERNAL CLOCK): SYNC to
+  PATTERN and back puts it right.
 
 ### UX
 
@@ -114,6 +121,13 @@ panel dimension.
 
 ## Done
 
+- 2026-12-31, UX (the board's #45; unreleased): **SYNC: PATTERN, MIDI notes play the 36 stored segments.** SYNC's list has OFF, HOST,
+  PATTERN; the app has it too, OFF and PATTERN. What it does: `README.md`; what the firmware needs of it, measured: `docs/firmware.md`,
+  "Playing segments from notes". The notes and the DAW's clock under them are shared (`host/PatternNotes.h`), the hand on the panel is
+  the Drumulator's own (`core/patternplayer.h`), for both OSes. PATTERN is a new parameter, "patterns", not automatable since it
+  changes the latency (1.1 -> 59.1 ms); "sync" stays the switch it was. With it off the sound is the same to the bit (14 sessions of
+  8 s, hashed). The checks every machine with it has are in `tests/patterns.h`. Lesson: pressing keys at fixed times needed 145 ms a
+  note. Watching the CPU's own RAM for each key to have done its work takes 58.
 - 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`), as
   every machine with it; its own version is gone. Each block it takes the DAW's place
   as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since

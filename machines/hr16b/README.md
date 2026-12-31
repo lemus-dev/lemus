@@ -43,5 +43,5 @@ badge the panel draws).
 
 ## Use
 
-As the HR-16's README says, with the same keys, MIDI notes, SYNC and outputs. To hear the demo
+As the HR-16's README says, with the same keys, MIDI notes, SYNC (HOST and PATTERN) and outputs. To hear the demo
 song, hold PATT and press PLAY, as the sticker by the display says.

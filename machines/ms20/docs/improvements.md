@@ -704,6 +704,11 @@ Reverb listings, repair blogs and threads (`private/ms20/reference/youtube/SOURC
   self-oscillation's pitch moves 1.3 cents).
 ## Done
 
+- 2026-12-31, fix (card #282, unreleased): **a broken MIDI note wrote past the note table.** A raw note from the DAW with
+  a note byte over 127 indexed `m_midiNotes` (128 notes) with it, and one cut short let JUCE read bytes that aren't there.
+  Only whole channel messages reach `handleMidi` now (`wholeChannelMessage`, as the JP-8's). Known: a note-off whose
+  release velocity is over 127 is dropped too, so that note keeps sounding; no recorded DAW sends one. `ms20plugintest`,
+  "Broken MIDI".
 - 2026-12-23, fix (found moving to JUCE 9): **it could stay awake after the last note.**
   `Machine::setControls` compares the `Controls` struct byte by byte, and the struct had two gaps
   (an int before a double) holding whatever was on the stack. When that changed from block to block,

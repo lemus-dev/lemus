@@ -73,7 +73,7 @@ down until it is clicked again; Escape lets go of all.
 Like the original, there are no factory patterns: a new instance has every pattern as PATTERN
 CLEAR leaves it (16 steps, all rest). Pattern memory is saved with the session.
 
-- **Sync** (off by default): with SYNC on and the host playing, the host transport is the DIN
+- **Sync** (off by default): with SYNC on HOST and the host playing, the host transport is the DIN
   sync input (run level and a 24 ppqn clock), so the pattern starts with the transport. The
   firmware's steps come about 1.6 ms after the host's grid, as on a real 303 on DIN sync; the
   plugin reports that as its latency, so the host lines them up with the grid, and holds MIDI
@@ -85,6 +85,13 @@ CLEAR leaves it (16 steps, all rest). Pattern memory is saved with the session.
   16ths wherever it starts; a start right on a 16th plays its first step up to ~5 ms late. Leave it
   off when you play the voice from MIDI, or the 303's own pattern runs alongside your notes.
   With SYNC off, RUN/STOP and TEMPO (40-300 BPM) run the internal clock.
+- **SYNC: PATTERN**: MIDI notes 24 to 87 play the 64 stored patterns (I A 1-8, I B 1-8, II A ...), each from its first
+  step, for as long as the note is held, at the host's tempo whether it plays or not (at TEMPO in the app). The plugin
+  works the panel for you (`core/patternplayer.h`): it stops the 303, turns GROUP and MODE, holds the pattern's keys and
+  starts it, which takes 18 ms, reported to the host as latency. A note that starts while another of its group is held
+  changes the pattern at its end, a slide on the last step carried over, as pressing its key on the unit does; one of
+  another group, or too late for that, starts at once from its step 1. No note plays the voice. Between the notes the panel
+  is yours, and RUN/STOP runs it on its own clock.
 - **The unit:** the part values the schematic leaves open are fitted to a real TB-303 (Din Sync's
   400 reference notes): Q21 β 385, the MEG peaking at 9.6 V, an 860k DECAY pot, the A-taper pots
   as two straight segments (24 % of the track at mid rotation for CUT OFF, 15 % for ENV MOD, 18 %
@@ -131,7 +138,7 @@ CLEAR leaves it (16 steps, all rest). Pattern memory is saved with the session.
   past the switch, off and on. Switched on, the panel stays dark for 0.66 s while the reset circuit
   holds the CPU, then it starts afresh, stopped, with its pattern memory kept (battery backed).
   MIDI notes play at once: they go straight to the voice. Automating VOLUME to 0 does the same.
-- **MIDI** plays the voice directly, as the TB-03 and the TD-3 do:
+- **MIDI** plays the voice directly (but with SYNC on PATTERN), as the TB-03 and the TD-3 do:
   velocity 100 or more is an accent, a note started while another is held slides to it.
   CC 74 cutoff, 71 resonance, 12 env mod, 75 (or 13) decay, 16 accent, 104 tuning, 11 volume.
 - Computer keyboard: A W S E D F T G Y H U J K are the note keys, Z X C V are
@@ -158,6 +165,7 @@ the 303 can't run its own sequencer.
 | `core/machine.*` | The CPU board: pattern RAM, key matrix, LEDs, status inputs, latches, pattern writer |
 | `core/voice.*` | The voice board model (see `docs/model.md`) |
 | `core/midi.h`, `patterns.h` | MIDI-to-CV/gate logic; pattern text format and the tools' test pattern |
+| `core/patternplayer.h` | SYNC: PATTERN: the keys, switches and clock that play a stored pattern from a note |
 | `plugin/` | JUCE processor, editor, `HardwareView` (the panel) and `HardwareService.cpp` (SERVICE), generated `PanelData.h` and `BoardData.h` |
 | `tools/tb303render`, `tb303seq`, `plugintest` | See above |
 | `tools/compare/` | Test suite, comparison and analysis scripts |

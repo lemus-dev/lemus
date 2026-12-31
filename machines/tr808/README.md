@@ -84,8 +84,8 @@ Python tools run from the repo's `.venv` (`../../.venv/bin/python tools/...`).
 The editor is the top panel drawn from measurements (`docs/panel.json`, `docs/panel.md`): every
 knob, switch, key and LED where the real one is, brand marks from your own artwork. Drag knobs
 (shift for fine, double-click resets), click or drag the rotary and slide switches, press the
-keys; the LEDs are the firmware's. The bar has SYNC, REAR, SERVICE (below) and `?` (the key
-list); a dot on SERVICE says a trimmer or VR6 (Parts, below) is off the unit's.
+keys; the LEDs are the firmware's. The bar has SYNC (HOST: run from the DAW's transport; PATTERN: notes play the
+stored patterns), REAR, SERVICE (below) and `?` (the key list); a dot on SERVICE says a trimmer or VR6 (Parts, below) is off the unit's.
 
 Programming works as on the hardware (the owner's manual; `docs/sequencer.md` has the procedure
 and what was checked): PATTERN CLEAR, 1st PART / 2nd PART with START, INSTRUMENT-SELECT and the
@@ -98,11 +98,17 @@ ROCK, BOSSA NOVA, MAMBO and SAMBA on BASIC RHYTHM 3-6, the track rhythms on 7-11
 There is no memory clear, as there is none on the unit; the host's State: Reset makes the 808 a
 new instance, its factory rhythms included.
 
-- **Sync** (off by default): with SYNC on and the host playing, the host transport is the DIN sync
+- **Sync** (off by default): with SYNC on HOST and the host playing, the host transport is the DIN sync
   input (RUN and a 24 ppqn clock), so the rhythm starts with the transport and follows its tempo.
   The firmware's steps come about 4 ms after the host's grid, as on a real 808 on DIN sync; the
   plugin reports that as its latency, so the host lines them up with the grid, and holds MIDI
   notes back by as much. With SYNC off, START/STOP, TEMPO and FINE run the internal clock (about 30-300 BPM).
+- **SYNC: PATTERN**: MIDI notes 24 to 47 play the 24 stored patterns (BASIC RHYTHM 1-12 of variation A, then of B), each from its
+  step 1, for as long as the note is held, at the host's tempo whether it plays or not (at TEMPO in the app). The plugin works the
+  panel for you (`core/patternplayer.h`): it stops the 808, turns MODE to MANUAL PLAY and BASIC VARIATION to the one, presses
+  the key and starts it, which takes 26.5 ms, reported to the host as latency. A note that starts while another is held changes the
+  pattern at its end, as pressing its key on the unit does; one too late for that starts at once from its step 1. No note plays
+  a voice. AUTO FILL IN and TAP work as always, and between the notes the panel is yours.
 - **MIDI** plays the voices directly, as Roland's TR-08 does, alongside the sequencer: General MIDI
   drum notes (36 BD, 38 SD, 37 RS, 75 claves, 39 CP, 70 maracas, 41/43 LT, 45/47 MT, 48/50 HT,
   64/63/62 congas, 42 CH, 46 OH, 49 CY, 56 CB). Velocity 100 or more accents. The conga, claves and
@@ -187,6 +193,7 @@ than suspend it: suspended, the 808 can't run its own sequencer.
 | `tr808.cpp` | The driver: ID, name, ROM (optional), artwork places, and how Lemus creates the machine |
 | `core/ucom43.*` | uCOM-43 CPU, ported from MAME's ucom4 core (BSD-3-Clause, hap) |
 | `core/machine.*` | The CPU board (switch matrix, RAM, LEDs, status gate, trigger lines, pattern writer, the INT clock) and the tempo clock |
+| `core/patternplayer.h` | SYNC: PATTERN: the panel, RUN and clock that play a stored pattern from a note |
 | `core/circuit.*` | The circuit solver (nodal DK method, linear mode, partitions, ngspice export) |
 | `core/voiceboard.*` | The voicing board: its blocks, partitions, sleep, the calibration, the scope's probes, the parts list |
 | `core/revisions.h`, `core/trimmers.*` | The production changes by serial number; the six service trimmers' circuits |

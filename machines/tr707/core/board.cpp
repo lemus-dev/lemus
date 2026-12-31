@@ -140,6 +140,7 @@ void Board::powerOn()
 	m_accClear = false;
 	m_accClearAt = -1;
 	m_cpu.clearSerialRx();
+	m_midiNow.clear();
 	m_midiIn.clear();
 	if (m_hasProgram) {
 		m_cpu.reset();
@@ -532,9 +533,9 @@ void Board::runCpuTo(uint64_t target)
 		// MIDI IN: as on a cable, the next byte follows the last one on the line with no gap, whether
 		// the firmware has read the last one yet or not (waiting for the read left an idle bit
 		// between bytes, 352 us a byte instead of 320). The UART keeps at most one byte waiting.
-		if (!m_midiIn.empty() && m_cpu.serialRxPending() <= 1) {
-			m_cpu.pushSerialRx(m_midiIn.front());
-			m_midiIn.pop_front();
+		if (auto &line = m_midiNow.empty() ? m_midiIn : m_midiNow; !line.empty() && m_cpu.serialRxPending() <= 1) {
+			m_cpu.pushSerialRx(line.front());
+			line.pop_front();
 		}
 		// the next board event
 		double next = double(target);
@@ -731,10 +732,11 @@ void Board::saveState(std::vector<uint8_t> &into) const
 	w.put(m_dinOut);
 	w.put(m_tapeIn);
 	w.put(m_startStopJack);
-	const uint32_t pending = uint32_t(m_midiIn.size());
+	const uint32_t pending = uint32_t(m_midiNow.size() + m_midiIn.size());
 	w.put(pending);
-	for (uint8_t b : m_midiIn)
-		w.put(b);
+	for (const auto *line : {&m_midiNow, &m_midiIn})
+		for (uint8_t b : *line)
+			w.put(b);
 }
 
 bool Board::loadState(const uint8_t *data, size_t size)
@@ -814,6 +816,7 @@ bool Board::loadState(const uint8_t *data, size_t size)
 	r.get(m_startStopJack);
 	uint32_t pending = 0;
 	r.get(pending);
+	m_midiNow.clear();
 	m_midiIn.clear();
 	for (uint32_t i = 0; i < pending && r.ok; ++i) {
 		uint8_t b = 0;

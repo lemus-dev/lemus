@@ -63,6 +63,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout TR606Processor::createLayout
 		StringArray{"1 AC", "2 BD", "3 SD", "4 LT", "5 HT", "6 CY", "7 OH", "8 CH"}, 0));
 	p.push_back(std::make_unique<AudioParameterChoice>(ParameterID{kScaleId, 1}, "Scale", StringArray{"1", "2", "3", "4"}, 0));
 	p.push_back(std::make_unique<AudioParameterBool>(ParameterID{"sync", 1}, "Sync to Host", false));
+	// SYNC: PATTERN, the pill's third setting ("sync" is HOST, and stays the switch it was). Not automatable: it changes the
+	// latency.
+	p.push_back(std::make_unique<AudioParameterBool>(ParameterID{"patterns", 1}, "Notes Play Patterns", false, AudioParameterBoolAttributes().withAutomatable(false)));
 	return {p.begin(), p.end()};
 }
 
@@ -78,6 +81,7 @@ TR606Processor::TR606Processor(const juce::MemoryBlock *rom, lemus::Artwork artw
 	m_instrument = get(kInstrumentId);
 	m_scale = get(kScaleId);
 	m_sync = get("sync");
+	m_patterns = get("patterns");
 	m_volume = get("volume");
 	m_romOk = rom != nullptr && m_machine.setRom(static_cast<const uint8_t *>(rom->getData()), rom->getSize());
 	m_machine.writeFactoryRhythms(); // a new instance holds the sample rhythms; a session's own RAM replaces them
@@ -85,6 +89,7 @@ TR606Processor::TR606Processor(const juce::MemoryBlock *rom, lemus::Artwork artw
 	m_board.setCalibration(tr606::unitCalibration());
 	m_queue.reserve(64);
 	m_uiNotes.reserve(16);
+	startTimerHz(10);
 }
 
 bool TR606Processor::isBusesLayoutSupported(const BusesLayout &layouts) const
@@ -105,9 +110,23 @@ void TR606Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	m_tclk.assign(size_t(std::max(1, samplesPerBlock)), 0);
 	m_heldFirst = m_heldCount = 0;
 	m_samples = 0;
+	m_lastStep = {};
 	m_latency = juce::roundToInt(kLatencySeconds * sampleRate);
-	setLatencySamples(m_latency);
+	m_patternLate = tr606::PatternPlayer::late(sampleRate);
+	timerCallback();
 	m_follow.prepare(sampleRate);
+	m_player.prepare(sampleRate);
+	m_notes.prepare(sampleRate, m_patternLate);
+	resetPatterns();
+}
+
+void TR606Processor::timerCallback() { setLatencySamples(m_latency + (patterns() ? m_patternLate : 0)); }
+
+// Nothing plays from a note, and the panel is the user's.
+void TR606Processor::resetPatterns()
+{
+	m_notes.reset();
+	m_player.reset();
 }
 
 tr606::Controls TR606Processor::currentControls() const
@@ -120,7 +139,7 @@ tr606::Controls TR606Processor::currentControls() const
 
 void TR606Processor::applyPanelSwitches()
 {
-	m_machine.setMode(kModeCodes[juce::jlimit(0, 3, int(m_mode->load()))]);
+	m_panel.mode = kModeCodes[juce::jlimit(0, 3, int(m_mode->load()))]; // (m_player turns it, and presses the keys)
 	m_machine.setInstrument(juce::jlimit(0, 7, int(m_instrument->load())));
 	m_machine.setPrescale(juce::jlimit(0, 3, int(m_scale->load())));
 }
@@ -224,10 +243,17 @@ void TR606Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	}
 	m_wasPowered = power;
 
-	// Transport: with SYNC on and the host playing, the host is the DIN sync source (host/DinClock.h).
+	if (const bool byNotes = power && patterns(); byNotes != m_byNotes) {
+		m_byNotes = byNotes;
+		resetPatterns();
+	}
+
+	// Transport: with SYNC on HOST and the host playing, the host is the DIN sync source (host/DinClock.h).
 	const double tempo = m_tempo->load(), knobBpm = m_osc.bpmAt(tempo);
-	const bool syncOn = m_sync->load() > 0.5f;
+	const bool syncOn = m_sync->load() > 0.5f && !m_byNotes;
 	m_follow.block(getPlayHead(), n, power && syncOn, isNonRealtime());
+	if (m_byNotes)
+		m_notes.block(getPlayHead(), n, isNonRealtime(), knobBpm);
 	const double irqSamples = m_intSeconds.load() * m_rate; // TM-1: the firmware's polling
 	const int syncGap = int(std::ceil(kSyncGap * irqSamples));
 	const lemus::DinClock::Times syncTimes{int(kSyncStop * irqSamples), syncGap, syncGap, true};
@@ -237,16 +263,16 @@ void TR606Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		for (const auto &e : m_queue) {
 			using K = tr606::Machine::Key;
 			if (e.key >= Step1 && e.key < Step1 + 16)
-				m_machine.setStepKey(e.key - Step1, e.down);
+				m_panel.steps[size_t(e.key - Step1)] = e.down;
 			else if (e.key == Clear)
-				m_machine.setKey(K::Clear, e.down);
+				m_panel.keys[size_t(K::Clear)] = e.down;
 			else if (e.key == Function)
-				m_machine.setKey(K::Bar, e.down);
+				m_panel.keys[size_t(K::Bar)] = e.down;
 			else if (e.key == Group)
-				m_machine.setKey(K::Group, e.down);
+				m_panel.keys[size_t(K::Group)] = e.down;
 			else if (e.key == Tap)
 				m_tapDown = e.down;
-			else if (e.key == RunStop && e.down && !m_follow.playing() && m_romOk && power)
+			else if (e.key == RunStop && e.down && !m_follow.playing() && !m_player.playing() && m_romOk && power)
 				m_runFF = !m_runFF;
 		}
 		m_queue.clear();
@@ -272,10 +298,18 @@ void TR606Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 				continue;
 			}
 			const auto m = (*midiIt).getMessage();
-			if (m.isNoteOn() && m_heldCount < int(m_held.size())) {
-				// held back by the latency, as the CPU's steps are late (kLatencySeconds)
-				m_held[size_t((m_heldFirst + m_heldCount++) % int(m_held.size()))] = {
-				    m_samples + i + m_latency, juce::uint8(m.getNoteNumber()), m.getVelocity()};
+			if (m_byNotes && (m.isNoteOnOrOff() || m.isAllNotesOff() || m.isAllSoundOff())) {
+				if (!m.isNoteOnOrOff())
+					m_notes.allOff();
+				else if (m.isNoteOff())
+					m_notes.off(m.getNoteNumber());
+				else
+					m_notes.on(m.getNoteNumber());
+			} else if ((m.isNoteOn() || (m_byNotes && m.isController())) && m_heldCount < int(m_held.size())) {
+				// held back by the latency, as the CPU's steps are late (kLatencySeconds), and a pattern's more
+				auto &h = m_held[size_t((m_heldFirst + m_heldCount++) % int(m_held.size()))];
+				h.due = m_samples + i + m_latency + (m_byNotes ? m_patternLate : 0);
+				std::copy_n(m.getRawData(), h.data.size(), h.data.begin());
 			} else if (power) {
 				handleMidi(m);
 			}
@@ -285,8 +319,8 @@ void TR606Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			const auto h = m_held[size_t(m_heldFirst)];
 			m_heldFirst = (m_heldFirst + 1) % int(m_held.size());
 			--m_heldCount;
-			if (power)
-				handleMidi(juce::MidiMessage::noteOn(10, h.note, h.velocity));
+			if (const juce::MidiMessage m(h.data[0], h.data[1], h.data[2]); power && !(m_byNotes && m.isNoteOn())) // (from before PATTERN)
+				handleMidi(m);
 		}
 		// The internal oscillator runs while stopped and while synced: its TP-3 clocks the CPU on
 		// its own; its output reaches the open hat's shut-off either way.
@@ -297,17 +331,33 @@ void TR606Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		const bool synced = m_follow.playing();
 		if (synced && !hadHost)
 			m_runFF = false; // the host takes over; RUN/STOP runs the unit again afterwards
+		if (m_byNotes) {
+			using Do = lemus::PatternNotes::Do;
+			const auto what = m_notes.next(i);
+			if (what == Do::Stop)
+				m_player.stop(m_notes.place());
+			else if (what != Do::Nothing) {
+				m_runFF = false; // the note takes over from RUN/STOP, as the host does
+				if (m_player.play(m_machine, m_notes.pattern(), what == Do::Change, m_notes.per()))
+					m_notes.starts();
+			}
+		}
+		m_player.drive(m_machine, m_panel, m_notes.place());
+		const bool played = m_player.playing();
 		// SYNC on with the host stopped: the plug is in the DIN jack and its master sends no clock (one of the unit's own
 		// just before RUN counted as the host's first).
-		const bool clock = synced ? m_din.clock() : tp3 && (!syncOn || m_runFF);
-		const bool runLine = synced ? m_din.run() : m_runFF;
+		const bool clock = played ? m_player.clock() : synced ? m_din.clock() : tp3 && ((!syncOn && !m_byNotes) || m_runFF);
+		const bool runLine = played ? m_player.run() : synced ? m_din.run() : m_runFF;
 		m_runLowSamples = runLine ? 0 : std::min(m_runLowSamples + 1, 1 << 20);
 		if (m_romOk && power) {
 			using S = tr606::Machine::Status;
 			m_machine.setStatus(S::Run, runLine);
 			m_machine.setStatus(S::Clock, clock);
 			m_machine.setStatus(S::Tap, m_tapDown);
+			const unsigned steps = m_machine.stepPulses();
 			m_machine.tick(m_rate);
+			if (m_machine.stepPulses() != steps)
+				m_lastStep = {m_samples + i, m_machine.instrumentData()};
 		}
 		// the lines the voice board sees: the CPU's ports; a MIDI note's own trigger takes them over
 		// for its pulse with its voices' lines (between steps the CPU leaves the CY and HT lines high,
@@ -357,7 +407,7 @@ void TR606Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	for (int ch = 1; ch < channels; ++ch)
 		buffer.copyFrom(ch, 0, buffer, 0, 0, n);
 
-	const bool synced = m_follow.playing(), run = synced || m_runFF;
+	const bool synced = m_follow.playing(), played = m_player.playing(), run = synced || played || m_runFF;
 	Snapshot s;
 	for (int k = 0; k < 16; ++k)
 		s.steps[size_t(k)] = m_romOk && power ? m_machine.stepLed(k) : 0.0f;
@@ -369,7 +419,8 @@ void TR606Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	s.running = run && power;
 	s.power = power;
 	s.synced = synced;
-	s.bpm = m_follow.bpm(knobBpm);
+	s.pattern = played ? m_player.pattern() : -1;
+	s.bpm = played ? m_notes.bpm() : m_follow.bpm(knobBpm);
 	const juce::SpinLock::ScopedLockType lock(m_snapLock);
 	m_snap = s;
 }
@@ -421,8 +472,14 @@ void TR606Processor::setStateInformation(const void *data, int sizeInBytes)
 			sv.trims[size_t(i)] = juce::jlimit(0.0, 1.0, double(t.getProperty(tr606::service::kTrimDefs[i].ref, sv.trims[size_t(i)])));
 		tree.removeChild(t, nullptr);
 	}
+	if (!tree.getChildWithProperty("id", "patterns").isValid()) { // from before SYNC: PATTERN
+		juce::ValueTree off("PARAM");
+		off.setProperty("id", "patterns", nullptr);
+		off.setProperty("value", 0, nullptr);
+		tree.appendChild(off, nullptr);
+	}
 	m_params.replaceState(tree);
-	if (standaloneApp()) // the app has no transport for SYNC to follow: a state from a DAW loads with it off
+	if (standaloneApp()) // the app has no transport for SYNC: HOST to follow: a state from a DAW loads with it off
 		if (auto *sync = m_params.getParameter("sync"))
 			sync->setValueNotifyingHost(0.0f);
 	setService(sv);
@@ -431,9 +488,13 @@ void TR606Processor::setStateInformation(const void *data, int sizeInBytes)
 	if (machine.isNotEmpty() && juce::Base64::convertFromBase64(mo, machine)) {
 		const auto *p = static_cast<const uint8_t *>(mo.getData());
 		const juce::ScopedLock sl(getCallbackLock());
-		if (m_machine.loadState(std::vector<uint8_t>(p, p + mo.getDataSize())))
+		if (m_machine.loadState(std::vector<uint8_t>(p, p + mo.getDataSize()))) {
 			m_runFF = false;
+			m_notes.reset();
+			m_player.reset(patterns());
+		}
 	}
+	timerCallback(); // the latency with SYNC as loaded
 }
 
 tr606::Calibration TR606Processor::calibrationFor(const tr606::service::Settings &s)

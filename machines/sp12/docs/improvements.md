@@ -55,6 +55,10 @@ heard in the recordings listed under Reference data; no unit is known by serial.
 - **Host sync** starts the SP-12 from its top only (OS 2.6 takes no song position): a host start
   mid-bar waits for the next bar line, a loop not starting on a bar line restarts at its first bar
   line. The first step after the host's own start is about 5 ms late (the start can't lead it).
+- **SYNC: PATTERN** (2026-12-31; `research.md`, "Playing segments from notes"). A note within about 50 ms of the last key's (a strummed chord,
+  live) can start up to 60 ms late, once. While the unit samples, up to 5 s, it hears no notes. A project saved in the very moment a
+  step starts opens with that one step, and one saved right after SYNC leaves PATTERN under a note, or with the plugin bypassed then,
+  can open as the note had it, playing, on MIDI sync or with a key down: SYNC to PATTERN and back puts it right.
 - **No power-up key combinations:** the manuals give none (the debug tests are a separate EPROM,
   memory clear is SET-UP 23), and OS 2.6 booted with each of the 40 keys held from reset comes up
   as usual (the arrows only auto-repeat once it runs; checked 2026-11-30 with sp12run). So POWER
@@ -147,6 +151,13 @@ beats with overlapping sounds and user tunings, tom correlations 0.5-0.75).
 
 ## Done
 
+- 2026-12-31, UX (the board's #45; unreleased): **SYNC: PATTERN, MIDI notes play the 99 stored segments.** SYNC's list has OFF, HOST, PATTERN; the
+  app has it too, OFF and PATTERN. What it does: `README.md`; what the firmware needs of it, measured: `research.md`, "Playing segments from
+  notes". The notes and the DAW's clock under them are shared (`host/PatternNotes.h`), the hand on the panel is the SP-12's own
+  (`core/patternplayer.h`). PATTERN is a new parameter, "patterns", not automatable since it changes the latency (2.9 -> 54.9 ms); "sync"
+  stays the switch it was. With it off the sound is the same to the bit (14 sessions of 9 s, hashed). It costs 0.15 % of a core. The
+  checks every machine with it has are in `tests/patterns.h`. Lesson: a hand that waits for the unit has to get out of whatever it can be
+  waiting in. A tape load without a tape would have kept the panel dead (found by trying every menu's numbers, 11,100 of them).
 - 2026-12-28, fix (the board's #248; unreleased): **on Windows the VST3 crashed the DAW as it was added, where the DAW had an older
   copy of Microsoft's C++ library** (MSVCP140.dll). Reported with REAPER 7.19 and FL Studio on Windows 10. Seen here in REAPER
   with a 2021 copy of the DLL in its folder; with the system's own it never happened. The library is in the plugin now, for

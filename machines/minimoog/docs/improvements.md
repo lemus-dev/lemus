@@ -177,6 +177,9 @@ contour and keyboard board (Fig. 9-7). No one unit is the reference: each figure
   - The keyboard's board leakage and the held voltage's drift (SM 8.6); the glide that never quite
     switches off on old units (two videos, index.md §6) (`docs/circuit/keyboard.md` §8).
   - The OVERLOAD lamp's filament temperature (a hot 400 ohm).
+- Known (card #273): a session saved with a key held lets go of that key after it loads, unless the DAW
+  holds it again then. This machine ignores the MIDI channel, so the note-off can stop the same note
+  held live on another channel. The bypass release does the same. Nothing done: no DAW or user shows it.
 
 ### UX
 
@@ -565,6 +568,11 @@ Waits on data:
 
 ## Done
 
+- 2026-12-31, fix (card #282, unreleased): **a broken MIDI note wrote past the note table.** A raw note from the DAW with
+  a note byte over 127 indexed `m_midiHeld` (128 notes) with it, and one cut short let JUCE read bytes that aren't there.
+  Only whole channel messages reach `handleMidi` now (`wholeChannelMessage`, as the JP-8's). Known: a note-off whose
+  release velocity is over 127 is dropped too, so that note keeps sounding; no recorded DAW sends one. `minimoogplugintest`,
+  "Broken MIDI".
 - 2026-12-25, fix (found in a review; unreleased): **no key sounded from 12.4 hours in on Windows.** The board
   counted host samples in a `long`, 32 bits there: at 48 kHz it passed 2^31 and every trigger's time was behind it for
   the next 12 hours. The count and the times taken from it are `int64_t`. `minimoogplugintest` starts a board just

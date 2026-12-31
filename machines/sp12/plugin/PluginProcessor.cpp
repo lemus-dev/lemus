@@ -38,6 +38,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout SP12Processor::layout()
 	l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("metronome", 1), "Metronome Volume", juce::NormalisableRange<float>(0.0f, 1.0f), 0.5f, rot));
 	l.add(std::make_unique<juce::AudioParameterFloat>(juce::ParameterID("samplegain", 1), "Sample Gain", juce::NormalisableRange<float>(0.0f, 1.0f), 0.7f, rot));
 	l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(kSyncId, 1), "Sync to Host", false));
+	// SYNC: PATTERN, the pill's third setting ("sync" is HOST, and stays the switch it was). Not automatable: it changes the
+	// latency.
+	l.add(std::make_unique<juce::AudioParameterBool>(juce::ParameterID(kPatternsId, 1), "Notes Play Patterns", false, juce::AudioParameterBoolAttributes().withAutomatable(false)));
 	return l;
 }
 
@@ -56,6 +59,7 @@ SP12Processor::SP12Processor(const Images &images, lemus::Artwork artwork)
 	m_metronome = m_params.getRawParameterValue("metronome");
 	m_sampleGain = m_params.getRawParameterValue("samplegain");
 	m_sync = m_params.getRawParameterValue(kSyncId);
+	m_patterns = m_params.getRawParameterValue(kPatternsId);
 	m_events.ensureSize(1 << 17); // its most, kept: nothing in processBlock takes memory
 	m_macro.reserve(8);
 
@@ -76,9 +80,14 @@ SP12Processor::SP12Processor(const Images &images, lemus::Artwork artwork)
 	m_lcdFont = bytesOf(images.lcdFont);
 	m_romOk = m_romOk && m_lcdFont.size() == 4096;
 	startBoot({});
+	startTimerHz(10);
 }
 
-SP12Processor::~SP12Processor() { stopBoot(); }
+SP12Processor::~SP12Processor()
+{
+	stopTimer();
+	stopBoot();
+}
 
 void SP12Processor::stopBoot()
 {
@@ -98,6 +107,7 @@ void SP12Processor::startBoot(std::vector<uint8_t> ram, std::vector<uint8_t> mac
 	{
 		const juce::SpinLock::ScopedLockType lock(m_audioLock);
 		m_ready = false;
+		patternsFresh();
 	}
 	if (!m_romOk)
 		return;
@@ -211,8 +221,69 @@ void SP12Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	lemus::MidiClock::Times times;
 	times.lead = kStartLeadSeconds;
 	times.ahead = true;
-	setLatencySamples((m_unit != nullptr ? m_unit->latency() : 0) + juce::roundToInt(kStepLagSeconds * sampleRate));
+	m_latency = (m_unit != nullptr ? m_unit->latency() : 0) + juce::roundToInt(kStepLagSeconds * sampleRate);
+	m_patternLate = sp12::PatternPlayer::late(sampleRate);
+	timerCallback();
 	m_clock.prepare(sampleRate, times);
+	m_player.prepare(sampleRate);
+	m_notes.prepare(sampleRate, m_patternLate);
+	if (m_byNotes) // what a note played is over
+		m_player.ready(patterns() || synced());
+}
+
+void SP12Processor::timerCallback() { setLatencySamples(m_latency + (patterns() ? m_patternLate : 0)); }
+
+// Another unit, just switched on or loaded, or this one the user's again: nothing plays from a note.
+void SP12Processor::patternsFresh()
+{
+	m_notes.reset();
+	m_player.reset();
+	m_users.fill(false);
+	m_byNotes = m_leaving = false; // (the next block starts it, with SYNC on PATTERN)
+}
+
+// SYNC set to PATTERN, or from it: once a block. m_player has the panel's keys and MIDI IN then, until the unit is stopped again: in
+// its MIDI sync still for HOST, on its own clock for OFF.
+void SP12Processor::patternsOnOff(bool on)
+{
+	if (!m_byNotes) {
+		if (on) {
+			m_macro.clear();
+			m_syncWant = 0;
+			m_stopFirst = false;
+			m_clock.restart(false);
+			m_notes.reset();
+			m_player.reset();
+			m_player.ready(true);
+			m_byNotes = true;
+			m_leaving = false;
+		}
+	} else if (on) {
+		if (m_leaving) // (back again)
+			m_player.ready(true);
+		m_leaving = false;
+	} else if (!m_leaving || m_leavesTo != synced()) {
+		m_notes.reset();
+		m_leavesTo = synced();
+		m_player.ready(m_leavesTo);
+		m_leaving = true;
+	} else if (m_player.idle()) {
+		m_syncSeen = m_leavesTo; // (the OS is in that sync mode already)
+		m_byNotes = m_leaving = false;
+	}
+}
+
+// Before each sample while m_player has the unit: what the notes ask for.
+void SP12Processor::playPatterns(int at)
+{
+	using Do = lemus::PatternNotes::Do;
+	auto &b = m_unit->board();
+	const auto what = m_notes.next(at);
+	if (what == Do::Stop)
+		m_player.stop(m_notes.place());
+	else if (what != Do::Nothing && m_player.play(b, m_notes.pattern(), what == Do::Change, m_notes.place(), m_notes.per(), m_notes.tail()))
+		m_notes.starts();
+	m_player.drive(b, m_users, m_notes.place());
 }
 
 void SP12Processor::setSync(bool on)
@@ -231,6 +302,8 @@ void SP12Processor::runSyncMacro(int n)
 {
 	auto &u = *m_unit;
 	const int ran = std::exchange(m_macroRan, n); // with the last key as it is: this block hasn't yet
+	if (m_byNotes) // (m_player has the keys)
+		return;
 	if (m_macro.empty()) {
 		if (const bool sync = synced(); sync != m_syncSeen) { // the pill, or the DAW's automation
 			m_syncSeen = sync;
@@ -272,7 +345,7 @@ void SP12Processor::runSyncMacro(int n)
 void SP12Processor::runSync(int n, juce::MidiBuffer &events)
 {
 	using Sync = lemus::MidiClock::Event;
-	m_clock.block(getPlayHead(), n, synced() && !voiceMode() && osSyncMidi(), isNonRealtime());
+	m_clock.block(getPlayHead(), n, synced() && !m_byNotes && !voiceMode() && osSyncMidi(), isNonRealtime());
 	for (int at = 0; const auto e = m_clock.next(at);) {
 		at = e.at;
 		const uint8_t b = e.what == Sync::Stop ? 0xfc : e.what == Sync::Start ? 0xfa : 0xf8;
@@ -335,6 +408,10 @@ void SP12Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 		const juce::SpinLock::ScopedTryLockType lock(m_keysLock);
 		if (lock.isLocked() && !m_keys.empty()) {
 			for (const auto &k : m_keys) {
+				const size_t key = size_t(k.kind == 1 ? sp12::Unit::kPadKeys[k.index] : k.kind == 2 ? sp12::PatternPlayer::kKeys + k.index : k.index);
+				if (key < m_users.size())
+					m_users[key] = k.down;
+				m_player.touched(); // (with SYNC on PATTERN the keys are its to press)
 				if (k.kind == 1)
 					u.pad(k.index, k.down, double(k.force));
 				else if (k.kind == 2)
@@ -350,12 +427,22 @@ void SP12Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 	// SYNC makes the clock). SysEx is dropped: OS 2.6 has none, and the ~420 bytes of tuning SysEx
 	// Logic and GarageBand send at every Play would hold the UART, and the notes behind it, 134 ms.
 	m_events.clear();
-	const bool syncOn = synced();
+	const bool byNotes = patterns(); // (what the DAW's notes do)
+	patternsOnOff(byNotes);
+	const bool syncOn = synced() || m_byNotes;
+	if (m_byNotes)
+		m_notes.block(getPlayHead(), n, isNonRealtime(), sp12::PatternPlayer::bpm(board));
 	for (const auto event : midi) {
 		const auto *data = event.data;
 		const int len = event.numBytes;
 		if (len <= 0 || data[0] == 0xf0)
 			continue;
+		if (byNotes) { // the notes pick segments as they come, and nothing else is for the unit
+			const int kind = len > 2 ? data[0] & 0xf0 : 0;
+			if (kind == 0x90 || kind == 0x80 || (kind == 0xb0 && (data[1] == 120 || data[1] == 123)))
+				lemus::appendMidi(m_events, data, len, juce::jlimit(0, n - 1, event.samplePosition));
+			continue;
+		}
 		if (syncOn && (data[0] == 0xf8 || data[0] == 0xfa || data[0] == 0xfb || data[0] == 0xfc || data[0] == 0xf2))
 			continue;
 		lemus::appendMidi(m_events, data, len, juce::jlimit(0, n - 1, event.samplePosition));
@@ -394,18 +481,30 @@ void SP12Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBuf
 	const auto end = m_events.cend();
 	for (int pos = 0;;) {
 		const int next = e != end ? std::max(pos, (*e).samplePosition) : n;
-		if (next > pos) {
+		while (next > pos) {
+			const int len = m_byNotes ? 1 : next - pos; // (m_player's a sample at a time)
+			if (m_byNotes)
+				playPatterns(pos);
 			float *part[kJacks];
 			for (int j = 0; j < kJacks; ++j)
 				part[j] = jack[j] != nullptr ? jack[j] + pos : nullptr;
-			u.process(sampleIn != nullptr ? sampleIn + pos : nullptr, mix + pos, part, part[8], next - pos);
-			pos = next;
+			u.process(sampleIn != nullptr ? sampleIn + pos : nullptr, mix + pos, part, part[8], len);
+			pos += len;
 		}
 		if (e == end)
 			break;
-		for (; e != end && (*e).samplePosition <= pos; ++e)
-			for (int b = 0; b < (*e).numBytes; ++b)
-				u.midi((*e).data[b]);
+		for (; e != end && (*e).samplePosition <= pos; ++e) {
+			const auto *d = (*e).data;
+			if (!byNotes || (*e).numBytes < 3) // (HOST's last Stop too)
+				for (int b = 0; b < (*e).numBytes; ++b)
+					u.midi(d[b]);
+			else if ((d[0] & 0xf0) == 0xb0) // (all notes off)
+				m_notes.allOff();
+			else if ((d[0] & 0xf0) == 0x90 && d[2] > 0)
+				m_notes.on(d[1]);
+			else
+				m_notes.off(d[1]);
+		}
 	}
 	// MIX OUT is mono: both sides of the main output; the outputs without a cable silent
 	for (int c = 0; c < buffer.getNumChannels(); ++c)
@@ -452,6 +551,9 @@ void SP12Processor::publishDisplay()
 	m_display.leds8C = board.leds8C();
 	m_display.leds90 = board.leds90();
 	m_display.syncMidi = osSyncMidi();
+	const bool played = m_byNotes && m_player.playing();
+	m_display.segment = played ? m_player.segment(m_unit->board()) : -1;
+	m_display.bpm = played ? m_notes.bpm() : 0;
 }
 
 SP12Processor::Display SP12Processor::display() const
@@ -541,7 +643,14 @@ void SP12Processor::setStateInformation(const void *data, int sizeInBytes)
 	for (const auto *name : {"ram", "powered", "machine", "cables"})
 		state.removeProperty(name, nullptr);
 	const bool saved = double(state.getChildWithProperty("id", kSyncId).getProperty("value", 0.0)) > 0.5;
+	if (!state.getChildWithProperty("id", kPatternsId).isValid()) { // from before SYNC: PATTERN
+		juce::ValueTree off("PARAM");
+		off.setProperty("id", kPatternsId, nullptr);
+		off.setProperty("value", 0, nullptr);
+		state.appendChild(off, nullptr);
+	}
 	m_params.replaceState(state);
+	timerCallback(); // the latency with SYNC as loaded
 	// SYNC on: the OS set to its MIDI sync if it was saved on another (SYNC waits for the sequencer to stop). The
 	// app has no transport for SYNC to follow: a state from a DAW loads with it off, the OS back on its own clock.
 	const bool app = juce::PluginHostType::getPluginLoadedAs() == juce::AudioProcessor::wrapperType_Standalone;

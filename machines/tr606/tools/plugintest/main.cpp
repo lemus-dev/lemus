@@ -9,12 +9,16 @@
 // notes keep the output finite and bounded.
 //   tr606plugintest [OUT_DIR]     (writes the renders as WAVs when given; TR606_QUICK=1: the stress
 //                                 run cut short)
-//   tr606plugintest --panel OUT.png [SCALE] [running|off] [service [zoomZ,X,Y] [offdefault]] [standalone]
-//                                 (draws the hardware view; standalone: as the app shows it)
+//   tr606plugintest --panel OUT.png [SCALE] [running|off] [service [zoomZ,X,Y] [offdefault]] [standalone] [patterns] [keys]
+//                                 (draws the hardware view; standalone: as the app shows it; patterns: SYNC on PATTERN, a
+//                                 note held; keys: the key list)
+//   tr606plugintest --patterns                             (the SYNC: PATTERN checks alone)
 //   tr606plugintest --clip OUT.wav I|II KEY[-LAST] PASSES   (a factory rhythm as a new instance plays it: the site's clips)
 //   tr606plugintest --voices OUT.wav                       (each voice from MIDI, plain then accented)
 #include "HardwareView.h"
 #include "PluginProcessor.h"
+#include "tests/patterns.h"
+#include "tests/synclist.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
 
@@ -801,16 +805,15 @@ void serviceChecks(double rate)
 	}
 }
 
-// The standalone app: no SYNC pill (the app has no transport for it), a state from a DAW with SYNC
-// on loads with it off, and the bar's other pill still clicks right. In a DAW, SYNC is there and
-// works.
-void standaloneChecks(double rate)
+// The standalone app: no HOST on the SYNC pill (the app has no transport for it), and no pill without the ROM, a state from
+// a DAW with SYNC on HOST loads with it off, and the bar's other pill still clicks right. In a DAW, HOST is there and works.
+void standaloneChecks(const juce::MemoryBlock &rom, double rate)
 {
 	using V = tr606::HardwareView;
 	using lemus::panel::Bar;
 	std::printf("\nThe standalone app: no SYNC\n");
 	const float y = float(V::kPanelHeight) + float(V::kBarHeight) / 2;
-	const float syncX = Bar::kLeft + Bar::kSync / 2, serviceX = Bar::kLeft + Bar::kSync + Bar::kGap + Bar::kService / 2;
+	const float syncX = Bar::kLeft + Bar::kSyncList / 2, serviceX = Bar::kLeft + Bar::kSyncList + Bar::kGap + Bar::kService / 2;
 	auto click = [](V &v, juce::Point<float> at) {
 		const auto now = juce::Time::getCurrentTime();
 		auto src = juce::Desktop::getInstance().getMainMouseSource();
@@ -826,17 +829,26 @@ void standaloneChecks(double rate)
 		V v(p);
 		v.setSize(V::kWidth, V::kHeight);
 		check(!TR606Processor::standaloneApp(), "in a DAW: not the app");
-		click(v, {syncX, y});
-		check(sync(p), "in a DAW: a click on the bar's first pill, SYNC, puts it on");
+		check(lemus::test::pickSync(v, {syncX, y}, "HOST") && sync(p), "in a DAW: SYNC, the bar's first pill, goes to HOST");
 		p.getStateInformation(synced);
-		click(v, {syncX, y});
-		check(!sync(p), "in a DAW: a second click puts SYNC off");
+		lemus::test::syncListChecks(p, v, {syncX, y}, {"OFF", "HOST"}, check); // (without the ROM no pattern can play)
 		click(v, {serviceX, y});
 		check(v.serviceShown(), "in a DAW: SERVICE is the pill after SYNC");
 		p.setStateInformation(synced.getData(), int(synced.getSize()));
 		check(sync(p), "in a DAW: a state saved with SYNC on loads with it on");
 	}
+	const auto list = [&](const juce::StringArray &settings) {
+		TR606Processor p(&rom);
+		p.prepareToPlay(rate, 512);
+		V v(p);
+		v.setSize(V::kWidth, V::kHeight);
+		lemus::test::syncListChecks(p, v, {syncX, y}, settings, check);
+	};
+	if (rom.getSize() == 2048)
+		list({"OFF", "HOST", "PATTERN"});
 	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
+	if (rom.getSize() == 2048)
+		list({"OFF", "PATTERN"});
 	{
 		TR606Processor p(nullptr);
 		p.prepareToPlay(rate, 512);
@@ -870,12 +882,14 @@ int panel(int argc, char **argv)
 	p.setPlayHead(&ph);
 	p.prepareToPlay(48000, 512);
 	const float scale = argc > 3 ? float(std::atof(argv[3])) : 1.0f;
-	bool running = false, off = false, service = false, offDefault = false;
+	bool running = false, off = false, service = false, offDefault = false, patterns = false, keys = false;
 	float zoom = 1, zx = 148, zy = 60;
 	for (int i = 3; i < argc; ++i) {
 		const std::string a = argv[i];
 		running = running || a == "running";
 		off = off || a == "off";
+		patterns = patterns || a == "patterns";
+		keys = keys || a == "keys";
 		service = service || a == "service";
 		offDefault = offDefault || a == "offdefault";
 		if (a.rfind("zoom", 0) == 0)
@@ -897,6 +911,12 @@ int panel(int argc, char **argv)
 	if (off)
 		p.setPower(false);
 	run(p, ph, 0.1, 48000);
+	if (patterns) { // a note plays GROUP II's 3
+		set(p, "patterns", 1.0f);
+		juce::MidiBuffer midi;
+		midi.addEvent(juce::MidiMessage::noteOn(1, TR606Processor::kPatternNote + 18, juce::uint8(100)), 4800);
+		run(p, ph, 0.6, 48000, &midi);
+	}
 	if (standalone) { // a state from a DAW with SYNC on, loaded in the app
 		set(p, "sync", 1.0f);
 		juce::MemoryBlock b;
@@ -905,6 +925,8 @@ int panel(int argc, char **argv)
 	}
 	tr606::HardwareView view(p);
 	view.setSize(tr606::HardwareView::kWidth, tr606::HardwareView::kHeight);
+	if (keys)
+		view.showHelp(true);
 	if (service) {
 		view.showService(true);
 		if (zoom > 1)
@@ -923,6 +945,294 @@ int panel(int argc, char **argv)
 	std::printf("wrote %s\n", out.getFullPathName().toRawUTF8());
 	juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
 	return 0;
+}
+
+// SYNC: PATTERN (host/PatternNotes.h, core/patternplayer.h): a 606 for the shared checks (tests/patterns.h). A step's
+// instruments tell whose it is.
+using lemus::test::PatternLab;
+using lemus::test::PatternStep;
+constexpr uint16_t kLow[4] = {tr606::kBitLT, tr606::kBitSD, tr606::kBitBD, tr606::kBitAC}, kHigh[4] = {tr606::kBitCH, tr606::kBitOH, tr606::kBitCY, tr606::kBitHT};
+lemus::test::PatternUnit patternUnit(const juce::MemoryBlock &rom)
+{
+	auto owned = std::make_unique<TR606Processor>(&rom);
+	auto *p = owned.get();
+	lemus::test::PatternUnit unit;
+	set(*p, "patterns", 1.0f);
+	juce::Random rnd(606);
+	std::vector<uint8_t> ram(2048, 0);
+	unit.tunes.resize(32);
+	for (int k = 0; k < 32; ++k) {
+		const size_t base = size_t(k % 16) << 4 | size_t(k / 16) << 8;
+		const int length = 8 + rnd.nextInt(9);
+		for (int s = 0; s < length; ++s) {
+			const int code = 1 + rnd.nextInt(255); // its instruments
+			unit.tunes[size_t(k)].push_back(code);
+			ram[base | size_t(s)] = uint8_t(code & 15);
+			ram[0x200 | base | size_t(s)] = uint8_t(code >> 4);
+		}
+		ram[0x400 | base | 14] = 5; // SCALE 1
+		ram[0x400 | base | 15] = uint8_t(length - 1);
+	}
+	p->setRam(ram);
+	p->prepareToPlay(PatternLab::kRate, 512);
+	unit.p = std::move(owned);
+	unit.group = 16;
+	unit.late = tr606::PatternPlayer::late(PatternLab::kRate) / PatternLab::kRate;
+	unit.early = 0.002, unit.behind = 0.005;
+	unit.runs = [p] { return p->snapshot().running; };
+	unit.keys = {[p](bool down) { p->setKey(TR606Processor::RunStop, down); }};
+	unit.steps = [p, now = int64_t(0), last = int64_t(-1)](int n, const juce::MidiBuffer &, const auto &tell) mutable {
+		const auto step = p->lastStep();
+		if (step.at != last) {
+			int code = 0;
+			for (int b = 0; b < 4; ++b)
+				code |= (step.data & kLow[b] ? 1 << b : 0) | (step.data & kHigh[b] ? 16 << b : 0);
+			tell(int(step.at - now), code);
+		}
+		last = step.at;
+		now += n;
+	};
+	return unit;
+}
+void patternChecks(const juce::MemoryBlock &rom)
+{
+	std::printf("\nSYNC: PATTERN\n");
+	const auto make = [&] { return patternUnit(rom); };
+	lemus::test::patternDaws(juce::File(LEMUS_ROOT_DIR "/tests/daws/notes"), make, check);
+	lemus::test::patternChecks(make, check);
+	constexpr double step = PatternLab::kStep;
+	const auto the606 = [](PatternLab &lab) -> TR606Processor & { return static_cast<TR606Processor &>(*lab.unit.p); };
+	// a note plays its pattern, on time from the first step
+	const auto plays = [&](PatternLab &lab, int pattern) {
+		std::vector<PatternStep> want;
+		lab.plays(want, pattern, 0.1, 5);
+		return lab.same(lab.run({{0.1, lab.unit.first + pattern, true}, {0.1 + 4.5 * step, lab.unit.first + pattern, false}}, 1.0), want) && !lab.unit.runs();
+	};
+	const auto press = [&](PatternLab &lab, int key) {
+		for (const bool down : {true, false}) {
+			the606(lab).setKey(key, down);
+			lab.run({}, 0.05);
+		}
+	};
+	{
+		// From every MODE, a session saved in it too, stopped or as it runs: the first note plays, and nothing stored changes.
+		for (int mode = 0; mode < 4; ++mode)
+			for (const bool running : {false, true}) {
+				PatternLab lab(make()), opened(make());
+				auto &p = the606(lab);
+				choose(p, TR606Processor::kModeId, mode);
+				choose(p, TR606Processor::kInstrumentId, 1); // BD: a step key would write
+				lab.run({}, 0.2);
+				if (running)
+					press(lab, TR606Processor::RunStop), lab.run({}, 0.5);
+				const bool ran = p.snapshot().running;
+				const auto was = p.ram();
+				juce::MemoryBlock saved;
+				p.getStateInformation(saved);
+				set(the606(opened), "patterns", 0);
+				opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+				bool ok = ran == running && opened.unit.p->getLatencySamples() == p.getLatencySamples();
+				for (auto *l : {&lab, &opened}) {
+					const auto came = l->run({{0.05, 24 + 20, true}, {0.05 + 6.5 * step, 24 + 20, false}}, 1.2);
+					size_t from = 0; // (one of its own, as the note comes)
+					while (from < came.size() && came[from].t < 0.045)
+						++from;
+					ok = ok && came.size() - from == 7;
+					for (size_t k = 0; ok && k < 7; ++k)
+						ok = came[from + k].note == l->unit.tunes[20][k % l->unit.tunes[20].size()] && std::abs(came[from + k].t - 0.05 - double(k) * step) < 0.007;
+					ok = ok && plays(*l, 5) && the606(*l).ram() == was;
+				}
+				check(ok, (juce::String("PATTERN from ") + p.params().getParameter(TR606Processor::kModeId)->getCurrentValueAsText().toUpperCase() + (running ? ", running" : "") + ", and a session saved in it: notes play their patterns, and nothing stored changes").toRawUTF8());
+			}
+	}
+	{
+		// A session saved as a note plays: nothing goes on, and nothing stored changes, whichever MODE the panel is in.
+		PatternLab lab(make()), opened(make());
+		choose(the606(lab), TR606Processor::kModeId, 3); // PATTERN WRITE
+		choose(the606(lab), TR606Processor::kInstrumentId, 1);
+		const auto was = the606(lab).ram();
+		lab.run({{0.1, 24 + 13, true}}, 0.6);
+		juce::MemoryBlock saved;
+		lab.unit.p->getStateInformation(saved);
+		opened.unit.p->setStateInformation(saved.getData(), int(saved.getSize()));
+		check(opened.run({}, 1.0).empty() && !opened.unit.runs() && plays(opened, 3) && the606(opened).ram() == was, "a session saved as a note plays opens silent, and nothing stored changes");
+	}
+	{
+		// The same, opened as a DAW does: the session first, the rate and the first block after. Saved at any moment of its steps,
+		// with SYNC on PATTERN, just picked OFF (a DAW that isn't running the plugin), and 20 ms after that.
+		for (const double off : {-1.0, 0.0, 0.02}) {
+			PatternLab lab(make());
+			choose(the606(lab), TR606Processor::kModeId, 3);
+			choose(the606(lab), TR606Processor::kInstrumentId, 1);
+			const auto was = the606(lab).ram();
+			int bad = 0;
+			for (int k = 0; k < 24; ++k) {
+				lab.run({{0.0, 24 + 13, true}}, 0.4 + k * 0.0217);
+				if (off >= 0)
+					set(the606(lab), "patterns", 0);
+				if (off > 0)
+					lab.run({}, off);
+				juce::MemoryBlock saved;
+				lab.unit.p->getStateInformation(saved);
+				set(the606(lab), "patterns", 1);
+				lab.run({{0.0, 24 + 13, false}}, 0.3);
+				TR606Processor p(&rom);
+				p.setStateInformation(saved.getData(), int(saved.getSize()));
+				p.prepareToPlay(PatternLab::kRate, 512);
+				juce::AudioBuffer<float> buf(std::max(p.getTotalNumInputChannels(), p.getTotalNumOutputChannels()), 512);
+				juce::MidiBuffer none;
+				for (int b = 0; b < 100; ++b)
+					p.processBlock(buf, none);
+				bad += p.ram() == was && !p.snapshot().running ? 0 : 1;
+			}
+			std::printf("      %d of 24 changed or running\n", bad);
+			check(bad == 0, off < 0 ? "and opened before the DAW tells its rate, too" : off > 0 ? "saved 20 ms after SYNC went OFF: the same" : "saved as SYNC goes OFF: the same");
+		}
+	}
+	{
+		// SYNC on HOST and OFF under a held key, the DAW playing: PATTERN stops, and what it is set to goes on from there.
+		PatternLab lab(make());
+		auto &p = the606(lab);
+		for (const char *to : {"HOST", "OFF"}) {
+			lab.run({{0.0, 24 + 11, true}}, 0.45);
+			set(p, "sync", to[0] == 'H' ? 1.0f : 0.0f);
+			set(p, "patterns", 0);
+			lab.run({}, 1.0);
+			check(p.snapshot().running == (to[0] == 'H') && p.snapshot().pattern < 0, (juce::String("SYNC from PATTERN to ") + to + " under a held key, the DAW playing").toRawUTF8());
+			set(p, "patterns", 1);
+			lab.run({}, 0.3);
+			check(!p.snapshot().running && plays(lab, 17), "and back on PATTERN it is silent until the next note plays");
+		}
+		// RUN/STOP between notes, which a note takes over.
+		press(lab, TR606Processor::RunStop);
+		const bool ran = lab.run({}, 0.5).size() > 1 && p.snapshot().running;
+		lab.run({{0.0, 24 + 6, true}, {0.3, 24 + 6, false}}, 1.0);
+		check(ran && !p.snapshot().running && plays(lab, 18), "RUN/STOP runs the 606 between notes, and a note takes over");
+	}
+	{
+		// Notes don't play the voices, and POWER off and on under held keys leaves it silent until the next note.
+		PatternLab lab(make());
+		auto &p = the606(lab);
+		PatternLab sound(make());
+		const auto loud = [&] { // (the steps are the CPU's: a voice a note plays is only in the sound)
+			auto &p = the606(sound);
+			juce::AudioBuffer<float> buf(std::max(p.getTotalNumInputChannels(), p.getTotalNumOutputChannels()), 512);
+			float most = 0;
+			for (int b = 0; b < 40; ++b) {
+				juce::MidiBuffer notes;
+				for (const int note : {57, 59})
+					if (b == note - 57 + 8)
+						notes.addEvent(juce::MidiMessage::noteOn(10, note, uint8_t(100)), 0);
+				buf.clear();
+				p.processBlock(buf, notes);
+				most = std::max(most, buf.getMagnitude(0, 512));
+			}
+			return most;
+		};
+		const bool none = lab.run({{0.1, 57, true}, {0.2, 57, false}, {0.3, 59, true}, {0.4, 59, false}}, 1.5).empty();
+		const float quiet = loud();
+		set(the606(sound), "patterns", 0);
+		const float voices = loud();
+		check(none && quiet < 0.1f * voices && voices > 0.01f, "notes past the patterns' don't play the voices");
+		lab.run({{0.0, 24 + 9, true}}, 0.45);
+		p.setPower(false);
+		lab.run({{0.1, 24 + 10, true}, {0.2, 24 + 9, false}}, 0.3);
+		p.setPower(true);
+		set(p, "sync", 1); // (the DAW plays: HOST would start it)
+		check(lab.run({}, 1.5).empty() && !lab.unit.runs() && plays(lab, 12), "POWER off and on under held keys: silent until the next note plays");
+	}
+	{
+		// Without the ROM notes play the voices, PATTERN or not.
+		TR606Processor bare(nullptr);
+		FakePlayHead ph;
+		bare.setPlayHead(&ph);
+		set(bare, "patterns", 1.0f);
+		bare.prepareToPlay(48000, 512);
+		run(bare, ph, 2.0, 48000);
+		juce::MidiBuffer midi;
+		midi.addEvent(juce::MidiMessage::noteOn(10, 36, juce::uint8(100)), 0);
+		const auto out = run(bare, ph, 0.3, 48000, &midi);
+		check(rms(out, 0, out.getNumSamples()) > 1e-3 && !bare.patterns() && bare.getLatencySamples() == juce::roundToInt(TR606Processor::kLatencySeconds * 48000), "without the ROM PATTERN does nothing: notes play the voices");
+	}
+	{
+		// VOLUME's control change, held back with the steps.
+		PatternLab lab(make());
+		auto &p = the606(lab);
+		juce::AudioBuffer<float> buf(p.getTotalNumOutputChannels(), 512);
+		juce::MidiBuffer midi;
+		midi.addEvent(juce::MidiMessage::controllerEvent(1, 7, 127), 0);
+		p.processBlock(buf, midi);
+		const bool early = p.params().getRawParameterValue("volume")->load() > 0.99f;
+		lab.run({}, 0.1);
+		check(!early && p.params().getRawParameterValue("volume")->load() > 0.99f, "a control change sets VOLUME as the steps come");
+	}
+	{
+		// Anything at all: notes, the panel, POWER, SYNC, the DAW and its tempo. Afterwards it stops, and a note plays.
+		TR606Processor p(&rom);
+		FakePlayHead ph;
+		p.setPlayHead(&ph);
+		p.prepareToPlay(48000, 1024);
+		juce::Random rng(45);
+		bool ok = true;
+		const auto play = [&](int n, juce::MidiBuffer &midi) {
+			juce::AudioBuffer<float> buf(p.getTotalNumOutputChannels(), n);
+			buf.clear();
+			p.processBlock(buf, midi);
+			for (int i = 0; i < n; ++i)
+				ok = ok && std::isfinite(buf.getSample(0, i));
+			ph.ppq += ph.playing ? n / 48000.0 * ph.bpm / 60 : 0;
+		};
+		for (int k = 0; k < 6000; ++k) {
+			const auto one = [&](int in) { return rng.nextInt(in) == 0; };
+			if (one(6))
+				p.setKey(rng.nextInt(21), rng.nextBool());
+			if (one(20))
+				choose(p, one(2) ? TR606Processor::kInstrumentId : TR606Processor::kScaleId, rng.nextInt(4));
+			if (one(60))
+				choose(p, TR606Processor::kModeId, rng.nextInt(4));
+			if (one(200))
+				set(p, one(2) ? "patterns" : "sync", rng.nextInt(4) > 0 ? 1.0f : 0.0f);
+			if (one(300))
+				p.setPower(!p.powered());
+			if (one(50))
+				ph.playing = !ph.playing;
+			if (one(50))
+				ph.bpm = 30 + 270 * rng.nextDouble();
+			if (one(100))
+				ph.ppq = 64 * rng.nextDouble();
+			const int n = 1 + rng.nextInt(one(3) ? 16 : 1024);
+			juce::MidiBuffer midi;
+			for (int m = rng.nextInt(4); m > 0; --m) {
+				const int note = 22 + rng.nextInt(36);
+				midi.addEvent(one(2) ? juce::MidiMessage::noteOn(1, note, juce::uint8(100)) : juce::MidiMessage::noteOff(1, note), rng.nextInt(n));
+			}
+			play(n, midi);
+		}
+		p.setPower(true);
+		for (int key = 0; key < 21; ++key)
+			p.setKey(key, false);
+		set(p, "patterns", 1.0f);
+		set(p, "sync", 0.0f);
+		ph.playing = false;
+		ph.bpm = 120;
+		const auto quiet = [&](double seconds, std::initializer_list<juce::MidiMessage> first) {
+			juce::MidiBuffer midi;
+			for (const auto &m : first)
+				midi.addEvent(m, 0);
+			for (int s = 0; s < int(seconds * 48000); s += 512, midi.clear())
+				play(512, midi);
+			return p.snapshot();
+		};
+		if (quiet(2.0, {juce::MidiMessage::allNotesOff(1)}).running) { // (by RUN/STOP)
+			p.setKey(TR606Processor::RunStop, true);
+			quiet(0.1, {});
+			p.setKey(TR606Processor::RunStop, false);
+		}
+		const bool stopped = !quiet(0.5, {}).running;
+		const auto on = quiet(0.5, {juce::MidiMessage::noteOn(1, 24 + 17, juce::uint8(100))});
+		const auto off = quiet(0.5, {juce::MidiMessage::noteOff(1, 24 + 17)});
+		check(ok && stopped && on.running && on.pattern == 17 && !off.running && off.pattern < 0, "6000 blocks of anything at all: afterwards it stops, and a note plays its pattern");
+	}
 }
 } // namespace
 
@@ -1046,6 +1356,11 @@ int main(int argc, char **argv)
 	if (argc >= 2 && std::string(argv[1]) == "--voices")
 		return voices(argc, argv);
 	juce::ScopedJuceInitialiser_GUI gui;
+	if (argc > 1 && std::string(argv[1]) == "--patterns") {
+		patternChecks(loadRom());
+		std::printf("\n%s\n", g_failures ? "FAILED" : "all passed");
+		return g_failures ? 1 : 0;
+	}
 	if (argc > 1 && argv[1][0] == '-') { // not a folder's name
 		std::fprintf(stderr, "unknown option %s\n", argv[1]);
 		return 2;
@@ -1061,11 +1376,12 @@ int main(int argc, char **argv)
 		sequencer(rom, rate, dir);
 		tracks(rom);
 		factory(rom);
+		patternChecks(rom);
 	}
 	else
 		std::printf("\n(no ROM at %s: the sequencer checks skipped)\n", TR606_ROM_PATH);
 	serviceChecks(rate);
-	standaloneChecks(rate);
+	standaloneChecks(rom, rate);
 	stress(rate);
 	std::printf("\n%s: %d failure%s\n", g_failures ? "FAILED" : "passed", g_failures, g_failures == 1 ? "" : "s");
 	return g_failures ? 1 : 0;

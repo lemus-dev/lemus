@@ -109,6 +109,13 @@ public:
 	const Pcm &pcm() const { return m_pcm; }
 	std::array<uint8_t, kRamSize> &ram() { return m_ram; }
 	const std::array<uint8_t, kRamSize> &ram() const { return m_ram; }
+
+	// The unit's own SYNC set from outside while its sequencer is stopped, as its SYNC command does (docs/firmware.md, "SYNC"):
+	// EXT on MIDI, or INT.
+	static constexpr size_t kSyncAddr = 0x00b8;
+	bool midiSync() const { return (m_ram[kSyncAddr] & 0x8f) == 0x81; }
+	bool ownSync() const { return (m_ram[kSyncAddr] & 0x80) == 0; }
+	void setMidiSync(bool on);
 	uint8_t program(uint16_t a) const { return m_program[a]; }
 	uint64_t frames() const { return m_frames; }
 

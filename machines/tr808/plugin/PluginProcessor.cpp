@@ -129,6 +129,9 @@ juce::AudioProcessorValueTreeState::ParameterLayout TR808Processor::createLayout
 			.withAutomatable(false)
 			.withStringFromValueFunction([](float s, int) { return String(s, 2) + " s"; })
 			.withValueFromStringFunction([number](const String &t) { return number(t); })));
+	// SYNC: PATTERN, the pill's third setting ("sync" is HOST, and stays the switch it was). Not automatable: it changes the
+	// latency.
+	p.push_back(std::make_unique<AudioParameterBool>(ParameterID{"patterns", 1}, "Notes Play Patterns", false, AudioParameterBoolAttributes().withAutomatable(false)));
 	return {p.begin(), p.end()};
 }
 
@@ -164,6 +167,7 @@ TR808Processor::TR808Processor(const juce::MemoryBlock *rom, lemus::Artwork artw
 	m_ifVariation = get("ifvariation");
 	m_prescale = get("prescale");
 	m_sync = get("sync");
+	m_patterns = get("patterns");
 	for (int i = 0; i < tr808::kTrimmers; ++i)
 		m_trims[size_t(i)] = get(kTrimIds[i]);
 	m_bdDecayMax = get("bddecaymax");
@@ -186,6 +190,7 @@ TR808Processor::TR808Processor(const juce::MemoryBlock *rom, lemus::Artwork artw
 	m_machine.setIntClock(trimValue(0, m_trimsApplied[0]), tr808::intClockLow(m_trimsApplied[0], m_trimParts));
 	m_queue.reserve(64);
 	m_uiNotes.reserve(16);
+	startTimerHz(10);
 }
 
 bool TR808Processor::isBusesLayoutSupported(const BusesLayout &layouts) const
@@ -220,9 +225,22 @@ void TR808Processor::prepareToPlay(double sampleRate, int samplesPerBlock)
 	m_heldFirst = m_heldCount = 0;
 	m_samples = 0;
 	m_latency = juce::roundToInt(kLatencySeconds * sampleRate);
-	setLatencySamples(m_latency);
+	m_patternLate = tr808::PatternPlayer::late(sampleRate) - juce::roundToInt(kSyncDelay * sampleRate); // (its clocks don't run behind)
+	timerCallback();
 	m_follow.prepare(sampleRate);
 	m_clocks.prepare(sampleRate, kSyncDelay * sampleRate);
+	m_player.prepare(sampleRate);
+	m_notes.prepare(sampleRate, tr808::PatternPlayer::late(sampleRate));
+	resetPatterns();
+}
+
+void TR808Processor::timerCallback() { setLatencySamples(m_latency + (patterns() ? m_patternLate : 0)); }
+
+// Nothing plays from a note, and the panel is the user's.
+void TR808Processor::resetPatterns()
+{
+	m_notes.reset();
+	m_player.reset();
 }
 
 tr808::Controls TR808Processor::currentControls() const
@@ -375,10 +393,10 @@ void TR808Processor::readProbe(int channel, float *dst, int n, uint32_t end) con
 void TR808Processor::applyPanelSwitches()
 {
 	using M = tr808::Machine;
-	m_machine.setMode(M::Mode(juce::jlimit(0, 5, int(m_mode->load()))));
+	m_panel.mode = M::Mode(juce::jlimit(0, 5, int(m_mode->load()))); // (m_player turns it, and BASIC VARIATION)
 	m_machine.setInstrument(juce::jlimit(0, 11, int(m_instrument->load())));
 	m_machine.setAutoFill(M::AutoFill(juce::jlimit(0, 5, int(m_autoFill->load()))));
-	m_machine.setVariation(M::Variation(juce::jlimit(0, 2, int(m_variation->load()))));
+	m_panel.variation = M::Variation(juce::jlimit(0, 2, int(m_variation->load())));
 	m_machine.setIfVariationB(m_ifVariation->load() > 0.5f);
 	m_machine.setPrescale(juce::jlimit(0, 3, int(m_prescale->load())));
 }
@@ -570,11 +588,18 @@ void TR808Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	}
 	m_wasPowered = power;
 
-	// Transport: with SYNC on and the host playing, the host is the DIN sync source (host/DinClock.h).
+	if (const bool byNotes = power && patterns(); byNotes != m_byNotes) {
+		m_byNotes = byNotes;
+		resetPatterns();
+	}
+
+	// Transport: with SYNC on HOST and the host playing, the host is the DIN sync source (host/DinClock.h).
 	const double knobBpm = m_tm2AtTrim ? tempoBpm(m_tempo->load(), m_fine->load()) : tr808::TempoClock::bpm(m_tempo->load(), m_fine->load(), m_tm2);
-	const bool syncOn = m_sync->load() > 0.5f;
+	const bool syncOn = m_sync->load() > 0.5f && !m_byNotes;
 	m_follow.block(getPlayHead(), n, power && syncOn, isNonRealtime());
 	m_clocks.block(getPlayHead(), n, power && syncOn, isNonRealtime());
+	if (m_byNotes)
+		m_notes.block(getPlayHead(), n, isNonRealtime(), knobBpm);
 	// (above 312 BPM 0.4 of a clock, or it would fall behind)
 	const int syncGap = int(std::ceil(juce::jlimit(kPoll, kSyncGap, 1.0 / juce::jmax(1.0, m_follow.bpm(knobBpm))) * m_rate));
 	const lemus::DinClock::Times syncTimes{0, 0, syncGap, false};
@@ -584,11 +609,11 @@ void TR808Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		const juce::SpinLock::ScopedLockType lock(m_queueLock);
 		for (const auto &e : m_queue) {
 			if (e.key >= Step1 && e.key < Step1 + 16)
-				m_machine.setStepKey(e.key - Step1, e.down);
+				m_panel.keys[size_t(e.key - Step1)] = e.down;
 			else if (e.key == Clear)
 				m_machine.setClearKey(e.down);
 			else if (e.key == StartStop) {
-				if (e.down && !m_follow.playing() && m_romOk && power)
+				if (e.down && !m_follow.playing() && !m_player.playing() && m_romOk && power)
 					m_internalRun = !m_internalRun;
 			} else if (e.key == Tap)
 				m_tapDown = e.down;
@@ -633,10 +658,18 @@ void TR808Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 				continue;
 			}
 			const auto m = (*midiIt).getMessage();
-			if (m.isNoteOn() && m_heldCount < int(m_held.size())) {
-				// held back by the latency, as the CPU's steps are late (kLatencySeconds)
-				m_held[size_t((m_heldFirst + m_heldCount++) % int(m_held.size()))] = {
-				    m_samples + i + m_latency, juce::uint8(m.getNoteNumber()), m.getVelocity()};
+			if (m_byNotes && (m.isNoteOnOrOff() || m.isAllNotesOff() || m.isAllSoundOff())) {
+				if (!m.isNoteOnOrOff())
+					m_notes.allOff();
+				else if (m.isNoteOff())
+					m_notes.off(m.getNoteNumber());
+				else
+					m_notes.on(m.getNoteNumber());
+			} else if ((m.isNoteOn() || (m_byNotes && m.isController())) && m_heldCount < int(m_held.size())) {
+				// held back by the latency, as the CPU's steps are late (kLatencySeconds), and a pattern's more
+				auto &h = m_held[size_t((m_heldFirst + m_heldCount++) % int(m_held.size()))];
+				h.due = m_samples + i + m_latency + (m_byNotes ? m_patternLate : 0);
+				std::copy_n(m.getRawData(), h.data.size(), h.data.begin());
 			} else if (power) {
 				handleMidi(m, i);
 			}
@@ -646,8 +679,8 @@ void TR808Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			const auto h = m_held[size_t(m_heldFirst)];
 			m_heldFirst = (m_heldFirst + 1) % int(m_held.size());
 			--m_heldCount;
-			if (power)
-				handleMidi(juce::MidiMessage::noteOn(10, h.note, h.velocity), i);
+			if (const juce::MidiMessage m(h.data[0], h.data[1], h.data[2]); power && !(m_byNotes && m.isNoteOn())) // (from before PATTERN)
+				handleMidi(m, i);
 		}
 		// The 24 ppqn clock: the internal one runs while stopped too; with SYNC, the host's.
 		const bool hadHost = m_follow.playing();
@@ -659,13 +692,26 @@ void TR808Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 		m_din.next(m_clocks, i, syncTimes, 1 << 20, m_runFor > int(kSyncDelay * m_rate)); // (Play a little past a 16th: both began before this block)
 		if (synced && !hadHost)
 			m_internalRun = false; // the host takes over; START/STOP runs the unit again afterwards
+		if (m_byNotes) {
+			using Do = lemus::PatternNotes::Do;
+			const auto what = m_notes.next(i);
+			if (what == Do::Stop)
+				m_player.stop(m_notes.place());
+			else if (what != Do::Nothing) {
+				m_internalRun = false; // the note takes over from START/STOP, as the host does
+				if (m_player.play(m_machine, m_notes.pattern(), what == Do::Change, m_notes.per()))
+					m_notes.starts();
+			}
+		}
+		m_player.drive(m_machine, m_panel, m_notes.place());
+		const bool played = m_player.playing();
 		const bool tempoClock = power && m_clock.advance(1.0 / m_rate, knobBpm, m_internalRun); // TP3
 		bool edge = false;
 		if (m_romOk && power) {
-			m_machine.setRun(synced ? !again : m_internalRun);
+			m_machine.setRun(played ? m_player.run() : synced ? !again : m_internalRun);
 			// SYNC on with the host stopped: the plug is in the DIN jack and its master sends no clock (one of the unit's
 			// own just as RUN goes down played one more step).
-			m_machine.setClock(synced ? m_din.clock() : tempoClock && (!syncOn || m_internalRun));
+			m_machine.setClock(played ? m_player.clock() : synced ? m_din.clock() : tempoClock && ((!syncOn && !m_byNotes) || m_internalRun));
 			m_machine.setFillIn(m_tapDown);
 			m_machine.tick(m_rate);
 			if (m_machine.stepPulses() != m_lastPulses) {
@@ -743,7 +789,7 @@ void TR808Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 			jack.copyFrom(1, 0, jack, 0, 0, n);
 		}
 
-	const bool synced = m_follow.playing(), run = synced || m_internalRun;
+	const bool synced = m_follow.playing(), played = m_player.playing(), run = synced || played || m_internalRun;
 	Snapshot s;
 	for (int k = 0; k < 16; ++k)
 		s.steps[size_t(k)] = m_romOk && power ? m_machine.stepLed(k) : 0.0f;
@@ -754,7 +800,8 @@ void TR808Processor::processBlock(juce::AudioBuffer<float> &buffer, juce::MidiBu
 	s.running = run && power;
 	s.power = power;
 	s.synced = synced;
-	s.bpm = m_follow.bpm(knobBpm);
+	s.pattern = played ? m_player.pattern() : -1;
+	s.bpm = played ? m_notes.bpm() : m_follow.bpm(knobBpm);
 	const juce::SpinLock::ScopedLockType lock(m_snapLock);
 	m_snap = s;
 }
@@ -818,8 +865,14 @@ void TR808Processor::setStateInformation(const void *data, int sizeInBytes)
 		rebuild(false);
 	}
 	const bool hasDecayMax = tree.getChildWithProperty("id", "bddecaymax").isValid();
+	if (!tree.getChildWithProperty("id", "patterns").isValid()) { // from before SYNC: PATTERN
+		juce::ValueTree off("PARAM");
+		off.setProperty("id", "patterns", nullptr);
+		off.setProperty("value", 0, nullptr);
+		tree.appendChild(off, nullptr);
+	}
 	m_params.replaceState(tree);
-	if (standaloneApp()) // the app has no transport for SYNC to follow: a state from a DAW loads with it off
+	if (standaloneApp()) // the app has no transport for SYNC: HOST to follow: a state from a DAW loads with it off
 		if (auto *sync = m_params.getParameter("sync"))
 			sync->setValueNotifyingHost(0.0f);
 	if (!hasDecayMax) // saved before BD DECAY MAX (model 1): the fitted pot, as it sounded then
@@ -832,7 +885,12 @@ void TR808Processor::setStateInformation(const void *data, int sizeInBytes)
 	if (machine.isNotEmpty() && juce::Base64::convertFromBase64(mo, machine)) {
 		const auto *p = static_cast<const uint8_t *>(mo.getData());
 		const juce::ScopedLock sl(getCallbackLock());
-		if (m_machine.loadState(std::vector<uint8_t>(p, p + mo.getDataSize())))
+		if (m_machine.loadState(std::vector<uint8_t>(p, p + mo.getDataSize()))) {
 			m_internalRun = false;
+			m_notes.reset();
+			// (saved as a pattern played, SYNC perhaps just turned from PATTERN)
+			m_player.reset(patterns() || (tr808::PatternPlayer::manualPlay(m_machine) && int(m_mode->load()) != int(tr808::Machine::Mode::ManualPlay)));
+		}
 	}
+	timerCallback(); // the latency with SYNC as loaded
 }

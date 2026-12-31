@@ -6,6 +6,8 @@
 #include "PluginProcessor.h"
 #include "PowerSwitch.h"
 #include "tb303/core/patterns.h"
+#include "tests/patterns.h"
+#include "tests/synclist.h"
 
 #include <juce_audio_formats/juce_audio_formats.h>
 #include <algorithm>
@@ -524,6 +526,138 @@ void syncChecks(const juce::MemoryBlock &rom)
 		check(ok && first > tb303::Machine::kResetSeconds, "switched on while the host plays, it starts after the reset, on step 1 and the host's 16ths");
 	}
 }
+
+// SYNC: PATTERN (host/PatternNotes.h, core/patternplayer.h): a 303 for the shared checks (tests/patterns.h). A step is told by
+// the gate's rise, so only the pattern `slideLast` has a slide, on its last step.
+using lemus::test::PatternLab;
+using lemus::test::PatternStep;
+lemus::test::PatternUnit patternUnit(const juce::MemoryBlock &rom, int slideLast = -1)
+{
+	auto owned = std::make_unique<TB303Processor>(&rom);
+	auto *p = owned.get();
+	lemus::test::PatternUnit unit;
+	p->params().getParameter("patterns")->setValueNotifyingHost(1.0f);
+	p->prepareToPlay(PatternLab::kRate, 512);
+	juce::Random r(303);
+	unit.tunes.resize(64);
+	for (int k = 0; k < 64; ++k) {
+		std::vector<tb303::Machine::Step> steps(size_t(k == slideLast ? 4 : 3 + r.nextInt(14)));
+		for (auto &s : steps) {
+			s.key = uint8_t(r.nextInt(13));
+			s.up = r.nextBool();
+			s.accent = r.nextBool();
+			unit.tunes[size_t(k)].push_back(36 + s.key + (s.up ? 12 : 0));
+		}
+		if (k == slideLast)
+			steps.back().slide = true;
+		p->writePattern(k >> 4, k >> 3 & 1, k & 7, steps);
+	}
+	unit.p = std::move(owned);
+	unit.group = 16;
+	unit.late = tb303::PatternPlayer::late(PatternLab::kRate) / PatternLab::kRate;
+	unit.whole = true;
+	unit.runs = [p] { return p->snapshot().running; };
+	unit.keys = {[p](bool down) { if (down) p->toggleRun(); }};
+	unit.steps = [p, last = false](int n, const juce::MidiBuffer &, const auto &tell) mutable {
+		const auto lines = p->snapshot().lines;
+		if (lines.gate && !last)
+			tell(n, lines.note);
+		last = lines.gate;
+	};
+	return unit;
+}
+TB303Processor &the303(PatternLab &lab) { return static_cast<TB303Processor &>(*lab.unit.p); }
+void patternChecks(const juce::MemoryBlock &rom)
+{
+	const auto make = [&] { return patternUnit(rom); };
+	lemus::test::patternDaws(juce::File(LEMUS_ROOT_DIR "/tests/daws/notes"), make, check);
+	lemus::test::patternChecks(make, check);
+	constexpr double step = PatternLab::kStep;
+	{
+		// Over another of its group: the pattern's last step slides into the new one.
+		PatternLab lab(patternUnit(rom, 18));
+		std::vector<PatternStep> want;
+		lab.plays(want, 18, 0.1, 8); // four steps, twice
+		lab.plays(want, 29, 0.1 + 8 * step, 7);
+		want.erase(want.begin() + 8); // (slid into: the gate stays up)
+		want.erase(want.begin() + 4);
+		check(lab.same(lab.run({{0.1, 42, true}, {0.1 + 5 * step, 53, true}, {0.1 + 6 * step, 42, false}, {0.1 + 15 * step, 53, false}}, 0.1 + 17 * step), want), "going over to another pattern keeps the slide into it");
+	}
+	{
+		// From PATTERN WRITE in PITCH MODE, saved with the project and opened: the first note plays, and no pattern changes.
+		PatternLab lab(make());
+		auto &saving = the303(lab);
+		const auto &tune = lab.unit.tunes[37];
+		const auto press = [&](tb303::Machine::Key k) {
+			saving.setKey(k, true);
+			lab.run({}, 0.06);
+			saving.setKey(k, false);
+			lab.run({}, 0.1);
+		};
+		saving.params().getParameter("mode")->setValueNotifyingHost(1.0f);
+		lab.run({}, 0.2);
+		press(tb303::Machine::Key::Accent);
+		press(tb303::Machine::Key::E);
+		press(tb303::Machine::Key::PitchMode);
+		const auto was = patterns(patternRam(saving));
+		juce::MemoryBlock saved;
+		saving.getStateInformation(saved);
+		PatternLab opened(make()); // (another 303, its FUNCTION LED lit)
+		auto &p = the303(opened);
+		p.params().getParameter("patterns")->setValueNotifyingHost(0.0f);
+		juce::Timer::callPendingTimersSynchronously();
+		p.setStateInformation(saved.getData(), int(saved.getSize()));
+		check(p.getLatencySamples() == saving.getLatencySamples(), "a project opened with PATTERN on tells its latency at once");
+		const double t = 0.01;
+		const auto r = opened.run({{t, 24 + 37, true}, {t + 6 * step, 24 + 37, false}}, 1.2);
+		bool ok = p.patterns() && r.size() >= 4;
+		for (size_t k = 0; k < r.size(); ++k) // (0.1 s goes on leaving PITCH MODE: the first step is late, the third on time)
+			ok = ok && r[k].note == tune[k % tune.size()] && (k < 2 || std::abs(r[k].t - t - double(k) * step) < 0.0015);
+		if (!ok)
+			for (const auto &x : r)
+				std::printf("      note %d at %.1f ms\n", x.note, x.t * 1000);
+		check(ok && patterns(patternRam(p)) == was, "a project saved in PITCH MODE: its first note plays its pattern, and every pattern stays as it was");
+		check(p.snapshot().pattern < 0 && !p.snapshot().running, "and it stops");
+		p.setStateInformation(saved.getData(), int(saved.getSize()));
+		const auto brief = opened.run({{t, 24 + 37, true}, {t + 0.03, 24 + 37, false}}, 0.6);
+		check(brief.size() == 1 && brief[0].note == tune[0] && p.snapshot().pattern < 0 && !p.snapshot().running, "a note let go before FUNCTION has ended PITCH MODE plays all the same, late, and stops");
+	}
+	{
+		// Without the ROM notes play the voice, PATTERN or not.
+		TB303Processor voice(nullptr);
+		voice.params().getParameter("patterns")->setValueNotifyingHost(1.0f);
+		voice.prepareToPlay(48000, 512);
+		juce::AudioBuffer<float> buf(2, 512);
+		juce::MidiBuffer midi;
+		midi.addEvent(juce::MidiMessage::noteOn(1, 40, uint8_t(100)), 0);
+		voice.processBlock(buf, midi);
+		check(voice.snapshot().lines.gate && !voice.patterns() && voice.getLatencySamples() == juce::roundToInt(TB303Processor::kLatencySeconds * 48000), "without the ROM PATTERN does nothing: notes play the voice");
+	}
+	{
+		// RUN/STOP runs the 303's own clock until a note takes over; SYNC back on OFF; the power off.
+		PatternLab lab(make());
+		auto &p = the303(lab);
+		p.toggleRun();
+		const bool ran = lab.run({}, 1.0).size() > 3 && p.snapshot().running && p.snapshot().pattern < 0;
+		std::vector<PatternStep> want;
+		lab.plays(want, 20, 0.1, 6);
+		auto r = lab.run({{0.1, 44, true}, {0.1 + 5.5 * step, 44, false}}, 1.5);
+		while (!r.empty() && r.front().t < 0.1 - 0.0015) // (its own clock's, up to the note)
+			r.erase(r.begin());
+		check(ran && lab.same(r, want) && !p.snapshot().running, "RUN/STOP runs it between the notes, and a note takes over");
+		p.params().getParameter("patterns")->setValueNotifyingHost(0.0f);
+		const auto voice = lab.run({{0.1, 50, true}, {0.3, 50, false}}, 0.6);
+		check(voice.size() == 1 && voice[0].note == 50, "with SYNC on OFF notes play the voice again");
+		p.params().getParameter("patterns")->setValueNotifyingHost(1.0f);
+		p.params().getParameter("volume")->setValueNotifyingHost(0.0f);
+		lab.run({{0.1, 50, true}}, 0.3);
+		p.params().getParameter("volume")->setValueNotifyingHost(0.7f);
+		check(lab.run({}, 1.5).empty(), "a key pressed with the power off plays nothing once it is on");
+		std::vector<PatternStep> again;
+		lab.plays(again, 20, 0.1, 3);
+		check(lab.same(lab.run({{0.1, 44, true}, {0.1 + 2.5 * step, 44, false}}, 0.8), again), "and the next one plays");
+	}
+}
 } // namespace
 
 int main(int argc, char **argv)
@@ -533,6 +667,10 @@ int main(int argc, char **argv)
 	juce::File(TB303_ROM_PATH).loadFileAsData(rom);
 	if (argc > 1 && juce::String(argv[1]) == "--synclab")
 		return syncLab(rom);
+	if (argc > 1 && juce::String(argv[1]) == "--patterns") {
+		patternChecks(rom);
+		return failures;
+	}
 	if (argc > 1 && argv[1][0] == '-') { // not a folder's name
 		std::fprintf(stderr, "unknown option %s\n", argv[1]);
 		return 2;
@@ -1200,8 +1338,8 @@ int main(int argc, char **argv)
 	q.getStateInformation(state2);
 	check(state2.getSize() > 3000, "state carries pattern memory");
 
-	// The standalone app has no transport: no SYNC on the bar, and a session's SYNC goes off as it
-	// loads; RUN/STOP runs the 303 on its own clock. In a DAW SYNC is as it was. With OUT_DIR, the
+	// The standalone app has no transport: SYNC on the bar goes OFF, PATTERN, and a session's HOST goes off as it
+	// loads; RUN/STOP runs the 303 on its own clock. In a DAW it goes OFF, HOST, PATTERN. With OUT_DIR, the
 	// panels as the app and a DAW draw them (panel-app.png, panel-daw.png).
 	{
 		juce::MemoryBlock synced; // saved in a DAW with SYNC on
@@ -1235,8 +1373,20 @@ int main(int argc, char **argv)
 			v.setBounds(0, 0, HardwareView::kWidth, HardwareView::kHeight);
 			shot(v, "panel-daw.png");
 			const bool loaded = syncOn(d);
-			click(v, Bar::kLeft + Bar::kSync / 2);
-			check(loaded && !syncOn(d), "in a DAW: a session's SYNC stays on, and SYNC first on the bar switches it");
+			const juce::Point<float> button(Bar::kLeft + Bar::kSyncList / 2, HardwareView::kPanelHeight + HardwareView::kBarHeight / 2.0f);
+			lemus::test::clickOn(v, button);
+			shot(v, "panel-sync.png");
+			lemus::test::clickOn(v, button);
+			lemus::test::syncListChecks(d, v, button, {"OFF", "HOST", "PATTERN"}, check);
+			lemus::test::pickSync(v, button, "PATTERN");
+			shot(v, "panel-patterns.png");
+			if (dir != juce::File()) {
+				const float help = Bar(HardwareView::kWidth, HardwareView::kPanelHeight, HardwareView::kBarHeight).help().getCentreX();
+				click(v, help);
+				shot(v, "panel-help.png");
+				click(v, help);
+			}
+			check(loaded, "in a DAW: a session's SYNC stays on HOST");
 		}
 		// as the app: the plugin's type while it runs
 		juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Standalone;
@@ -1246,7 +1396,7 @@ int main(int argc, char **argv)
 			s.setPlayHead(&none);
 			s.prepareToPlay(rate, 512);
 			s.setStateInformation(synced.getData(), int(synced.getSize()));
-			check(!syncOn(s), "standalone: a session's SYNC goes off as it loads");
+			check(!syncOn(s), "standalone: a session's SYNC: HOST goes off as it loads");
 			s.toggleRun();
 			run(s, none, 1.0, rate);
 			const bool ran = s.snapshot().running;
@@ -1257,11 +1407,8 @@ int main(int argc, char **argv)
 			v.setBounds(0, 0, HardwareView::kWidth, HardwareView::kHeight);
 			shot(v, "panel-app.png");
 			click(v, HardwareView::kWidth / 2.0f); // the status line
-			const bool still = !syncOn(s) && !v.service();
-			click(v, Bar::kLeft + Bar::kService / 2); // where SYNC is in a DAW: SERVICE in the app
-			const bool service = v.service();
-			click(v, Bar::kLeft + Bar::kService / 2);
-			check(still && service && !v.service() && !syncOn(s), "standalone: no SYNC on the bar; SERVICE in its place, and it switches");
+			check(!syncOn(s) && !v.service(), "standalone: a click on the status line changes nothing");
+			lemus::test::syncListChecks(s, v, {Bar::kLeft + Bar::kSyncList / 2, HardwareView::kPanelHeight + HardwareView::kBarHeight / 2.0f}, {"OFF", "PATTERN"}, check);
 		}
 		juce::PluginHostType::jucePlugInClientCurrentWrapperType = juce::AudioProcessor::wrapperType_Undefined;
 	}
@@ -1283,6 +1430,7 @@ int main(int argc, char **argv)
 	}
 
 	syncChecks(rom);
+	patternChecks(rom);
 	std::printf("%s\n", failures ? "FAILED" : "all passed");
 	return failures ? 1 : 0;
 }

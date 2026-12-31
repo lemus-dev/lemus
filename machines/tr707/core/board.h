@@ -156,7 +156,8 @@ public:
 	// MIDI in, as bytes on the serial line at 31,250 baud; out, as the SCI sends them. A byte goes
 	// on the line only once the firmware has read the last (RULES.md, the 909's lost notes).
 	void midiIn(uint8_t byte) { m_midiIn.push_back(byte); }
-	bool midiInIdle() const { return m_midiIn.empty() && m_cpu.serialRxPending() == 0; }
+	void midiNow(uint8_t byte) { m_midiNow.push_back(byte); } // a Start, Stop or clock: before all that waits, as a sequencer puts them on the line
+	bool midiInIdle() const { return m_midiNow.empty() && m_midiIn.empty() && m_cpu.serialRxPending() == 0; }
 	std::vector<uint8_t> takeMidiOut();
 	// The same, for the audio thread: f(bytes, count), and the room is kept, so nothing allocates.
 	template <typename F> void takeMidiOut(F &&f)
@@ -206,7 +207,7 @@ private:
 
 	std::vector<uint8_t> m_program, m_voices, m_crash, m_ride;
 	bool m_hasProgram = false;
-	lemus::ByteFifo m_midiIn;
+	lemus::ByteFifo m_midiIn, m_midiNow;
 	std::vector<uint8_t> m_midiOut;
 	std::vector<IoWrite> m_ioLog;
 

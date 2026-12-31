@@ -73,6 +73,13 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
   power-on transients (they start at their operating points: from 0 V they measure the same,
   `circuit/power.md` §5), the supply rails' ramp (so the serial number's D701 change, a brown-out
   reset, does nothing).
+- **SYNC: PATTERN** (2026-12-30; `firmware.md`, "Playing patterns from notes"). The first note after track write, SAVE or LOAD,
+  or after SHIFT + TEMPO MODE by hand, is up to 45 ms late, once. While the tape interface runs the 909 reads no MIDI, so
+  notes are silent. A step that has begun as a note lets go or another comes can still sound, up to 8 ms later; one due within
+  18 ms before a note that starts another pattern isn't played. A bank dump sent as notes play holds a start back, past the
+  note's end too (the next note puts it right). A step key latched with a right-click picks its pattern again under a held note.
+  A control change just before SYNC leaves PATTERN holds the next note back up to 18 ms, once. A note held as SYNC goes to PATTERN
+  isn't let go on MIDI OUT (Chris, 2026-12-30: listed, not fixed).
 - **SERVICE:** the power supply's and transformer's places are assumed (`boards.md`); the boards'
   colours and where they print the designators are a guess (no photograph found); R114 and R115
   aren't placed; a diode's band and a transistor's flat face aren't from the drawing; the switch
@@ -282,6 +289,13 @@ The calibration (`docs/model.md`, "Calibration") fitted the AudioRealism unit; w
 
 ## Done
 
+- 2026-12-30, UX (the board's #45; unreleased): **SYNC: PATTERN, MIDI notes play the 96 stored patterns.** SYNC's list has OFF, HOST,
+  PATTERN; the app has it too, OFF and PATTERN. What it does: `README.md`; what the firmware needs of it, measured:
+  `docs/firmware.md`, "Playing patterns from notes". The notes and the DAW's clock under them are shared (`host/PatternNotes.h`),
+  the hand on the panel is the 909's own (`core/patternplayer.h`). PATTERN is a new parameter, "patterns", not automatable since it
+  changes the latency (3.2 -> 21.7 ms); "sync" stays the switch it was. Its steps come as HOST's do, within 0.2 ms on average.
+  The checks every machine with it has are in `tests/patterns.h`: DAWs' own notes, recorded, are played to it there. A first try
+  pressed TRACK and the bank's keys for the bank, 57 ms; song select does it in 2.
 - 2026-12-26, change (the board's #244; unreleased): **SYNC follows the DAW through the shared code** (`host/Follow.h`,
   `host/MidiClock.h`), as every machine that waits for a bar line; its own version is gone. Each block it takes the DAW's place
   as that begins and plays straight on from there; where the DAW went elsewhere, it is there with the next block, all the clocks since

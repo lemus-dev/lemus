@@ -2,6 +2,7 @@
 
 #include "tb303/core/machine.h"
 #include "tb303/core/midi.h"
+#include "tb303/core/patternplayer.h"
 #include "tb303/core/tempoclock.h"
 #include "tb303/core/trims.h"
 #include "tb303/core/units.h"
@@ -9,6 +10,7 @@
 
 #include "host/Artwork.h"
 #include "host/DinClock.h"
+#include "host/PatternNotes.h"
 
 #include <juce_audio_processors/juce_audio_processors.h>
 #include <array>
@@ -17,14 +19,15 @@
 
 // The TB-303: the original sequencer firmware on its CPU board model, driving the voice
 // board model. MIDI notes play the voice directly (velocity >= 100 accents, legato slides),
-// as the TB-03 and the TD-3 do. With SYNC on, the host transport is the DIN
-// sync input (run level and 24 ppqn clock); otherwise RUN/STOP and TEMPO run the unit.
-class TB303Processor : public juce::AudioProcessor, public lemus::ArtworkUser {
+// as the TB-03 and the TD-3 do. With SYNC on HOST, the host transport is the DIN
+// sync input (run level and 24 ppqn clock); on PATTERN each note plays a stored pattern
+// (core/patternplayer.h); otherwise RUN/STOP and TEMPO run the unit.
+class TB303Processor : public juce::AudioProcessor, public lemus::ArtworkUser, private juce::Timer {
 public:
 	// rom: the CPU's 2 KB mask ROM (d650c-133.ic8); without it the machine stays silent.
 	// artwork: the panel's brand marks (host/Artwork.h), none by default.
 	explicit TB303Processor(const juce::MemoryBlock *rom, lemus::Artwork artwork = {});
-	~TB303Processor() override = default;
+	~TB303Processor() override { stopTimer(); }
 
 	void prepareToPlay(double sampleRate, int samplesPerBlock) override;
 	void releaseResources() override {}
@@ -73,6 +76,10 @@ public:
 	// plugin reports that as its latency, so the host lines the steps up with its grid, and holds
 	// MIDI back by as much (it skips the CPU), so notes stay on theirs.
 	static constexpr double kLatencySeconds = 0.0016;
+	// SYNC: PATTERN: the 64 patterns' notes, from I A 1 up. A pattern starts later than its note, by the time the 303 takes to
+	// be stopped, set to it and started (PatternPlayer::late); that is reported as latency too, and the other MIDI held back.
+	static constexpr int kPatternNote = 24;
+	bool patterns() const { return m_romOk && m_patterns->load() > 0.5f; } // (without the ROM no pattern can play: notes stay the voice's)
 	int modelVersion() const { return tb303::unitModel(unit()); } // the model the unit on the bench plays on
 	const lemus::Artwork &artwork() const { return m_artwork; }
 	void setArtwork(lemus::Artwork artwork) override { m_artwork = std::move(artwork); } // the view reads it when it's built
@@ -89,6 +96,7 @@ public:
 		std::array<float, size_t(tb303::Machine::Led::Count)> leds{};
 		bool running = false;
 		bool synced = false; // host transport is driving the clock
+		int pattern = -1;    // the one a note plays (0-63)
 		bool powered = true; // VOLUME is off the OFF end (POWER SW)
 		double bpm = 120;
 		tb303::CpuLines lines;
@@ -150,11 +158,13 @@ private:
 	void handleMidi(const juce::MidiMessage &m);
 	void renderVoice(float *out, int n, int tapAt = -1); // tapAt: where in the block's taps
 	void processPoweredOff(juce::AudioBuffer<float> &buffer, const juce::MidiBuffer &midi);
+	void timerCallback() override; // the latency: a DAW may change SYNC on the audio thread, where nothing can tell it so
+	void resetPatterns();
 	void wake() { m_asleep = false; m_quietSamples = 0; }
 
 	juce::AudioProcessorValueTreeState m_params;
 	std::atomic<float> *m_tuning, *m_cutoff, *m_resonance, *m_envMod, *m_decay, *m_accent, *m_volume;
-	std::atomic<float> *m_tempo, *m_waveform, *m_mode, *m_track, *m_sync, *m_fullCutOff, *m_unit;
+	std::atomic<float> *m_tempo, *m_waveform, *m_mode, *m_track, *m_sync, *m_patterns, *m_fullCutOff, *m_unit;
 	std::array<std::atomic<float> *, 6> m_trims{};
 
 	tb303::Machine m_machine;
@@ -184,6 +194,12 @@ private:
 	lemus::DinClock m_din;
 	static constexpr double kSyncGap = 1.15, kSyncStop = 3;
 	int m_runLowSamples = 1 << 20;
+	// SYNC: PATTERN
+	lemus::PatternNotes m_notes{kPatternNote, tb303::PatternPlayer::kPatterns};
+	tb303::PatternPlayer m_player;
+	tb303::PatternPlayer::Panel m_panel; // as the user has it
+	bool m_byNotes = false;              // it is on
+	int m_patternLate = 0;               // samples from a note to its pattern's first clock
 	bool m_midiActive = false;
 	bool m_linesStale = false; // a session loaded the board: its lines go to the voice
 	// The host's MIDI, held back by the latency (kLatencySeconds) until it is due.
